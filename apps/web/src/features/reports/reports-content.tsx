@@ -20,6 +20,8 @@ import type {
   JobStatusView,
 } from "@ftksaas/api-contracts";
 
+import { isOwn } from "../audit/audit-directory";
+import { auditLabels } from "../audit/audit-labels";
 import { readTracking } from "../audit/audit-read";
 import { ProfilePagination } from "../../components/profile-pagination";
 import {
@@ -100,7 +102,6 @@ export function ReportsContent({
     [lost, setLost] = useState(false),
     [fileError, setFileError] = useState(false),
     [checkedExport, setCheckedExport] = useState<Pick<JobStatusView, "state" | "plan_limit">>();
-  const [exportStarted, setExportStarted] = useState(false);
   const [exporting, setExporting] = useState<ReportFilters>();
   const [retryExport, setRetryExport] = useState<{ id: string; date: string }>();
   const [importing, setImporting] = useState<{ initial?: ImportDirectoryItem }>();
@@ -523,7 +524,7 @@ export function ReportsContent({
     }
     setFileError(false);
   }
-  async function file(id: string, action: ReportFileRow["action"]) {
+  async function file(id: string, action: NonNullable<ReportFileRow["action"]>) {
     if (locked) return;
     setFileError(false);
     setCheckedExport(undefined);
@@ -564,7 +565,6 @@ export function ReportsContent({
       <ReportsView
         tab={tab}
         onTab={(value) => {
-          setExportStarted(false);
           setTab(value);
           closeShortcut();
         }}
@@ -785,7 +785,12 @@ export function ReportsContent({
               name: meta ? reportFileName(meta, t) : t(($) => $.reports.exportTitle),
               pending: ["running", "pending", "retry_wait"].includes(row.state),
               detail: [
-                meta ? reportFilePeriod(meta, timezone!) : date(row.created_at),
+                !isOwn(row) &&
+                  auditLabels(t).actor(
+                    row.actor_display ?? t(($) => $.audit.unknownActor),
+                    row.actor_state,
+                  ),
+                meta?.interval ? reportFilePeriod(meta.interval, timezone!) : date(row.created_at),
                 meta?.currency,
                 meta?.filename === `report-${row.id}.csv` ? meta.filename : "CSV",
                 meta?.ready_at
@@ -809,8 +814,13 @@ export function ReportsContent({
                 .filter(Boolean)
                 .join(" · "),
               state: ended ?? jobState(row.state),
-              action: row.state === "succeeded" && !ended ? "download" : "status",
+              action: !isOwn(row)
+                ? undefined
+                : row.state === "succeeded" && !ended
+                  ? "download"
+                  : "status",
               canRetry:
+                (row.can_retry ?? isOwn(row)) &&
                 row.state === "failed" &&
                 (row.retry_mode == null || row.retry_mode === "report_export"),
               progress:
@@ -850,9 +860,6 @@ export function ReportsContent({
                 <LockIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
                 {t(($) => $.reports.starterHint)}
               </p>
-            )}
-            {exportStarted && tab === "files" && active && !checkedExport && (
-              <p role="status">{t(($) => $.reports.exportStarted)}</p>
             )}
             {failures && (
               <Alert variant="destructive">
@@ -923,11 +930,7 @@ export function ReportsContent({
           onSaved={async () => {
             await refresh("exports");
             setCheckedExport(undefined);
-            setExportStarted(true);
             setTab("files");
-            setExporting(undefined);
-            setRetryExport(undefined);
-            closeShortcut();
           }}
         />
       )}

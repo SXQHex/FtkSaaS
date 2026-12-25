@@ -4,10 +4,12 @@ import {isRecord,isUnknownArray,parseJson,requireInteger,requireRecord,requireSt
 import {calendarToken,calendarTokenHash,calendarOrigin,calendarSubscriptionUrl,calendarAppUrl} from './calendar-token.ts';
 import {lifecycleReauth} from './lifecycle-auth.ts';
 import {accountSignupCheck} from './account-signup.ts';
+import {accountInvitation} from './account-invitation.ts';
 import {browserCors,applyBrowserCors} from '../../../transports/browser-cors.mjs';
 import {invitationTick} from './invitation-delivery.ts';
+import {accountErasureTick} from './account-erasure.ts';
 import {crmIntakeTargets,publicIngress,verifyPublicBot,publicBotHostnames} from "./public-ingress.ts";
-import {importStorage,parseImportCsv} from "./import-file.ts";
+import {importFailureReason,importStorage,parseImportCsv} from "./import-file.ts";
 import {documentStorage} from "./document-storage.ts";
 import {verifySettingsImage} from './settings-image.ts';
 import {noteGatewayError,reportGatewayError} from './ops-errors.ts';
@@ -59,6 +61,7 @@ const handleRequest=async(req:Request):Promise<Response>=>{
  try{
   const operation=new URL(req.url).pathname.split("/").filter(Boolean).at(-1);
   if(operation==='invitation_delivery_tick')return invitationTick(req,n=>Deno.env.get(n));
+  if(operation==='account_erasure_tick')return accountErasureTick(req,n=>Deno.env.get(n));
   
   if(!operation||!implemented.has(operation))return failure("NOT_FOUND",404);
   const body=await req.text();if(body.length>2097152)return failure("VALIDATION_FAILED");
@@ -67,7 +70,7 @@ const handleRequest=async(req:Request):Promise<Response>=>{
   if(request.client_api_version!==1)return failure("CLIENT_UPDATE_REQUIRED",426);
   if(!validate('request',operation,request))return failure("VALIDATION_FAILED");
   const authorization=req.headers.get("authorization");
-  if(!['account_signup_check_v1','calendar_feed_get_v1','public_calendar_get_v1','public_application_submit_v1'].includes(operation)&&!authorization?.startsWith('Bearer '))return failure('AUTH_REQUIRED',401);
+  if(!['account_signup_check_v1','account_invitation_get_v1','account_invitation_password_start_v1','calendar_feed_get_v1','public_calendar_get_v1','public_application_submit_v1'].includes(operation)&&!authorization?.startsWith('Bearer '))return failure('AUTH_REQUIRED',401);
   const base=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if(!base||!key)return failure("TEMPORARY_FAILURE",503);
   if(operation==='account_signup_check_v1'){
@@ -78,6 +81,17 @@ const handleRequest=async(req:Request):Promise<Response>=>{
     if(!rpc.ok)throw Error('SIGNUP_RPC_UNAVAILABLE');return responseJson(rpc);
    });
    const out='error' in result?{ok:false,error:{code:result.error,retryable:result.error==='TEMPORARY_FAILURE',trace_id:v7()}}:{ok:true,data:result.data,trace_id:v7()};
+   if(!validResult(out,operation))return failure('INTEGRITY_VIOLATION',500);
+   return json(out,200,true);
+  }
+  if(operation==='account_invitation_get_v1'||operation==='account_invitation_password_start_v1'){
+   if(typeof request.request_id!=='string'||typeof request.token!=='string')return failure('VALIDATION_FAILED');
+   const result=await accountInvitation(operation,{request_id:request.request_id,token:request.token},base,key,async safeRequest=>{
+    const rpc=await fetch(base+'/rest/v1/rpc/'+operation,{method:'POST',headers:{authorization:'Bearer '+key,apikey:key,'content-type':'application/json','Content-Profile':'api_v1'},body:JSON.stringify({p_request:safeRequest,p_actor_auth_id:null,p_session_id:null,p_ids:[],p_aux:null}),signal:AbortSignal.timeout(10000)});
+    if(!rpc.ok)throw Error('INVITATION_RPC_UNAVAILABLE');return responseJson(rpc);
+   });
+   if('error' in result)return json({ok:false,error:{code:result.error,retryable:result.error==='TEMPORARY_FAILURE',trace_id:v7()}},200,true);
+   const out={ok:true,data:result.data,trace_id:v7()};
    if(!validResult(out,operation))return failure('INTEGRITY_VIOLATION',500);
    return json(out,200,true);
   }
@@ -147,6 +161,13 @@ const handleRequest=async(req:Request):Promise<Response>=>{
   // Native Auth owns factor state. Never read user_metadata for assurance.
   if(user.hasVerifiedFactor&&claims.aal!=='aal2'&&!(operation==='account_sessions_revoke_v1'&&request.mode==='current'))return failure('AUTH_REQUIRED',401);
   const authAux={verified_aal:claims.aal==='aal2'?'aal2':'aal1'};
+  // Session location is accepted only from the signed Cloudflare ingress body.
+  let locationAux:Record<string,unknown>={};
+  if(operation==='account_session_location_record_v1'){
+   const ingress=await publicIngress(req,body,n=>Deno.env.get(n));if(!ingress)return failure('FORBIDDEN',403);
+   if(!isRecord(request.location))return failure('VALIDATION_FAILED');
+   locationAux={session_location:request.location};
+  }
   let calendarCredential:{token:string;hash:string}|undefined;let calendarPublicOrigin:string|undefined;
   if(operation==='calendar_link_create_v1'||operation==='calendar_link_rotate_v1'){
    try{
@@ -163,7 +184,8 @@ const handleRequest=async(req:Request):Promise<Response>=>{
   const readOnly=operation.endsWith("_get_v1")||operation.endsWith("_list_v1")||operation.endsWith("_preview_v1");
   const bulk=["role_revoke_v1","event_attendance_close_v1","event_cancel_apply_v1","sale_apply_v1","program_preview_v1","program_apply_v1","session_change_preview_v1","session_change_apply_v1","class_assignment_set_v1","attendance_close_v1","attendance_correct_apply_v1","reservation_impact_apply_v1","negative_limit_set_v1","policy_publish_v1"].includes(operation);
   const terms=isRecord(request.terms)?request.terms:null;
-  const count=(bulk?4096:readOnly?32:512)+2*arrayLength(request.discipline_ids)+3*arrayLength(request.assignments)+2*arrayLength(request.contacts)+2*arrayLength(terms?.scopes)+arrayLength(request.requirements);
+  // Every read of a page keeps the bank it would receive alone.
+  const count=(bulk?4096:operation==='page_reads_get_v1'?32*arrayLength(request.reads)+1:readOnly?32:512)+2*arrayLength(request.discipline_ids)+3*arrayLength(request.assignments)+2*arrayLength(request.contacts)+2*arrayLength(terms?.scopes)+arrayLength(request.requirements);
   
   let invite:null|Record<string,unknown>=null;
   if(operation==="account_access_send_v1"||operation.endsWith("_preview_v1")||operation==="sale_preview_v1"){
@@ -224,7 +246,9 @@ const handleRequest=async(req:Request):Promise<Response>=>{
    const meta=context._internal_import;
    if(!isImportMeta(meta)||!isImportMapping(request.mapping))return failure('INTEGRITY_VIOLATION',500);
    try{const text=await imports.read(meta);const rows=parseImportCsv(text,request.mapping,meta.max_rows);invite={import_verified:true,checksum:meta.checksum,rows};}
-   catch{return failure('VALIDATION_FAILED');}
+   // The database records the refused attempt with this reason and answers
+   // VALIDATION_FAILED, or SERVICE_UNAVAILABLE when storage could not be read.
+   catch(error){invite={import_verified:false,import_failure:importFailureReason(error)};}
   }
   const download=new URL(req.url).searchParams.get('download');
   if(operation==='platform_invoice_publish_v1'||(operation==='organization_invoice_file_get_v1'&&download==='original')){
@@ -262,16 +286,16 @@ const handleRequest=async(req:Request):Promise<Response>=>{
     const code=isRecord(context.error)?context.error.code:undefined;
     return json(context,code==='NOT_FOUND'?404:code==='AUTH_REQUIRED'||code==='SESSION_REVOKED'?401:403,true);
    }
-   const file=context._internal_download,filename=importDownload?/^import-skipped-[a-f0-9-]{36}\.csv$/:/^report-[a-f0-9-]{36}\.csv$/;
+   const file=context._internal_download,filename=importDownload?/^import-skipped-[a-f0-9-]{36}\.csv$/:/^(?:(?:report|audit)-[a-f0-9-]{36}\.csv|organization-[a-f0-9-]{36}\.zip)$/;
    if(!isRecord(file)||typeof file.body!=='string'||file.body.length>24*1024*1024||typeof file.filename!=='string'||!filename.test(file.filename))return failure('INTEGRITY_VIOLATION',500);
    const bytes=Uint8Array.from(atob(file.body),x=>x.charCodeAt(0));
-   return new Response(bytes,{headers:{'content-type':'text/csv; charset=utf-8','content-disposition':'attachment; filename="'+file.filename+'"','cache-control':'no-store','x-content-type-options':'nosniff','access-control-allow-origin':'*'}});
+   return new Response(bytes,{headers:{'content-type':file.filename.endsWith('.zip')?'application/zip':'text/csv; charset=utf-8','content-disposition':'attachment; filename="'+file.filename+'"','cache-control':'no-store','x-content-type-options':'nosniff','access-control-allow-origin':'*'}});
   }
   let requiredCount=count;
   for(let attempt=0;attempt<4;attempt++){
   const ids=Array.from({length:Math.max(count*2**attempt,requiredCount)},()=>v7());
   const rpc=await fetch(base+"/rest/v1/rpc/"+operation,{method:"POST",headers:{authorization:"Bearer "+key,apikey:key,"content-type":"application/json","Content-Profile":"api_v1"},
-   body:JSON.stringify({p_request:request,p_actor_auth_id:user.id,p_session_id:claims.session_id,p_ids:ids,p_aux:{...(invite??{}),...authAux,...imageAux,...(calendarCredential?{calendar_token_hash:calendarCredential.hash}:{})}})});
+   body:JSON.stringify({p_request:request,p_actor_auth_id:user.id,p_session_id:claims.session_id,p_ids:ids,p_aux:{...(invite??{}),...authAux,...imageAux,...locationAux,...(calendarCredential?{calendar_token_hash:calendarCredential.hash}:{})}})});
   if(!rpc.ok)return failure("TEMPORARY_FAILURE",503);
   const result=requireRecord(await responseJson(rpc));if(result._internal_retry==="uuid_bank_exhausted"){
    // Trusted RPC preflight derives size from the stored immutable selection.
@@ -317,13 +341,26 @@ const handleRequest=async(req:Request):Promise<Response>=>{
     let ready=false;try{calendarOrigin(Deno.env.get('FTK_CALENDAR_ORIGIN'));calendarAppUrl(Deno.env.get('FTK_CALENDAR_SESSION_URL_TEMPLATE'),'00000000-0000-0000-0000-000000000000','00000000-0000-0000-0000-000000000000');ready=/^[a-f0-9]{64}$/.test(Deno.env.get('FTK_CALENDAR_SIGNING_KEY')??'');}catch{ready=false;}
     data.service_ready=ready;data.supported_kinds=['lessons','duties'];
    }
+   if(operation==='page_reads_get_v1'){
+    if(!data||!isUnknownArray(data.results)||data.results.length!==arrayLength(request.reads))return failure('INTEGRITY_VIOLATION',500);
+    // A read whose result breaks its contract fails alone.
+    const checked=data.results.map((entry:unknown)=>{
+     const item=requireRecord(entry),name=requireString(item.operation);
+     return validResult(item.result,name)?item:{operation:name,result:{ok:false,error:{code:'INTEGRITY_VIOLATION',retryable:false,trace_id:v7()}}};
+    });
+    data.results=checked;
+    const broken=checked.find(item=>isRecord(item.result)&&isRecord(item.result.error)&&item.result.error.code==='INTEGRITY_VIOLATION');
+    if(!validResult(result,operation))return failure('INTEGRITY_VIOLATION',500);
+    const response=json(result,200,true);if(broken)noteGatewayError(response,broken.result);
+    return response;
+   }
    if(calendarCredential&&calendarPublicOrigin){
     if(!data)return failure('INTEGRITY_VIOLATION',500);
     data.subscription_url=calendarSubscriptionUrl(calendarPublicOrigin,calendarCredential.token);
    }
   }
   if(!validResult(result,operation))return failure("INTEGRITY_VIOLATION",500);
-  return json(result,200,operation.includes('_invoice')||operation==='audit_center_export_v1'||operation==='media_get_v1'||operation.startsWith('calendar_'));
+  return json(result,200,operation.includes('_invoice')||operation==='media_get_v1'||operation.startsWith('calendar_'));
   }
   return failure("TEMPORARY_FAILURE",503);
  }catch{return failure("TEMPORARY_FAILURE",503,true);}

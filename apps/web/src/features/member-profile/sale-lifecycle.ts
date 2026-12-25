@@ -108,6 +108,8 @@ export interface LifecycleReview {
   preview: Preview;
   inventory?: SaleInventory;
   decisions: Record<string, "keep" | "cancel">;
+  /** Without a collection permission the person's finance stays closed after the sale. */
+  readsFinance: boolean;
 }
 export async function previewSaleLifecycle(
   scope: ClientScope,
@@ -117,6 +119,7 @@ export async function previewSaleLifecycle(
   draft: MemberDraft,
   product?: ProductView,
   inventory?: SaleInventory,
+  readsFinance = true,
 ): Promise<LifecycleReview> {
   if (source.person_id !== personId) throw new Error("SALE_LIFECYCLE_SOURCE_UNAVAILABLE");
   z.uuid().parse(source.sale_id);
@@ -211,6 +214,7 @@ export async function previewSaleLifecycle(
     preview,
     inventory: inventory && structuredClone(inventory),
     decisions: { ...draft.reservations },
+    readsFinance,
   };
 }
 export function saleLifecycleIntent(review: LifecycleReview) {
@@ -319,11 +323,12 @@ export async function readSaleLifecycleResult(intent: LifecycleIntent, id?: stri
     )
       throw new Error("SALE_LIFECYCLE_RESULT_UNAVAILABLE");
   }
-  const finance = review.product
-    ? await readFinancePage(review.scope, {
-        personId: review.personId,
-        currency: review.product.terms.currency,
-      })
-    : undefined;
+  const finance =
+    review.product && review.readsFinance
+      ? await readFinancePage(review.scope, {
+          personId: review.personId,
+          currency: review.product.terms.currency,
+        })
+      : undefined;
   return { rows, finance };
 }

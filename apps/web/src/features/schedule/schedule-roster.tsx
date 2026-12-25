@@ -6,6 +6,7 @@ import type { GroupStudentReservation, Interval, SessionView } from "@ftksaas/ap
 import { BackendError } from "../../lib/backend";
 import { invalidateAndReadFirstPage } from "../../lib/cache-invalidation";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 import { Input } from "@ftksaas/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
@@ -24,6 +25,7 @@ import { readProfileRights } from "../member-profile/profile-read";
 import { SessionCursorButtons } from "@/components/session-detail-view";
 import { CancelReservation } from "../member-profile/cancel-reservation";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { readScheduleSession } from "./schedule-read";
 import { scheduleRangeQuery } from "./schedule-query";
 import { invalidateMemberReservationViews } from "../member-reservations/member-reservations-query";
@@ -236,8 +238,17 @@ export function ScheduleRoster({
     setPersonId("");
     setSaleId("");
   }
+  const { state } = command;
   const statusText =
-    command.state === "ready" ? undefined : t(($) => $.scheduleRoster.states[command.state]);
+    state === "ready" || state === "writing" || state === "saved"
+      ? undefined
+      : t(($) => $.scheduleRoster.states[state]);
+  useCompletion(
+    state === "saved" && prepared
+      ? t(($) => $.scheduleRoster.completed, { name: prepared.person })
+      : undefined,
+    clearPersonSelection,
+  );
   return (
     <>
       <div className="flex min-w-0 flex-col gap-4" inert={Boolean(cancel)}>
@@ -478,14 +489,15 @@ export function ScheduleRoster({
               </Field>
             </FieldGroup>
             {!prepared && (
-              <Button
+              <PendingButton
+                pending={busy}
                 isDisabled={locked || !selectedPerson || !saleId || !sessionId}
                 onPress={() => {
                   void prepare();
                 }}
               >
                 {t(($) => $.scheduleRoster.review)}
-              </Button>
+              </PendingButton>
             )}
             {prepared && (
               <>
@@ -502,14 +514,15 @@ export function ScheduleRoster({
                 >
                   {t(($) => $.scheduleRoster.accepted)}
                 </Checkbox>
-                <Button
+                <PendingButton
+                  pending={command.busy}
                   isDisabled={locked || !accepted || command.state !== "ready"}
                   onPress={() => {
                     if (accepted) void command.start(prepared.intent);
                   }}
                 >
                   {t(($) => $.schedule.addMember)}
-                </Button>
+                </PendingButton>
               </>
             )}
             {statusText && (

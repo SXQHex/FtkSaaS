@@ -47,6 +47,7 @@ import {
   ItemDescription,
 } from "@ftksaas/ui/components/item";
 import { cn } from "@ftksaas/ui/lib/utils";
+import { PendingButton } from "./completion-notice";
 import type { MergeDetail } from "./merge-view";
 
 interface ComparisonProps {
@@ -175,6 +176,7 @@ export interface MergeReviewActions {
   reason: string;
   reviewed: boolean;
   locked: boolean;
+  applying: boolean;
   canApply: boolean;
   hasPreview: boolean;
   reasonError?: string;
@@ -194,6 +196,7 @@ export function MergeImpactCard({
   reason,
   reviewed,
   locked,
+  applying,
   canApply,
   hasPreview,
   reasonError,
@@ -350,9 +353,14 @@ export function MergeImpactCard({
             </AlertDialog>
           </AlertDialogTrigger>
         )}
-        <Button type="submit" form="person-merge" isDisabled={!canApply || locked}>
+        <PendingButton
+          type="submit"
+          form="person-merge"
+          pending={applying}
+          isDisabled={!canApply || locked}
+        >
           {applyLabel ?? t(($) => $.peopleMerge.apply)}
-        </Button>
+        </PendingButton>
       </CardFooter>
     </Card>
   );

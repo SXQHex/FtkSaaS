@@ -6,6 +6,7 @@ vi.mock("../../lib/supabase", () => ({ getSupabaseClient: () => ({ auth: native 
 import {
   captureInvitation,
   inspectInvitation,
+  openInvitation,
   createAcceptanceIntent,
   acceptInvitation,
   readAcceptanceStatus,
@@ -89,6 +90,7 @@ it("captures only one fragment token, scrubs the URL and survives reload", () =>
   expect(location.search).toBe("");
   expect(inspectInvitation()).toEqual({
     intent: undefined,
+    passwordSet: false,
     acknowledged: false,
     conflictingLink: false,
     finalized: false,
@@ -311,3 +313,46 @@ it.each(["failed_final", "result_expired"])(
     if (status === "result_expired") expect(createAcceptanceIntent(actor)).toEqual(intent);
   },
 );
+
+const invitationUrl = "https://backend.invalid/functions/v1/backend-v1/account_invitation_get_v1";
+it("reads the invitation with the public key and the link only", async () => {
+  history.replaceState(null, "", "/invite#token=fixture-view");
+  captureInvitation();
+  const view = {
+    email: "invited@example.invalid",
+    organization_name: "Fixture Studio",
+    center_name: "Fixture Center",
+    roles: ["center_manager"],
+    expires_at: "2026-12-30T00:00:00Z",
+    account_state: "password_required",
+  };
+  let sent: { token: unknown; bearer: string | null } | undefined;
+  server.use(
+    http.post(invitationUrl, async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      sent = { token: body.token, bearer: request.headers.get("authorization") };
+      return HttpResponse.json({ ok: true, data: view, trace_id: actor });
+    }),
+  );
+  await expect(openInvitation()).resolves.toEqual(view);
+  expect(sent).toEqual({ token: "fixture-view", bearer: "Bearer public-fixture-key" });
+  expect(native.getSession).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["INVITATION_UNAVAILABLE", false],
+  ["SERVICE_UNAVAILABLE", true],
+])("separates a closed link from a failed read (%s)", async (code, retryable) => {
+  history.replaceState(null, "", "/invite#token=fixture-closed");
+  captureInvitation();
+  server.use(
+    http.post(invitationUrl, () =>
+      HttpResponse.json(
+        { ok: false, error: { code, retryable, trace_id: actor } },
+        { status: retryable ? 503 : 409 },
+      ),
+    ),
+  );
+  if (retryable) await expect(openInvitation()).rejects.toMatchObject({ code });
+  else await expect(openInvitation()).resolves.toBe("unavailable");
+});

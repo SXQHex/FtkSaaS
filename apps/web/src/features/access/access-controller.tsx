@@ -213,7 +213,6 @@ function AccessActionForm({
         job.current = result.job;
       }
       if (!mounted.current) return;
-      setNotice("saved-unread");
       await reread();
     } catch (error) {
       if (!mounted.current || accessLost(error, acknowledged.current)) return;

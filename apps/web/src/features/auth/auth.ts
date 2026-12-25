@@ -1,3 +1,4 @@
+import { recordSessionLocation } from "../../lib/public-gateway";
 import { requireAppOrigin } from "../../lib/public-config";
 import { getSupabaseClient } from "../../lib/supabase";
 import type { QueryClient } from "@tanstack/react-query";
@@ -16,6 +17,7 @@ export async function loginWithPassword(
   if (error?.code === "email_not_confirmed") return "/verify-email" as const;
   if (error) throw error;
   if (!data.session) throw new Error("AUTH_REQUIRED");
+  void recordSessionLocation(data.session.access_token);
   // An explicit new sign-in always ends the previous actor's Query lifetime,
   // including a different session for the same Supabase user UUID.
   clearPrivateQueries(queries);

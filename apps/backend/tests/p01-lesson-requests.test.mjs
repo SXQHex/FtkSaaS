@@ -2,7 +2,7 @@ import './lesson-request-status-summary-acceptance.mjs';
 import './lesson-request-catalog-acceptance.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {authUser,fixturePlatform,must,call} from './api-client.mjs';
+import {authUser,fixturePlatform,must,call,asOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 
@@ -190,7 +190,9 @@ test('P01-B request intent, alternatives and atomic guarded approval through Aut
   const invalid=await call(owner,'management_state_get_v1',{...requestBody,page:{limit:1,cursor:page.next_cursor},selector:{operation,key:{person_id:other.p}}});assert.equal(invalid.result.error.code,'VALIDATION_FAILED');
   const r=await request(),b={lesson_request_id:r.primary_id,expected_version:1,reason:'synthetic'},k=key();await mut('lesson_request_reject_v1',b,owner,k);
   await db.query("update core.role_assignments set state='inactive' where org_id=$1 and scope_center_id=$2 and person_id=$3 and role='center_manager'",[org,center,ownerPerson]);
-  await fail('lesson_request_reject_v1',b,'FORBIDDEN',owner,k);
+  await asOrganizationManager(db,org,ownerPerson,async()=>{
+   await fail('lesson_request_reject_v1',b,'FORBIDDEN',owner,k);
+  });
  });
  }finally{await db.end();}
 });

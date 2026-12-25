@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useQuery, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useCompletion } from "../../lib/completion-notice";
 import { invalidateAccountProjections, verifiedAccountForId } from "../auth/account-query";
 import { capturePrivateReadback, invalidateCachedFamilies } from "../../lib/cache-invalidation";
 import { readFactors, readSecurityHistory } from "./security";
@@ -40,7 +41,7 @@ export function SecurityPanel({ accountId }: { accountId: string }) {
   const queries = useQueryClient();
   const needsSessionsRead = useRef(false);
   const needsNativeRefresh = useRef(false);
-  const [changed, setChanged] = useState(false);
+  const [completed, setCompleted] = useState<string>();
   const [refreshError, setRefreshError] = useState(false);
   const [pending, setPending] = useState(false);
   const factorsKey = ["account-factors", accountId] as const;
@@ -82,11 +83,13 @@ export function SecurityPanel({ accountId }: { accountId: string }) {
       setPending(false);
     }
   }
-  async function onChanged(nativeRefresh = false) {
+  /** `message` yalnız yazma başarılıysa verilir; başarısız denemede bilgiler sessizce yeniden okunur. */
+  async function onChanged(message?: string, nativeRefresh = false) {
     needsNativeRefresh.current ||= nativeRefresh;
-    setChanged(true);
+    setCompleted(message);
     await refresh();
   }
+  useCompletion(!pending && !refreshError ? completed : undefined);
   const verified = factors.data?.totp ?? [];
   const incomplete =
     factors.data?.all.filter(
@@ -94,7 +97,6 @@ export function SecurityPanel({ accountId }: { accountId: string }) {
     ) ?? [];
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      {changed && !pending && !refreshError && <p role="status">{t(($) => $.security.updated)}</p>}
       {refreshError && (
         <Alert variant="destructive">
           <AlertDescription>
@@ -133,7 +135,7 @@ export function SecurityPanel({ accountId }: { accountId: string }) {
                   onChanged={async () => {
                     queries.removeQueries({ queryKey: ["account-sessions", accountId] });
                     needsSessionsRead.current = true;
-                    await onChanged();
+                    await onChanged(t(($) => $.security.completed.password));
                   }}
                 />
               </ItemActions>
@@ -160,7 +162,9 @@ export function SecurityPanel({ accountId }: { accountId: string }) {
                   canStart={Boolean(
                     factors.data && !factors.isError && !verified.length && !incomplete.length,
                   )}
-                  onChanged={onChanged}
+                  onChanged={(done) =>
+                    onChanged(done ? t(($) => $.security.completed.mfaEnabled) : undefined)
+                  }
                 />
               </ItemActions>
             </Item>
@@ -199,7 +203,12 @@ export function SecurityPanel({ accountId }: { accountId: string }) {
                       factor.friendly_name ||
                       t(($) => $.auth.mfaFactorNumber, { number: index + 1 })
                     }
-                    onRemoved={() => onChanged(true)}
+                    onRemoved={(done) =>
+                      onChanged(
+                        done ? t(($) => $.security.completed.factorRemoved) : undefined,
+                        true,
+                      )
+                    }
                   />
                 </ItemActions>
               </Item>
@@ -214,16 +223,21 @@ export function SecurityPanel({ accountId }: { accountId: string }) {
                   <TotpRemove
                     factorId={factor.id}
                     name={factor.friendly_name || t(($) => $.security.incomplete)}
-                    onRemoved={() => onChanged(true)}
+                    onRemoved={(done) =>
+                      onChanged(
+                        done ? t(($) => $.security.completed.factorRemoved) : undefined,
+                        true,
+                      )
+                    }
                   />
                 </ItemActions>
               </Item>
             ))}
             <GoogleIdentities
               accountId={accountId}
-              onChanged={async () => {
+              onChanged={async (done) => {
                 await queries.invalidateQueries({ queryKey: ["account-profile", accountId] });
-                await onChanged();
+                await onChanged(done ? t(($) => $.security.completed.googleUnlinked) : undefined);
               }}
             />
           </ItemGroup>

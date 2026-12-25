@@ -2,7 +2,7 @@ import './pro-lifecycle-earnings-acceptance.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {authUser,fixturePlatform,must,call} from './api-client.mjs';
+import {authUser,fixturePlatform,must,call,asOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 async function earningsFixture(t){
@@ -28,7 +28,7 @@ async function earningsFixture(t){
   accounts.set(p,u);return {p,u,a,grant};
  }
  const student=await linked('starter-student'),instructor=await linked('starter-instructor','instructor');
- await mut('availability_save_v1',{resource:{kind:'person',id:instructor.p},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+ await mut('availability_save_v1',{resource:{kind:'person',id:instructor.p},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
  const effective_at=new Date(Date.now()-10000).toISOString();
  const publish=(k,value)=>mut('policy_publish_v1',{center_id:null,key:k,value,effective_at:new Date().toISOString(),mandatory:false});
  await publish('participation_block_credit',{kind:'blocked_credit',effect:'release'});
@@ -153,7 +153,7 @@ async function earningsFixture(t){
   await fail('instructor_offer_decide_v1',{...decide,offer_id:revised.id},'VERSION_CONFLICT',instructor.u);
   const fixedTerms=terms([fixed(175)],{model:'session_fixed',minimum_minor:'0'});
   const cover=await linked('substitute-instructor','instructor');
-  await mut('availability_save_v1',{resource:{kind:'person',id:cover.p},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+  await mut('availability_save_v1',{resource:{kind:'person',id:cover.p},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
   const original=await makeSession({assignments:[{person_id:instructor.p,duty:'instructor',offer_terms:fixedTerms}]});
   const duty=()=>must(owner,'session_get_v1',scope({session_id:original.primary_id}));
   const replace={person_id:cover.p,replaces_person_id:instructor.p,terms:fixedTerms,
@@ -406,10 +406,11 @@ async function earningsFixture(t){
   await renew(future);
   const a=await rows('select session_id,agreement_id from core.session_assignments where session_id=any($1)',[[past,future]]);
   assert.equal(a.find(x=>x.session_id===past).agreement_id,old.primary_id);assert.equal(a.find(x=>x.session_id===future).agreement_id,agreement.primary_id);
-  const r=await Promise.all([1,2].map(()=>call(owner,'instructor_agreement_publish_v1',scope(agreementRequest(terms([fixed(222)]),{supersedes_id:agreement.primary_id,expected_version:agreement.version,valid:{starts_at:'2027-01-01T00:00:00Z',ends_at:'2030-01-01T00:00:00Z'}})),key())));
+  // Keep successor terms beyond every session this suite creates, whatever the run date.
+  const r=await Promise.all([1,2].map(()=>call(owner,'instructor_agreement_publish_v1',scope(agreementRequest(terms([fixed(222)]),{supersedes_id:agreement.primary_id,expected_version:agreement.version,valid:{starts_at:day(200)+'T00:00:00Z',ends_at:'2030-01-01T00:00:00Z'}})),key())));
   assert.equal(r.filter(x=>x.result.ok).length,1);assert.equal(r.find(x=>!x.result.ok).result.error.code,'VERSION_CONFLICT');
   agreement=r.find(x=>x.result.ok).result.data;
-  const boundary='2027-02-01T10:00:00Z',equal=(await makeSession({interval:{starts_at:boundary,ends_at:'2027-02-01T11:00:00Z'}})).primary_id;
+  const boundary=day(230)+'T10:00:00Z',equal=(await makeSession({interval:{starts_at:boundary,ends_at:day(230)+'T11:00:00Z'}})).primary_id;
   const acceptedBoundary=agreement;
   agreement=await agree(terms([fixed(444)]),{supersedes_id:agreement.primary_id,expected_version:agreement.version,valid:{starts_at:boundary,ends_at:'2030-01-01T00:00:00Z'}});
   assert.equal((await rows('select agreement_id from core.session_assignments where session_id=$1',[equal]))[0].agreement_id,acceptedBoundary.primary_id);
@@ -500,13 +501,15 @@ async function earningsFixture(t){
   await fail('attendance_start_v1',startReceipt.payload,'FORBIDDEN',instructor.u,startReceipt.k);
   await fail('earnings_list_v1',{person_id:instructor.p,interval:{starts_at:'2020-01-01T00:00:00Z',ends_at:'2030-01-01T00:00:00Z'},page:{}},'FORBIDDEN',instructor.u);
   await mut('center_manager_revoke_v1',{person_id:person,expected_version:1,reason:'Revoke operation access'});
-  await fail('attendance_close_v1',closurePayload,'FORBIDDEN',owner,closureKey);
+  await asOrganizationManager(db,org,person,async()=>{
+   await fail('attendance_close_v1',closurePayload,'FORBIDDEN',owner,closureKey);
+  });
  });
  },
  earnings_pilot: async()=>{
  await t.test('pilot chain: linked student purchase, self reservation, instructor attendance, rights and manager report reconcile',async()=>{
   const learner=await linked('pilot-learner'),teacher=await linked('pilot-teacher','instructor');
-  await mut('availability_save_v1',{resource:{kind:'person',id:teacher.p},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+  await mut('availability_save_v1',{resource:{kind:'person',id:teacher.p},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
   await agree(terms([fixed(321)]),{person_id:teacher.p});
   const packageVersion=(await product('credits',{credits:4,price_minor:'260000'})).primary_id;
   const sale=await sell(learner.p,packageVersion,'260000');

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
 import {createHash,randomBytes} from 'node:crypto';
-import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';
+import {authUser,fixturePlatform,must,call,context,asOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 import {tick as notificationsTick} from '../scripts/p05-worker.mjs';
@@ -147,7 +147,7 @@ test('ST-02 import, entitlement consumption, quota and live revocation',{timeout
    const discipline=(await rows('select id from core.disciplines where org_id=$1',[org]))[0].id;
    await api('role_assign_v1',{person_id:ownerPerson,role:'instructor',scope:{center_id:center}});
    const room=(await api('room_save_v1',{name:'Starter room',capacity:10})).primary_id;
-   for(const resource of [{kind:'room',id:room},{kind:'person',id:ownerPerson}])await api('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+   for(const resource of [{kind:'room',id:room},{kind:'person',id:ownerPerson}])await api('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
    for(const [name,value] of Object.entries({negative_upper:{kind:'integer',value:0},participation_block_credit:{kind:'blocked_credit',effect:'release'},reservation_window:{kind:'window',opens_minutes_before:10080,closes_minutes_before:0,manager_exception:false},student_cancel_group:{kind:'cancellation',terms:{cutoff_minutes:0,before_cutoff:'release',after_cutoff:'release',no_show:'release'}}}))await api('policy_publish_v1',{center_id:null,key:name,value,effective_at:new Date(Date.now()-1000).toISOString(),mandatory:false});
    const start=new Date(Date.now()+86400000);start.setUTCHours(9,0,0,0);
    const session=(await api('session_create_v1',{discipline_id:discipline,format:'group',interval:{starts_at:start.toISOString(),ends_at:new Date(+start+3600000).toISOString()},resources:[{kind:'room',id:room}],assignments:[{person_id:ownerPerson,duty:'instructor'}],capacity:{total:10}})).primary_id;
@@ -180,9 +180,11 @@ test('ST-02 import, entitlement consumption, quota and live revocation',{timeout
    const next=await previewFile(uploaded,'st02-opening');await api('import_apply_v1',{preview:token(next.preview)});
    const manager=(await rows("select version from core.role_assignments where org_id=$1 and person_id=$2 and role='center_manager' and state='active'",[org,ownerPerson]))[0];
    await api('center_manager_revoke_v1',{person_id:ownerPerson,expected_version:Number(manager.version),reason:'Synthetic live import authority revocation'});
-   const result=await importTick(p06,org);assert.equal(result.length,1);assert.equal(result[0].ok,false);assert.equal(result[0].error.code,'FORBIDDEN');
-   await denied('job_status_get_v1',{job_id:next.job},'FORBIDDEN');await denied('import_rows_list_v1',{job_id:importJob,page:{}},'FORBIDDEN');
-   await denied('preview_get_v1',{preview_id:current.preview.id},'FORBIDDEN');await denied('preview_get_v1',{preview_id:next.preview.id},'NOT_FOUND');
+   await asOrganizationManager(db,org,ownerPerson,async()=>{
+    const result=await importTick(p06,org);assert.equal(result.length,1);assert.equal(result[0].ok,false);assert.equal(result[0].error.code,'FORBIDDEN');
+    await denied('job_status_get_v1',{job_id:next.job},'FORBIDDEN');await denied('import_rows_list_v1',{job_id:importJob,page:{}},'FORBIDDEN');
+    await denied('preview_get_v1',{preview_id:current.preview.id},'FORBIDDEN');await denied('preview_get_v1',{preview_id:next.preview.id},'NOT_FOUND');
+   });
    assert.equal((await rows('select count(*)::int n from core.sales where org_id=$1',[org]))[0].n,1);
   });
 });
@@ -219,7 +221,9 @@ test('ST-02 work template privacy and live authority',{timeout:300000},async t=>
    await api('center_manager_revoke_v1',{person_id:ownerPerson,expected_version:Number(manager.version),reason:'Synthetic org configuration is separate from import execution'});
    try{
     await saveSettings('organization',{import_templates:[{...imp,key:'shared_import'}]});const version=(await settings('organization')).version;
-    await denied('settings_template_resolve_v1',{kind:'import',template:{scope:'organization',key:'shared_import',version}},'FORBIDDEN');assert.deepEqual((await templates()).work_templates.imports,[]);
+    await asOrganizationManager(db,org,ownerPerson,async()=>{
+     await denied('settings_template_resolve_v1',{kind:'import',template:{scope:'organization',key:'shared_import',version}},'FORBIDDEN');assert.deepEqual((await templates()).work_templates.imports,[]);
+    });
    }finally{await api('center_manager_assign_v1',{person_id:ownerPerson});}
    const current=await settings('member');await denied('settings_update_v1',{scope:'member',org_id:org,center_id:undefined,expected_version:current.version,patch:{report_templates:[report,{...report,name:'Duplicate key'}]}},'VALIDATION_FAILED');
    await denied('settings_template_resolve_v1',{kind:'import',template:available.imports[0].source,overrides:{opening_credits:99}},'VALIDATION_FAILED');

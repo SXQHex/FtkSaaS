@@ -17,6 +17,7 @@ import {
 } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 
 export interface PaymentDraft {
@@ -33,6 +34,7 @@ export function PaymentSheet({
   writable = false,
   dirty = false,
   locked = false,
+  pending = false,
   onDraft,
   onReview,
   onClose,
@@ -48,6 +50,8 @@ export function PaymentSheet({
   writable?: boolean;
   dirty?: boolean;
   locked?: boolean;
+  /** İnceleme hazırlanırken basılan düğmede bekleme işareti gösterilir. */
+  pending?: boolean;
   onDraft?: (draft: PaymentDraft) => void;
   onReview?: () => void;
   onClose: () => void;
@@ -205,9 +209,14 @@ export function PaymentSheet({
         <Button type="button" variant="outline" isDisabled={locked} onPress={onClose}>
           {t(($) => $.settings.discard)}
         </Button>
-        <Button type="submit" form={`${id}-form`} isDisabled={disabled || !dirty || !onReview}>
+        <PendingButton
+          type="submit"
+          form={`${id}-form`}
+          pending={pending}
+          isDisabled={disabled || !dirty || !onReview}
+        >
           {t(($) => $.settings.paymentEditor.review)}
-        </Button>
+        </PendingButton>
       </SheetFooter>
     </Sheet>
   );

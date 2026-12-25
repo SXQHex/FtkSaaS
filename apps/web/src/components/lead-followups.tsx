@@ -33,6 +33,8 @@ export interface LeadFollowupRow {
   completedAt: string | null;
   outcome?: string | null;
   completedLabel: string | null;
+  /** Another person's lead can be read but its followup is not theirs to close. */
+  readOnly?: boolean;
 }
 
 export function LeadFollowups({
@@ -150,25 +152,27 @@ export function LeadFollowups({
                             )
                       }
                     >
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          variant="outline-subtle"
-                          size="sm"
-                          className="rounded-lg"
-                          isDisabled={disabled}
-                          onPress={() => onActivity(row.id, "complete")}
-                        >
-                          {t(($) => $.leads.completeFollowup)}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          isDisabled={disabled}
-                          onPress={() => onActivity(row.id, "reschedule")}
-                        >
-                          {t(($) => $.leads.postponeFollowup)}
-                        </Button>
-                      </div>
+                      {!row.readOnly && (
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="outline-subtle"
+                            size="sm"
+                            className="rounded-lg"
+                            isDisabled={disabled}
+                            onPress={() => onActivity(row.id, "complete")}
+                          >
+                            {t(($) => $.leads.completeFollowup)}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            isDisabled={disabled}
+                            onPress={() => onActivity(row.id, "reschedule")}
+                          >
+                            {t(($) => $.leads.postponeFollowup)}
+                          </Button>
+                        </div>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}

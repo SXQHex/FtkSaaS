@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { scheduleBackendError } from "../schedule/schedule-presentation";
 import { Button } from "@ftksaas/ui/components/button";
@@ -63,7 +64,6 @@ export interface AutomationEditorProps {
     | { kind: "segment"; before?: SegmentRecord };
   ownPersonId?: string;
   onSaved: () => Promise<void>;
-  onStandardSaved: () => void;
   /** After a confirmed delete readback: close the drawer and report "Otomasyon silindi". */
   onDeleted?: (name: string) => void;
   onClose: () => void;
@@ -110,7 +110,8 @@ export function AutomationEditor(props: AutomationEditorProps) {
     onAccessLost,
   });
   const removal = useAutomationDelete(scope, { onAccessLost });
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false),
+    [segmentDeleting, setSegmentDeleting] = useState(false);
   const locked = preparing || command.locked || removal.locked;
   const deleted = removal.deleted,
     onDeleted = props.onDeleted;
@@ -207,10 +208,20 @@ export function AutomationEditor(props: AutomationEditorProps) {
     !segmentTriggerKinds.has(selection.before.definition.trigger.kind);
   const requiresSeparateReview = auto.trigger !== "" && !segmentTrigger;
   const showEventTriggers = legacyTrigger || !!prepared || requiresSeparateReview;
-  const { onStandardSaved } = props;
-  useEffect(() => {
-    if (command.state === "saved" && !requiresSeparateReview) onStandardSaved();
-  }, [command.state, onStandardSaved, requiresSeparateReview]);
+  useCompletion(
+    command.state === "saved"
+      ? selection.kind === "segment"
+        ? t(($) =>
+            segmentDeleting
+              ? $.automation.completed.segmentDeleted
+              : $.automation.completed.segment,
+          )
+        : t(($) =>
+            auto.enabled ? $.automation.completed.enabled : $.automation.completed.disabled,
+          )
+      : undefined,
+    props.onClose,
+  );
   const assigneeRows = assignees.isError
     ? []
     : (assignees.data?.pages.flatMap((page) => page.items) ?? []);
@@ -329,6 +340,7 @@ export function AutomationEditor(props: AutomationEditorProps) {
       setError(undefined);
       try {
         const intent = await segmentDeleteIntent(scope, before);
+        setSegmentDeleting(true);
         if (mounted.current) await command.start(intent);
       } catch (cause) {
         failure(cause);
@@ -407,6 +419,7 @@ export function AutomationEditor(props: AutomationEditorProps) {
           void save();
         }}
         locked={locked}
+        pending={(preparing || command.busy) && !segmentDeleting}
         readOnly={command.state !== "ready"}
       />
     );
@@ -665,6 +678,7 @@ export function AutomationEditor(props: AutomationEditorProps) {
       onClose={props.onClose}
       review={requiresSeparateReview ? { checked: reviewed, onChange: setReviewed } : undefined}
       locked={locked}
+      pending={preparing || command.busy}
       readOnly={command.state !== "ready"}
     />
   );

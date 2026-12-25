@@ -2,6 +2,7 @@ import { activate, hasTouchInput } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { captureAuth, mockNative, origin } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
+import { mockInvitation } from "./invitation-fixture.js";
 import type {
   FailureEnvelope,
   SuccessAccountAccessAccept,
@@ -17,6 +18,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       page,
     }) => {
       await mockNative(page);
+      await mockInvitation(page);
       const writes: Record<string, unknown>[] = [];
       let statusReads = 0,
         orgReads = 0,
@@ -199,6 +201,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
 test("invitation visual composition", async ({ page }, testInfo) => {
   await mockNative(page);
+  await mockInvitation(page);
   await page.goto("/invite#token=fixture-visual-invitation");
   await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
   await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");

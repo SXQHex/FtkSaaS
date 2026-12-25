@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { BackendError } from "../../lib/backend";
+import { showCompletionNotice } from "../../lib/completion-notice";
 import type { PlanLimitRejection } from "@ftksaas/api-contracts";
 import { PlanLimitMessage } from "../states/plan-limit-state";
 import { ScopedPlanLimitActions } from "../states/plan-limit-actions";
@@ -140,7 +141,19 @@ export function StudioResourceEditor({
     const items = selection.kind === "room" ? next.rooms : next.classes;
     if (!acceptedId.current || !items.some((item) => item.id === acceptedId.current))
       throw new Error("STUDIO_UNAVAILABLE");
-    if (mounted.current) onClose();
+    if (!mounted.current) return;
+    showCompletionNotice(
+      t(($) =>
+        selection.kind === "room"
+          ? selection.id
+            ? $.studio.completed.roomUpdated
+            : $.studio.completed.roomCreated
+          : selection.id
+            ? $.studio.completed.classUpdated
+            : $.studio.completed.classCreated,
+      ),
+    );
+    onClose();
   }
 
   async function retryRead() {
@@ -174,7 +187,6 @@ export function StudioResourceEditor({
       });
       acceptedId.current = result.primary_id!;
       pending.current = undefined;
-      if (mounted.current) setNotice("saved-unread");
       // A known successful write is never repeated, even when its read fails.
       await reread();
     } catch (error) {

@@ -1,10 +1,11 @@
+import { expectCompletion } from "./completion.js";
 import { activate, hasTouchInput } from "./device-input.js";
 import { closeWorkspaceNavigation, openWorkspaceNavigation } from "./auth-fixture.js";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./test.js";
 import { mockSettingsCompletion } from "./settings-native-fixture.js";
 import { at, metadata, nativeMutation, nativePage, uid } from "./pro-completion-fixture.js";
-import { studioIds as I } from "./studio-fixture.js";
+import { selfScope, studioIds as I } from "./studio-fixture.js";
 import type {
   CrmLeadSummary,
   ManagementWorkSummary,
@@ -29,7 +30,10 @@ async function businessFixture(
   activeCenters = 2,
   typedLimit = false,
 ) {
-  await mockSettingsCompletion(page, { billingOwner: role === "owner", startUrl: null });
+  const { studio } = await mockSettingsCompletion(page, {
+    billingOwner: role === "owner",
+    startUrl: null,
+  });
   const calls: Calls = [];
   const centers = [
     {
@@ -52,6 +56,13 @@ async function businessFixture(
   for (let index = centers.length; index < activeCenters; index++) {
     centers.push({ ...centers[0]!, id: uid(280 + index), name: `Sentetik Merkez ${index + 1}` });
   }
+  studio.self = selfScope(
+    role,
+    undefined,
+    centers.map((center) => center.id),
+  );
+  // The owner of these fixtures also manages both first centers.
+  if (role === "owner") studio.self.self_management_scope!.managed_center_ids = [I.center, second];
   const centerLimit = 5;
   let targetCenter = null as string | null;
   let applicationVersion = 1;
@@ -151,43 +162,6 @@ async function businessFixture(
         );
       }
     }
-    if (op === "roles_list_v1" && role === "owner" && request.person_id === I.self)
-      return send(
-        nativePage([
-          {
-            id: uid(296),
-            person_id: I.self,
-            role: "owner",
-            state: "active",
-            version: 1,
-            scope_center_id: null,
-          },
-          ...[I.center, second].map((center, index) => ({
-            id: uid(297 + index),
-            person_id: I.self,
-            role: "center_manager",
-            state: "active",
-            version: 1,
-            scope_center_id: center,
-          })),
-        ]),
-      );
-    if (op === "roles_list_v1" && role !== "owner" && request.person_id === I.self)
-      return send(
-        nativePage(
-          (role === "org_manager"
-            ? [null]
-            : centers.filter((center) => center.accessible).map((center) => center.id)
-          ).map((center, index) => ({
-            id: uid(265 + index),
-            person_id: I.self,
-            role,
-            state: "active",
-            version: 1,
-            scope_center_id: center,
-          })),
-        ),
-      );
     if (op === "subscription_get_v1" && role === "owner")
       return send({
         state: "active",
@@ -585,14 +559,13 @@ async function businessFixture(
   };
 }
 
-async function confirm(page: Page, title: string) {
+async function confirm(page: Page, title: string, message: string) {
   const dialog = page.getByRole("dialog", { name: title, exact: true });
   const apply = dialog.getByRole("button", { name: common.settings.applyReview, exact: true });
   await expect(apply).toBeDisabled();
   await activate(dialog.getByRole("checkbox"), "Space");
   await activate(apply);
-  await expect(dialog.getByRole("status")).toHaveText(common.events.commandStates.saved);
-  await activate(dialog.getByRole("button", { name: common.settings.discard, exact: true }));
+  await expectCompletion(page, message, dialog);
 }
 
 async function reviewSettlement(page: Page) {
@@ -633,7 +606,7 @@ test("Business owner manages centers, reads native center resources, routes an a
   await form.getByLabel(text.center, { exact: true }).fill("Sentetik Merkez C");
   await form.getByLabel(text.timezone, { exact: true }).selectOption("Europe/Istanbul");
   await activate(form.getByRole("button", { name: text.review, exact: true }));
-  await confirm(page, text.add);
+  await confirm(page, text.add, text.created);
   await expect(grid.getByText("Sentetik Merkez C", { exact: true })).toBeVisible();
   await expect(page.getByText("3 / 5 aktif merkez kullanılıyor.", { exact: true })).toBeVisible();
   await activate(page.getByRole("tab", { name: text.tabs.managers, exact: true }));
@@ -657,7 +630,7 @@ test("Business owner manages centers, reads native center resources, routes an a
   await activate(page.getByRole("tab", { name: text.tabs.applications, exact: true }));
   await page.getByLabel(text.destination, { exact: true }).selectOption(second);
   await activate(page.getByRole("button", { name: text.route, exact: true }));
-  await confirm(page, text.route);
+  await confirm(page, text.route, text.routed);
   await expect(page.getByText("Sentetik Merkez B", { exact: true })).toBeVisible();
   await activate(page.getByRole("tab", { name: text.tabs.reports, exact: true }));
   const report = page.getByRole("grid", { name: text.tabs.reports });
@@ -726,7 +699,7 @@ test("Business keeps the open balance until B approves, retries a lost response 
     .last();
   await openLedger();
   await reviewSettlement(page);
-  await confirm(page, text.settlement.submit);
+  await confirm(page, text.settlement.submit, text.settlement.completed.submit);
   await expect(page.getByText(text.settlement.requestState.pending, { exact: true })).toBeVisible();
   await expect(openBalance).toHaveText("₺120,00");
   await expect(
@@ -743,8 +716,7 @@ test("Business keeps the open balance until B approves, retries a lost response 
   await activate(dialog.getByRole("button", { name: common.settings.applyReview, exact: true }));
   await expect(dialog.getByRole("status")).toHaveText(common.events.commandStates.unknown);
   await activate(dialog.getByRole("button", { name: common.studio.retrySameRequest }));
-  await expect(dialog.getByRole("status")).toHaveText(common.events.commandStates.saved);
-  await activate(dialog.getByRole("button", { name: common.settings.discard, exact: true }));
+  await expectCompletion(page, text.settlement.completed.approve, dialog);
   await expect(
     page.getByText(text.settlement.requestState.approved, { exact: true }),
   ).toBeVisible();
@@ -779,7 +751,7 @@ test("Business confirms the submitted request when B decides before the first re
   await activate(page.getByRole("tab", { name: text.tabs.settlement, exact: true }));
   await reviewSettlement(page);
   f.approveBeforeFirstRead();
-  await confirm(page, text.settlement.submit);
+  await confirm(page, text.settlement.submit, text.settlement.completed.submit);
   await expect(
     page.getByText(text.settlement.requestState.approved, { exact: true }),
   ).toBeVisible();
@@ -795,7 +767,7 @@ test("Business removes the pending request when B's delegated settlement grant i
   await page.goto(centerUrl());
   await openLedger();
   await reviewSettlement(page);
-  await confirm(page, text.settlement.submit);
+  await confirm(page, text.settlement.submit, text.settlement.completed.submit);
   await page.goto(centerUrl(second));
   await openLedger();
   const approve = page.getByRole("button", { name: text.settlement.approve, exact: true });
@@ -822,7 +794,7 @@ test("Business refreshes a revoked center in the same document and preserves A's
   await page.goto(centerUrl());
   await openLedger();
   await reviewSettlement(page);
-  await confirm(page, text.settlement.submit);
+  await confirm(page, text.settlement.submit, text.settlement.completed.submit);
   await page.goto(centerUrl(second));
   await openLedger();
   const approve = page.getByRole("button", { name: text.settlement.approve, exact: true });
@@ -856,7 +828,7 @@ for (const [action, outcome, decidingCenter] of [
     await page.goto(centerUrl());
     await openLedger();
     await reviewSettlement(page);
-    await confirm(page, text.settlement.submit);
+    await confirm(page, text.settlement.submit, text.settlement.completed.submit);
     if (decidingCenter === second) {
       await page.goto(centerUrl(second));
       await openLedger();
@@ -864,7 +836,7 @@ for (const [action, outcome, decidingCenter] of [
     const reason = "Sentetik gerekçeli kapanış";
     await page.getByLabel(common.platform.reason, { exact: true }).fill(reason);
     await activate(page.getByRole("button", { name: text.settlement[action], exact: true }));
-    await confirm(page, text.settlement[action]);
+    await confirm(page, text.settlement[action], text.settlement.completed[action]);
 
     const expectClosedUnpaid = async () => {
       await expect(
@@ -912,7 +884,7 @@ test("a Business organization manager can create a center without opening the ow
   await form.getByLabel(text.center, { exact: true }).fill("Yöneticinin yeni merkezi");
   await form.getByLabel(text.timezone, { exact: true }).selectOption("Europe/Istanbul");
   await activate(form.getByRole("button", { name: text.review, exact: true }));
-  await confirm(page, text.add);
+  await confirm(page, text.add, text.created);
   await expect(
     page
       .getByRole("grid", { name: text.title })
@@ -945,7 +917,7 @@ test("a Business owner sees why adding a sixth active center is unavailable", as
   await form.getByLabel(text.center, { exact: true }).fill("Beşinci merkez");
   await form.getByLabel(text.timezone, { exact: true }).selectOption("Europe/Istanbul");
   await activate(form.getByRole("button", { name: text.review, exact: true }), "Enter");
-  await confirm(page, text.add);
+  await confirm(page, text.add, text.created);
 
   const grid = page.getByRole("grid", { name: text.title });
   await expect(grid.getByRole("row", { name: /Beşinci merkez/ })).toBeVisible();
@@ -1099,7 +1071,7 @@ test("Business center switching keeps resource and policy reads scoped to the se
   expect(f.calls.filter(({ op }) => op === "policy_publish_v1")).toEqual([]);
   await activate(editor.getByRole("checkbox"), "Space");
   await activate(apply);
-  await expect(editor.getByRole("status")).toHaveText(common.events.commandStates.saved);
+  await expectCompletion(page, common.settings.completed.changes, editor);
   const writes = f.calls.filter(({ op }) => op === "policy_publish_v1");
   expect(writes).toHaveLength(1);
   expect(writes[0]?.request).toMatchObject({

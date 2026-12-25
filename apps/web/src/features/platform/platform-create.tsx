@@ -246,6 +246,7 @@ export function PlatformCreate({
         <PlatformActionReview
           intent={review}
           title={title}
+          completed={t(($) => $.platform.activity.actions.created)}
           description={t(($) => $.platform.create.effect)}
           rows={[
             { id: "name", title: t(($) => $.platform.create.name), detail: review.name },

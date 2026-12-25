@@ -3,10 +3,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { v7 as uuidv7 } from "uuid";
 import type { RequestManagerSelfAssignCenter } from "@ftksaas/api-contracts";
-import { Button } from "@ftksaas/ui/components/button";
 import { scopedBackend, scopedCommandBackend, type ClientScope } from "../../lib/scoped-backend";
 import { capturePrivateReadback, invalidateCachedFamilies } from "../../lib/cache-invalidation";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { showCompletionNotice } from "../../lib/completion-notice";
+import { PendingButton } from "../../components/completion-notice";
 import { refreshWorkspace, workspaceKeys } from "../workspace/workspace-query";
 
 type SelfAssignment = {
@@ -69,6 +70,8 @@ export function SettingsCenterAssignment({
         !result.centers.some((center) => center.id === centerId && center.accessible)
       )
         throw Error("TEAM_RESULT_UNAVAILABLE");
+      // Doğrulanan yetki bu düğmeyi kaldırabilir; bildirim bu yüzden okumanın sonunda verilir.
+      showCompletionNotice(t(($) => $.settings.completed.centerAssigned));
     },
     onRefresh: invalidateCenterDirectory,
     onAccessLost,
@@ -82,12 +85,14 @@ export function SettingsCenterAssignment({
     return invalidateCachedFamilies(queries, [["settings-team-directory", scope]]);
   }
   const selfAction = t(($) => $.settings.teamNative.assignSelf);
-  const recover = ["unknown", "pending", "saved-unread"].includes(command.state);
+  const { state } = command;
+  const recover = ["unknown", "pending", "saved-unread"].includes(state);
   return (
     <>
-      <Button
+      <PendingButton
         size="sm"
         variant="outline"
+        pending={command.busy}
         isDisabled={command.busy || (locked && !recover)}
         onPress={() => {
           if (command.state === "unknown") {
@@ -111,10 +116,10 @@ export function SettingsCenterAssignment({
         }}
       >
         {selfAction}
-      </Button>
-      {command.state !== "ready" && command.state !== "saved" && (
+      </PendingButton>
+      {state !== "ready" && state !== "writing" && state !== "saved" && (
         <p role="status" className="team-toast">
-          {t(($) => $.events.commandStates[command.state])}
+          {t(($) => $.events.commandStates[state])}
         </p>
       )}
     </>

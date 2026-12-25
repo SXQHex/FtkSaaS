@@ -3,6 +3,7 @@ import { CheckIcon } from "lucide-react";
 import type { UserIdentity } from "@supabase/supabase-js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { PendingButton } from "../../components/completion-notice";
 import { capturePrivateReadback } from "../../lib/cache-invalidation";
 import { readIdentities, linkGoogle, unlinkGoogle } from "./identities";
 import { Button } from "@ftksaas/ui/components/button";
@@ -31,7 +32,7 @@ function GoogleUnlink({
 }: {
   identity: UserIdentity;
   disabled: boolean;
-  onChanged: () => Promise<void>;
+  onChanged: (done: boolean) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const queries = useQueryClient();
@@ -43,15 +44,17 @@ function GoogleUnlink({
     setFailed(false);
     const assertCurrent = capturePrivateReadback(queries);
     try {
+      let done = false;
       try {
         await unlinkGoogle(identity);
         assertCurrent();
+        done = true;
         setOpen(false);
       } catch {
         assertCurrent();
         setFailed(true);
       }
-      await onChanged();
+      await onChanged(done);
     } finally {
       setPending(false);
     }
@@ -97,15 +100,16 @@ function GoogleUnlink({
           <Button variant="outline" isDisabled={pending} onPress={() => setOpen(false)}>
             {t(($) => $.security.cancel)}
           </Button>
-          <Button
+          <PendingButton
+            pending={pending}
             variant="destructive"
-            isDisabled={pending || disabled}
+            isDisabled={disabled}
             onPress={() => {
               void remove().catch(() => {});
             }}
           >
             {t(($) => $.googleIdentity.confirm)}
-          </Button>
+          </PendingButton>
         </DialogFooter>
       </Dialog>
     </>
@@ -116,7 +120,7 @@ export function GoogleIdentities({
   onChanged,
 }: {
   accountId: string;
-  onChanged: () => Promise<void>;
+  onChanged: (done: boolean) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const [linking, setLinking] = useState(false);
@@ -128,8 +132,8 @@ export function GoogleIdentities({
   });
   const current = identities.isError ? undefined : identities.data;
   const google = current?.filter((identity) => identity.provider === "google") ?? [];
-  async function refresh() {
-    await Promise.all([identities.refetch(), onChanged()]);
+  async function refresh(done: boolean) {
+    await Promise.all([identities.refetch(), onChanged(done)]);
   }
   async function link() {
     setLinking(true);

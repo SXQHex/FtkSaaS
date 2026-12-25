@@ -46,6 +46,7 @@ export function EventAttendanceView({
   onMark,
   onAction,
   enabledActions,
+  allowMark = true,
   locked = false,
 }: {
   planned: string;
@@ -60,6 +61,7 @@ export function EventAttendanceView({
   onMark: (id: string, value: Mark) => void;
   onAction: (action: EventAttendanceAction, values?: { actual: string; reason: string }) => void;
   enabledActions: EventAttendanceAction[];
+  allowMark?: boolean;
   locked?: boolean;
 }) {
   const { t } = useTranslation();
@@ -71,7 +73,11 @@ export function EventAttendanceView({
   const canStart = allowed("record_start");
   const canChangeStart = allowed("correct_start");
   const canMark =
-    !locked && !closed && Boolean(actualClock) && (state === "published" || state === "occurred");
+    allowMark &&
+    !locked &&
+    !closed &&
+    Boolean(actualClock) &&
+    (state === "published" || state === "occurred");
   const disableTime = locked || !startsTodayOrEarlier || !(canStart || canChangeStart);
   const status = rows?.reduce(
     (counts, row) => {

@@ -13,6 +13,8 @@ import {readOrganizationErasureReceipt} from '../scripts/organization-erasure-re
 import {eraseExpiredImportObject} from '../scripts/p07-storage-erasure.mjs';
 import {beginBoundR2PilotErasure} from './r2-erasure-pilot-fixture.mjs';
 import {context as testContext,must} from './api-client.mjs';
+import {auditFile,reportWorker} from './report-worker-fixture.mjs';
+import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 import {sha256} from '../scripts/restore-guard.mjs';
 
@@ -101,6 +103,10 @@ export async function verifySignedDocumentErasure({worker,attestor,workerRole,cl
 
   const media=await seedOrganizationMedia(f);
   const roster=await seedOrganizationStudentImport(f);
+  // The Owner takes the audit log and the whole organization along before closing it.
+  const closing=[],exporter=await reportWorker({after:done=>closing.push(done)},await connect(),org);
+  const exports=[(await auditFile(exporter,owner,org,center)).job_id,(await must(owner,'organization_export_start_v1',{org_id:org},key())).job_id];
+  await exporter.drain();for(const done of closing)await done();
   const [{org_id:controlOrg}]=await rows('select org_id from core.people where id=$1',[controlId]);
   const sharedPerson=key(),sharedLink=key();
   await db.query("insert into core.people(id,org_id,display_name,state) values($1,$2,'Synthetic shared login', 'active')",
@@ -138,6 +144,7 @@ export async function verifySignedDocumentErasure({worker,attestor,workerRole,cl
   await db.query('insert into private.organization_live_database_erasure_scopes(db_role,request_id,org_id) values($1,$2,$3)',[workerRole,requestId,org]);
   await db.query('insert into private.organization_managed_file_erasure_scopes(db_role,request_id) values($1,$2)',[workerRole,requestId]);
   await db.query('insert into private.organization_import_copy_erasure_scopes(db_role,request_id) values($1,$2)',[workerRole,requestId]);
+  await db.query('insert into private.organization_export_erasure_scopes(db_role,request_id) values($1,$2)',[workerRole,requestId]);
   const reclaim=async()=>{
    await db.query("update private.p07_privacy_jobs set lease_until=clock_timestamp()-interval '1 second',next_attempt_at=clock_timestamp()-interval '1 second' where id=$1",[jobId]);
    return claim(org,jobId);
@@ -308,7 +315,7 @@ export async function verifySignedDocumentErasure({worker,attestor,workerRole,cl
   if(r2Pilot)await assert.rejects(r2Pilot.reader.withRestoreEvidence('0'.repeat(64),()=>assert.fail('unclosed scope allowed restore')),
    /R2_ERASURE_PENDING/);
   request=await reclaim();
-  const directory=await verifyOrganizationDirectoryErasure({db,worker,attestor,request,requestId,org,terminationReason,reader,store,sourceProjectRef,roster});
+  const directory=await verifyOrganizationDirectoryErasure({db,worker,attestor,request,requestId,org,terminationReason,reader,store,sourceProjectRef,roster,exports});
   await execute(request);
   const [{database}]=await rows(liveDatabase,[requestId]);
   assert.equal(database.state,'completed',JSON.stringify(database));

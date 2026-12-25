@@ -1,7 +1,9 @@
+import { scanAccessibility } from "./accessibility.js";
+import { expectCompletion } from "./completion.js";
 import { activate, newPageForCurrentDevice } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { mockNative } from "./auth-fixture.js";
-import { studioIds as I } from "./studio-fixture.js";
+import { selfScope, studioIds as I } from "./studio-fixture.js";
 import { nativeMutation, uid } from "./pro-completion-fixture.js";
 import { mockSettingsCompletion } from "./settings-native-fixture.js";
 import type { AccountView } from "@ftksaas/api-contracts";
@@ -28,13 +30,39 @@ const initial = {
   platform_suspended: false,
   grace_until: null,
 };
-async function signIn(page: import("@playwright/test").Page) {
+async function submitLogin(page: import("@playwright/test").Page) {
   await page.goto("/login");
   await page.getByLabel("E-posta", { exact: true }).fill("platform-fixture@example.invalid");
   await page.getByLabel("Parola", { exact: true }).fill("Synthetic123");
   await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
-  await expect(page).toHaveURL(/\/account$/);
+}
+async function signIn(
+  page: import("@playwright/test").Page,
+  role: "platform" | "owner" | "staff" = "platform",
+) {
+  await submitLogin(page);
+  if (role === "platform") {
+    await expect(page).toHaveURL(/\/account\/workspace$/);
+    await activate(page.getByRole("button", { name: "Hesabıma geç", exact: true }));
+    await expect(page).toHaveURL(/\/account\?personal=true$/);
+  } else {
+    await expect(page).toHaveURL(/\/account$/);
+  }
   await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
+}
+async function openPlatformNavigation(page: import("@playwright/test").Page) {
+  const navigation = page.getByRole("navigation", { name: text.sections, exact: true });
+  const toggle = page
+    .getByRole("button", { name: common.workspace.toggleNavigation, exact: true })
+    .and(page.locator('[aria-controls="platform-sidebar"]'));
+  await expect(navigation.or(toggle).first()).toBeVisible();
+  if (!(await navigation.isVisible())) await activate(toggle);
+  await expect(navigation).toBeVisible();
+  return navigation;
+}
+async function openPlatformSection(page: import("@playwright/test").Page, name: string) {
+  const navigation = await openPlatformNavigation(page);
+  await activate(navigation.getByRole("link", { name, exact: true }));
 }
 async function platformFixture(
   page: import("@playwright/test").Page,
@@ -80,6 +108,7 @@ async function platformFixture(
             state: "active",
             access_mode: "normal",
             self_context: { person_id: I.self, subscriber_number: null, centers: [] },
+            ...selfScope(role),
           },
         ]),
       );
@@ -92,19 +121,6 @@ async function platformFixture(
             timezone: "Europe/Istanbul",
             state: "active",
             accessible: true,
-            version: 1,
-          },
-        ]),
-      );
-    if (role !== "platform" && operation === "roles_list_v1")
-      return send(
-        list([
-          {
-            id: I.role,
-            person_id: I.self,
-            role,
-            scope_center_id: role === "staff" ? I.center : null,
-            state: "active",
             version: 1,
           },
         ]),
@@ -232,16 +248,14 @@ test("platform console pages organizations, reads an independent detail and veri
   await activate(
     suspend.getByRole("button", { name: common.studio.retrySameRequest, exact: true }),
   );
-  await expect(suspend.getByRole("status")).toHaveText(common.events.commandStates.saved);
-  await activate(suspend.getByRole("button", { name: common.settings.discard, exact: true }));
+  await expectCompletion(page, text.completed.suspended, suspend);
   await expect(page.getByText(text.suspended, { exact: true })).toBeVisible();
   await expect(page.getByText(text.subscriptions.active, { exact: true })).toBeVisible();
   await expect(activityLog(page).getByRole("listitem")).toHaveCount(1);
   await expect(activityLog(page)).toContainText(activity.actions.suspended);
   await expect(activityLog(page)).not.toContainText("Sentetik askı nedeni");
   const resume = await approve(text.resume, "Sentetik açma nedeni");
-  await expect(resume.getByRole("status")).toHaveText(common.events.commandStates.saved);
-  await activate(resume.getByRole("button", { name: common.settings.discard, exact: true }));
+  await expectCompletion(page, text.completed.resumed, resume);
   await expect(page.getByText(text.accessModes.normal, { exact: true })).toBeVisible();
   expect(f.changes()).toBe(2);
   const writes = f.calls.filter(
@@ -250,26 +264,67 @@ test("platform console pages organizations, reads an independent detail and veri
   expect(writes).toHaveLength(3);
   expect(writes[0]!.request.operation_key).toBe(writes[1]!.request.operation_key);
   expect(writes[2]!.request.expected_version).toBe(2);
-  await activate(page.getByRole("link", { name: text.organizations, exact: true }));
+  await openPlatformSection(page, text.organizations);
   await expect(activityLog(page).getByRole("listitem")).toHaveCount(2);
   await expect(activityLog(page).getByRole("listitem").first()).toContainText(
     activity.actions.resumed,
   );
-  await activate(page.getByRole("link", { name: text.studioRequests.title, exact: true }));
+  await openPlatformSection(page, text.studioRequests.title);
   await expect(activityLog(page).getByRole("listitem")).toHaveCount(2);
   f.revoke();
-  await activate(page.getByRole("link", { name: text.organizations, exact: true }));
+  await openPlatformSection(page, text.organizations);
   await expect(page.getByText(text.denied, { exact: true })).toBeVisible();
   await expect(page.getByText(initial.name, { exact: true })).toHaveCount(0);
   await expect(activityLog(page).getByRole("listitem")).toHaveCount(0);
 });
+
+for (const width of [390, 1280])
+  test(`platform shell at ${width}px keeps its own menu, switches workspace and signs out`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await platformFixture(page, "platform");
+    await signIn(page);
+    await activate(page.getByRole("link", { name: text.title, exact: true }));
+    await expect(page.getByRole("main")).toHaveCount(1);
+    await expect(page.getByRole("heading", { name: text.title, exact: true })).toBeVisible();
+    const navigation = await openPlatformNavigation(page);
+    await expect(
+      page.getByRole("navigation", { name: common.workspace.navigation, exact: true }),
+    ).toHaveCount(0);
+    await expect(navigation.getByRole("link")).toHaveText([
+      text.organizations,
+      text.billing.payments,
+      text.operators.title,
+      text.planSales.title,
+      text.studioRequests.title,
+    ]);
+    await expect(
+      navigation.getByRole("link", { name: text.organizations, exact: true }),
+    ).toHaveAttribute("aria-current", "page");
+    expect((await scanAccessibility(page, `platform-shell-${width}`)).violations).toEqual([]);
+    await openPlatformSection(page, text.studioRequests.title);
+    await expect(page).toHaveURL(/\/platform\?section=studio-requests$/);
+    const switchLink = page.getByRole("link", { name: text.switchWorkspace, exact: true });
+    // On a phone the drawer closes itself, so the page behind it is reachable again.
+    await activate(switchLink);
+    await expect(page).toHaveURL(/\/account\/workspace$/);
+    await page.goto("/platform");
+    await page.route("**/auth/v1/logout?scope=local", (route) => route.fulfill({ status: 204 }));
+    await openPlatformNavigation(page);
+    await activate(page.getByRole("button", { name: /Sentetik Platform/ }));
+    const revoked = page.waitForRequest("**/auth/v1/logout?scope=local");
+    await activate(page.getByRole("menuitem", { name: common.auth.signout, exact: true }));
+    await revoked;
+    await expect(page).toHaveURL(/\/login$/);
+  });
 
 for (const role of ["owner", "staff"] as const)
   test(`customer ${role} is denied on the direct platform route before directory reads`, async ({
     page,
   }) => {
     const f = await platformFixture(page, role);
-    await signIn(page);
+    await signIn(page, role);
     await expect(page.getByRole("link", { name: text.title, exact: true })).toHaveCount(0);
     await page.goto(`/platform?organization_id=${target}`);
     await expect(page.getByText(text.denied, { exact: true })).toBeVisible();
@@ -277,6 +332,8 @@ for (const role of ["owner", "staff"] as const)
     await expect(page.getByText(text.denied, { exact: true })).toBeVisible();
     await page.goto("/platform?section=operators");
     await expect(page.getByText(text.denied, { exact: true })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: text.sections, exact: true })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: text.switchWorkspace, exact: true })).toBeVisible();
     expect(
       f.calls.filter(
         ({ operation }) =>
@@ -284,6 +341,87 @@ for (const role of ["owner", "staff"] as const)
       ),
     ).toEqual([]);
   });
+
+test("operator without a studio reaches the platform console from the sign-in picker", async ({
+  page,
+}) => {
+  await platformFixture(page, "platform");
+  await page.route("**/functions/v1/backend-v1/organizations_list_v1", (route) =>
+    route.fulfill({ json: { ok: true, trace_id: I.role, data: list([]) } }),
+  );
+  await submitLogin(page);
+  const entry = common.workspace.entry;
+  await expect(page.getByRole("heading", { name: entry.platform, exact: true })).toBeFocused();
+  await expect(page).toHaveURL(/\/account\/workspace$/);
+  await expect(page.getByRole("radio")).toHaveCount(1);
+  const open = page.getByRole("button", { name: entry.continue, exact: true });
+  await expect(open).toBeDisabled();
+  const platform = page.getByRole("radio", { name: text.title, exact: true });
+  await activate(platform, "Space");
+  await expect(platform).toBeChecked();
+  expect((await scanAccessibility(page, "workspace-entry-platform")).violations).toEqual([]);
+  await activate(open);
+  await expect(page).toHaveURL(/\/platform$/);
+  await expect(page.getByRole("heading", { name: text.title, exact: true })).toBeVisible();
+});
+
+test("operator with one studio chooses between the studio and the platform console", async ({
+  page,
+}) => {
+  await platformFixture(page, "platform");
+  await page.route("**/functions/v1/backend-v1/organizations_list_v1", (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: list([
+          {
+            id: I.org,
+            name: "Operatörün stüdyosu",
+            version: 1,
+            state: "active",
+            access_mode: "normal",
+            self_context: { person_id: I.self, subscriber_number: null, centers: [] },
+            ...selfScope("owner"),
+          },
+        ]),
+      },
+    }),
+  );
+  await page.route("**/functions/v1/backend-v1/centers_list_v1", (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: list([
+          {
+            id: I.center,
+            name: "Operatörün merkezi",
+            timezone: "Europe/Istanbul",
+            state: "active",
+            accessible: true,
+            version: 1,
+          },
+        ]),
+      },
+    }),
+  );
+  await submitLogin(page);
+  const entry = common.workspace.entry;
+  await expect(page).toHaveURL(/\/account\/workspace$/);
+  await expect(page.getByRole("radio")).toHaveCount(2);
+  await activate(page.getByRole("radio", { name: "Operatörün stüdyosu", exact: true }), "Space");
+  await activate(page.getByRole("button", { name: entry.continue, exact: true }));
+  await expect(page).toHaveURL(
+    `${new URL(page.url()).origin}/account?org=${I.org}&center=${I.center}&personal=true`,
+  );
+  // The account page leads back to the same first step, not to the studio's centers.
+  await activate(page.getByRole("link", { name: entry.openPicker, exact: true }));
+  await expect(page).toHaveURL(/\/account\/workspace$/);
+  await activate(page.getByRole("radio", { name: text.title, exact: true }), "Space");
+  await activate(page.getByRole("button", { name: entry.continue, exact: true }));
+  await expect(page).toHaveURL(/\/platform$/);
+});
 
 test("platform reads the live studio request queue with native pagination and hides revoked rows", async ({
   page,
@@ -324,7 +462,7 @@ test("platform reads the live studio request queue with native pagination and hi
   });
   await signIn(page);
   await activate(page.getByRole("link", { name: text.title, exact: true }));
-  await activate(page.getByRole("link", { name: queue.title, exact: true }));
+  await openPlatformSection(page, queue.title);
   await expect(page).toHaveURL(/\/platform\?section=studio-requests$/);
   const region = page.getByRole("region", { name: queue.title, exact: true });
   await region.focus();
@@ -524,8 +662,7 @@ test("operator filters a native payment queue, rejects a report and replays one 
 
   await openDecision(page, 1, billing.reject);
   const rejection = await applyBillingReview(page, billing.reject);
-  await expect(rejection.getByRole("status")).toHaveText(common.events.commandStates.saved);
-  await activate(rejection.getByRole("button", { name: common.settings.discard, exact: true }));
+  await expectCompletion(page, text.completed.paymentDeclined, rejection);
   await expect(page.getByText(billing.states.rejected, { exact: true })).toBeVisible();
   expect(f.subscription.period_end).toBe(initialPeriod);
 
@@ -536,8 +673,7 @@ test("operator filters a native payment queue, rejects a report and replays one 
   await activate(
     approval.getByRole("button", { name: common.studio.retrySameRequest, exact: true }),
   );
-  await expect(approval.getByRole("status")).toHaveText(common.events.commandStates.saved);
-  await activate(approval.getByRole("button", { name: common.settings.discard, exact: true }));
+  await expectCompletion(page, text.completed.paymentAccepted, approval);
   await expect(page.getByText(billing.states.accepted, { exact: true })).toBeVisible();
   await expect(page.getByText(text.subscriptions.active, { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: billing.accept, exact: true })).toHaveCount(0);
@@ -631,8 +767,7 @@ test("operator sees the live grace limit and only extends it after reviewing an 
   await form.getByLabel(text.reason, { exact: true }).fill("Sentetik işlem gerekçesi");
   await activate(action);
   const dialog = await applyBillingReview(page, billing.extend);
-  await expect(dialog.getByRole("status")).toHaveText(common.events.commandStates.saved);
-  await activate(dialog.getByRole("button", { name: common.settings.discard, exact: true }));
+  await expectCompletion(page, text.completed.grace, dialog);
   await expect(page.getByText(/25 Kas 2026.*13:30 UTC/)).toBeVisible();
   await expect(activityLog(page).getByRole("listitem")).toContainText(
     activity.actions.graceExtended,
@@ -766,8 +901,7 @@ test("platform creates a queued studio and a direct organization with a publishe
     await page.getByLabel(text.create.plan, { exact: true }).selectOption(plan.id);
     await activate(page.getByRole("button", { name: text.create.review, exact: true }));
     const dialog = await applyBillingReview(page, text.create.title);
-    await expect(dialog.getByRole("status")).toHaveText(common.events.commandStates.saved);
-    await activate(dialog.getByRole("button", { name: common.settings.discard, exact: true }));
+    await expectCompletion(page, text.activity.actions.created, dialog);
     await activate(page.getByRole("link", { name: text.create.openCreated, exact: true }));
   };
   const commandStart = operations.length;
@@ -876,8 +1010,7 @@ test("platform operator protects the last eligible member, verifies an addition 
   expect(await review.evaluate((dialog) => dialog.scrollWidth <= dialog.clientWidth)).toBe(true);
   expect(writes).toHaveLength(0);
   const grant = await applyBillingReview(page, text.operators.add);
-  await expect(grant.getByRole("status")).toHaveText(common.events.commandStates.saved);
-  await activate(grant.getByRole("button", { name: common.settings.discard, exact: true }));
+  await expectCompletion(page, text.completed.operatorAdded, grant);
   await page.setViewportSize(viewport);
   await expect(page.getByText("Sentetik Yeni Operatör", { exact: true })).toBeVisible();
   await expect(activityLog(page).getByRole("listitem")).toContainText(
@@ -910,6 +1043,103 @@ test("platform operator protects the last eligible member, verifies an addition 
     enabled: false,
     reason: "Kendi yetkimi kaldırıyorum",
   });
+});
+
+test("platform closes Business for sale through a lost response, drops it from new organizations and reopens it", async ({
+  page,
+}, testInfo) => {
+  await platformFixture(page, "platform");
+  const sales = (["starter", "pro", "business"] as const).map((plan) => ({
+    kind: "plan_sale" as const,
+    plan,
+    on_sale: true,
+    version: 1,
+  }));
+  const writes: Record<string, unknown>[] = [];
+  const keys = new Set<unknown>();
+  await page.route("**/functions/v1/backend-v1/*", async (route) => {
+    const operation = new URL(route.request().url()).pathname.split("/").at(-1)!;
+    const request = route.request().postDataJSON();
+    const send = (data: unknown) => route.fulfill({ json: { ok: true, trace_id: I.role, data } });
+    if (operation === "platform_directory_get_v1" && request.view === "plan_sales")
+      return send(list(sales));
+    if (operation === "platform_directory_get_v1" && request.view === "initial_plans")
+      return send(
+        list(
+          sales
+            .filter((row) => row.on_sale)
+            .map((row, index) => ({
+              kind: "initial_plan",
+              id: uid(290 + index),
+              name: row.plan,
+              period: "monthly",
+              currency: "TRY",
+            })),
+        ),
+      );
+    if (operation === "platform_plan_sale_set_v1") {
+      writes.push(request);
+      const row = sales.find((item) => item.plan === request.plan)!;
+      if (!keys.has(request.operation_key)) {
+        expect(request.expected_version).toBe(row.version);
+        keys.add(request.operation_key);
+        row.on_sale = request.on_sale;
+        row.version++;
+        if (keys.size === 1) return route.abort("failed");
+      }
+      return send({
+        operation_id: uid(295),
+        plan: row.plan,
+        on_sale: row.on_sale,
+        version: row.version,
+      });
+    }
+    return route.fallback();
+  });
+  await signIn(page);
+  await page.goto("/platform?section=plans");
+  const plans = page.getByRole("list", { name: text.planSales.title, exact: true });
+  const business = plans.getByRole("listitem").filter({ hasText: "Business" });
+  await expect(plans.getByRole("listitem")).toHaveCount(3);
+  await expect(business.getByText(text.planSales.onSale, { exact: true })).toBeVisible();
+  const close = business.getByRole("button", { name: "Business: Satışa kapat", exact: true });
+  await activate(close);
+  await expect(page.getByText(text.reasonError, { exact: true })).toBeVisible();
+  const reason = page.getByLabel(text.reason, { exact: true });
+  await reason.fill("Business kullanımdan kalktı");
+  await activate(close);
+  const dialog = await applyBillingReview(page, text.planSales.close);
+  await activate(dialog.getByRole("button", { name: common.studio.retrySameRequest, exact: true }));
+  await expectCompletion(page, "Business satışa kapatıldı", dialog);
+  await expect(business.getByText(text.planSales.offSale, { exact: true })).toBeVisible();
+  await testInfo.attach("Plan satışı", {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: "image/png",
+  });
+  await expect(activityLog(page).getByRole("listitem")).toContainText(
+    activity.actions.planSaleClosed,
+  );
+  expect(writes).toHaveLength(2);
+  expect(writes[1]?.operation_key).toBe(writes[0]?.operation_key);
+  expect(writes[0]).toMatchObject({
+    plan: "business",
+    on_sale: false,
+    expected_version: 1,
+    reason: "Business kullanımdan kalktı",
+  });
+
+  await page.goto("/platform?section=create");
+  const planSelect = page.getByLabel(text.create.plan, { exact: true });
+  await expect(planSelect.getByRole("option")).toHaveCount(3);
+  await expect(planSelect).not.toContainText("business");
+
+  await page.goto("/platform?section=plans");
+  await reason.fill("Yeniden satışa açılıyor");
+  await activate(business.getByRole("button", { name: "Business: Satışa aç", exact: true }));
+  const reopen = await applyBillingReview(page, text.planSales.open);
+  await expectCompletion(page, "Business satışa açıldı", reopen);
+  await expect(business.getByText(text.planSales.onSale, { exact: true })).toBeVisible();
+  expect(writes[2]).toMatchObject({ plan: "business", on_sale: true, expected_version: 2 });
 });
 
 test("platform owner label prefers display name, full name, and verified email in order", async ({
@@ -1089,9 +1319,7 @@ test("platform stages and publishes one exact private invoice through lost respo
   const review = await applyBillingReview(page, invoice.publish);
   await expect(review.getByRole("status")).toHaveText(common.events.commandStates.unknown);
   await activate(review.getByRole("button", { name: common.studio.retrySameRequest }));
-  await expect(review.getByRole("status")).toHaveText(common.events.commandStates.saved);
-  await activate(review.getByRole("button", { name: common.settings.discard }));
-  await expect(page.getByText(invoice.published, { exact: true })).toBeVisible();
+  await expectCompletion(page, invoice.completed.published, review);
   await expect(activityLog(page).getByRole("listitem")).toHaveCount(1);
   await expect(activityLog(page)).toContainText(text.activity.actions.invoicePublished);
   expect(attempts.publication).toHaveLength(2);
@@ -1160,8 +1388,7 @@ test("platform invoices paginate and publish a pending invoice discovered after 
   await expect(grid.getByRole("rowheader", { name: historical.invoice_number })).toBeVisible();
   await activate(grid.getByRole("button", { name: invoice.publish, exact: true }));
   const review = await applyBillingReview(page, invoice.publish);
-  await expect(review.getByRole("status")).toHaveText(common.events.commandStates.saved);
-  await activate(review.getByRole("button", { name: common.settings.discard }));
+  await expectCompletion(page, invoice.completed.published, review);
   await expect(grid.getByRole("row").filter({ hasText: pending.invoice_number })).toContainText(
     invoice.publishedStatus,
   );

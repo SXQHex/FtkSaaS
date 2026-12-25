@@ -45,6 +45,10 @@ export interface AccessInvitationRow {
   canResend: boolean;
   canRevoke: boolean;
 }
+export type AccountDate =
+  | { state: "known"; at: string; date: string; title?: string }
+  | { state: "none" }
+  | { state: "unavailable" };
 export interface AccessAccountRow {
   id: string;
   personId: string;
@@ -53,8 +57,8 @@ export interface AccessAccountRow {
   email: string | null;
   inactive: boolean;
   binding: "linked" | "pending" | "unlinked" | "unknown";
-  linkedLabel: string | null;
-  lastSigninLabel: string | null;
+  linkedAt: AccountDate;
+  lastUsed: AccountDate;
   canRemove: boolean;
   canInvite: boolean;
 }
@@ -85,7 +89,6 @@ export function AccessView({
   invitationFilter,
   accountFilter,
   search,
-  resultMessage,
   onInvitationFilter,
   onAccountFilter,
   onSearch,
@@ -106,7 +109,6 @@ export function AccessView({
   invitationFilter: InvitationFilter;
   accountFilter: AccountFilter;
   search: string;
-  resultMessage?: string;
   onInvitationFilter?: (filter: InvitationFilter) => void;
   onAccountFilter?: (filter: AccountFilter) => void;
   onSearch?: (search: string) => void;
@@ -120,6 +122,15 @@ export function AccessView({
 }) {
   const { t } = useTranslation();
   const unknown = t(($) => $.access.unknown);
+  const accountDate = (value: AccountDate) => {
+    if (value.state === "none") return t(($) => $.access.noRecordedUse);
+    if (value.state === "unavailable") return unknown;
+    return (
+      <time dateTime={value.at} title={value.title}>
+        {value.date}
+      </time>
+    );
+  };
   const empty = (message: string) => (
     <Empty className="p-8">
       <EmptyDescription>{message}</EmptyDescription>
@@ -176,18 +187,6 @@ export function AccessView({
           {t(($) => $.people.invite)}
         </Button>
       </header>
-      <div role="status" aria-atomic="true">
-        {resultMessage && (
-          <Alert
-            role="none"
-            className="pointer-events-none fixed inset-s-1/2 bottom-[max(1.5rem,env(safe-area-inset-bottom,0px))] z-40 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-lg border-0 bg-primary px-4 py-2.5 text-primary-foreground shadow-[0_0.5rem_1.5rem_oklch(0_0_0/20%)]"
-          >
-            <AlertDescription className="font-medium text-primary-foreground">
-              {resultMessage}
-            </AlertDescription>
-          </Alert>
-        )}
-      </div>
       <div className="mb-4 grid grid-cols-2 gap-3 min-[901px]:grid-cols-4">
         {summaries.map((item) => (
           <Card key={item.key} size="sm" className="gap-0 py-3">
@@ -470,7 +469,7 @@ export function AccessView({
                   </TableHead>
                   <TableHead className="w-[16.75%]">{t(($) => $.access.account)}</TableHead>
                   <TableHead className="w-[14.375%]">{t(($) => $.access.linkedAt)}</TableHead>
-                  <TableHead className="w-[13.75%]">{t(($) => $.access.lastSignin)}</TableHead>
+                  <TableHead className="w-[13.75%]">{t(($) => $.access.lastUsed)}</TableHead>
                   <TableHead>
                     <span className="sr-only">{t(($) => $.access.actions)}</span>
                   </TableHead>
@@ -532,14 +531,10 @@ export function AccessView({
                         </Badge>
                       </TableCell>
                       <TableCell className="tabular-nums">
-                        {item.binding === "linked"
-                          ? (item.linkedLabel ?? t(($) => $.access.notShared))
-                          : "-"}
+                        {item.binding === "linked" ? accountDate(item.linkedAt) : "-"}
                       </TableCell>
                       <TableCell className="tabular-nums">
-                        {item.binding === "linked"
-                          ? (item.lastSigninLabel ?? t(($) => $.access.notShared))
-                          : "-"}
+                        {item.binding === "linked" ? accountDate(item.lastUsed) : "-"}
                       </TableCell>
                       <TableCell>
                         {item.binding === "linked" ? (

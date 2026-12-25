@@ -25,6 +25,8 @@ import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { SettingsReviewDialog } from "./settings-review-dialog";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
+import { PendingButton } from "@/components/completion-notice";
 import { MfaRequiredError } from "../account/fresh-session";
 import {
   prepareOrganizationLifecycle,
@@ -110,6 +112,15 @@ export function OrganizationLifecyclePanel({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useCompletion(
+    command.state === "saved" && result
+      ? t(($) =>
+          result.kind === "close"
+            ? $.settings.completed.organizationClosed
+            : $.settings.completed.organizationDeletion,
+        )
+      : undefined,
+  );
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -302,13 +313,6 @@ export function OrganizationLifecyclePanel({
               {t(($) => $.settings.organizationLifecycle.deletePreview)}
             </Button>
           </div>
-          {result?.kind === "close" && (
-            <Alert>
-              <AlertDescription>
-                <p role="status">{t(($) => $.settings.organizationLifecycle.closed)}</p>
-              </AlertDescription>
-            </Alert>
-          )}
           {receipt && !result && (
             <Alert>
               <AlertDescription>
@@ -389,9 +393,6 @@ export function OrganizationLifecyclePanel({
             className="min-h-0 flex-1 overflow-y-auto p-5"
           >
             <FieldGroup>
-              {preparing && (
-                <p role="status">{t(($) => $.settings.organizationLifecycle.reading)}</p>
-              )}
               {deletion && <p>{t(($) => $.settings.organizationLifecycle.allData)}</p>}
               {mode !== "resume" && (
                 <Field>
@@ -462,9 +463,9 @@ export function OrganizationLifecyclePanel({
             <Button variant="outline" isDisabled={busy} onPress={close}>
               {t(($) => $.settings.discard)}
             </Button>
-            <Button type="submit" form={`${id}-form`} isDisabled={busy}>
+            <PendingButton type="submit" form={`${id}-form`} pending={preparing} isDisabled={busy}>
               {t(($) => $.settings.organizationLifecycle.review)}
-            </Button>
+            </PendingButton>
           </SheetFooter>
         </Sheet>
       )}
@@ -488,6 +489,7 @@ export function OrganizationLifecyclePanel({
           accepted={accepted}
           onAccepted={setAccepted}
           locked={locked}
+          pending={command.busy}
           onClose={close}
           onApply={
             !command.unavailable &&

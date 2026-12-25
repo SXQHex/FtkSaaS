@@ -237,6 +237,10 @@ test("Members: creation recovers one person, invitation acknowledgement only rer
   expect(
     state.people.find((person) => person.display_name === "Yeni Fixture Üye")!.relationships,
   ).toEqual([]);
+  const createdPerson = state.people.find((person) => person.display_name === "Yeni Fixture Üye")!;
+  await expect(
+    dialog.getByRole("link", { name: "Profili aç ve üyeliği başlat", exact: true }),
+  ).toHaveAttribute("href", `/o/${I.org}/c/${I.center}/people/${createdPerson.id}`);
   await page.setViewportSize({ width: 320, height: 900 });
   await page.emulateMedia({ colorScheme: "dark" });
   expect(await page.evaluate<boolean>("document.documentElement.scrollWidth > innerWidth")).toBe(
@@ -260,6 +264,7 @@ test("Members: server status/cursor reset and exact scoped summaries, responsive
     expect(request).toMatchObject({
       org_id: I.org,
       center_id: I.center,
+      relationship: "student",
       include_member_summary: true,
     });
     const inactive = request.student_status === "inactive";

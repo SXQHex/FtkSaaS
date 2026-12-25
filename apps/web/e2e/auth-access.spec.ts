@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { lockShots } from "./lock-shot.js";
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
@@ -92,6 +93,7 @@ async function mockAccess(page: Page) {
               created_at: instant,
               linked,
               can_send_invitation: !linked,
+              ...(linked ? { linked_at: "2026-03-05T21:30:00Z", last_used_on: "2026-11-17" } : {}),
             },
           }
         : {}),
@@ -279,6 +281,8 @@ test("Access directory: server filters/cursors, summary scope, independent permi
   await expect(page.getByText("Fixture Account Link", { exact: true })).toBeVisible();
   const linkedMember = page.getByRole("row").filter({ hasText: "Fixture Account Link" });
   await expect(linkedMember.locator("[data-slot=avatar-fallback]")).toHaveCSS("font-size", "10px");
+  await expect(page.getByRole("columnheader", { name: "Son kullanım", exact: true })).toBeVisible();
+  await expect(linkedMember.locator("time")).toHaveText(["6 Mar 2026", "17 Kas 2026"]);
   expect(state.reads.at(-1)?.key).toMatchObject({
     directory: "center",
     view: "people",
@@ -589,10 +593,9 @@ test("inviting from Members refreshes the warm access directory in the same SPA"
   await sheet.getByLabel("E-posta", { exact: false }).fill("people-invite@example.invalid");
   await activate(sheet.getByRole("button", { name: "Kişiyi oluştur", exact: true }));
   await expect(sheet.getByText("Kişi kaydedildi. Davet için ayrıca onay ver.")).toBeVisible();
-  await activate(sheet.getByRole("button", { name: "Daveti gönder", exact: true }));
-  await expect(sheet.getByRole("button", { name: "Güncel durumu oku", exact: true })).toBeEnabled();
   state.invitationLabel = "Updated Fixture Invite";
-  await activate(sheet.getByRole("button", { name: "Kapat", exact: true }).first());
+  await activate(sheet.getByRole("button", { name: "Daveti gönder", exact: true }));
+  await expectCompletion(page, "Posta sağlayıcısı gönderimi kabul etti.", sheet);
   const accessLink = page.getByRole("link", { name: "Davetler ve hesaplar", exact: true });
   await expect(accessLink).toHaveAttribute("href", /\/access$/);
   await activate(accessLink);

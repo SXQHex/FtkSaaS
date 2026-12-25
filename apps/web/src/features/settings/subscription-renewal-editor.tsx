@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BackendError } from "../../lib/backend";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { scheduleBackendError } from "../schedule/schedule-presentation";
 import { SettingsReviewDialog } from "./settings-review-dialog";
@@ -50,6 +51,16 @@ export function SubscriptionRenewalEditor({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useCompletion(
+    command.state === "saved"
+      ? t(($) =>
+          before.subscription.cancel_at_period_end
+            ? $.settings.completed.renewalResumed
+            : $.settings.completed.renewalStopped,
+        )
+      : undefined,
+    onClose,
+  );
   const title = before.subscription.cancel_at_period_end
     ? t(($) => $.settings.subscriptionResumeRenewal)
     : t(($) => $.settings.subscriptionStopRenewal);
@@ -82,6 +93,7 @@ export function SubscriptionRenewalEditor({
       accepted={accepted}
       onAccepted={setAccepted}
       locked={locked}
+      pending={preparing || command.busy}
       blockers={error ? [{ id: "error", text: error }] : []}
       onClose={() => {
         if (!locked) onClose();

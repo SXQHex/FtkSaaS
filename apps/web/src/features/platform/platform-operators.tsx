@@ -294,6 +294,11 @@ export function PlatformOperators({
           title={t(($) =>
             review.intent.enabled ? $.platform.operators.add : $.platform.operators.remove,
           )}
+          completed={t(($) =>
+            review.intent.enabled
+              ? $.platform.completed.operatorAdded
+              : $.platform.completed.operatorRemoved,
+          )}
           description={t(($) =>
             review.intent.enabled
               ? $.platform.operators.grantEffect

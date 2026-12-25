@@ -19,9 +19,16 @@ const operator = z.object({
   eligible: z.boolean(),
   granted_at: z.iso.datetime({ offset: true }),
 });
+const planSale = z.object({
+  kind: z.literal("plan_sale"),
+  plan: z.enum(["starter", "pro", "business"]),
+  on_sale: z.boolean(),
+  version: z.number().int().positive().safe(),
+});
 const verifiedAccount = z.object({ kind: z.literal("verified_account"), account_id: z.uuid() });
 export const platformEmail = z.string().trim().pipe(z.email());
 export const platformOperatorKey = (accountId: string) => ["platform-operators", accountId];
+export const platformPlanSalesKey = (accountId: string) => ["platform-plan-sales", accountId];
 export type StudioRequest = NonNullable<Awaited<ReturnType<typeof readPlatformStudioRequest>>>;
 export type ProvisioningIntent = {
   accountId: string;
@@ -40,10 +47,18 @@ export type OperatorIntent = {
   reason: string;
   email?: string;
 };
+export type PlanSaleIntent = {
+  accountId: string;
+  key: string;
+  plan: z.infer<typeof planSale>["plan"];
+  onSale: boolean;
+  version: number;
+  reason: string;
+};
 
 async function allRows<T>(
   backend: Backend,
-  view: "initial_plans" | "operators",
+  view: "initial_plans" | "operators" | "plan_sales",
   schema: z.ZodType<T>,
 ) {
   const rows: T[] = [];
@@ -85,11 +100,21 @@ export async function readPlatformPlans(accountId: string, readContext?: Account
 export async function readPlatformOperators(accountId: string, readContext?: AccountReadContext) {
   return allRows(await scopedBackend({ accountId }, undefined, readContext), "operators", operator);
 }
+export async function readPlanSales(accountId: string, readContext?: AccountReadContext) {
+  return allRows(
+    await scopedBackend({ accountId }, undefined, readContext),
+    "plan_sales",
+    planSale,
+  );
+}
 
 export function provisionIntent(intent: Omit<ProvisioningIntent, "key">): ProvisioningIntent {
   return { ...intent, key: uuidv7() };
 }
 export function operatorIntent(intent: Omit<OperatorIntent, "key">): OperatorIntent {
+  return { ...intent, key: uuidv7() };
+}
+export function planSaleIntent(intent: Omit<PlanSaleIntent, "key">): PlanSaleIntent {
   return { ...intent, key: uuidv7() };
 }
 
@@ -165,4 +190,37 @@ export async function readOperatorResult(intent: OperatorIntent, id?: string) {
   if (roster.some((row) => row.account_id === id) !== intent.enabled)
     throw Error("PLATFORM_OPERATOR_RESULT_INVALID");
   return roster;
+}
+
+export async function confirmPlanSale(intent: PlanSaleIntent) {
+  const current = (await readPlanSales(intent.accountId)).find((row) => row.plan === intent.plan);
+  if (current?.version !== intent.version || current.on_sale === intent.onSale)
+    throw Error("PLATFORM_PLAN_SALE_CHANGED");
+}
+export async function writePlanSale(intent: PlanSaleIntent) {
+  const result = await (
+    await scopedBackend(intent)
+  ).call("platform_plan_sale_set_v1", {
+    ...platformRequest(),
+    operation_key: intent.key,
+    plan: intent.plan,
+    on_sale: intent.onSale,
+    expected_version: intent.version,
+    reason: intent.reason,
+  });
+  if (result.plan !== intent.plan || result.on_sale !== intent.onSale)
+    throw Error("PLATFORM_PLAN_SALE_RESULT_INVALID");
+  return { primary_id: result.plan };
+}
+export async function readPlanSaleResult(intent: PlanSaleIntent, id?: string) {
+  const rows = await readPlanSales(intent.accountId);
+  const current = rows.find((row) => row.plan === intent.plan);
+  if (
+    id !== intent.plan ||
+    !current ||
+    current.version <= intent.version ||
+    current.on_sale !== intent.onSale
+  )
+    throw Error("PLATFORM_PLAN_SALE_RESULT_INVALID");
+  return rows;
 }

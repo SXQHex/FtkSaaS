@@ -18,6 +18,7 @@ import {
   readEarningsPaymentAuthority,
   readEarningsPaymentChain,
 } from "./earnings-payment";
+import { useCompletion } from "@/lib/completion-notice";
 import { useEarningsCommand } from "./use-earnings-command";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
@@ -65,13 +66,9 @@ export function EarningsPaymentEditor({
   const [chosenCurrency, setCurrency] = useState(before?.currency ?? "");
   const [preparing, setPreparing] = useState(false),
     [invalid, setInvalid] = useState(false);
-  const command = useEarningsCommand({
-    onAccessLost,
-    onRefresh: async () => {
-      await onRefresh();
-      onClose();
-    },
-  });
+  const [completed, setCompleted] = useState<string>();
+  const command = useEarningsCommand({ onAccessLost, onRefresh });
+  useCompletion(command.state === "saved" ? completed : undefined, onClose);
   const locked = preparing || command.locked;
   useEffect(() => {
     onLockChange(locked);
@@ -268,11 +265,11 @@ export function EarningsPaymentEditor({
       : people;
   const message = {
     ready: "",
-    writing: t(($) => $.earnings.commandStates.writing),
+    writing: "",
     unknown: t(($) => $.earnings.commandStates.unknown),
     pending: t(($) => $.earnings.commandStates.pending),
     "saved-unread": t(($) => $.earnings.commandStates["saved-unread"]),
-    saved: t(($) => $.earnings.saved),
+    saved: "",
     stale: t(($) => $.earnings.commandStates.rejected),
     rejected: t(($) => $.earnings.commandStates.rejected),
   }[command.state];
@@ -286,6 +283,14 @@ export function EarningsPaymentEditor({
         earnings: candidates,
         before: chain.data?.root,
       });
+      setCompleted(
+        before
+          ? t(($) => $.earnings.completed.corrected)
+          : t(($) => $.earnings.completed.paid, {
+              name: people.find((row) => row.id === draft.personId)?.name ?? "",
+              amount: earningsMoney(amount.toString(), currency),
+            }),
+      );
       await command.start(intent);
     } catch (error) {
       if (!onAccessLost(error)) setInvalid(true);
@@ -348,6 +353,7 @@ export function EarningsPaymentEditor({
           : undefined
       }
       locked={locked}
+      pending={preparing || command.busy}
       allowPersonSelection={!before && !locked && !command.unavailable && command.state === "ready"}
       readOnly={!ready || command.unavailable || command.state !== "ready"}
       onClose={onClose}

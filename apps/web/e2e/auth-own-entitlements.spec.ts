@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
@@ -237,12 +238,7 @@ test("a reservation cancellation refreshes the warm rights panel on return", asy
   const dialog = page.getByRole("alertdialog");
   await dialog.getByLabel("Gerekçe", { exact: true }).fill("Sentetik iptal");
   await activate(dialog.getByRole("button", { name: "İptal et", exact: true }));
-  await expect(
-    dialog.getByText("Rezervasyon iptal edildi; güncel rezervasyon, seans ve haklar okundu.", {
-      exact: true,
-    }),
-  ).toBeVisible();
-  await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
+  await expectCompletion(page, "Rezervasyon iptal edildi", dialog);
   await activate(nav.getByRole("link", { name: "Haklarım", exact: true }));
   await expect(available.getByText("4", { exact: true })).toBeVisible();
   await expect(track).toHaveCSS("background-image", /37\.5%.*50%/);
@@ -293,9 +289,7 @@ test("event cancellation restores the same purchased right and shows one release
     expect(registration.state).toBe("active");
     await activate(checked, "Space");
     await activate(confirmation.getByRole("button", { name: "Etkinliği iptal et", exact: true }));
-    await expect(
-      confirmation.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true }),
-    ).toBeVisible();
+    await expectCompletion(operator, "Etkinlik iptal edildi", confirmation);
     expect(registration.state).toBe("cancelled");
 
     const ledgerRead = page.waitForResponse(
@@ -366,14 +360,16 @@ test("Starter period keeps the same confirmed reservations, attendance, purchase
   const previousReads = state.reads.length;
 
   state.enterStarterPeriod();
-  const roleRead = page.waitForResponse((response) =>
-    new URL(response.url()).pathname.endsWith("/roles_list_v1"),
+  const workspaceRead = page.waitForResponse((response) =>
+    new URL(response.url()).pathname.endsWith("/organizations_list_v1"),
   );
   await page.reload();
-  expect(await (await roleRead).json()).toMatchObject({
-    ok: false,
-    error: { code: "PLAN_FEATURE_UNAVAILABLE" },
+  const ownScope = await workspaceRead;
+  expect(ownScope.request().postDataJSON()).toMatchObject({
+    include_self_management_scope: true,
+    include_self_center_permissions: true,
   });
+  expect(await ownScope.json()).toMatchObject({ ok: true });
   await expectHistoricalReservations();
   await expect(
     page.getByText("Güncel bekleme listesi ve teklifler okunamadı.", { exact: true }),
@@ -383,6 +379,8 @@ test("Starter period keeps the same confirmed reservations, attendance, purchase
   await expectHistoricalRights();
 
   const after = state.reads.slice(previousReads);
+  // The member's own scope comes with the organization; the role directory stays unread.
+  expect(after.filter(({ operation }) => operation === "roles_list_v1")).toEqual([]);
   expect(after).toContainEqual(
     expect.objectContaining({
       operation: "reservation_list_v1",

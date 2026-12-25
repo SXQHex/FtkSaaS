@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';
+import {authUser,fixturePlatform,must,call,context,asOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 
@@ -65,7 +65,9 @@ test('Room configuration and scoped role reads through real Auth/API',async t=>{
   assert.equal((await mutate('room_save_v1',b,k)).version,4);assert.equal((await mutate('room_save_v1',b,k)).replayed,true);
  });
  await t.test('room writes require assigned center and conceal foreign tenant',async()=>{
-  await fail('room_save_v1',{center_id:other,name:'denied',capacity:10},'FORBIDDEN');
+  await asOrganizationManager(db,org,ownerPerson,async()=>{
+   await fail('room_save_v1',{center_id:other,name:'denied',capacity:10},'FORBIDDEN');
+  });
   await fail('room_save_v1',{name:'denied',capacity:10},'NOT_FOUND',stranger);
   await fail('room_save_v1',{center_id:null,name:'denied',capacity:10},'FORBIDDEN');
   await fail('room_save_v1',{room_id:key(),expected_version:1,name:'missing',capacity:10},'NOT_FOUND');
@@ -97,7 +99,9 @@ test('Room configuration and scoped role reads through real Auth/API',async t=>{
   await fail('management_state_get_v1',{...request,selector:{operation:'room_save_v1',key:{room_id:room}},page:{cursor:first.next_cursor}},'VALIDATION_FAILED');
   await fail('management_state_get_v1',{...request,page:{cursor:'bad'}},'VALIDATION_FAILED');
   await fail('management_state_get_v1',{...request,page:{sort:'display_name_asc'}},'VALIDATION_FAILED');
-  await fail('management_state_get_v1',{...request,center_id:other},'FORBIDDEN');
+  await asOrganizationManager(db,org,ownerPerson,async()=>{
+   await fail('management_state_get_v1',{...request,center_id:other},'FORBIDDEN');
+  });
   await fail('management_state_get_v1',request,'NOT_FOUND',stranger);
   const absent=await must(owner,'management_state_get_v1',scope({...request,selector:{operation:'room_save_v1',key:{room_id:key()}}}));assert.deepEqual(absent.items,[]);
  });
@@ -188,7 +192,7 @@ test('Room configuration and scoped role reads through real Auth/API',async t=>{
   const remoteBefore=await remoteSnapshot();
   const historyManager=await linked('rooms-instructor-history-manager','center_manager');
   const historyStaff=await linked('rooms-instructor-history-staff','staff');
-  await db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,'person.manage',true)",[key(),org,center,historyStaff.p]);
+  await db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,'person.manage',true) on conflict(org_id,center_id,person_id,permission) do update set enabled=true",[key(),org,center,historyStaff.p]);
   assert((await must(historyStaff.u,'person_get_v1',scope({person_id:teacher.p}))).relationships.some(x=>x.kind==='instructor'&&x.state==='active'));
   const command={assignment_id:teacher.grant.primary_id,expected_version:teacher.grant.version,reason:'Remove the whole instructor center lifecycle'};
   const preview=()=>mutate('role_revoke_preview_v1',{assignment_id:command.assignment_id,expected_version:command.expected_version});
@@ -317,3 +321,5 @@ import './studio-setup-status-acceptance.mjs';
 import './role-directory-filter-acceptance.mjs';
 import './staff-role-revocation-acceptance.mjs';
 import './team-invitation-and-manager-revocation-acceptance.mjs';
+import './owner-center-authority-acceptance.mjs';
+import './plan-sales-acceptance.mjs';

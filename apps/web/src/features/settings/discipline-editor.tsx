@@ -6,6 +6,7 @@ import { DisciplineSheet, type DisciplineDraft } from "./discipline-sheet";
 import { SettingsReviewDialog } from "./settings-review-dialog";
 import { readDisciplineBase, type DisciplineBase, type DisciplineLevel } from "./discipline-reader";
 import { disciplineDraft, disciplineIntent, type DisciplineIntent } from "./discipline-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { useDisciplineCommand } from "./use-discipline-command";
 
 export function DisciplineEditor({
@@ -46,13 +47,8 @@ export function DisciplineEditor({
   const { accountId, orgId, centerId } = scope;
   const command = useDisciplineCommand({
     onAccessLost,
-    onRefresh: async (result) => {
+    onRefresh: async () => {
       await onRefresh();
-      if (!mounted.current) return;
-      setBase(result);
-      setDraft(disciplineDraft(result));
-      setReview(undefined);
-      setLoaded(true);
     },
   });
   const locked = command.locked || reading;
@@ -60,6 +56,14 @@ export function DisciplineEditor({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useCompletion(
+    command.state === "saved"
+      ? t(($) =>
+          id ? $.settings.completed.disciplineUpdated : $.settings.completed.disciplineAdded,
+        )
+      : undefined,
+    onClose,
+  );
   function handleSourceFailure(failure: unknown) {
     if (!onAccessLost(failure)) setError(t(($) => $.settings.disciplineStatus.readError));
   }
@@ -158,7 +162,7 @@ export function DisciplineEditor({
   const commandState = command.state;
   const notice = reading
     ? t(($) => $.settings.disciplineStatus.reading)
-    : commandState === "ready"
+    : commandState === "ready" || commandState === "writing" || commandState === "saved"
       ? undefined
       : t(($) => $.settings.disciplineStatus[commandState]);
   const recovery = (
@@ -274,6 +278,7 @@ export function DisciplineEditor({
           base?.discipline.presentation.organization.allow_center_description === true
         }
         locked={locked || Boolean(review)}
+        pending={reading && loaded && !review}
         notice={notice}
         error={error}
         onDraft={(next) => {
@@ -298,6 +303,7 @@ export function DisciplineEditor({
         accepted={accepted}
         onAccepted={setAccepted}
         locked={command.locked || reading}
+        pending={command.busy}
         blockers={
           effects?.blocking
             ? [

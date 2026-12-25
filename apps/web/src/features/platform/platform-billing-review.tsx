@@ -22,6 +22,7 @@ import {
 export function PlatformBillingReview({
   intent,
   title,
+  organization,
   detail,
   sourceKey,
   scopeRevision,
@@ -30,6 +31,7 @@ export function PlatformBillingReview({
 }: {
   intent: BillingIntent;
   title: string;
+  organization: string;
   detail: string;
   sourceKey: readonly string[];
   scopeRevision?: number;
@@ -51,6 +53,15 @@ export function PlatformBillingReview({
     <PlatformActionReview
       intent={intent}
       title={title}
+      completed={t(
+        ($) =>
+          intent.kind === "grace"
+            ? $.platform.completed.grace
+            : intent.accepted
+              ? $.platform.completed.paymentAccepted
+              : $.platform.completed.paymentDeclined,
+        { name: organization },
+      )}
       description={detail}
       rows={[{ id: "reason", title: t(($) => $.platform.reason), detail: intent.reason }]}
       beforeWrite={async (decision) => {

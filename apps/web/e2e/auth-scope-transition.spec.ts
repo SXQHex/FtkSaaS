@@ -7,7 +7,7 @@ import {
   mockNative,
   origin,
 } from "./auth-fixture.js";
-import { studioIds as I } from "./studio-fixture.js";
+import { selfScope, studioIds as I } from "./studio-fixture.js";
 import { assertLayoutFit, readLayoutFit } from "./layout.js";
 import common from "../src/locales/tr/common.json" with { type: "json" };
 
@@ -53,6 +53,7 @@ async function scopes(page: import("@playwright/test").Page) {
                   state: "active",
                   access_mode: "normal",
                   version: 1,
+                  ...selfScope("owner"),
                   self_context: {
                     person_id: I.self,
                     subscriber_number: null,
@@ -92,23 +93,6 @@ async function scopes(page: import("@playwright/test").Page) {
           },
         ]),
       );
-    if (op === "roles_list_v1") {
-      expect(r.person_id).toBe(person);
-      return send(
-        list(
-          second
-            ? []
-            : ["owner", "instructor"].map((role, index) => ({
-                id: index ? I.role : I.account,
-                person_id: person,
-                role,
-                scope_center_id: index ? center : null,
-                state: "active",
-                version: 1,
-              })),
-        ),
-      );
-    }
     if (op === "calendar_get_v1") {
       expect(r).toMatchObject({ org_id: org, center_id: center, member_discovery: true });
       if (!second && state.holdFirstCalendar) {

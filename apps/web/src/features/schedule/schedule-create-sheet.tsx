@@ -9,6 +9,7 @@ import {
   SheetFooter,
 } from "@ftksaas/ui/components/sheet";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 import { Field, FieldGroup, FieldLabel, FieldDescription } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
@@ -70,11 +71,14 @@ export function ScheduleCreateSheet({
   notice,
   error,
   locked = false,
+  submitting = false,
+  applying = false,
   onClose,
   onDraft,
   onSubmit,
   onApply,
   recoveryActions,
+  canRepeat = true,
 }: {
   open: boolean;
   scope: ClientScope;
@@ -89,11 +93,17 @@ export function ScheduleCreateSheet({
   notice?: string;
   error?: string;
   locked?: boolean;
+  /** Gönder düğmesinde bekleme işareti. */
+  submitting?: boolean;
+  /** Uygula düğmesinde bekleme işareti. */
+  applying?: boolean;
   onClose: () => void;
   onDraft?: (draft: ScheduleCreateDraft) => void;
   onSubmit?: () => void;
   onApply?: () => void;
   recoveryActions?: ReactNode;
+  /** Weekly programs and an open capacity choice belong to the manager. */
+  canRepeat?: boolean;
 }) {
   const { t } = useTranslation();
   const set = <K extends keyof ScheduleCreateDraft>(key: K, value: ScheduleCreateDraft[K]) =>
@@ -130,29 +140,31 @@ export function ScheduleCreateSheet({
           }}
         >
           <FieldGroup className="gap-4">
-            <Field>
-              <FieldLabel>{t(($) => $.schedule.sessionMode)}</FieldLabel>
-              <ToggleGroup
-                variant="segmented"
-                selectionMode="single"
-                disallowEmptySelection
-                selectedKeys={[draft.mode]}
-                isDisabled={locked || !onDraft}
-                aria-label={t(($) => $.schedule.sessionMode)}
-                onSelectionChange={(keys) => {
-                  const mode = [...keys][0];
-                  if (mode === "single" || mode === "weekly") set("mode", mode);
-                }}
-              >
-                <ToggleGroupItem id="single">{t(($) => $.schedule.single)}</ToggleGroupItem>
-                <ToggleGroupItem id="weekly">{t(($) => $.schedule.weekly)}</ToggleGroupItem>
-              </ToggleGroup>
-              <FieldDescription>
-                {draft.mode === "weekly"
-                  ? t(($) => $.schedule.seriesHint)
-                  : t(($) => $.schedule.singleHint)}
-              </FieldDescription>
-            </Field>
+            {canRepeat && (
+              <Field>
+                <FieldLabel>{t(($) => $.schedule.sessionMode)}</FieldLabel>
+                <ToggleGroup
+                  variant="segmented"
+                  selectionMode="single"
+                  disallowEmptySelection
+                  selectedKeys={[draft.mode]}
+                  isDisabled={locked || !onDraft}
+                  aria-label={t(($) => $.schedule.sessionMode)}
+                  onSelectionChange={(keys) => {
+                    const mode = [...keys][0];
+                    if (mode === "single" || mode === "weekly") set("mode", mode);
+                  }}
+                >
+                  <ToggleGroupItem id="single">{t(($) => $.schedule.single)}</ToggleGroupItem>
+                  <ToggleGroupItem id="weekly">{t(($) => $.schedule.weekly)}</ToggleGroupItem>
+                </ToggleGroup>
+                <FieldDescription>
+                  {draft.mode === "weekly"
+                    ? t(($) => $.schedule.seriesHint)
+                    : t(($) => $.schedule.singleHint)}
+                </FieldDescription>
+              </Field>
+            )}
             {open && draft.mode === "weekly" && (
               <PreparationPicker
                 scope={scope}
@@ -272,8 +284,14 @@ export function ScheduleCreateSheet({
                   required
                   value={draft.capacity}
                   disabled={locked || !onDraft}
+                  aria-describedby={canRepeat ? undefined : "schedule-create-capacity-hint"}
                   onChange={(event) => set("capacity", event.target.value)}
                 />
+                {!canRepeat && (
+                  <FieldDescription id="schedule-create-capacity-hint">
+                    {t(($) => $.schedule.capacityLimitHint)}
+                  </FieldDescription>
+                )}
               </Field>
               {draft.mode === "weekly" && draft.capacityCategories && (
                 <>
@@ -476,15 +494,24 @@ export function ScheduleCreateSheet({
         <Button variant="outline" onPress={onClose} isDisabled={locked}>
           {t(($) => $.people.cancel)}
         </Button>
-        <Button type="submit" form="schedule-create" isDisabled={locked || !onSubmit}>
+        <PendingButton
+          type="submit"
+          form="schedule-create"
+          pending={submitting}
+          isDisabled={locked || !onSubmit}
+        >
           {draft.mode === "weekly"
             ? t(($) => $.schedule.previewSessions)
             : t(($) => $.schedule.createSingle)}
-        </Button>
+        </PendingButton>
         {onApply && (
-          <Button onPress={onApply} isDisabled={locked || preview.some((row) => row.blocked)}>
+          <PendingButton
+            pending={applying}
+            onPress={onApply}
+            isDisabled={locked || preview.some((row) => row.blocked)}
+          >
             {t(($) => $.schedule.createSeries)}
-          </Button>
+          </PendingButton>
         )}
       </SheetFooter>
     </Sheet>

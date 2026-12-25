@@ -5,7 +5,7 @@ import { scopedBackend, type ClientScope, type AccountReadContext } from "../../
 import type { EventView, EventState, Interval } from "@ftksaas/api-contracts";
 import { getTemporal } from "../../lib/temporal";
 import { studioPages } from "../studio/studio";
-import { readStudioInstructors } from "../studio/studio-reads";
+import { readDutyDirectory, readStudioInstructors } from "../studio/studio-reads";
 import { readProductsPage } from "../products/products";
 const count = z.number().int().nonnegative().safe(),
   money = z.string().regex(/^\d+$/),
@@ -178,7 +178,16 @@ export async function readEventDisciplines(scope: ClientScope, readContext?: Acc
     }),
   );
 }
-export async function readEventPeople(scope: ClientScope, readContext?: AccountReadContext) {
+/** Staff read the people they can assign from the role list, without any account detail. */
+export async function readEventPeople(
+  scope: ClientScope,
+  readContext?: AccountReadContext,
+  manages = true,
+) {
+  if (!manages)
+    return (await readDutyDirectory(scope, ["instructor", "assistant"], readContext)).map(
+      (person) => ({ id: person.id, name: person.display_name }),
+    );
   const rows = await readStudioInstructors(scope, undefined, readContext);
   return [
     ...new Map(

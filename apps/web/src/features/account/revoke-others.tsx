@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useTranslation } from "react-i18next";
+import { PendingButton } from "../../components/completion-notice";
 import { z } from "zod";
 import {
   freshPasswordSession,
@@ -25,7 +26,7 @@ import { Input } from "@ftksaas/ui/components/input";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 
 type Intent = Awaited<ReturnType<typeof prepareOthersIntent>>;
-export function RevokeOthers({ onRefresh }: { onRefresh: () => Promise<void> }) {
+export function RevokeOthers({ onRefresh }: { onRefresh: (done: boolean) => Promise<void> }) {
   const { t } = useTranslation();
   const router = useRouter();
   const queries = useQueryClient();
@@ -38,7 +39,7 @@ export function RevokeOthers({ onRefresh }: { onRefresh: () => Promise<void> }) 
   async function prepare() {
     intent.current = await prepareOthersIntent();
     setReady(true);
-    await onRefresh();
+    await onRefresh(false);
   }
   async function reconcileAuth(error: unknown) {
     if (error instanceof MfaRequiredError) {
@@ -98,7 +99,7 @@ export function RevokeOthers({ onRefresh }: { onRefresh: () => Promise<void> }) 
     try {
       await revokeOthers(intent.current);
       close();
-      await onRefresh();
+      await onRefresh(true);
     } catch (error) {
       if (
         error instanceof BackendError &&
@@ -112,7 +113,7 @@ export function RevokeOthers({ onRefresh }: { onRefresh: () => Promise<void> }) 
       } else {
         setFailed(true);
       }
-      await onRefresh();
+      await onRefresh(false);
     } finally {
       setPending(false);
     }
@@ -219,18 +220,27 @@ export function RevokeOthers({ onRefresh }: { onRefresh: () => Promise<void> }) 
             {t(($) => $.security.cancel)}
           </Button>
           {ready ? (
-            <Button
-              isDisabled={pending}
+            <PendingButton
+              pending={pending}
               onPress={() => {
                 void confirm();
               }}
             >
               {t(($) => $.sessions.confirmOthers)}
-            </Button>
+            </PendingButton>
           ) : (
-            <Button type="submit" form="fresh-password" isDisabled={pending}>
-              {t(($) => $.sessions.continue)}
-            </Button>
+            <form.Subscribe selector={(state) => state.isSubmitting}>
+              {(submitting) => (
+                <PendingButton
+                  pending={submitting}
+                  type="submit"
+                  form="fresh-password"
+                  isDisabled={pending}
+                >
+                  {t(($) => $.sessions.continue)}
+                </PendingButton>
+              )}
+            </form.Subscribe>
           )}
         </DialogFooter>
       </Dialog>

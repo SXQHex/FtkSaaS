@@ -23,6 +23,7 @@ import { Input } from "@ftksaas/ui/components/input";
 import { Textarea } from "@ftksaas/ui/components/textarea";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "./completion-notice";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import type { LeadActivityAction, LeadMode, LeadDraft } from "@/features/leads/lead-draft";
@@ -49,10 +50,12 @@ export function LeadSheet({
   recovery,
   errors,
   disabled = false,
+  pending = false,
   readOnly = false,
   onClose,
   onSubmit,
   onMode,
+  canConvert = true,
   offsets = [],
   submitLabel,
   assignmentWritable = false,
@@ -86,10 +89,13 @@ export function LeadSheet({
   recovery?: ReactNode;
   errors?: Partial<Record<keyof LeadDraft, string>>;
   disabled?: boolean;
+  /** Hazırlık veya yazma sürerken basılan düğmede bekleme işareti gösterilir. */
+  pending?: boolean;
   readOnly?: boolean;
   onClose: () => void;
   onSubmit?: () => void;
   onMode?: (mode: LeadMode) => void;
+  canConvert?: boolean;
 }) {
   const { t } = useTranslation(),
     locked = disabled || readOnly;
@@ -500,7 +506,10 @@ export function LeadSheet({
           <>
             <div className="flex flex-wrap gap-2">
               {(["stage", "activity", "offer", "confirm", "convert"] as const)
-                .filter((action) => advanced || action === "activity")
+                .filter(
+                  (action) =>
+                    (advanced || action === "activity") && (canConvert || action !== "convert"),
+                )
                 .map((action) => (
                   <Button
                     key={action}
@@ -529,9 +538,10 @@ export function LeadSheet({
           {t(($) => (activityAction ? $.leads.cancelFollowup : $.leads.close))}
         </Button>
         {!readOnly && (
-          <Button
+          <PendingButton
             type="submit"
             form="lead-form"
+            pending={pending}
             className={cn(activityAction && "rounded-lg")}
             isDisabled={
               disabled ||
@@ -543,7 +553,7 @@ export function LeadSheet({
             }
           >
             {submitLabel ?? t(($) => $.leads.save)}
-          </Button>
+          </PendingButton>
         )}
       </SheetFooter>
     </Sheet>

@@ -4,7 +4,7 @@ const { call } = vi.hoisted(() => ({ call: vi.fn() }));
 vi.mock("../../lib/scoped-backend", () => ({ scopedBackend: vi.fn(async () => ({ call })) }));
 import { previewSale, saleIntent, writeSale, readSaleReceipt, readSaleResult } from "./sale";
 import { readProfileRights, readProfileCatalog, readProfileDisciplines } from "./profile-read";
-import { emptyMemberDraft } from "./member-draft";
+import { emptyMemberDraft, operatorSaleDraft, packageEndDate } from "./member-draft";
 const scope = {
     accountId: "019a7b00-0000-7000-8000-000000000002",
     orgId: "019a7b00-0000-7000-8000-000000000003",
@@ -358,4 +358,30 @@ it("preserves the original purchase deadline rather than extending it with later
   const b = await previewSale(scope, personId, "Europe/Istanbul", product, draft(), a);
   expect(call.mock.calls.at(-1)![1]).not.toHaveProperty("document_purchase_id");
   expect(b.purchase.expiresAt).toBe(b.preview.expires_at);
+});
+
+it("gives a staff sale the package's own length and no price of its own", () => {
+  const terms = { suggested_validity_days: 30 };
+  expect(packageEndDate("2026-01-31", 30)).toBe("2026-03-02");
+  // A clock change inside the period must not move the last day.
+  expect(packageEndDate("2026-03-20", 30)).toBe("2026-04-19");
+  expect(packageEndDate("2026-01-31", null)).toBeUndefined();
+  expect(packageEndDate("", 30)).toBeUndefined();
+  expect(operatorSaleDraft({ ...draft(), netMinor: "100" }, { terms })).toMatchObject({
+    startDate: "2026-11-15",
+    endDate: "2026-12-15",
+    netMinor: "",
+  });
+  expect(operatorSaleDraft(draft(), { terms: {} }).endDate).toBe("");
+});
+it("does not read finance after a sale made without a collection permission", async () => {
+  call.mockResolvedValue(preview());
+  const review = await previewSale(scope, personId, "Europe/Istanbul", product, draft());
+  const intent = saleIntent({ ...review, readsFinance: false });
+  call.mockClear();
+  call.mockResolvedValue([entitlement()]);
+  const result = await readSaleResult(intent, saleId);
+  expect(result).toMatchObject({ currency: "TRY", entitlement: { sale_id: saleId } });
+  expect(result.finance).toBeUndefined();
+  expect(call.mock.calls.map(([operation]) => String(operation))).not.toContain("finance_get_v1");
 });

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useTranslation } from "react-i18next";
+import { PendingButton } from "../../components/completion-notice";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import type { AccountSessionView } from "@ftksaas/api-contracts";
@@ -25,7 +26,7 @@ export function SessionLabel({
 }: {
   session: AccountSessionView;
   onClose: (conflict?: boolean) => void;
-  onRefresh: () => Promise<void>;
+  onRefresh: (done: boolean) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
@@ -45,9 +46,9 @@ export function SessionLabel({
           operationKey: intent.current.key,
         });
         onClose();
-        await onRefresh();
+        await onRefresh(true);
       } catch (error) {
-        await onRefresh();
+        await onRefresh(false);
         if (error instanceof BackendError && error.code === "VERSION_CONFLICT") {
           onClose(true);
         } else {
@@ -127,9 +128,9 @@ export function SessionLabel({
             <Button variant="outline" isDisabled={pending} onPress={() => onClose()}>
               {t(($) => $.security.cancel)}
             </Button>
-            <Button type="submit" form="session-label" isDisabled={pending}>
+            <PendingButton pending={pending} type="submit" form="session-label">
               {t(($) => $.sessions.save)}
-            </Button>
+            </PendingButton>
           </DialogFooter>
         </Dialog>
       )}

@@ -35,6 +35,8 @@ vi.mock("./identities", () => ({
 vi.mock("./password", () => ({ changePassword: password, requestPasswordCode: vi.fn() }));
 vi.mock("./sessions", () => ({ readSessions: sessions }));
 import { SecurityPanel } from "./security-panel";
+import { CompletionNotice } from "../../components/completion-notice";
+import { clearCompletionNotice } from "../../lib/completion-notice";
 beforeEach(() => {
   getSession.mockResolvedValue({
     data: { session: { user: { id: "native-fixture" }, access_token: "native-fixture" } },
@@ -42,7 +44,10 @@ beforeEach(() => {
   });
   account.mockResolvedValue({ id: "fixture" });
 });
-afterEach(() => vi.resetAllMocks());
+afterEach(() => {
+  vi.resetAllMocks();
+  clearCompletionNotice();
+});
 it("keeps an active setup sheet when background factor rereads discover its pending factor or fail", async () => {
   factors.mockResolvedValue({ all: [], totp: [] });
   history.mockResolvedValue({ items: [], next_cursor: null });
@@ -179,6 +184,7 @@ it("starts a fresh security-history chain after an MFA change", async () => {
   const view = render(
     <QueryClientProvider client={client}>
       <SecurityPanel accountId="fixture" />
+      <CompletionNotice hidden={false} />
     </QueryClientProvider>,
   );
   await userEvent.click(await screen.findByRole("button", { name: "Daha fazla" }));
@@ -189,7 +195,7 @@ it("starts a fresh security-history chain after an MFA change", async () => {
   );
   await userEvent.click(await screen.findByRole("button", { name: "Kaldır" }));
   await userEvent.click(screen.getByRole("button", { name: "Uygulamayı kaldır" }));
-  expect(await screen.findByText("Güvenlik bilgileri yenilendi.")).toBeVisible();
+  expect(await screen.findByText("Doğrulama uygulaması kaldırıldı")).toBeVisible();
   expect(history.mock.calls.map(([cursor]) => cursor)).toEqual([undefined, "old-next", undefined]);
   expect(client.getQueryData(historyKey)).toMatchObject({ pageParams: [undefined] });
   await userEvent.click(screen.getByRole("button", { name: "Daha fazla" }));
@@ -207,4 +213,25 @@ it("starts a fresh security-history chain after an MFA change", async () => {
   expect(remove).toHaveBeenCalledOnce();
   view.unmount();
   client.clear();
+});
+it("rereads after a failed MFA removal without announcing a completed change", async () => {
+  const factor = { id: "app", factor_type: "totp", status: "verified", friendly_name: "Telefon" };
+  factors.mockResolvedValue({ all: [factor], totp: [factor] });
+  history.mockResolvedValue({ items: [], next_cursor: null });
+  refreshNative.mockResolvedValue({ error: null });
+  remove.mockRejectedValue(new Error("temporary-network"));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <SecurityPanel accountId="fixture" />
+      <CompletionNotice hidden={false} />
+    </QueryClientProvider>,
+  );
+  await userEvent.click(await screen.findByRole("button", { name: "Kaldır" }));
+  const confirm = screen.getByRole("button", { name: "Uygulamayı kaldır" });
+  await userEvent.click(confirm);
+  await waitFor(() => expect(factors).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(confirm).not.toHaveAttribute("aria-disabled"));
+  expect(screen.getByRole("dialog")).toBeVisible();
+  expect(screen.queryByText("Doğrulama uygulaması kaldırıldı")).not.toBeInTheDocument();
 });

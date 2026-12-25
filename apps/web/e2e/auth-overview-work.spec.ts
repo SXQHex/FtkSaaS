@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
@@ -358,10 +359,7 @@ for (const mode of ["retry", "receipt", "ackUnread"] as const)
         exact: true,
       }),
     );
-    await expect(
-      dialog.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true }),
-    ).toBeVisible();
-    await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
+    await expectCompletion(page, "Takip tamamlandı", dialog);
     await expect(state.card.getByText("Merkez takip kaydı", { exact: true })).toHaveCount(0);
     await expect(state.card.getByRole("status")).toHaveText(
       "Seçili merkezde 2 yetkili bekleyen iş",
@@ -387,10 +385,7 @@ test("application work opens the existing review writer and rereads the queue af
     "Space",
   );
   await activate(dialog.getByRole("button", { name: "Kaydet", exact: true }));
-  await expect(
-    dialog.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true }),
-  ).toBeVisible();
-  await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
+  await expectCompletion(page, "Başvuru kapatıldı", dialog);
   await expect(state.card.getByText("Bekleyen örnek başvuru", { exact: true })).toHaveCount(0);
   expect(state.applicationResultReads()).toBe(1);
   expect(state.writes).toHaveLength(1);

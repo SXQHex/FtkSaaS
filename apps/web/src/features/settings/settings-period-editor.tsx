@@ -4,6 +4,7 @@ import { Button } from "@ftksaas/ui/components/button";
 import { BackendError } from "../../lib/backend";
 import { formatMinorAmount } from "../../lib/money";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { scheduleBackendError } from "../schedule/schedule-presentation";
 import { PlanSheet } from "./plan-sheet";
@@ -58,6 +59,10 @@ export function SettingsPeriodEditor({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useCompletion(
+    command.state === "saved" ? t(($) => $.settings.completed.period) : undefined,
+    onClose,
+  );
   const title = t(($) => $.settings.periodEditorTitle);
   const description = [
     t(($) => $.settings.periodEditorHint),
@@ -123,6 +128,7 @@ export function SettingsPeriodEditor({
         accepted={accepted}
         onAccepted={setAccepted}
         locked={locked}
+        pending={command.busy}
         onClose={() => {
           if (locked) return;
           if (command.state === "ready") {
@@ -137,7 +143,6 @@ export function SettingsPeriodEditor({
               }
             : undefined
         }
-        notice={command.state === "saved" ? t(($) => $.settings.periodSubmitted) : undefined}
         recoveryActions={
           <EventCommandNotice command={command} onReload={() => window.location.reload()} />
         }
@@ -151,6 +156,7 @@ export function SettingsPeriodEditor({
       description={description}
       selected={selected}
       locked={locked}
+      pending={preparing}
       error={error}
       options={
         before.subscription.billing?.period_change_options.map((option) => ({

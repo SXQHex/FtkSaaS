@@ -1,6 +1,6 @@
 import { activate } from "./device-input.js";
 import { expect, type Page } from "@playwright/test";
-import { mockStudio, studioIds as I } from "./studio-fixture.js";
+import { mockStudio, selfScope, studioIds as I } from "./studio-fixture.js";
 import { openAccountFromWorkspacePicker, origin } from "./auth-fixture.js";
 import type { AttendanceView, ReservationView, SessionView } from "@ftksaas/api-contracts";
 const id = (n: number) => `019a7b00-0000-7000-8000-${String(n).padStart(12, "0")}`;
@@ -116,6 +116,7 @@ export async function mockOwnReservations(
             state: "active",
             access_mode: "normal",
             version: 1,
+            ...(options.noStudent ? selfScope("owner") : {}),
             self_context: {
               person_id: I.self,
               subscriber_number: null,
@@ -146,22 +147,7 @@ export async function mockOwnReservations(
       });
     }
     if (operation === "roles_list_v1")
-      return options.noStudent
-        ? send({
-            items: [
-              {
-                id: I.role,
-                person_id: I.self,
-                role: "owner",
-                scope_center_id: null,
-                state: "active",
-                version: 1,
-              },
-            ],
-            next_cursor: null,
-            as_of: "2026-11-16T12:00:00Z",
-          })
-        : reject(options.starter ? "PLAN_FEATURE_UNAVAILABLE" : "FORBIDDEN");
+      return reject(options.starter ? "PLAN_FEATURE_UNAVAILABLE" : "FORBIDDEN");
     if (
       operation === "management_state_get_v1" &&
       req.operation === "waitlist_join_v1" &&

@@ -3,8 +3,10 @@ import { useBlocker, useRouter } from "@tanstack/react-router";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useTranslation } from "react-i18next";
 import { BackendError } from "../../lib/backend";
+import { useCompletion } from "@/lib/completion-notice";
+import { formatInvitationJobStatus } from "../access/access";
 import type { JobRef, JobStatusView, PersonView } from "@ftksaas/api-contracts";
-import { Button } from "@ftksaas/ui/components/button";
+import { Button, LinkButton } from "@ftksaas/ui/components/button";
 import { PeopleEntrySheet } from "@/components/people-entry-sheet";
 import {
   readPeoplePage,
@@ -41,6 +43,7 @@ export function PersonEntry({
   onLockChange,
   onCreated,
   onInvitationReadback,
+  profileHref,
 }: {
   scope: PeopleScope;
   open: boolean;
@@ -48,6 +51,7 @@ export function PersonEntry({
   onLockChange: (locked: boolean) => void;
   onCreated: (person: PersonView) => Promise<void>;
   onInvitationReadback?: (status: JobStatusView) => Promise<void>;
+  profileHref?: (personId: string) => string;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -148,7 +152,6 @@ export function PersonEntry({
         createdId.current = await createPerson(createIntent.current);
       }
       if (!mounted.current) return;
-      setNotice("created-unread");
       await rereadCreated();
     } catch (error) {
       if (!mounted.current || identityLost(error)) return;
@@ -187,7 +190,6 @@ export function PersonEntry({
       jobRef.current = receipt;
       if (!mounted.current) return;
       setJob(receipt);
-      setNotice("job-unread");
       await readJob();
     } catch (error) {
       if (!mounted.current || identityLost(error)) return;
@@ -232,38 +234,47 @@ export function PersonEntry({
       if (mounted.current) setBusy(false);
     }
   }
+  const delivery = jobStatus?.email_delivery?.state;
+  const completed =
+    notice === "job" &&
+    jobStatus?.state === "succeeded" &&
+    delivery !== "bounced" &&
+    delivery !== "complained" &&
+    delivery !== "failed"
+      ? formatInvitationJobStatus(t, jobStatus)
+      : undefined;
+  useCompletion(completed, onClose);
   const message =
-    notice === "ready"
+    completed ||
+    notice === "ready" ||
+    notice === "creating" ||
+    notice === "created" ||
+    notice === "inviting"
       ? undefined
-      : notice === "creating"
-        ? t(($) => $.people.creating)
-        : notice === "created"
-          ? undefined
-          : notice === "create-unknown" || notice === "invite-unknown"
-            ? t(($) => $.studio.resourceUnknown)
-            : notice === "created-unread"
-              ? t(($) => $.people.createdUnread)
-              : notice === "rejected"
-                ? t(($) => $.people.writeRejected)
-                : notice === "inviting"
-                  ? t(($) => $.people.inviting)
-                  : notice === "job-unread"
-                    ? t(($) => $.people.jobUnread)
-                    : job
-                      ? [
-                          t(($) => $.studio.invitationJobStates[jobStatus?.state ?? job.state]),
-                          jobStatus?.email_delivery
-                            ? t(
-                                ($) =>
-                                  $.studio.invitationDeliveryStates[
-                                    jobStatus.email_delivery!.state
-                                  ],
-                              )
-                            : "",
-                        ]
-                          .filter(Boolean)
-                          .join(" ")
-                      : undefined;
+      : notice === "create-unknown" || notice === "invite-unknown"
+        ? t(($) => $.studio.resourceUnknown)
+        : notice === "created-unread"
+          ? t(($) => $.people.createdUnread)
+          : notice === "rejected"
+            ? t(($) => $.people.writeRejected)
+            : notice === "job-unread"
+              ? t(($) => $.people.jobUnread)
+              : job
+                ? [
+                    t(($) => $.studio.invitationJobStates[jobStatus?.state ?? job.state]),
+                    jobStatus?.email_delivery
+                      ? t(($) => $.studio.invitationDeliveryStates[jobStatus.email_delivery!.state])
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")
+                : undefined;
+  const profileLink =
+    person && profileHref && !locked ? (
+      <LinkButton variant="outline" href={profileHref(person.id)}>
+        {t(($) => $.people.openCreatedProfile)}
+      </LinkButton>
+    ) : undefined;
   const recovery = [
     "create-unknown",
     "invite-unknown",
@@ -295,7 +306,10 @@ export function PersonEntry({
           {t(($) => $.people.refresh)}
         </Button>
       )}
+      {profileLink}
     </div>
+  ) : profileLink ? (
+    <div className="flex flex-wrap gap-2">{profileLink}</div>
   ) : undefined;
   return (
     <form.Field name="name">
@@ -340,6 +354,7 @@ export function PersonEntry({
                       : undefined
                   }
                   busy={busy}
+                  pending={notice === "creating" || notice === "inviting"}
                   locked={locked}
                   invitationNotice={message}
                   recoveryActions={recovery}

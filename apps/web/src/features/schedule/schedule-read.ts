@@ -5,24 +5,54 @@ import { BackendError, queryBackendRead } from "../../lib/backend";
 import type {
   CenterView,
   CalendarItem,
+  DisciplineView,
   Interval,
+  PersonView,
   ResourceRef,
   SessionView,
 } from "@ftksaas/api-contracts";
 import { readClosureContext } from "../studio/closure";
 import { readStudioResources } from "../studio/studio";
-import { readStudioInstructors } from "../studio/studio-reads";
+import { readDutyDirectory, readStudioInstructors } from "../studio/studio-reads";
 import { calendarSessionProjection, sessionIdentity } from "./calendar-session";
 
+/** `decide` manages the program, `operate` prepares single sessions and `view` only reads them. */
+export type ScheduleAccess = "decide" | "operate" | "view";
+export interface ScheduleInstructor {
+  assignable: boolean;
+  person: Pick<PersonView, "id" | "display_name">;
+}
+async function readScheduleInstructors(
+  scope: ClientScope,
+  access: ScheduleAccess,
+  readContext?: AccountReadContext,
+): Promise<ScheduleInstructor[]> {
+  if (access === "view") return [];
+  if (access === "operate")
+    return (await readDutyDirectory(scope, ["instructor"], readContext)).map((person) => ({
+      assignable: true,
+      person,
+    }));
+  return (await readStudioInstructors(scope, undefined, readContext)).map((row) => ({
+    assignable: row.active && row.accountAccessGranted === true,
+    person: row.person,
+  }));
+}
+const noResources: Awaited<ReturnType<typeof readStudioResources>> = {
+  rooms: [],
+  classes: [],
+  disciplines: [] as DisciplineView[],
+};
 export async function readScheduleSources(
   scope: ClientScope,
   readContext?: AccountReadContext,
   verifiedCenter?: CenterView,
+  access: ScheduleAccess = "decide",
 ) {
   const [center, resources, instructors] = await Promise.all([
     verifiedCenter ?? readClosureContext(scope, readContext).then((context) => context.center),
-    readStudioResources(scope, readContext),
-    readStudioInstructors(scope, undefined, readContext),
+    access === "view" ? noResources : readStudioResources(scope, readContext),
+    readScheduleInstructors(scope, access, readContext),
   ]);
   return { scope: { ...scope }, center, resources, instructors };
 }
@@ -72,7 +102,7 @@ type ScheduleRangeSession = Pick<
   | "capacity"
   | "assignments"
   | "room_labels"
->;
+> & { instructor_labels?: { person_id: string; name: string }[] };
 export type ScheduleReadItem =
   | { type: "session"; item: CalendarItem; session: ScheduleRangeSession }
   | { type: "event"; item: CalendarItem };
@@ -280,6 +310,7 @@ export async function readScheduleEditor(
   scope: ClientScope,
   sessionId: string,
   signal?: AbortSignal,
+  access: ScheduleAccess = "decide",
 ) {
   const backend = await scopedBackend(scope, signal);
   const session = sessionIdentity(
@@ -295,7 +326,8 @@ export async function readScheduleEditor(
     }),
     sessionId,
   );
-  if (Date.parse(session.starts_at) <= Date.now()) return { session, resources: null };
+  if (access === "view" || Date.parse(session.starts_at) <= Date.now())
+    return { session, resources: null };
   const page = await backend
     .call("management_state_get_v1", {
       client_api_version: 1,

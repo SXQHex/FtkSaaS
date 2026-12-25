@@ -2,7 +2,7 @@ import test,{resources} from './p07-diagnostics.mjs';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {createHmac} from 'node:crypto';
-import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';
+import {authUser,fixturePlatform,must,call,context,asOrganizationManager} from './api-client.mjs';
 import {newUuidV7 as id} from '../scripts/uuid.mjs';
 import {timedFetch} from './request-diagnostics.mjs';
 import {configurationSql} from '../scripts/configure-invitation-delivery.mjs';
@@ -132,8 +132,10 @@ test('XREQ-003: native Auth invitation job scope, durable leases and provider ha
   await t.test('sender role loss closes job access and prevents dispatch',async()=>{
    job=(await send()).job_id;const roles=(await db.query("update core.role_assignments set state='inactive' where org_id=$1 and person_id=$2 and scope_center_id=$3 and state='active' returning id",[org,person,center])).rows;
    assert(roles.length>0);
-   try{const denied=await call(owner,'job_status_get_v1',{org_id:org,job_id:job});assert.equal(denied.result.error.code,'NOT_FOUND');assert.equal(await claim(),null);assert.equal((await db.query('select state from core.outbox_jobs where id=$1',[job])).rows[0].state,'cancelled');}
-   finally{await db.query("update core.role_assignments set state='active' where id=any($1::uuid[])",[roles.map(r=>r.id)]);}
+   await asOrganizationManager(db,org,person,async()=>{
+    try{const denied=await call(owner,'job_status_get_v1',{org_id:org,job_id:job});assert.equal(denied.result.error.code,'NOT_FOUND');assert.equal(await claim(),null);assert.equal((await db.query('select state from core.outbox_jobs where id=$1',[job])).rows[0].state,'cancelled');}
+    finally{await db.query("update core.role_assignments set state='active' where id=any($1::uuid[])",[roles.map(r=>r.id)]);}
+   });
   });
   await t.test('provider acceptance remains recorded if invitation is revoked before completion',async()=>{
    job=(await send()).job_id;const c=await claim();assert.equal((await worker(c,{invitation_phase:'authorize'})).authorized,true);

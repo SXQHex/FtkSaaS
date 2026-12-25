@@ -16,9 +16,13 @@ import { LinkButton } from "@ftksaas/ui/components/button";
 import { PeopleView, type PeopleFilter } from "@/components/people-view";
 import { usePeopleSummaryLayout } from "./use-people-summary-layout";
 import { PersonEntry } from "./person-entry";
-import { readPeoplePage, type PeopleScope } from "./people";
+import { readMemberPage, type PeopleScope } from "./people";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
-import { hasWorkspaceManagementScope, workspaceRoles } from "../workspace/workspace";
+import {
+  hasCenterPermission,
+  hasWorkspaceManagementScope,
+  workspaceRoles,
+} from "../workspace/workspace";
 import {
   profileRightsKey,
   readProfileRights,
@@ -33,7 +37,7 @@ import { reachedPlanLimit, settingsSubscriptionQuery } from "../settings/setting
 import { routeErrorState } from "../states/route-state";
 import { PlanLimitState } from "../states/plan-limit-state";
 import { PlanLimitActions } from "../states/plan-limit-actions";
-import type { AccountView, PersonView } from "@ftksaas/api-contracts";
+import type { AccountView, Permission, PersonView } from "@ftksaas/api-contracts";
 
 import { peopleRow, selectedPackageLabel } from "./people-summary";
 import { readMergeDirectory } from "./merge-directory";
@@ -194,12 +198,11 @@ function PeopleContent({
       cursors[index],
     ],
     queryFn: (context) =>
-      readPeoplePage(
+      readMemberPage(
         scope,
         queryText,
         cursors[index],
         filter === "all" ? undefined : filter,
-        "rights-display",
         context.signal,
         context,
       ),
@@ -211,6 +214,11 @@ function PeopleContent({
       ? workspace.data.centers.find((row) => row.id === scope.centerId && row.accessible)
       : undefined;
   const roles = center ? workspaceRoles(workspace.data, scope.centerId) : [];
+  // A failed recheck keeps the last known permissions so an open command stays mounted.
+  const can = (permission: Permission) =>
+    hasCenterPermission(workspace.data, scope.centerId, permission);
+  const manages = hasWorkspaceManagementScope(workspace.data, scope.centerId);
+  const canCreatePerson = can("person.manage");
   const canReadCapacity = roles.includes("owner");
   const subscription = useQuery({
     ...settingsSubscriptionQuery(scope),
@@ -252,6 +260,7 @@ function PeopleContent({
     queryFn: (context) => readProfileCatalog(scope, context),
     enabled: Boolean(
       center &&
+      can("product.read") &&
       (allocation ||
         (showMemberSummary &&
           rights.data?.length !== undefined &&
@@ -276,6 +285,7 @@ function PeopleContent({
     queryKey: ["merge-directory", scope.accountId, scope.orgId, scope.centerId, "suggestion-count"],
     queryFn: async (context) =>
       (await readMergeDirectory(scope, "suggested", "", undefined, 1, context)).summary.filtered,
+    enabled: manages,
     retry: false,
   });
   useEffect(() => {
@@ -330,13 +340,7 @@ function PeopleContent({
           undefined,
         ],
         readFirstPage: () =>
-          readPeoplePage(
-            scope,
-            queryText,
-            undefined,
-            filter === "all" ? undefined : filter,
-            "rights-display",
-          ),
+          readMemberPage(scope, queryText, undefined, filter === "all" ? undefined : filter),
       });
       setCursors([undefined]);
       setIndex(0);
@@ -360,9 +364,7 @@ function PeopleContent({
   const activeMemberLimit = reachedPlanLimit(subscriptionData, "active_students");
   const canChangePlan = !!subscriptionData?.billing?.upgrade_options?.length;
   const planActionScope =
-    center && hasWorkspaceManagementScope(workspace.data, center.id)
-      ? { ...params, canManagePlan: canReadCapacity }
-      : undefined;
+    center && manages ? { ...params, canManagePlan: canReadCapacity } : undefined;
   const listError = query.isError ? routeErrorState(query.error) : undefined;
   const limitPage = locked ? undefined : listError?.planLimit;
   const limitPanel = useRef<HTMLDivElement>(null);
@@ -445,14 +447,19 @@ function PeopleContent({
           if (!locked) void navigate(profileLocation(personId));
         }}
         profileHref={(personId) => router.buildLocation(profileLocation(personId)).href}
-        onAllocate={
-          canAllocate && selectedMember && center
-            ? () =>
-                setAllocation({
-                  id: selectedMember.id,
-                  name: selectedMember.display_name,
-                  timezone: center.timezone,
-                })
+        allocation={
+          can("sale.write")
+            ? {
+                onAllocate:
+                  canAllocate && selectedMember && center
+                    ? () =>
+                        setAllocation({
+                          id: selectedMember.id,
+                          name: selectedMember.display_name,
+                          timezone: center.timezone,
+                        })
+                    : undefined,
+              }
             : undefined
         }
         activeSummary={capacity}
@@ -494,22 +501,36 @@ function PeopleContent({
           void query.refetch();
         }}
         actions={{
-          invitations: router.buildLocation({ to: "/o/$orgId/c/$centerId/access", params }).href,
-          merge: router.buildLocation({ to: "/o/$orgId/c/$centerId/people/merge", params }).href,
-          import: () => {
-            if (!locked)
-              void navigate({
-                to: "/o/$orgId/c/$centerId/reports",
-                params: { orgId: scope.orgId, centerId: scope.centerId },
-                search: { action: "import" },
-              });
-          },
+          ...(can("invite.student")
+            ? {
+                invitations: router.buildLocation({ to: "/o/$orgId/c/$centerId/access", params })
+                  .href,
+              }
+            : {}),
+          ...(manages
+            ? {
+                merge: router.buildLocation({ to: "/o/$orgId/c/$centerId/people/merge", params })
+                  .href,
+                import: () => {
+                  if (!locked)
+                    void navigate({
+                      to: "/o/$orgId/c/$centerId/reports",
+                      params: { orgId: scope.orgId, centerId: scope.centerId },
+                      search: { action: "import" },
+                    });
+                },
+              }
+            : {}),
         }}
-        onInvite={() => {
-          setEntryGeneration((value) => value + 1);
-          setEntryStarted(true);
-          setEntryOpen(true);
-        }}
+        onInvite={
+          canCreatePerson
+            ? () => {
+                setEntryGeneration((value) => value + 1);
+                setEntryStarted(true);
+                setEntryOpen(true);
+              }
+            : undefined
+        }
         interactionLocked={locked}
       />
       {allocation && (
@@ -525,11 +546,13 @@ function PeopleContent({
             disciplines: !disciplines.isError ? (disciplines.data ?? []) : [],
           }}
           sourceAvailable={Boolean(center && !catalog.isError && catalog.data)}
+          packageTerms={!hasWorkspaceManagementScope(workspace.data, centerId)}
+          canCollect={can("finance.collect")}
           onLockChange={publishLock}
           onClose={() => setAllocation(undefined)}
           onAccessLost={accessLost}
           onRefresh={async (result, assertCurrent) => {
-            await invalidateFinanceViews(queries, scope, allocation.id, result.finance.currency);
+            await invalidateFinanceViews(queries, scope, allocation.id, result.currency);
             assertCurrent();
             await cacheVerifiedReadback(
               queries,
@@ -551,7 +574,7 @@ function PeopleContent({
           }}
         />
       )}
-      {(entryStarted || inviteRequested) && (
+      {(entryStarted || (inviteRequested && canCreatePerson)) && (
         <PersonEntry
           key={inviteRequested ? "shortcut" : entryGeneration}
           scope={scope}
@@ -564,6 +587,7 @@ function PeopleContent({
           onLockChange={publishLock}
           onCreated={created}
           onInvitationReadback={() => invalidateAccessDirectories(queries, scope)}
+          profileHref={(personId) => router.buildLocation(profileLocation(personId)).href}
         />
       )}
     </>

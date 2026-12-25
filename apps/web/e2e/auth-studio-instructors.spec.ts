@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate, attemptOutsideDismissal, hasTouchInput } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { scanAccessibility } from "./accessibility.js";
@@ -63,9 +64,7 @@ test("Studio instructor: acknowledged contact edit is not replayed when class gr
     [],
   );
   await activate(retry);
-  await expect(
-    dialog.getByText("İşlemler kaydedildi; güncel bilgiler yüklendi.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Eğitmen güncellendi", dialog);
   expect(state.writes.map((write) => write.operation)).toEqual([
     "person_update_v1",
     "class_assignment_set_v1",
@@ -224,9 +223,9 @@ for (const width of [1440, 320]) {
     expect(state.writes).toEqual([]);
     await dialog.locator("#instructor-email").fill("changed@example.invalid");
     await activate(dialog.getByRole("button", { name: "Kaydet", exact: true }));
-    await expect(
-      dialog.getByText("İşlemler kaydedildi; güncel bilgiler yüklendi.", { exact: true }),
-    ).toBeVisible();
+    await expectCompletion(page, "Eğitmen güncellendi", dialog);
+    await activate(page.getByRole("button", { name: /Örnek Eğitmen/ }));
+    await select.selectOption("1");
     await expect(dialog.locator("#instructor-email")).toHaveValue("changed@example.invalid");
     expect(state.effects).toEqual(["person_update_v1"]);
     expect(state.people[0]!.contacts?.[0]).toMatchObject({
@@ -237,9 +236,9 @@ for (const width of [1440, 320]) {
     await dialog.locator("#instructor-email").fill("added@example.invalid");
     expect(state.effects).toHaveLength(1);
     await activate(dialog.getByRole("button", { name: "Kaydet", exact: true }));
-    await expect(
-      dialog.getByText("İşlemler kaydedildi; güncel bilgiler yüklendi.", { exact: true }),
-    ).toBeVisible();
+    await expectCompletion(page, "Eğitmen güncellendi", dialog);
+    await activate(page.getByRole("button", { name: /Örnek Eğitmen/ }));
+    await select.selectOption("2");
     await expect(dialog.locator("#instructor-email")).toHaveValue("added@example.invalid");
     expect(state.people[0]!.contacts?.map((contact) => contact.value)).toEqual([
       "native@example.invalid",

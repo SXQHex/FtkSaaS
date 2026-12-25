@@ -1,6 +1,6 @@
 # Güvenlik kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `ab7387cbcc71433c2f957b24809f1bb35c8405615a31067a9c3ccbd3aee4356d`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `473a4d07f9721a35d10eaffd6d3e076e7cd3a8f90fe78410990d8047e210a7dc`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 İnsan istemci native Auth ile JWT doğrulanan Edge yolunu, düz merkez listesi ise [istemci protokolündeki](client-integration.md) Data API yolunu kullanır. Canlı oturum/MFA/tenant/rol/plan denetlenir. İstemci erişimi core/private ve service-only RPC dışında kalır. Worker ve public credential transport ayrı yetki yollarıdır. [Teknik sözleşme](contracts/02-FtkSaaS-teknik-sozlesme.md) ve [iş akışları](workflows.md#wf00) normatif ayrıntıyı taşır.
 
@@ -90,6 +90,7 @@ Aşağıdaki liste güvenlik DDL içeren kaynak dosyalarıdır; son policy/grant
 | [instructor-earnings.sql](../apps/backend/database/instructor-earnings.sql) | `21f7dd89c69c3c442b229ea5fec408957623040ab137c6fd806d40296a830156` |
 | [instructor-finance-directory.sql](../apps/backend/database/instructor-finance-directory.sql) | `30e522701f295b86d0d7819a4bb749fe81db685aeaa4b89f5b0577c515c1d485` |
 | [instructor-self-account.sql](../apps/backend/database/instructor-self-account.sql) | `147cefb1afa6618de42b6e47b96a2317a1abbc55a87581865a15dbc634887bc9` |
+| [invitation-account-start.sql](../apps/backend/database/invitation-account-start.sql) | `db54ac3b88a3dc8e8b218963fccd11cd6b6540ce096e833ad61d5b413fe785aa` |
 | [invitation-delivery.sql](../apps/backend/database/invitation-delivery.sql) | `23b2826e79268e2326992c47a504192c6441fc9be153f702b3bd22e12e7500b6` |
 | [lesson-request-actionability.sql](../apps/backend/database/lesson-request-actionability.sql) | `e16edce7ffbdba7d903a350192e0b50c10b6dcb0818e4e21e79b8106c9d26add` |
 | [lesson-request-catalog.sql](../apps/backend/database/lesson-request-catalog.sql) | `44d6d95780d3854f3f24f4aa0693db9b6420307a20261df6f8ddd2962c0ee461` |
@@ -209,7 +210,7 @@ Aşağıdaki liste güvenlik DDL içeren kaynak dosyalarıdır; son policy/grant
 | [room-and-role-registry-wrappers.sql](../apps/backend/database/room-and-role-registry-wrappers.sql) | `74d64f1fe3e2b5d5024a45f2f280449f1171a55fe3f2e006bd05766c7786d69e` |
 | [room-and-role-registry.sql](../apps/backend/database/room-and-role-registry.sql) | `459c399404c06bd4d2eb81556a1496639f5a73fcde0288f7f7a6d8f544bca780` |
 | [runtime-read-projection.sql](../apps/backend/database/runtime-read-projection.sql) | `3e2f98633b4f9e879ccee43df2fb622a028e8fa0827ba0a60a34fe20939c1357` |
-| [runtime-wrappers-current.sql](../apps/backend/database/runtime-wrappers-current.sql) | `2460a8822080739487363506f2c16c3f5c0b4be013b3d07ead76e15b5238654a` |
+| [runtime-wrappers-current.sql](../apps/backend/database/runtime-wrappers-current.sql) | `fc4eb7408454f9ca7db44e90b3cddaba3481f771ebfe26e866ce0f2bf43d3d7a` |
 | [runtime-wrappers.sql](../apps/backend/database/runtime-wrappers.sql) | `5b6289b205052a72b7049f54c124bc8c3d454426801ce62895a1bc9b82f66771` |
 | [runtime.sql](../apps/backend/database/runtime.sql) | `a6604816aadf0a2005b2c99f222b34ba10828de80a535d525eef0af5a62d07dd` |
 | [sale-change-inventory.sql](../apps/backend/database/sale-change-inventory.sql) | `0985f3a2ddc067265966ad61dd2144578f5605a50a8f10393e642faf4cf1f8c2` |
@@ -266,12 +267,12 @@ Aşağıdaki liste güvenlik DDL içeren kaynak dosyalarıdır; son policy/grant
 | [subscriber-numbers.sql](../apps/backend/database/subscriber-numbers.sql) | `52684678ed0a4dc4356d9b538c6073323e7d700465e342aeb5613830a3976eb6` |
 | [subscription-period-change.sql](../apps/backend/database/subscription-period-change.sql) | `44642e971242c9927b976d55407ffe80d71b852ccfaae7475602d6ddd889461d` |
 | [team-permission-matrix.sql](../apps/backend/database/team-permission-matrix.sql) | `48e39e12975fc187093e8af88da94bc86e9e09d6e9056eaab6e1d2cf70d9c0f6` |
-| [tracking-discovery.sql](../apps/backend/database/tracking-discovery.sql) | `f3f0334079dd2933447976002edefa30abe042155d3ae51936d71e406f286399` |
+| [tracking-discovery.sql](../apps/backend/database/tracking-discovery.sql) | `4ec8ab5dd23ec61eab69049530c4df1be705ba15b3ddfbf4e048638555945861` |
 | [transactional-email.sql](../apps/backend/database/transactional-email.sql) | `a4a044188761eeb96ea0231399ea27a31bde0b5dc2be91b24363f24ec7ac2257` |
 | [user-settings-context.sql](../apps/backend/database/user-settings-context.sql) | `5e8db303c5e326ca40e18a7dd232b4c27cbbf4007eef0dcbbf987ac95784f183` |
 | [wrappers.sql](../apps/backend/database/wrappers.sql) | `ff1b4e487ff5aba58483f7f1e2c8c6a3412ab4fd6d3916e51caa5fd6c766b592` |
-| [invitation-cron-install.sql](../apps/backend/scripts/invitation-cron-install.sql) | `6498d974223dd8aec06158cf4df28976cec1470a0e71ff07d35976b8b8d7e743` |
-| [ops-cron-install.sql](../apps/backend/scripts/ops-cron-install.sql) | `946c61c214281bc2ffd4613bbe6ab20301a07cc7f93a8d661520b04d86fa9538` |
+| [invitation-cron-install.sql](../apps/backend/scripts/invitation-cron-install.sql) | `f2e0756db1f26608566cbf852e15e08865bcf8a19a19b8af0ee2895bff31895b` |
+| [ops-cron-install.sql](../apps/backend/scripts/ops-cron-install.sql) | `58cb06159c2dda55fceb388716b6c172bcbf1bcb2774435f3dbbe70aaee830e3` |
 | [20261015152146_discipline_uuidv7_baseline.sql](../apps/backend/supabase/migrations/20261015152146_discipline_uuidv7_baseline.sql) | `4b6353fa9c5052f8fe597edce6f0b81ff2d8320c60822dae24e2044241504874` |
 | [20261015160836_event_discipline_scope.sql](../apps/backend/supabase/migrations/20261015160836_event_discipline_scope.sql) | `ab684d302c508eba33ec665bf2c3e91bf7034073b2b21884add7412f3de4794c` |
 | [20261015172815_runtime_foundation.sql](../apps/backend/supabase/migrations/20261015172815_runtime_foundation.sql) | `215115eb7e66f8ea23cfd33dffd15b0155f4511dd3fea62107000fbf201fec06` |
@@ -568,7 +569,50 @@ Aşağıdaki liste güvenlik DDL içeren kaynak dosyalarıdır; son policy/grant
 | [20261218181335_collection_actions.sql](../apps/backend/supabase/migrations/20261218181335_collection_actions.sql) | `a0e0533e1bf25fb36fdcb589c5dc43f00c85acf1f93d0704e126071e14a72cf7` |
 | [20261220011735_instructor_finance_and_offers.sql](../apps/backend/supabase/migrations/20261220011735_instructor_finance_and_offers.sql) | `c62fe07dab9c8511508bee86c109ce48ef1d8d56522f8f6a69c04b007d8fb3f6` |
 | [20261221001350_report_details_and_export_tracking.sql](../apps/backend/supabase/migrations/20261221001350_report_details_and_export_tracking.sql) | `2cba96cd9d45ff6b2ed30f95e2ed21f15b7de0f5c13f903840266ec6ad96a9a4` |
-| [member-profile-lifecycle.sql](../apps/backend/tests/fixtures/member-profile-lifecycle.sql) | `1cac25c1610482b03cb7e594e4c28a61903bd047ae86ff724623c600dbf858d0` |
-| [product-class-management-acceptance.sql](../apps/backend/tests/fixtures/product-class-management-acceptance.sql) | `54148229a6bb8a25cfb1bcaa7a65aa22cef775d030c2b1fe015510bc42187393` |
+| [20261221230000_audit_search_titles_sort.sql](../apps/backend/supabase/migrations/20261221230000_audit_search_titles_sort.sql) | `985d2107a2d2c8403ee4b5217ac0c620973a4c660f14689c256046a76275be30` |
+| [20261222010000_audit_actor_session.sql](../apps/backend/supabase/migrations/20261222010000_audit_actor_session.sql) | `dc46acf19fe9495f6e4b38687c4b5bd8c31982e1e46bc07e4a1032216dab39b8` |
+| [20261222020000_account_session_location.sql](../apps/backend/supabase/migrations/20261222020000_account_session_location.sql) | `3e3462f66045f8856265f01edbae2886062e9e3ca090b7d92a728e1687eab663` |
+| [20261222030000_audit_record_details.sql](../apps/backend/supabase/migrations/20261222030000_audit_record_details.sql) | `519d0e613af742274cdb7dc5793baa0d3b75b5758720fdec9b6754b257e8b660` |
+| [20261222050000_audit_attempt_request_fields.sql](../apps/backend/supabase/migrations/20261222050000_audit_attempt_request_fields.sql) | `3c52de39cb0f5905f7675f31113a7de964acc195673c772b0ccc397c765953a9` |
+| [20261222060000_tracking_directory_read_cost.sql](../apps/backend/supabase/migrations/20261222060000_tracking_directory_read_cost.sql) | `99a49232ee1e6a8063254e78a33b4bee6cead2d5f70313aabc26f54cc28ecbab` |
+| [20261222080000_page_reads.sql](../apps/backend/supabase/migrations/20261222080000_page_reads.sql) | `ad78fa0785285801aa931d002e0969fc79985e1a73bdc1ddb41e36470ccae7a6` |
+| [20261222090000_automatic_worker_scopes.sql](../apps/backend/supabase/migrations/20261222090000_automatic_worker_scopes.sql) | `d5653cc4aa50b18681b371698b705e1b4e14869e28ac92683af05e96be6c0369` |
+| [20261222100000_delivered_notification_erasure.sql](../apps/backend/supabase/migrations/20261222100000_delivered_notification_erasure.sql) | `f245e59c79e5328c0f578b4bf99780dfa5e6dbf62692de65dbc01b3265f6b4f3` |
+| [20261222110000_erasure_deadline_emails.sql](../apps/backend/supabase/migrations/20261222110000_erasure_deadline_emails.sql) | `4ea758996e77fd82ad6c2c1d1588efcb2e3a586dcd5336ba0984b14386843020` |
+| [20261222160000_account_erasure_completion.sql](../apps/backend/supabase/migrations/20261222160000_account_erasure_completion.sql) | `7aafaddf5af66ba77da2ca3b0f282babe6b1463aad8158f0c33bc9335e58a43e` |
+| [20261222180000_center_operation_visibility.sql](../apps/backend/supabase/migrations/20261222180000_center_operation_visibility.sql) | `d76e47f640e49e710bc6bb976c7144369dec88be05b2214f323bbf5645fcb579` |
+| [20261222200000_operation_change_details.sql](../apps/backend/supabase/migrations/20261222200000_operation_change_details.sql) | `97a24101a659c86ae9a065c0453ca8521a74c254bba175102e38a87e8f525201` |
+| [20261222220000_preview_operation_details.sql](../apps/backend/supabase/migrations/20261222220000_preview_operation_details.sql) | `7a594922acd9328707f05f2534a74b0a0549e8655a0251a15743ac863f82d638` |
+| [20261222250000_tracking_reference_types_and_settings_cost.sql](../apps/backend/supabase/migrations/20261222250000_tracking_reference_types_and_settings_cost.sql) | `fb36b78751de34b89c42626aab5bbc12a0c0e89ef28c1532a47d764c154e909f` |
+| [20261223000000_tracking_tracked_set.sql](../apps/backend/supabase/migrations/20261223000000_tracking_tracked_set.sql) | `00fdde3de8a216542defafb7b6b988a4bb568df636ddfd584e8dec43eac178d7` |
+| [20261223010000_audit_page_reads_and_cron_history.sql](../apps/backend/supabase/migrations/20261223010000_audit_page_reads_and_cron_history.sql) | `17a84cbc4367fe46154ba8a62a7d804ebb7f0ab7f0e98d0656ac775e666505ef` |
+| [20261223020000_audit_and_tracking_split.sql](../apps/backend/supabase/migrations/20261223020000_audit_and_tracking_split.sql) | `6961780c4c00b8d7edd93bba24f2891ed53c203b6c9f340c82712a03ae77bfeb` |
+| [20261223030000_sign_in_audit.sql](../apps/backend/supabase/migrations/20261223030000_sign_in_audit.sql) | `874b8ad68bb86124a600428f2290609673bf3c8891eb7ffd69173369270717e4` |
+| [20261223050000_notification_dispatches.sql](../apps/backend/supabase/migrations/20261223050000_notification_dispatches.sql) | `eb96c2a50b25bceab4311e883746c8f9a3a8fe855f4f5063aa1aa21fc1c0dde5` |
+| [20261223051000_deletion_and_name_records.sql](../apps/backend/supabase/migrations/20261223051000_deletion_and_name_records.sql) | `70df879a51966f57b3dd01443c25be3bf2dee1b603f5b1bb9b02fc61ec8944aa` |
+| [20261223052000_data_exports.sql](../apps/backend/supabase/migrations/20261223052000_data_exports.sql) | `0ce44cc781e4a5a655a445ee96038e17a2a17cef250fc8963bd419d5068f8f52` |
+| [20261223053000_long_running_work.sql](../apps/backend/supabase/migrations/20261223053000_long_running_work.sql) | `87fcb0d6af931f5843b8c74d789ced609db4c202cab07b0202ce1f297730d51d` |
+| [20261223210000_invitation_account_start.sql](../apps/backend/supabase/migrations/20261223210000_invitation_account_start.sql) | `157f6238a4f4854b24fe1d216807b415aca3b3f6ab56b067d1aee068f2f5b40f` |
+| [20261224010000_cron_history_one_day_success_window.sql](../apps/backend/supabase/migrations/20261224010000_cron_history_one_day_success_window.sql) | `a9910c6725da642ba9daec3988eb7ee90ff30e5b02e0ad3ff0712e35ef09564e` |
+| [20261224020000_ops_due_ledger_shadow.sql](../apps/backend/supabase/migrations/20261224020000_ops_due_ledger_shadow.sql) | `3e66d56fb3cd78675856273df37a4dd99e613073afaf3a9098638b928604f9cc` |
+| [20261224030000_ops_due_gate.sql](../apps/backend/supabase/migrations/20261224030000_ops_due_gate.sql) | `33909a15dc496bcf7ec689f64a545448727a97a56e25c39289191b6dcd1bcc22` |
+| [20261224040000_ops_night_window_and_email_interval.sql](../apps/backend/supabase/migrations/20261224040000_ops_night_window_and_email_interval.sql) | `eb2ed908b84ebeb47fd78d96ec314c8df1dfb4e91453c56a890557f288eb4059` |
+| [20261224050000_ops_cron_names_and_night_privacy.sql](../apps/backend/supabase/migrations/20261224050000_ops_cron_names_and_night_privacy.sql) | `2b00e1b38a86858e000876c48bb2538bba3efd172a9470bb2bf8bf8694c8a9a0` |
+| [20261224060000_ops_lock_wait_without_attempt.sql](../apps/backend/supabase/migrations/20261224060000_ops_lock_wait_without_attempt.sql) | `ba4d9d017c0d4068022b5e3ef939a3cd205c7aa9c2f0cf4e934bfcfe2e67a87e` |
+| [20261224070000_account_link_usage_dates.sql](../apps/backend/supabase/migrations/20261224070000_account_link_usage_dates.sql) | `7859c873017a875eb31d11f56bbef969dbd7ae226bf156e2ae43185dc92ed9e8` |
+| [20261224080000_self_center_permissions.sql](../apps/backend/supabase/migrations/20261224080000_self_center_permissions.sql) | `b2853f7eea1f35735e2bb439ce2c968f0b23f207ea1173434bb145b78b5a89da` |
+| [20261224090000_staff_default_permission_matrix.sql](../apps/backend/supabase/migrations/20261224090000_staff_default_permission_matrix.sql) | `febe5f333faafa62b223c8832414d4f158b53bd29e8401f0c7c486a9a084ce54` |
+| [20261224091000_staff_crm_center_scope.sql](../apps/backend/supabase/migrations/20261224091000_staff_crm_center_scope.sql) | `757eee090d91f66d840f60176bf1b4d9fe8a0e851b84eb49077f8df0762f2200` |
+| [20261224092000_collection_staff_debt_read.sql](../apps/backend/supabase/migrations/20261224092000_collection_staff_debt_read.sql) | `1815adff4bccd2ca43015fb8eaf3bbed63ed684eb6e007687aa9a39f719ce33d` |
+| [20261224093000_staff_schedule_event_management.sql](../apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql) | `d143bcf16a0d7bcf3b78045337f37e8da77a098ae42ae8c9414072bf335619d4` |
+| [20261225090000_owner_center_authority.sql](../apps/backend/supabase/migrations/20261225090000_owner_center_authority.sql) | `dc9b4e48893c6a3873a90f98e6767bf3b8f6c88c643c85720011507a352f87e7` |
+| [20261225100000_plan_sales.sql](../apps/backend/supabase/migrations/20261225100000_plan_sales.sql) | `c08291f76ec89c6189e4249f0cd370c681704f11c0f8080ce13bf5fd27c1caf6` |
+| [20261225110000_cron_history_prune_orphan_jobs.sql](../apps/backend/supabase/migrations/20261225110000_cron_history_prune_orphan_jobs.sql) | `8a226703a7a5d9f4acac4c13130fb7a1300f83b64b58d7b9501464a81e55b805` |
+| [20261225120000_cron_history_prune_every_five_minutes.sql](../apps/backend/supabase/migrations/20261225120000_cron_history_prune_every_five_minutes.sql) | `4fafe7f9c1b3181ad7bbc5a23e76daf1cf2ef8609519da8e31b493a5796a367a` |
+| [20261225130000_ops_idle_tick_single_transaction.sql](../apps/backend/supabase/migrations/20261225130000_ops_idle_tick_single_transaction.sql) | `eb966d7e7aa145d86afce87196e4ffa2fd4139da3dac0811f1b6b74bcf961ae3` |
+| [20261225140000_people_page_single_pass.sql](../apps/backend/supabase/migrations/20261225140000_people_page_single_pass.sql) | `0952ae6b036779b2b07dc4bd891e7a4a88eccd12607402293d3fb580c3e2e3f9` |
+| [20261225150000_audit_row_detail_plans.sql](../apps/backend/supabase/migrations/20261225150000_audit_row_detail_plans.sql) | `2356c1d991e2942c6b9384a5f3f59a83580454e66712a13d7b47241c48d19211` |
+| [member-profile-lifecycle.sql](../apps/backend/tests/fixtures/member-profile-lifecycle.sql) | `50068e452081b97145e70ef3811e40cbd62b42dae8c0fb9f155151935ac51217` |
+| [product-class-management-acceptance.sql](../apps/backend/tests/fixtures/product-class-management-acceptance.sql) | `4b56786abaea1b795abf3060365e4c3a1bd5cd06b4aefe9698f376c35009adf2` |
 | [sale-discount-acceptance.sql](../apps/backend/tests/fixtures/sale-discount-acceptance.sql) | `aa10a2d25d56b1f6dd2d0540f0b4ca93746932b5bed1a14294280190bf0d0d8c` |
-| [session-roster-discovery.sql](../apps/backend/tests/fixtures/session-roster-discovery.sql) | `08694cd9d81146ce6601ce0b6f2f3776251a44f507c1e15ab9d00fdbcbf761e3` |
+| [session-roster-discovery.sql](../apps/backend/tests/fixtures/session-roster-discovery.sql) | `92e6f1a1ad8d93a5eacb1416762575c4e4f0ba6ea487805af98e77bfffdbf606` |

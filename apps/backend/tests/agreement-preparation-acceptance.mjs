@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {authUser,fixturePlatform,must,call} from './api-client.mjs';
+import {authUser,fixturePlatform,must,call,asOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 
@@ -61,8 +61,10 @@ test('S10 agreement templates prepare explicit immutable publications with live 
   await db.query("update core.saas_plan_versions set name='pro' where id=$1",[plan]);
   const role=(await db.query("select version from core.role_assignments where org_id=$1 and scope_center_id=$2 and person_id=$3 and role='center_manager' and state='active'",[org,center,person])).rows[0];
   await api('center_manager_revoke_v1',{center_id:center,person_id:person,expected_version:Number(role.version),reason:'Synthetic preparation authority revocation'});
-  await denied('FORBIDDEN','settings_preparation_resolve_v1',{...request,source:currentSource});
-  await denied('FORBIDDEN','settings_update_v1',local,localKey);
+  await asOrganizationManager(db,org,person,async()=>{
+   await denied('FORBIDDEN','settings_preparation_resolve_v1',{...request,source:currentSource});
+   await denied('FORBIDDEN','settings_update_v1',local,localKey);
+  });
   assert.equal(await count(),before+1);
  }finally{await db.end();}
 });

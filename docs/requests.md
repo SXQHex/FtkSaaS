@@ -92,6 +92,21 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-092 | Frontend · Finans | Backend | [Tahsilat düzeltmesi](#xreq-092) · [WF08](workflows.md#wf08) | Ortak sayfalama, iptal, yöntem aktarımı ve kalıcı iptal bilgisi | Backend main’de | [PR 621](https://github.com/SXQHex/FtkSaaS/pull/621) ve [PR 627](https://github.com/SXQHex/FtkSaaS/pull/627) · Frontend uygulaması [PR 628](https://github.com/SXQHex/FtkSaaS/pull/628) |
 | XREQ-093 | Frontend · Hakediş | Backend | [Yönetici hakediş satırları ve ödeme](#xreq-093) · [WF14](workflows.md#wf14) | Kapanış bağlamı, sayım, güncel zincir, ödeme notu ve avans | Backend main’de | [PR 627](https://github.com/SXQHex/FtkSaaS/pull/627) · Frontend uygulaması [PR 628](https://github.com/SXQHex/FtkSaaS/pull/628) |
 | XREQ-094 | Frontend · Raporlar | Backend | [Rapor kırılımları ve dosya kapsamı](#xreq-094) · [WF10](workflows.md#wf10) | Gerçek katılım, etkinlik cirosu, son ödeme ve dosya bilgileri | Backend kapalı · Frontend kabulü açık | [Okuma, CSV, yetki ve saklama sözleşmesi](workflows.md#wf10) |
+| XREQ-095 | Frontend · Denetim | Backend | [Denetimde arama, nesne adı ve işlem alanları](#xreq-095) · [WF00](workflows.md#wf00) | Cihaz, maskeli IP ve yaklaşık konum, en yeniden eskiye sıralama, görünen adla arama, kayıt ayrıntısı ve hedefteki eksik alan ve eylemler | Kayıt ayrıntısı, denemeler, işlem alanları ve dosya hatası nedeni ve denemede tutar ile tarih alanları main'de | [Backend değerlendirmesi](#xreq-095-backend) · [PR 635](https://github.com/SXQHex/FtkSaaS/pull/635) · [PR 636](https://github.com/SXQHex/FtkSaaS/pull/636) · [PR 637](https://github.com/SXQHex/FtkSaaS/pull/637) · [PR 638](https://github.com/SXQHex/FtkSaaS/pull/638) · [PR 639](https://github.com/SXQHex/FtkSaaS/pull/639) · [PR 641](https://github.com/SXQHex/FtkSaaS/pull/641) |
+| XREQ-096 | Frontend · Denetim | Backend | [İşlem dizininin süre sınırını aşması](#xreq-096) · [WF00](workflows.md#wf00) | Gerçek kayıt sayısında dizin okuması süre sınırının güvenle altında kalır, eş zamanlı okumalar hata vermez | Backend main'de · ayar satırı maliyeti düzeltmesi aday · gerçek ortam kabulü açık | [PR 644](https://github.com/SXQHex/FtkSaaS/pull/644) · Frontend uygulaması [PR 643](https://github.com/SXQHex/FtkSaaS/pull/643) |
+| XREQ-097 | Backend · Hesap silme | Frontend | [Silme talebinden vazgeçme ekranı](#xreq-097) · [WF17](workflows.md#hesap-silme-kapanisi) | Silinmeyi bekleyen hesapla giriş yapan üye süreyi görür ve talebini iptal edebilir | Backend kaynağı hazır · frontend değerlendirmesi bekleniyor | [Kapsam ve kabul](#xreq-097) |
+| XREQ-098 | Frontend · Denetim | Backend | [Denetim ve işlem satırlarının bütün bilgi ihtiyacı](#xreq-098) · [WF00](workflows.md#wf00) | Merkez yöneticisi, kim yapmış olursa olsun merkezin bütün işlemlerini iki sekmede kişi, konu ve değişiklikle görür ve arar | Backend birinci dilimi [PR 652](https://github.com/SXQHex/FtkSaaS/pull/652) ile teslim edildi · ikinci dilim [PR 655](https://github.com/SXQHex/FtkSaaS/pull/655) ile teslim edildi · üçüncü dilim [PR 656](https://github.com/SXQHex/FtkSaaS/pull/656) ile teslim edildi · adsız konu [PR 657](https://github.com/SXQHex/FtkSaaS/pull/657) ile teslim edildi · Tamamlanan sayısı ve kayıt türü düzeltmesi adayda · [frontend işi](#xreq-098-backend) hazır | Frontend tarafı [PR 649](https://github.com/SXQHex/FtkSaaS/pull/649) · [Backend değerlendirmesi](#xreq-098-backend) |
+| XREQ-099 | Frontend · Denetim | Backend | [İşlemler listesini önizlemeli ve uzun süren işlerle sınırlama](#xreq-099) · [WF00](workflows.md#wf00) | İşlemler sekmesi yalnız önizlemeden geçen, onay bekleyen ve arka planda süren işleri, bitenleriyle birlikte listeler ve sayar | Backend [PR 660](https://github.com/SXQHex/FtkSaaS/pull/660) ile teslim edildi · frontend uygulaması [PR 659](https://github.com/SXQHex/FtkSaaS/pull/659) · kullanıcı 23 Aralık 2026'da gerçek ekranda kabul etti | [Kapsam ve kabul](#xreq-099) |
+| XREQ-100 | Frontend · Denetim | Backend | [Denetim kaydı okumasını yalnız istenen sayfayla sınırlama](#xreq-100) · [WF00](workflows.md#wf00) | Denetim kaydının ilk sayfası, kayıt sayısı artsa da aynı sürede gelir ve süre sınırına takılmaz | Backend [PR 663](https://github.com/SXQHex/FtkSaaS/pull/663) ile teslim edildi · frontend tarafı hazır | [Kapsam ve kabul](#xreq-100) |
+| XREQ-101 | Frontend · Belgeler | Backend | [Belgeler ekranının toplu okumaları](#xreq-101) · [WF11](workflows.md#wf11) · `document_directory_get_v1`, `document_publication_preview_v1`, `content_catalog_get_v1` | Kabul durumu ve İçerik kataloğu merkez genelinde sayfalı okunur; önizleme, kabul etmesi gereken üye sayısını verir | Backend değerlendirmesi bekliyor | [Kapsam ve kabul](#xreq-101) |
+| XREQ-102 | Frontend · Denetim | Backend | [Denetim kaydı ile İşlemler ayrımı](#xreq-102) · [WF00](workflows.md#wf00) · [WF10](workflows.md#wf10) | Her iş denetim kaydında tek satırla görünür; İşlemler yalnız yaşam döngüsü olan işleri gösterir | Backend [PR 667](https://github.com/SXQHex/FtkSaaS/pull/667) ile tamamlandı · frontend tüketimi hazır, kullanıcı kabulü bekleniyor | [Kapsam ve kabul](#xreq-102) · [Backend değerlendirmesi](#xreq-102-backend) |
+| XREQ-103 | Frontend · Denetim | Backend | [Ayrım kuralının kalanı ve yönetici görünümü](#xreq-103) · [WF00](workflows.md#wf00) · [WF10](workflows.md#wf10) | İçe aktarma İşlemler'de, belge yayını denetimde tek satırdır; kalan anlık işlemler bitince yalnız denetimde görünür; yönetici merkezinin giriş ve güvenlik olaylarını görür ve başarısız işi yeniden başlatır | Backend [PR 669](https://github.com/SXQHex/FtkSaaS/pull/669) ile teslim edildi · frontend tüketimi hazır, kullanıcı kabulü bekleniyor | [Kapsam ve kabul](#xreq-103) |
+| XREQ-104 | Frontend · Denetim | Backend | [Denetim ve İşlemler, tek ve son talep](#xreq-104) · [WF00](workflows.md#xreq-104) | İşlemler yalnız başlatıldıktan sonra süren işleri gösterir; bildirim, hesap ve organizasyon silme, veri dışa aktarma aynı kümededir; denetim satırı gerekçesini ve İşlemler karşılığını taşır | Backend main'de · frontend adayı PR 671'dedir, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-104) · [Backend değerlendirmesi](#xreq-104-backend) |
+| XREQ-105 | Backend · Hesap bağlantıları | Frontend | [Bağlantı ve son kullanım tarihini gösterme](#xreq-105) · [WF04](workflows.md#xreq-105) · `management_state_get_v1` | Hesap bağlantıları sekmesi bağlı üyenin bağlantı tarihini ve bu organizasyondaki son kullanım gününü gösterir | Backend [PR 685](https://github.com/SXQHex/FtkSaaS/pull/685) ile main'de · frontend adayı hazır, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-105) |
+| XREQ-106 | Backend · Ortak izin modeli | Frontend | [Menü ve düğmeleri kişinin kendi izinleriyle açma](#xreq-106) · [WF02](workflows.md#xreq-106) · `organizations_list_v1` | Yalnız personel rolü olan kişi yönetim panelini açar ve yalnız izinli bölümleri görür; yönetici görünümü değişmez | Backend [PR 687](https://github.com/SXQHex/FtkSaaS/pull/687) ile main'de · frontend adayı hazır, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-106) |
+| XREQ-107 | Backend · Varsayılan personel izinleri | Frontend | [Ekipte okuma izinleri, aday üstlenme ve tahsilatta borç](#xreq-107) · [WF02](workflows.md#wf02) · [WF16](workflows.md#wf16) | Ekip ekranı dört okuma iznini gösterir ve bağlı değişiklikleri yeniden okur; CRM'de yazılabilir adaylar ayrılır; tahsilat yapan personel borcu görür | Backend [PR 688](https://github.com/SXQHex/FtkSaaS/pull/688) ile main'de · frontend adayı hazır, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-107) |
+| XREQ-109 | Backend · Sahibin merkez yetkisi | Frontend | [Sahibi her merkezde yönetici olarak gösterme](#xreq-109) · [WF02](workflows.md#wf02) · `organizations_list_v1` | Sahip, kendisini merkez yöneticisi atamadan merkezin bütün ekranlarını kullanır; organizasyon yöneticisi görünümü değişmez | Backend tamamlandı (PR 691) · frontend adayı hazır, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-109) |
+| XREQ-110 | Backend · Plan satış durumu | Frontend | [Planları satışa açma ve kapatma](#xreq-110) · [WF17](workflows.md#wf17) · `platform_plan_sale_set_v1` · `platform_directory_get_v1(view:plan_sales)` | Platform yetkilisi her planın satış durumunu görür ve değiştirir; kapalı plan yeni kuruluşta ve plan geçişinde sunulmaz | Backend adayı hazır · frontend adayı hazır, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-110) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1382,3 +1397,689 @@ Satışa kapatma mevcut `product_state_set_v1(action:'close')` ile yapılır; sa
 - **Dosyalar.** Rapor türü, gerçek tarih kapsamı, dosyanın hazır olma ve silinme zamanı, güvenli dosya adı, aktarılan ve atlanan satır sayıları yetkili iş listesinde gerekli. Satış ve doluluk özeti ile borçlu üye listesinin CSV kapsamı, kişisel veri yetkisi ve geçerlilik süresi ayrıca doğrulanmalı.
 
 **Backend yanıtı.** [WF10](workflows.md#wf10) kapsamında `report_get_v1` ve `report_export_start_v1` çağrılarında `filters.detail` ile `attendance`, `weekly_sales`, `sales_occupancy`, `debtors` veya `instructors` seçilir. Tek fiilî eğitmen ve kesin ders bedeli olan katılımlar eğitmen cirosuna girer. Dağıtılmamış tutarlar ve bedeli belirsiz katılımlar ayrı görünür. Dosyanın kapsamı, tarihleri ve satır sayıları `tracking_directory_get_v1` içinde `report_file` alanındadır.
+
+<a id="xreq-095"></a>
+
+## XREQ-095
+
+**Frontend talebi · [Denetim](../apps/web/design-reference/index.html#denetim).** [WF00](workflows.md#wf00) kapsamındaki yetki ve finans süzmesi korunarak aşağıdaki eksikler için destek veya mevcut okuma yolu isteniyor.
+
+- **Arama.** `audit_list_v1` ve `audit_center_export_v1` içindeki `query` işlem için ham kodla eşleşir. Ekran işlemi Türkçe adıyla gösterdiği için “tahsilat” araması tahsilat kayıtlarını bulmuyor. Aynı aramanın işlem kodu kümesiyle birlikte daraltılabilmesi gerekiyor.
+- **Sıralama.** `audit_list_v1` ve `tracking_directory_get_v1` yalnız `created_at_asc` sıralar. Ekran en yeni kaydı önce göstermek için aralığı daraltarak birden çok okuma yapıyor. `created_at_desc` ile imleç ve filtreye uyan toplam kayıt sayısı gerekiyor.
+- **Nesne adı.** `subject_title` yalnız kişi, merkez, salon, ders, etkinlik ve paket sürümünde ad döndürür. Tahsilat, satış, iade, hakediş ödemesi, seans, rezervasyon ve rol satırlarının adını ekran ilgili dizinden ayrı ayrı okuyor. Belge adı belge dizininden okunuyor. Hak düzeltmesi, dondurma ve yoklama düzeltmesinde üye veya paket adı, ayar değişikliğinde değişen bölümün adı için okuma yolu yok. Adların tek yetkili okumada dönmesi gerekiyor.
+- **Cihaz, IP ve yaklaşık konum.** Kullanıcı kayıt ayrıntısında işlemin yapıldığı cihazı (tarayıcı ve işletim sistemi), maskeli IP adresini ve yaklaşık konumu (şehir düzeyi) istiyor. `audit_list_v1` bunları döndürmüyor. Saklama süresi ve kişisel veri sınırı backend değerlendirmesindedir. Sistem kayıtlarında bu alan boş kalır.
+- **Kayıt ayrıntısı.** `diff` yalnız durum ve sürüm taşır, `reason` boş döner. Hedef; yoklamada eski ve yeni sonucu, hak düzeltmesinde eski ve yeni kalanı, dondurmada gün ve bitişi, paket sürümünde eski ve yeni fiyatı, seansta eski ve yeni saati, varsa gerekçeyle birlikte gösterir.
+- **Kayıt alanları.** Hedef, kısa kayıt numarasını, başarısız ve reddedilen denemeleri ve saklama süresini gösterir. `audit_list_v1` bunları döndürmüyor. Ekran kısa kodu kaydın kimliğinden türetiyor, bu kodla arama yapılamıyor. Mevcut `reason`, `subject_title` ve `operation_state` alanları dolduğunda ekran gerekçeyi, tam adı ve başarısız/reddedilen sonucu ek bir değişiklik olmadan gösterir.
+- **İşlem alanları.** `tracking_directory_get_v1` satırında içe aktarma dosyasının adı, deneme sayısı ve üst deneme sınırı yok. Hedef başarısızlığın nedenini söyler (“Dosya okunamadı, zaman aşımı”, “geçersiz adres”), `safe_error_code` ve otomasyon kuyruğunun kodları bunu ayırt etmiyor. Otomasyon çalışmaları bu dizinde bulunmadığı için ayrı okunup birleştiriliyor. Dikkat gerektirenlerin toplamı önizleme, kısmi iş ve yeniden başlatılabilen raporu birlikte vermiyor.
+- **İşlem eylemleri.** Başarısız içe aktarmayı kayıtlı dosyasıyla yeniden çalıştırma (ekran şimdilik içe aktarma ekranını açıyor) ve süresi dolan önizlemeyi yenileme için genel bir yol yok. `preview_get_v1` bildirim gidecek üye sayısını döndürmüyor, ekran sayıyı etkin rezervasyonlardan buluyor. Hedef seans değişikliğinde üyeye e-posta gideceğini söyler, `session_changed_for_participant` bugün yalnız uygulama içi bildirimdir.
+
+<a id="xreq-095-backend"></a>
+
+### Backend değerlendirmesi — XREQ-095, 22 Aralık 2026
+
+**Birinci dilim ([PR 635](https://github.com/SXQHex/FtkSaaS/pull/635)).** Kesin tüketim [WF00](workflows.md#wf00) sahibindedir.
+
+- **Arama.** İşlemlerin görünen adları frontend çevirisidir; backend Türkçe ad tutmaz. `audit_list_v1` ve `audit_center_export_v1` isteğe bağlı `query_actions` alır. Alan yalnız `query` ile gönderilir. Satır `query` ile eşleşirse veya işlemi listedeyse sonuca girer.
+- **Sıralama.** Merkez denetimi ve `tracking_directory_get_v1` `page.sort: created_at_desc` kabul eder. İkisi de imleçten önce filtreye uyan satır sayısını `total_count` olarak döndürür. Sıralama imleç kapsamına girer.
+- **Nesne adı.** `subject_title` satış, hak, dondurma, rezervasyon, bekleme, yoklama, seans, görevlendirme, etkinlik kaydı, belge sürümü ve onayında bağlı paket, ders, etkinlik veya belge adını verir. Tahsilat, borç, alacak, hakediş ödemesi, rol, talep ve aday kayıtlarında üyenin adını verir. Yeni `subject_person_display` bağlı üye adıdır. Adlar satırın mevcut nesne yetkisinden sonra okunur.
+
+**Kullanıcı kararları (22 Aralık 2026).** Kayıtlı işlem gerekçesi `reason` alanında satırı okuyabilen herkese aynı satır yetkisiyle döner; bu PR'de uygulandı. Seans değişikliğinde üyeye bildirim tercihine bağlı e-posta da gönderilir. IP ham olarak gösterilmez ve saklanmaz; cihaz ve IP tek başına hesap sahibinin kullandığını kanıtlamaz. Denetim satırı işlemi yapan native oturuma bağlanır. Oturum konumu Cloudflare ingress bilgisinden (ülke, yaklaşık şehir, ASN ve sağlayıcı) alınır; GeoLite veya dış IP sorgusu yoktur. Şüpheli oturum sinyali yalnız ülke değişimidir, şehir "yaklaşık" gösterilir.
+
+**İkinci dilim: oturum bağı.** `AuditView.actor_session` satırı yazan doğrulanmış oturumun `device` (yazım anındaki temizlenmiş user agent), `label`, `started_at` ve `active` bilgisini verir; worker ve sistem satırlarında null'dır. Hesap güvenlik geçmişi minimizasyonu bu bağı temizler. 
+
+**Üçüncü dilim: oturum konumu.** Native girişten sonra istemci bir kez `/api/account/session-location` ingress yoluna `{client_api_version, request_id}` ve kendi bearer token'ıyla gider. Ingress Cloudflare'in ülke, yaklaşık şehir, ASN ve sağlayıcı bilgisini ekleyip imzalar; `account_session_location_record_v1` ilk kaydı tutar. `AccountSessionView.location` ve `actor_session.location` `{country, city, asn, provider, country_changed}` veya null döner. `country_changed` yalnız hesabın son bilinen ülkesinden farklı ülkede doğrudur; şehir yaklaşık gösterilir, ASN ve sağlayıcı yalnız bilgidir. Kesin tüketim [WF01](workflows.md#wf01) sahibindedir.
+
+**Dördüncü dilim: kayıt ayrıntısı ve işlem alanları.** Kesin tüketim [WF00](workflows.md#wf00) ve ders değişikliği bildirimi için [WF03](workflows.md#wf03) sahibindedir.
+
+- **Kullanıcı kararları.** Denetim kayıtları organizasyon silinene dek saklanır. Başarısız ve reddedilen denemeler ayrı kayıtta 90 gün tutulur; istekten yalnız tutar, para birimi, adet ve tarih alanları `request_fields` olarak tutulur, tam içerik tutulmaz.
+- **Kayıt ayrıntısı.** `diff.changes` hak düzeltmesinde değişim ve eski/yeni kalanı, süre uzatmada bitişi, dondurmada başlangıç, bitiş ve günü, seansta eski/yeni saati, yoklama düzeltmesinde üye başına sonucu, paket sürümünde fiyat ve para birimini verir. Kalan yalnız bu sürümden sonraki düzeltmelerde vardır. Gerekçe işlemin kayıtlı isteğinden de okunur. Ayar değişikliği satırı `settings_sections` ile değişen katalog gruplarını verir.
+- **Kayıt alanları.** `record_code` kimliğin son sekiz hanesidir ve aramada kullanılır. `outcome: rejected|failed|all` denemeleri `error_code` ile döndürür. Sayfa `retention` ile saklama sürelerini verir.
+- **İşlem alanları.** İş satırı `attempts`, `max_attempts`, içe aktarmada `file_name` ve `import_source` verir. Kiralama süresi dolan iş `failure_reason: timeout` taşır; diğer iş nedenleri `safe_error_code`, "geçersiz adres" otomasyon işindeki `EMAIL_REJECTED` kodundan okunur. Otomasyon çalışmaları dizine `automation_run` türüyle girer; `summary.needs_attention` önizleme, kısmi içe aktarma, rapor ve otomasyon sayılarını toplar.
+- **Dosya hatası nedeni.** Okunamayan veya ayrıştırılamayan içe aktarma dosyasının reddi artık veritabanına ulaşır ve `import_preview_v1` denemesi `failure_reason` ile kaydedilir: `file_unreadable`, `file_format`, `row_limit`, `mapping_mismatch` veya `storage_unavailable`. Depolama kesintisi `VALIDATION_FAILED` yerine yeniden denenebilir `SERVICE_UNAVAILABLE` döner. İşlerin ve otomasyon işlerinin diğer nedenleri yayımlı `safe_error_code` ve `error_code` değerlerinden okunur; backend bunlar için ayrıca metin üretmez.
+- **İşlem eylemleri.** Kayıtlı dosyayla yeniden çalıştırma ve süresi dolan önizlemeyi yenileme `import_source` değerleriyle yeni `import_preview_v1` isteğidir; yeni işlem eklenmedi. `session_change_preview_v1` `notify_member_count` döndürür. Üyenin ders değişikliği bildirimi mevcut onaylı "Ders değişikliği" e-postasını da kuyruğa alır; gerçek teslim kabulü hosted ortamdadır.
+
+### Frontend tüketimi — XREQ-095, 22 Aralık 2026
+
+Denetim ekranı dört dilimin alanlarını kullanır: `created_at_desc` ve `total_count`, `query_actions`, `record_code`, `outcome`, `subject_title` ve `subject_person_display`, `diff.changes`, `reason`, `actor_session`, `retention`, denemenin `request_fields` tutar, adet ve tarihleri, iş satırının dosya, deneme ve hata alanları, `automation_run` satırları, `needs_attention` ve `notify_member_count`. Kayıtlı dosyayla yeniden çalıştırma `import_source` değerleriyle yeni önizleme açar. Oturum konumu girişten sonra bir kez istenir, hatası girişi durdurmaz. Kaynak: [Denetim regresyonu](../apps/web/e2e/auth-audit-native.spec.ts) ve [ayrıntı metinleri](../apps/web/src/features/audit/audit-entry-text.test.ts). Kalan görsel farkların ve gerçek ortam kabulünün sahibi [frontend işidir](../apps/web/docs/remaining-work.md).
+
+## XREQ-096
+
+**Frontend talebi · [Denetim](../apps/web/design-reference/index.html#denetim).** [WF00](workflows.md#wf00) kapsamındaki yetki süzmesi korunarak `tracking_directory_get_v1` okumasının hızlandırılması isteniyor.
+
+- **Gözlem (22 Aralık 2026, geliştirme ortamı).** Kullanıcının ekranında 12:50 sıralarında beş okumanın dördü 503 döndü, veritabanı aynı anlarda `canceling statement due to statement timeout` yazdı. API rolünün sınırı 8 saniyedir. Başarılı okuma 5,9 saniye sürdü. Aynı gün 05:00–06:00 arasındaki sekiz okumanın dördü de 503 aldı. Denetim kaydında “Toplu bildirim ve otomasyon işleri okunamadı” uyarısı görünüyor.
+- **Olası neden.** `private.tracking_directory` her işlem ve önizleme satırı için `tracking_original_allowed` ile özgün işlemin yetki denetimini yeniden çalıştırıyor. Tür, durum, dönem ve sayfa sınırı bundan sonra uygulanıyor. Bu yüzden tek satırlık veya yalnız `automation_run` isteyen okuma da dizinin tümünü hesaplıyor. Süre kayıt sayısıyla büyür. Bu, kaynak incelemesidir; sorgu planı ölçülmedi.
+- **İhtiyaç.** `kind`, `state`, `interval` ve `limit` ile daraltılan okumanın maliyeti de daralmalı. `summary` sayılarının anlamı ve satır yetkisi değişmemeli.
+- **Kabul.** Kullanıcının merkezindeki kayıt sayısında ilk sayfa, tür süzmeli okuma ve özet süre sınırının güvenle altında kalır; iki okuma aynı anda yapıldığında ikisi de başarılı olur.
+- **Frontend tüketimi.** Tek türü isteyen Denetim ve Raporlar okumaları `summary_scope: kind` gönderir. Bütün dizinin özetini yalnız İşlemler listesinin okuması ister. Otomasyon çalışması sayıları yalnız İşlemler sekmesi açıkken okunur. PR 644 yayına girdikten sonraki ilk açılışta dizin 1,6–2,7 saniyede yanıt verdi. İşlemler sekmesi satır adları için onlarca okumayı aynı anda başlatınca dizin yeniden 8 saniyelik sınıra takıldı. Ekran artık aynı günün hareketlerini ve aynı seansı bir kez okur. Seans, rezervasyon ve rol adlarını `page_reads_get_v1` ile tek istekte toplar. Toplu okumaya girmeyen dizin okumalarının en çok üçünü birlikte yürütür ve az önce okunan listeyi sekme değişiminde yeniden istemez.
+
+<a id="xreq-096-backend"></a>
+### Backend değerlendirmesi — XREQ-096, 22 Aralık 2026
+
+- **Dizin maliyeti.** Tür, dönem ve arama yetki denetiminden önce daralır; aynı yetki sonucunu veren istekler tek kararı paylaşır. Satır yetkisi değişmedi. `summary_scope: kind` özeti istenen türle sınırlar, gönderilmezse özet bütün dizini sayar ([PR 644](https://github.com/SXQHex/FtkSaaS/pull/644)).
+- **Ayar değişikliği satırları.** Dizin ve denetim listesi her ayar değişikliği için alan kataloğunu yeniden çözüyordu. Gerçek merkezde 1.098 satırlık okumanın 3,5 saniyesinin 3 saniyesi 115 ayar satırına gidiyordu. Bölümler artık tek sorguda birlikte okunur; aynı veride bu adım yaklaşık 0,1 saniye sürdü. Anlam değişmedi.
+- **Toplu okuma.** `page_reads_get_v1` 20'ye kadar izinli hafif okumayı tek istekte, her birinin kendi yetkisi ve sonucuyla döndürür. Dizin okumaları bu uca girmez ([PR 646](https://github.com/SXQHex/FtkSaaS/pull/646)).
+- **Durum.** İki değişiklik de main'de ve geliştirme ortamında. Gerçek merkezde ilk sayfa ve eş zamanlı okuma süresi ölçülmeden kabul kapanmaz; izlem [backend işindedir](../apps/backend/docs/remaining-work.md#xreq-096-backend).
+
+## XREQ-097
+
+### Silme talebinden vazgeçme ekranı — Backend, 22 Aralık 2026
+
+Kullanıcı 22 Aralık 2026’da üye hesabı silme talebinin 14 gün beklemesine ve üyenin bu sürede vazgeçebilmesine karar verdi. [WF17](workflows.md#hesap-silme-kapanisi) iki yeni işlemi tanımlar: `account_delete_status_get_v1` ve `account_delete_cancel_v1`.
+
+Beklenen ekran davranışı:
+
+1. Giriş yapan üyenin okuması `SESSION_REVOKED` dönerse istemci oturumu kapatmadan önce `account_delete_status_get_v1` çağırır. `NOT_FOUND` mevcut davranışı sürdürür.
+2. Talep varsa üye silinmeyi bekleyen hesabını ve `cancellable_until` zamanını görür. Değer null ise iptal seçeneği kapalıdır.
+3. İptal, üyeliğin geri geleceğini ve görev yetkilerinin kapalı kalacağını açıklar, `account_delete_cancel_v1` çağırır ve başarıdan sonra hesabı ve organizasyonları yeniden okur.
+4. Silme onay ekranı 14 günlük süreyi belirtir.
+
+Kabul: gerçek oturumda silme talebi, yeniden giriş, bekleme bilgisi, iptal ve üyeliğin geri gelmesi. Frontend değerlendirmesi ve onayı bu bölüme frontend tarafından yazılır.
+
+<a id="xreq-098"></a>
+
+## XREQ-098
+
+**Frontend talebi · [Denetim](../apps/web/design-reference/index.html#denetim).** Kullanıcı, “Satış”, “Seans iptali” veya “Rezervasyon etkisi” yazıp kiminle ve neyle ilgili olduğunu söylemeyen satırı anlamsız buluyor ve bütün ihtiyacın tek seferde karşılanmasını istiyor. Liste, yayımlanmış sözleşmedeki 187 yazma ve önizleme işleminin tamamını kapsar. Kaynak, çalışan veritabanındaki `p06_audit_scope`, `audit_subject_label`, `audit_detail_changes`, `audit_attempt_subject` ve `tracking_directory` tanımlarıyla 22 Aralık 2026'da karşılaştırıldı. Saklama biçimi ve teknik yol backend değerlendirmesindedir.
+
+### Kapsam: merkezin bütün işlemleri
+
+Kullanıcı kararı (22 Aralık 2026): Bu sayfa merkezin denetim kaydıdır. İşlemi görme yetkisi olan hesap, işlemi kim başlatmış olursa olsun bütün ayrıntılarıyla görür. Hedef de iki sekmede farklı kişilerin ve sistemin işlerini tek listede gösterir. Bu karar, WF00'ın işlem dizinini “kendi hesap” kayıtlarıyla sınırlayan hükmünün değişmesini gerektirir. WF00 metni backend'in aynı teslimde güncellemesine bırakıldı.
+
+| Kim | Ne görür |
+|---|---|
+| Merkez yöneticisi | Kendi merkezinin bütün işlemleri, önizlemeleri, içe aktarmaları, raporları, otomasyon çalışmaları ve denemeleri. Tutar, yöntem, ad, değişiklik, gerekçe ve hata nedeni gizlenmez. |
+| Sahip ve organizasyon yöneticisi | Organizasyonun merkezlerinde aynı kapsam ve organizasyon düzeyindeki işlemler |
+| Personel | Denetimi okuma izni varsa yalnız izinlerinin kapsadığı işlemler. Finans izni yoksa tutar alanları null döner. |
+| Eğitmen ve üye | Bugünkü gibi yalnız kendi başlattığı ve hâlâ yetkili olduğu işlemler. Başkasının satırı ve merkez toplamı dönmez. |
+| Başka merkezin kullanıcısı | Kendi merkezinde rolünün kapsamı. Bu merkezde yalnız kendi başlattığı ve hâlâ yetkili olduğu işlemler. |
+
+Bugün bunu engelleyen yerler:
+
+- **Dizin.** `private.tracking_directory` işlem, önizleme ve iş satırlarını `account_id` ve `actor_account_id` ile okuyan hesaba indiriyor. Merkezin tamamı yalnız otomasyon çalışmalarında dönüyor. Kart sayıları, süzgeç ve arama da bu yüzden yalnız okuyan kişinin işlerini kapsıyor.
+- **Yapan kişi.** Dizin satırı `actor_display` taşımıyor. Başkasının işlemi listeye girince kişi adı, sistem işinde “Sistem” ayrımı ve denetim kaydındaki gibi cihaz ile yaklaşık konum gerekiyor.
+- **Önizleme ayrıntısı.** `preview_get_v1` yalnız önizlemeyi oluşturan hesaba yanıt veriyor. Görme yetkisi olan kişi içeriği okuyabilmeli.
+- **İçe aktarma ve rapor.** `tracking_import_source` dosyanın sahibini, `tracking_job_result` raporu isteyen hesabı arıyor. Dosya adı, satır sayıları, hata nedeni ve rapor durumu yetkili kişiye dönmeli.
+- **Merkezi olmayan kayıt.** Bölüm 2'de **Kayıt** yazan işlemler merkez yöneticisinin denetiminde de hiç yok. Merkezi etkileyen kural, belge, disiplin ve otomasyon değişikliği organizasyon düzeyinde saklansa da etkilediği merkezin denetiminde görünmeli.
+
+Görmek, başkasının işini yürütme izni vermez. Başkasının önizlemesini uygulama veya işini yeniden deneme yetkisi bu talepte istenmiyor. Satır, okuyan kişinin o işi uygulayıp uygulayamayacağını ve yeniden deneyip deneyemeyeceğini ayrı alanlarla bildirir, ekran düğmeyi buna göre gösterir.
+
+### 1. Her satırda ortak ihtiyaç
+
+`audit_list_v1` ile `tracking_directory_get_v1` satırları aynı alanları aynı anlamda taşır. Böylece ekran tek satırı adlandırmak için finans, seans, rol, belge ve hakediş dizinlerini ayrıca okumaz.
+
+| Bilgi | İhtiyaç |
+|---|---|
+| Yapan | İki okumada da `actor_display`. Silinen hesapta hedefteki “Silinmiş kullanıcı” ayrımı için ayrı bir durum döner. |
+| Konu | `subject_title` ve `subject_person_display` her işlemde dolar. Ad bilinmiyorsa tablo adı değil null döner. |
+| Konunun bağlamı | Seans başlangıcı ve bitişi, etkinlik günü, paket veya belge sürüm numarası, rol kodu |
+| Dersi olmayan seans | Özel ders gibi `class_id` taşımayan seansta disiplin adı, seans biçimi ve üye. Bugün bu seansların başlığı boş. |
+| Tutar | Tutar, para birimi ve yöntem. Merkez yöneticisine her zaman döner. Finans izni olmayan personelde alan null olur, satır kalır. |
+| Değişiklik | `diff.changes` içinde aşağıdaki tablolarda yazan alanların eski ve yeni değeri. İlk kayıtta eski değer null. |
+| Bağlı kişi veya nesne | Eğitmen, salon, disiplin ve segment kimlikle değil görünen adla. `label` alanı kullanılabilir. |
+| Etki | İşlemin etkilediği seans, rezervasyon, kayıt veya kişi sayısı ve bildirim giden üye sayısı |
+| Gerekçe | İstekte gerekçe varsa `reason` |
+| Silinmiş konu | Kaydın nesnesi sonradan silindiyse satır düşmez, silindiği ayrı bir alanla belli olur. Silinen kişinin adı geri getirilmez. |
+
+E-posta, telefon, belge içeriği, not metni ve gizli değer istenmiyor. Kişi bilgisi güncellemesinde yalnız değişen alanın adı yeterli.
+
+### 2. İşlem bazında eksikler
+
+**Kayıt:** satır merkez denetiminde hiç görünmüyor. **Ad:** satır görünüyor, kişi veya nesne adı dönmüyor. **Ayrıntı:** ad var, ne değiştiği dönmüyor. † işaretli işlemlerin canlı örneği yok, eksik kaynaktan okundu ve backend doğrulamasına açık. İşlem adları `_v1` eki olmadan yazıldı.
+
+| İşlem | Eksik | Gereken ad | Gereken ayrıntı |
+|---|---|---|---|
+| `student_activate`, `student_deactivate` | Ad | Üye | Eski ve yeni durum |
+| `person_create` | Yok | Üye | Yok |
+| `person_update` | Ayrıntı | Üye | Değişen alanların adı |
+| `person_merge_approve`†, `person_merge_apply` | Ayrıntı | Kalan ve birleşen kişi | Karar, onaylayan merkez |
+| `person_discipline_set` | Kayıt | Üye veya eğitmen | Disiplin, ilişki türü, eski ve yeni durum |
+| `sale_apply` | Ayrıntı | Üye ve paket | Tutar, hak sayısı, başlangıç ve bitiş |
+| `sale_renew_apply` | Ayrıntı | Üye ve paket | Önceki paket, tutar, başlangıç ve bitiş |
+| `sale_change_apply` | Ayrıntı | Üye ve paket | Eski ve yeni paket, fark tutarı, bitiş |
+| `sale_terminate_apply` | Ayrıntı | Üye ve paket | Eski ve yeni bitiş, kalan hak, iade veya alacak tutarı |
+| `sale_refund_apply`† | Ayrıntı | Üye ve paket | Tutar, yöntem, sonuç |
+| `credit_adjust`, `entitlement_extend`, `freeze_apply`, `freeze_end_apply` | Yok | Üye ve paket | Dondurmada hak bitişinin eski ve yeni değeri |
+| `freeze_cancel_apply`† | Ayrıntı | Üye ve paket | İptal edilen dondurmanın günleri, hak bitişinin eski ve yeni değeri |
+| `negative_limit_set`, `negcredit_valuation_set`† | Kayıt | Üye | Disiplin, eski ve yeni sınır veya değer |
+| `reservation_impact_apply`† | Ayrıntı | Üye, paket veya kural | Yapılan değişiklik, korunan ve iptal edilen rezervasyon sayısı |
+| `product_publish` | Taslakta kayıt, yayında ayrıntı | Paket ve sürüm numarası | Taslak veya yayın, eski ve yeni hak sayısı, geçerlilik günü, kota |
+| `product_state_set` | Ayrıntı | Paket | Eski ve yeni durum |
+| `collection_record` | Ayrıntı | Üye | Tutar, yöntem, ödeme günü, kapanan borç |
+| `collection_correct_apply` | Ayrıntı | Üye | Düzeltme türü, eski ve yeni tutar ve yöntem |
+| `student_credit_refund` | Ayrıntı | Üye | Tutar, yöntem |
+| `student_credit_offset` | Kayıt | Üye | Tutar, kapanan borç, eski ve yeni alacak |
+| `debt_adjust` | Kayıt | Üye | Borcun konusu, eski ve yeni tutar |
+| `settlement_request_submit`†, `settlement_request_withdraw`†, `settlement_request_decide`†, `settlement_delegation_set`†, `settlement_authority_set`† | Kayıt | Merkez veya yetkilendirilen kişi | Tutar, karar, eski ve yeni yetki |
+| `instructor_payment_record`, `instructor_payment_correct`† | Kayıt | Eğitmen | Tutar, yöntem, dönem, düzeltmede eski ve yeni tutar |
+| `instructor_agreement_publish`, `instructor_agreement_accept` | Kayıt | Eğitmen | Disiplin, ders biçimi, ücret modeli, geçerlilik, eski ve yeni ücret |
+| `instructor_offer_send`, `instructor_offer_decide` | Ad | Eğitmen ve seans | Karar, seans sayısı, süresi dolduysa belirtilmesi |
+| `session_create`, `replacement_session_create` | Dersi olmayan seansta ad, diğerinde ayrıntı | Ders veya disiplin, seans saati | Eğitmen, salon, kontenjan, telafide asıl seans |
+| `session_change_apply` | Ayrıntı | Ders ve seans saati | Eski ve yeni eğitmen, salon ve kontenjan, seride değişen seans sayısı, bildirim giden üye sayısı |
+| `session_cancel_apply` | Ayrıntı | Ders ve seans saati | İptal edilen rezervasyon, geri verilen hak ve bildirim giden üye sayısı |
+| `session_capacity_set`†, `reservation_capacity_override`† | Ayrıntı | Ders ve seans saati, varsa üye | Eski ve yeni kontenjan |
+| `session_assignment_set` | Ad ve ayrıntı | Ders ve seans saati | Eski ve yeni eğitmen, görev |
+| `class_save` | Ayrıntı | Ders | Eski ve yeni ad, disiplin, bekleme listesi ve dış kayıt durumu |
+| `class_assignment_set` | Kayıt | Ders ve eğitmen | Görev, eski ve yeni durum, etkilenen seans sayısı |
+| `program_apply` | Kayıt | Ders | Eski ve yeni gün, saat ve tarih aralığı, oluşan ve kaldırılan seans sayısı |
+| `lesson_request_create`, `lesson_request_withdraw`, `lesson_request_reject`, `lesson_request_offer_alternative`, `lesson_request_accept_alternative`, `lesson_request_approve`, `request_expire`† | Ayrıntı | Üye | Disiplin, istenen saat, önerilen veya kabul edilen saat, eğitmen |
+| `reservation_create`, `reservation_cancel` | Ayrıntı | Üye, ders ve seans saati | Katılım türü, kullanılan paket, iptalde hakkın iade edilip edilmediği |
+| `waitlist_join`, `waitlist_leave`, `seat_offer_issue`, `seat_offer_accept`†, `seat_offer_reject`†, `seat_offer_expire`† | Kayıt | Üye, ders ve seans saati | Eski ve yeni durum, teklifin son saati |
+| `attendance_start` | Ayrıntı | Ders ve seans saati | Planlanan ve gerçek başlangıç |
+| `attendance_mark` | Ayrıntı | Ders ve seans saati, tek üyede üye | Üye başına eski ve yeni sonuç |
+| `attendance_close` | Ayrıntı | Ders ve seans saati | Geldi, gelmedi ve diğer sonuçların sayısı, düşen hak |
+| `attendance_correct_apply` | Yok | Ders ve seans saati, üye | Yok |
+| `attendance_correction_request`†, `attendance_block`† | Ayrıntı | Ders ve seans saati, üye | İstenen sonuç veya engelin nedeni |
+| `event_save` | Ayrıntı | Etkinlik | Eski ve yeni ad, tarih, kontenjan, ücret ve yer |
+| `event_publish` | Ayrıntı | Etkinlik | Yayın durumu, kontenjan, ücret |
+| `event_cancel_apply` | Ayrıntı | Etkinlik | İptal edilen kayıt sayısı, iade toplamı |
+| `event_register`, `event_registration_cancel` | Ayrıntı | Üye ve etkinlik | Tutar veya kullanılan paket, iptalde iade tutarı |
+| `event_payment_prepare`†, `event_duty_verify`† | Kayıt | Kişi ve etkinlik | Tutar veya görev, doğrulama sonucu |
+| `event_actual_start_record`†, `event_actual_start_correct`†, `event_complete`† | Ayrıntı | Etkinlik | Eski ve yeni başlangıç, durum |
+| `event_attendance_mark`†, `event_attendance_close`†, `event_attendance_correct`† | Ayrıntı | Etkinlik, tek kişide kişi | Kişi başına eski ve yeni sonuç, kapanışta sayılar |
+| `lead_save`, `lead_convert` | Ayrıntı | Aday | Eski ve yeni aşama, sorumlu ve kaynak |
+| `crm_activity_save` | Ad | Aday | Takip türü, tarihi ve sonucu |
+| `trial_offer_create`†, `trial_registration_confirm`† | Kayıt | Aday, ders ve seans saati | Teklifin son saati, durum |
+| `public_application_submit`†, `public_application_review` | Kayıt | Başvuran | Başvurulan ders veya etkinlik, karar |
+| `publication_set` | Kayıt | Ders veya etkinlik, saat | Eski ve yeni yayın durumu |
+| `segment_save` | Kayıt | Segment | Eski ve yeni ad ve durum |
+| `automation_save` | Kayıt | Otomasyon | Kaydetme, silme veya şimdi çalıştırma, eski ve yeni durum, tetikleyici ve eylem türü |
+| `document_version_publish` | Kayıt | Belge ve sürüm | Yeniden kabul istenip istenmediği, kapsam |
+| `document_accept` | Kayıt | Üye, belge ve sürüm | Kabul bağlamı |
+| `content_catalog_save` | Kayıt | İçerik adı | Kanal, dil, yapılan işlem |
+| `room_save` | Ayrıntı | Salon | Eski ve yeni ad, kapasite, konum ve durum |
+| `availability_save`, `availability_exception_save` | Kayıt | Eğitmen veya salon | Eski ve yeni gün, saat ve tarih aralığı, durum |
+| `center_create` | Yok | Merkez | Yok |
+| `center_update`† | Ayrıntı | Merkez | Eski ve yeni ad, saat dilimi ve durum |
+| `center_discipline_set`, `discipline_save` | Kayıt | Disiplin | Eski ve yeni ad ve durum |
+| `policy_publish` | Kayıt | Kuralın kodu | Eski ve yeni değer, yürürlük tarihi |
+| `settings_update`, `settings_reset_apply` | Ayrıntı | Ayar bölümü | Her ayarın katalog anahtarı, eski ve yeni değeri. Hedef bunu satır satır gösterir. |
+| `role_assign`, `role_revoke`, `center_manager_assign`, `center_manager_revoke`, `manager_self_assign_center` | Ayrıntı | Kişi | Rol, eski ve yeni durum |
+| `org_manager_assign`, `org_manager_revoke` | Kayıt | Kişi | Rol, eski ve yeni durum |
+| `permission_set`† | Kayıt | Kişi | Yetki kodu, eski ve yeni değer |
+| `account_access_send`, `account_access_revoke`†, `account_access_accept`, `account_link_remove`† | Kayıt | Kişi | Davet edilen roller, durum. E-posta adresi yazılmaz. |
+| `report_export_start`, `report_build` | Kayıt | Rapor türü | Dönem, satır sayısı, sonuç |
+| `audit_center_export` | Kayıt | Denetim kaydı | Dönem ve satır sayısı. Hedefte dışa aktarma hem denetim kaydına hem İşlemler listesine düşer. |
+| `import_apply`, `import_rows_process` | Ad | Dosya adı | Uygulanan, atlanan ve başarısız satır sayısı |
+| `import_upload_prepare`, `document_upload_prepare`, `file_upload_complete` | Ad | Dosya adı ve amacı | Yok |
+| `automation_run` | Kayıt | Otomasyon | Dizindeki çalışma satırı yeterli, ikinci satır istenmiyor |
+
+**Organizasyon düzeyindeki işlemler.** Bunlar hiçbir merkez listesinde görünmüyor ve merkezsiz `audit_list_v1` tek nesne istiyor. Organizasyonu okuma yetkisi olan kişiye, organizasyon ayarlarında olduğu gibi listede ve kapsamı belli olarak dönmeleri isteniyor. Bir merkezin çalışmasını doğrudan değiştiren kayıt o merkezin yöneticisine de görünür.
+
+| İşlem | Gereken bilgi |
+|---|---|
+| `organization_create`, `organization_update`†, `organization_close_apply`, `organization_reopen`†, `organization_billing_tax_set`†, `platform_organization_suspension_set`† | Organizasyon adı, değişen alanların adı, eski ve yeni durum. Vergi numarası yazılmaz. |
+| `subscription_upgrade_quote`†, `subscription_downgrade_request`, `subscription_change_cancel`, `subscription_period_change_request`†, `subscription_renewal_set`†, `subscription_boundary_apply`, `saas_grace_extend` | Eski ve yeni plan veya dönem, yürürlük tarihi |
+| `saas_payment_submit`, `saas_payment_verify`, `platform_invoice_publish`† | Tutar, dönem, karar |
+| `account_delete_apply`†, `account_delete_cancel`†, `organization_delete_apply`†, `privacy_execute`† | Talebin türü ve durumu, kişisel içerik yok |
+
+**İstenmeyenler.** Aşağıdakiler kişisel hesap, teknik gönderim veya platform yönetimi kayıtlarıdır, merkez denetiminde satır olmaları beklenmiyor: `account_profile_update`, `account_session_label`, `account_session_location_record`, `account_sessions_revoke`, `account_signup_check`, `calendar_link_create`, `calendar_link_rotate`, `calendar_link_revoke`, `notification_mark_read`, `notifications_read_set`, `notification_preferences_set`, `outbox_deliver`, `reminder_schedule`, `studio_setup_open`, `platform_invoice_upload_prepare`, `platform_operator_access_set`, `platform_owner_set`, `platform_owner_remove`.
+
+### 3. Önizlemeler
+
+`kind: preview` satırı bugün yalnız işlem adını taşıyor. Süresi dolan veya uygulanan önizleme `preview_get_v1` ile de okunamıyor. Aşağıdaki bilgi önizlemenin her durumunda, yani onay beklerken, uygulandığında, süresi dolduğunda, geçersiz kılındığında ve yerine yenisi geldiğinde gerekiyor.
+
+| Önizleme | Gereken bilgi |
+|---|---|
+| Hepsi | Bölüm 1'deki ortak alanlar, engel sayısı ve kodları, bildirim gidecek üye sayısı, uygulandıysa uygulayan işlemin kimliği |
+| `sale_preview`, `sale_renew_preview`, `sale_change_preview`, `sale_terminate_preview`, `sale_refund_preview` | Üye, paket, tutar veya fark, başlangıç ve bitiş |
+| `freeze_preview`, `freeze_end_preview`, `freeze_cancel_preview` | Üye, paket, dondurma günleri |
+| `collection_correct_preview` | Üye, düzeltme türü, eski ve yeni tutar ve yöntem |
+| `reservation_impact_preview` | Değişikliğin türü ve konusu (üye, paket, belge veya kural), etkilenen rezervasyon sayısı |
+| `program_preview` | Ders, gün ve saat, seans sayısı |
+| `session_change_preview`, `session_cancel_preview` | Ders veya disiplin, eski ve yeni saat, seans sayısı, etkilenen rezervasyon |
+| `attendance_correct_preview` | Ders ve seans saati, üye, eski ve yeni sonuç |
+| `event_cancel_preview`, `event_registration_preview` | Etkinlik, varsa üye, etkilenen kayıt sayısı veya tutar |
+| `role_revoke_preview` | Kişi, rol, etkilenen seans sayısı |
+| `person_merge_preview` | Kalan ve birleşen kişi, karar |
+| `document_publication_preview` | Belge, sürüm |
+| `import_preview` | Dosya adı, geçerli ve hatalı satır sayısı |
+| `settings_reset_preview` | Ayar bölümleri |
+| `account_delete_preview`, `organization_close_preview`, `organization_delete_preview` | Merkez listesinde istenmiyor |
+
+Uygulanan önizleme ile uygulayan işlem bugün iki ilgisiz satır gibi duruyor. İşlemin kimliği dönünce ekran ikisini tek satırda gösterir.
+
+### 4. İşlemler sekmesi
+
+- **Sonucu saklanmayan işlem.** `result_expired` satırı `result_reference` alanını kaybediyor. Konu, ayrıntı ve asıl sonuç bu durumda da dönmeli. Saklama süresinin dolması ayrı bir bilgi olarak kalabilir.
+- **Kayıt bağlantısı.** İşlem satırı denetim kaydının kimliğini de verirse iki sekme arasındaki geçiş aramasız olur.
+- **Arama.** `query` konu, kişi ve `OP-` kısa koduyla eşleşir, `query_actions` `audit_list_v1` ile aynı anlamda kabul edilir. Bugün yalnız ham işlem kodu, tam kimlik, dosya ve otomasyon adı eşleşiyor.
+- **Kart süzgeci.** Dikkat gerektiren, çalışan ve yeniden denenecek satırlar tek parametreyle, en yeniden eskiye ve sayfalı okunur. Ekran bugün bunun için beş ayrı okuma yapıyor.
+- **Kart sayıları.** `summary.running` ve `summary.completed` otomasyon çalışmalarını, `needs_attention` satırlarına geçilmeden başarısız olan içe aktarmaları da sayar. Kartın sayısı ile süzülen satır sayısı eşit olur.
+- **Otomasyon çalışması.** Satır eylem türünü (hatırlatma veya takip) ve başarısızlık nedenlerini sayılarıyla verir. Ekran bugün her çalışma için tanımı ve kuyruğu ayrıca okuyor.
+- **Merkez toplamı.** Liste, kart sayıları, süzgeç, arama ve sekmedeki sayaç yukarıdaki kapsamın tamamını sayar. Başkasının işleminde de iki sekme arasındaki bağlantı çalışır.
+
+### 5. Reddedilen ve başarısız denemeler
+
+- **Kapsam.** Merkez yöneticisi başka kişilerin reddedilen ve başarısız denemelerini de kişi, konu ve nedeniyle görür.
+- **Konu.** `audit_attempt_subject` 11 istek alanını tanıyor. `assignment_id`, `registration_id`, `lesson_request_id`, `entry_id`, `offer_id`, `cash_movement_id`, `agreement_id`, `rule_id`, `exception_id`, `automation_id`, `activity_id` ve `file_id` taşıyan istek merkez adıyla görünüyor.
+- **Önizlemeden uygulanan işlem.** `sale_apply_v1`, `session_cancel_apply_v1` gibi istekler yalnız önizleme kimliğini taşır. Reddedilen denemenin konusu ve tutarı bu önizlemeden okunmalı.
+- **Oluşturma istekleri.** Yeni satış veya ödeme denemesinde nesne henüz yoktur. Kişi, paket ve istenen tutar yine görünmeli.
+
+### 6. Arama, dışa aktarma ve eski kayıtlar
+
+- **Denetim araması** bu talepte eklenen her konu ve kişi adıyla eşleşir.
+- **CSV** kişi adı, gerekçe, kayıt kodu, değişiklikler ve hata kodunu da içerir. Cihaz ve konum dosyaya yazılmaz.
+- **Eski kayıtlar.** Saklanan `before`, `after`, `request` ve `quote` verisinden okunabilen ayrıntı eski satırlarda da görünür. Kaydedilmemiş değer tahmin edilmez, boş kalır.
+
+### Kabul
+
+- Merkez yöneticisi, aynı merkezde başka bir hesabın yaptığı satış, seans iptali, içe aktarma, rapor ve önizlemeyi iki sekmede de yapan kişi, konu, tutar ve değişiklikle görür. Kart sayıları bu satırları içerir.
+- Sahip ve organizasyon yöneticisi aynı satırları okur. Eğitmen, üye ve başka merkezin yöneticisi başkasının satırını okuyamaz, kendi başlattığı işlemleri bugünkü gibi okumaya devam eder.
+- Başkasının satırında uygulama ve yeniden deneme izni ayrı alanla döner, yetkisiz komut reddedilir.
+- Bölüm 2 ve 3'teki her işlemde satır konusunu ve varsa ayrıntısını gösterir. İstenmeyenler listesindekiler satır üretmez.
+- Adı veya ayrıntısı tanımlanmamış yeni bir yazma ya da önizleme işlemi backend testinde yakalanır. Böylece aynı eksik yeni işlemlerle geri gelmez.
+- Finans izni olmayan personelin okuması tutar, başka merkez kullanıcısının okuması ad, yalnız merkez yetkisi olan kişinin okuması abonelik ve fatura satırı sızdırmaz.
+- Üyenin adı arandığında iki sekmede de yalnız onunla ilgili satırlar döner.
+- Okuma süreleri merkezin bütün satırlarıyla [XREQ-096](#xreq-096) kabulünün altında kalır.
+
+<a id="xreq-098-backend"></a>
+
+### Backend değerlendirmesi — XREQ-098, 22 Aralık 2026
+
+Talep kabul edildi ve üç dilime ayrıldı; açık iş ve kabul [backend planındadır](../apps/backend/docs/remaining-work.md#xreq-098-backend). Kesin tüketim [WF00](workflows.md#wf00) sahibindedir.
+
+**Birinci dilim ([PR 652](https://github.com/SXQHex/FtkSaaS/pull/652)).** Kapsam tablosu, bölüm 1'in yapan, konu ve bağlam alanları, bölüm 4'ün kayıt bağlantısı, araması ve süresi dolan sonuçta kalan konu, bölüm 5 ve yeni işlemi yakalayan test bu dilimdedir.
+
+- **Düğmeler.** Uygulama `can_apply`, yeniden deneme `can_retry` ile gösterilir. İkisi de başkasının önizlemesi ve işinde false döner.
+- **Personel.** Finans satırları `finance.read`, içe aktarma dosyası, önizlemesi ve işi `import.execute` ister. Finans yetkisi yoksa reddedilen denemenin istek alanlarında tutar ve para birimi bulunmaz.
+- **Adsız konu.** Dizinde `subject_title` null'dır. `audit_list_v1` davranışı üçüncü dilimdedir.
+
+**İkinci dilim.** Bölüm 1'in değişiklik, tutar, bağlı ad, etki ve gerekçe alanları ile bölüm 2'nin ayrıntı sütunu bu dilimdedir. Alanların kesin anlamı [WF00](workflows.md#wf00) sahibindedir.
+
+- **Okuma.** İki listenin satırı `diff.changes`, `amount`, `effects` ve `reason` alanlarını aynı değerle taşır. Eğitmen, salon, disiplin ve paket adla döner.
+- **Ekran işi.** `field` değerleri çevrilmemiş koddur. Ekran tanıdığı alanı kendi diliyle, tanımadığını genel bir etiketle göstermelidir; bugünkü ekran yeni alan kodlarını ham gösterebilir.
+- **Gizlenen içerik.** Kişi güncellemesi ile iletişim, fatura ve şablon ayarları yalnız alan adını verir, iki değer null'dır.
+- **Eski kayıtlar.** Bu dilimden önceki işlem, yalnız o gün saklanan değerlerden okunabilen ayrıntıyı gösterir. Kalanı null ya da listede yoktur.
+
+**Üçüncü dilim.** Bölüm 3, bölüm 4'ün kart ve otomasyon satırları ile bölüm 6'nın CSV'si bu dilimdedir.
+
+- **Önizleme.** Ayrıntı, engeller, bildirim gidecek üye sayısı ve `applied_operation_id` her durumda döner. Önizleme satırı 30 gün listelenir.
+- **Kartlar.** Ekran sayıyı `summary.cards` içinden okur, listeyi aynı adlı `card` parametresiyle ister; iki değer eşittir. `summary.running`, `summary.completed` ve `needs_attention` eski anlamında kalır. Böylece çalışma sayılarını ve satırlarına geçilmeyen içe aktarmaları kendisi ekleyen bugünkü ekran çift saymaz.
+- **Tamamlanan sayısı.** Uygulanan önizleme ile onu uygulayan işlemi ayrı saymak backend hatasıydı. İşlem de okunuyorsa önizleme artık `completed` kartında sayılmaz ve o kartın listesinde dönmez; ekranın birleştirdiği satırla sayı eşittir. Süzgeçsiz liste ikisini de `applied_operation_id` ile döndürmeyi sürdürür. `applied_operation_id` taşımayan eski önizleme kendi satırıyla sayılır.
+- **Kayıt türü.** Paket taslağı ve içerik şablonu satırı, türü sözleşmede olmadığı için bütün sayfayı düşürüyordu; bu backend hatasıydı. `result_reference` artık `subject` ile aynı `AuditSubject` türünü taşır ve `product_drafts` ile `content_templates` gerçek kimliğiyle döner. Pakete bağlanmamış taslak iki listede de yöneticiye kendi adıyla görünür; önceden denetim listesinde hiç yoktu.
+- **Otomasyon.** `automation_run.action_kind` ve `automation_run.failure_reasons` tanım ve kuyruk okumalarının yerini alır.
+- **CSV.** Yeni sütunlar eski sütunların sonundadır. Reddedilen ve başarısız denemeler listedeki `outcome` ile istenir; hata kodu yalnız onlarda doludur.
+- **Eksi limit kararı.** Kullanıcı kararıyla `report.read` yetkili personel eksi limit önizlemesini ve kararını görür. Üye ve eğitmen görmez.
+- **Adsız konu.** `audit_list_v1` adı bilinmeyen konuda `subject_title` alanını artık hiç göndermez; tablo kodu dönmez. Alan sözleşmede zaten isteğe bağlıdır ve tipi değişmedi. İstenen null yerine alanın atlanması, null'ı kabul etmeyen bugünkü ekranı bozmamak içindir. Dizinde alan null dönmeyi sürdürür.
+
+**Frontend'e kalan iş.** Backend kapsamı bu teslimle tamamdır; ekran backend'den başka bir şey beklemez.
+
+- Adı olmayan satırı iki listede de aynı genel konu metniyle göster: `audit_list_v1`'de alan yoktur, dizinde null'dır. Tablo koduyla karşılaştıran eski ayrım (`subject_title !== subject.type`) artık gereksizdir; `apps/web/e2e/audit-fixture.ts` da adsız satırda tablo kodu üretmemelidir.
+- Kart sayısını `summary.cards`, kart listesini aynı adlı `card` ile oku; otomasyon için tanım ve kuyruk okumalarını kaldır.
+- Önizleme satırında `diff.changes`, `effects`, `blockers` ve `amount` alanlarını göster; `applied_operation_id` ile uygulayan işlemi tek satırda birleştir. 22 Aralık 2026 tesliminden önceki önizlemelerde bu ayrıntılar null'dır.
+- Tanınmayan `field` kodunu ham gösterme, genel etiket kullan.
+- CSV'de `outcome` ile denemeleri iste. Yerelde 7.400 satır 5,4 saniye sürdü; sınır 8 saniyedir, bu yüzden büyük merkezde dönem seçtir.
+
+### Frontend değerlendirmesi — XREQ-098, 22 Aralık 2026
+
+Üç dilim de tüketildi. İşlemler sekmesi `own`, `subject`, `subject_title`, `subject_person_display`, `subject_context`, `subject_deleted`, `actor_display`, `actor_state`, `recorded_state`, `can_apply` ve `can_retry` alanlarını okur, `query` ile `query_actions` birlikte aranır.
+
+- **Adsız konu.** İki listede de başlığı olmayan veya null dönen satır aynı genel konu metniyle görünür. Tablo koduyla karşılaştırma ve test verisindeki tablo kodu kaldırıldı.
+- **Raporlar.** Dosyalar sekmesinde başkasının raporu yapanıyla görünür. İndirme, durum ve yeniden deneme yalnız isteyen kişiye açılır.
+- **Değişiklik, tutar ve etki.** İşlem satırları `diff.changes`, `amount` ve `effects` alanlarından yazılır. Tanınmayan alan "Diğer bilgiler değişti" olarak, `hidden` alan eski ve yeni değeri olmadan görünür. Bu alanları taşıyan satır için ayrı kaynak okuması yapılmaz.
+- **Önizleme, neden ve kart sayıları.** Engeller, uygulayan işlem ve başarısızlık nedenleri satırdan, kart sayıları `summary.cards` değerinden, kart süzgeci `card` girdisinden okunur. Denetim kaydı dışa aktarımı sonuç süzgecini `outcome` ile gönderir.
+- **Uygulanan önizleme.** `applied_operation_id` listede olan işlemi gösteriyorsa önizleme ayrı satır olmaz. İşlem henüz listede değilse önizleme uygulayan işlemin numarasını yazar. `summary.cards.completed` de bu ikisini tek sayar ([PR 658](https://github.com/SXQHex/FtkSaaS/pull/658)).
+- **Otomasyon ve CSV.** Tanım ve kuyruk okumaları kaldırıldı, eylem türü ve nedenler satırdan gelir. Bütün dönem indirilemezse ekran daha kısa dönem seçtirir.
+- **Kabul.** Sentetik veriyle doğrulandı. Gerçek ortam kabulü açık.
+
+<a id="xreq-099"></a>
+
+## XREQ-099
+
+**Frontend talebi, 22 Aralık 2026 · [Denetim](../apps/web/design-reference/index.html#denetim).** Hedefte iki sekmenin konusu ayrıdır. Denetim kaydı yapılmış bütün işlemleri, İşlemler ise önizleme, onay ve uzun süren işleri gösterir; bu işlerin bitenleri de listede kalır. Bugün `tracking_directory_get_v1` tek adımlık yazmaları da işlem satırı olarak döndürdüğü için rezervasyon, yoklama veya kişi kaydı iki sekmede tekrarlanıyor.
+
+- **Gözlem (geliştirme ortamı, en kalabalık merkez, salt okunur ölçüm).** `summary.cards.completed` 1.015, dikkat gerektiren 3, çalışan 1. Kayıtların 953'ü `operation`, 132'si `preview`, 6'sı `job`, 1'i `automation_run`.
+- **Mevcut alanlarla neden çözülmüyor.** `kind: preview`, `job` ve `automation_run` ayrı ayrı okunabilir. Ancak 22 Aralık öncesi uygulanan 56 önizlemenin hiçbiri değişiklik, etki veya uygulayan işlem bilgisi taşımıyor; satış önizlemesinin başlığı da boş. Bu bilgiler uygulayan işlemin satırında var. Ekranın 200'lük sayfaları kendi elemesi ise kart sayılarını yanlış bırakır ve bütün geçmişi okutur.
+
+**İhtiyaç.** `kind` girdisine yeni bir küme değeri, önerilen adıyla `tracked`:
+
+1. Bütün `job` ve `automation_run` satırları ile bugünkü kurallarla görünen `preview` satırları.
+2. `operation` satırlarından yalnız bir önizlemeyi uygulayanlar ve hedefte örneği bulunan `product_publish_v1`. Tek adımlık işlemler girmez. Önizlemeyi uygulayan işlemlerin listesini kaynağı bilen backend belirler; `role_revoke_v1` ve `event_register_v1` gibi adında `apply` geçmeyenler de incelenmelidir.
+3. Uygulanan önizleme, onu uygulayan işlem de okunuyorsa listede ayrıca dönmez. `applied_operation_id` taşımayan eski önizleme için de bağ kurulabiliyorsa aynı kural geçerli olur.
+4. `summary_scope: kind` ile `summary.cards`, `total_count`, `card`, `query`, `query_actions`, `interval` ve sayfalama aynı küme üzerinde çalışır; kart sayısı o kartın listesine eşittir.
+5. Elenen tek adımlık satırlar için konu ve değişiklik ayrıntısı hesaplanmaz.
+
+`kind: all` ve diğer değerlerin anlamı, satır yetkisi ve denetim kaydı değişmez. `kind: operation` ile tam kimlik araması sürer.
+
+**Kabul.** Rezervasyon oluşturma, yoklama ve kişi kaydı `tracked` listesinde ve sayılarında yer almaz, denetim kaydında bütün ayrıntılarıyla kalır. Uygulanan satış ve seans iptali tek satırda konusu ve değişikliğiyle görünür. Süren rapor, kısmi içe aktarma ve otomasyon çalışması görünür. Kart sayıları listelerle eşittir.
+
+### Frontend değerlendirmesi — XREQ-099, 23 Aralık 2026
+
+- **Tüketim.** İşlemler listesi, kartları, sekme sayacı ve araması `kind: tracked` okur. Ekranın önizleme ile işlemini birleştiren kendi elemesi kaldırıldı; tekrarı kaynak önler.
+- **Denetim kaydından geçiş.** “İşlem durumunu aç” yalnız `tracked` kümesinde bulunan işlemde görünür. Tek adımlık işlemin ayrıntısı denetim kaydındadır.
+- **Ölçüm.** Aynı merkezde salt okunur veritabanı okuması 235 satır, Tamamlanan 158, dikkat gerektiren 3 ve çalışan 1 döndürdü; 200 satırlık ilk sayfa 1,2 saniye sürdü. Önceki Tamamlanan sayısı 1.015'ti.
+- **Kabul.** Sentetik veriyle doğrulandı. Kullanıcı İşlemler sekmesini 23 Aralık 2026'da gerçek ekranda kabul etti.
+
+## XREQ-100
+
+**Frontend talebi, 23 Aralık 2026 · [Denetim](../apps/web/design-reference/index.html#denetim).** Kullanıcı denetim kaydının yavaş açıldığını ve bazen sayfanın düştüğünü bildirdi. Düşmenin ekran tarafı frontend'de düzeltildi; okumanın kendi süresi kaynakta kalıyor.
+
+**Gözlem (geliştirme ortamı, salt okunur ölçüm, 22-23 Aralık 2026).**
+
+- `audit_list_v1` 24 saatte 29 kez yanıt verdi, bir kez süre aşımıyla 503 döndü. Yanıtların çoğu 1,5-4 saniye, en uzunu 9,3 saniye sürdü.
+- En kalabalık merkezde `private.audit_discovery` ilk çağrıda 1,4 saniye, sonrakilerde 0,4-0,7 saniye sürdü. Süre 12, 50 ve 200 satırlık sayfada aynıdır. Fonksiyon sayfayı seçmeden önce kuruluşun bütün 1.048 kaydı için görünürlük, konu adı, değişiklik ayrıntısı ve oturum bilgisini hesaplıyor. Süre bu yüzden sayfa boyuna değil kayıt sayısına bağlıdır.
+- 23 Aralık 02:35:58-02:36:17 UTC arasında bütün veritabanı yaklaşık 20 saniye takıldı. Denetim, işlem dizini ve rol okumaları süre sınırını aştı. Aynı anda Supabase panelinin performans sorguları 16-24 saniye çalışıyordu; bunların neden mi sonuç mu olduğu doğrulanmadı.
+
+**İhtiyaç.**
+
+1. Arama, sonuç ve bölüm süzgeci yokken görünürlük bütün kayıtlarda, ad, değişiklik ve oturum ayrıntısı ise yalnız dönecek sayfanın satırlarında hesaplanır.
+2. Arama yalnız aradığı alanları bütün kayıtlarda okur; satır ayrıntısı yine sayfayla sınırlı kalır.
+3. İstek ve yanıt alanları, satır yetkisi, `total_count`, sıralama ve imlecin değişen listeyi reddetme davranışı aynı kalır.
+
+**Aynı ölçümde görülen iki işletim gözlemi.** Bunlar ekranın ihtiyacı değildir, backend değerlendirir.
+
+- **Öncelikli: `cron.job_run_details` taramaları.** Tablo 143 MB, veritabanının tamamı 231 MB. `private.invitation_dispatch()` içindeki saatlik temizlik 5 saniyelik sınırda iptal oluyor; `private.ops_finish` saat başlarında 10-24 saniye sürebiliyor. 23 Aralık 09:03-09:05 UTC'de aynı tabloda elle çalıştırılan taramalar 10-33 saniye sürdü; o sırada `tracking_directory_get_v1` 6,5-7,1 saniyeye çıktı ve bir kez 57014 ile düştü. Zamanlama örtüşüyor, disk doygunluğu doğrudan ölçülmedi. Öneri: tablonun küçültülmesi ve temizliğin `runid` sırasıyla küçük parçalarda yapılması.
+- 16 Aralık'ta elle başlatılan 76 alıcılı bir otomasyon çalışması hiçbir alıcısı sonuçlanmadan `in_progress` durumunda duruyor. İşlemler kartında bu yüzden sürekli "Çalışıyor 1" görünüyor.
+
+**Kabul.** Aynı merkezde ilk sayfanın veritabanı süresi, kayıt sayısı katlandığında belirgin biçimde artmaz. Aynı istek için dönen satırlar, sıra ve `total_count` değişiklik öncesiyle birebir aynıdır.
+
+<a id="xreq-101"></a>
+
+## XREQ-101
+
+**Frontend talebi, 23 Aralık 2026 · [Belgeler](../apps/web/design-reference/index.html#belgeler).** Ekran yayımlanmış okumalarla hedefteki görünüme getirildi. Aşağıdaki bilgiler ya belge başına ayrı istekle toplanıyor ya da hiç yayımlanmıyor.
+
+1. **Merkez geneli kabul listesi.** Hedefte Kabul durumu bütün belgelerin üyelerini tek listede gösterir. `document_directory_get_v1` / `acceptances` ise `document_id` zorunlu tuttuğu için ekran yayındaki her belgeyi ayrı okur. İhtiyaç, `document_id` olmadan üye ve belge başına tek satır dönen, `acceptance_filter` ve sayfalama ile çalışan okuma.
+2. **Kabul edilen sürümün numarası.** Kabul satırı `evidence_version_id` verir, numarayı vermez. “Eski sürümü kabul etti (v2)” için ekran o belgenin sürüm listesini de okur. İhtiyaç, satırda kabul edilen ve gereken sürümün numarası.
+3. **Belge biçimi.** Dizin satırı belgenin dosya mı dijital metin mi olduğunu söylemez. Ekran bunu her belge için `content_catalog_get_v1` okuyarak ayırır. İhtiyaç, dizin satırında dosya veya dijital metin bilgisi.
+4. **Katalog listesi.** `content_catalog_get_v1` tek kod okur. İhtiyaç, merkezin içeriklerini ad, kod, kanal, revizyon ve durumla sayfalı döndüren okuma.
+5. **Yayın etkisindeki üye sayısı.** `document_publication_preview_v1` etkilenen işlemleri verir, yeni sürümü kabul etmesi gereken üye sayısını vermez. Ekran bu sayıyı dizindeki üye toplamlarından yazar; yeni eklenen işlem türünün getireceği üyeleri bilemez. İhtiyaç, önizlemede kabul etmesi gereken üye ve toplam aktif üye sayısı ile korunan rezervasyonların seans sayısı.
+6. **Taslağın seçimleri.** Hazır dosya taslağı gereken işlemi saklamaz; hedefteki taslak satırı bunu gösterir. Taslakta işlem seçiminin saklanıp saklanmayacağı değerlendirilmelidir.
+
+**Kabul.** Kabul durumu sekmesi belge sayısından bağımsız sayıda istekle açılır, sayfalar arasında üye ve belge satırı tekrarlanmaz. İçerik kataloğu tek okumayla listelenir. Önizlemedeki üye sayısı, yayından sonra dizinin `pending_members` değeriyle eşittir.
+
+## XREQ-102
+
+**Frontend talebi, 23 Aralık 2026 · [Denetim](../apps/web/design-reference/index.html#denetim).** Kullanıcının ayrım kuralı: Denetim kaydı yapılmış her değişikliğin değişmez izidir. İşlemler yaşam döngüsü olan işleri gösterir: önizleme, onay, arka planda çalışma, kısmi tamamlanma, yeniden deneme ve hata. Denetimde ara durum geçişi tutulmaz; başlangıç satırı yeterlidir, sonuç yalnız başarısızlıkta eklenir.
+
+**Gözlem (geliştirme ortamı, salt okunur, 23 Aralık 2026, en kalabalık merkez).** `kind: "tracked"` 48 satır verir. Tek adımlı tahsilat, rol atama ve paket güncelleme bu listede yoktur; bu kısım kurala uyar. Uymayanlar aşağıdadır.
+
+**İhtiyaç.**
+
+1. **İçe aktarma denetimde tek satır.** Bugün bir içe aktarma dört işlem türünde en az beş satır üretir: `import_upload_prepare_v1`, `file_upload_complete_v1`, `import_apply_v1` ve önizleme ile uygulama aşamaları için ayrı ayrı `import_rows_process_v1`. Listede yalnız `import_apply_v1` satırı kalsın. Satır iş bittiğinde aktarılan ve atlanan satır sayısını, iş başarısız veya kısmi biterse bu sonucu taşısın. `file_upload_complete_v1` yalnız içe aktarma dosyasında gizlensin, belge yüklemesinde görünmeye devam etsin.
+2. **Dışa aktarma denetimde başlangıç satırı.** `report_export_start_v1` görünsün. `report_build_v1` başarılıysa listelenmesin; başarısızsa sonuç görünsün. Başlangıç satırı, dosyanın kişisel veri içerip içermediğini makinece okunur biçimde bildirsin; ekran "kişisel veri içerir" notunu buna göre yazar.
+3. **Anlık düzeltmeler bitince İşlemler'den çıksın.** Onay bekleyen ve süresi dolan önizlemeleri İşlemler'de kalır. Uygulandıktan sonra işlem yalnız denetim kaydında görünür ve `summary.cards` sayılarına girmez: hak dondurma (`freeze_apply_v1`, `freeze_cancel_apply_v1`, `freeze_end_apply_v1`), hak düzeltme ve uzatma (`credit_adjust_v1`, `entitlement_extend_v1`), kayıt birleştirme (`person_merge_apply_v1`), etkinlik kaydı ve iptali (`event_register_v1`, `event_cancel_apply_v1`), rol kaldırma (`role_revoke_v1`), yoklama düzeltme (`attendance_correct_apply_v1`), ayar değişiklikleri (`policy_publish_v1`, `settings_reset_apply_v1`) ve tahsilat iptali (`collection_correct_apply_v1`, yalnız iptal; iade İşlemler'de kalır). Başarısız ve yeniden denenebilir olan iş türünden bağımsız olarak İşlemler'de kalır.
+4. **Eksik kayıt türleri.** Takvim bağlantısı oluşturma, yenileme ve iptali (`calendar_link_create_v1`, `calendar_link_rotate_v1`, `calendar_link_revoke_v1`) ile üyenin kendi adını değiştirmesi (`account_profile_update_v1`) merkezin denetim kaydında gizlidir. Kural bu değişikliklerin görünmesini ister. Bağlantı adresi ve belirteci dönmez. Ad değişikliği yalnız o merkezle ilişkisi olan kişi için görünür.
+
+**Değişmeyenler.** Saklanan denetim kayıtları silinmez ve değiştirilmez; yalnız listeleme değişir. Satır yetkisi, sıralama, imleç, `total_count` tutarlılığı ve `audit_event_id` bağı korunur; İşlemler satırı kendi denetim satırına bağlanmaya devam eder. Seans, ders programı, satış ve rezervasyon etkisi gibi önizlemeyle onaylanan işler ile paket sürümü yayını bittikten sonra da İşlemler'de kalır. Toplu bildirim ve otomasyon çalışması için backend işi yoktur; ekran çalışmayı başladığı anda tek satırla gösterir ve sonucu aynı satıra yazar.
+
+**Kabul.** Bir içe aktarma denetimde tam bir satır, başarılı bir dışa aktarma tam bir satır üretir. Hak dondurma önizlemesi İşlemler'de görünür, uygulandıktan sonra yalnız denetim kaydında kalır ve kart sayıları listeyle eşleşir. Takvim bağlantısı iptali merkez yöneticisinin denetim kaydında, bağlantı adresi olmadan görünür.
+
+<a id="xreq-102-backend"></a>
+
+**Backend değerlendirmesi, 23 Aralık 2026.** Dört madde de kabul edildi; davranış [WF00](workflows.md#wf00) sahibindedir, açık kabul [backend planındadır](../apps/backend/docs/remaining-work.md). Frontend için yeni alanlar `audit_list_v1` satırındaki `job_result` ve `contains_personal_data`. Başarısız dışa aktarma ayrı satır üretmez, başlangıç satırı `job_result: failed` taşır. Yüklenip uygulanmayan içe aktarma dosyası denetimde satır üretmez, işi İşlemler'de kalır. Takvim bağlantısı ve ad değişikliği satırlarında konu kişidir, `operation_id` null'dır. Merkezi bilinmeyen silinmiş kayıtlar `scope: organization` ile yalnız sahip ve organizasyon yöneticisine döner.
+
+**Frontend notu, 23 Aralık 2026.** Yeni alanlar ekrana bağlandı. Aynı kuralın bu talepte eksik kalan kısmı [XREQ-103](#xreq-103) altındadır.
+
+## XREQ-103
+
+**Frontend talebi, 23 Aralık 2026 · [Denetim](../apps/web/design-reference/index.html#denetim).** XREQ-102'deki ayrım kuralının o talepte sayılmayan işlemleri. Liste, sözleşmede uygulanan önizleme veya etki onayı (`preview`, `impact_approval`) taşıyan bütün yazmalar ile denetimde aynı iş için art arda satır üreten işlemler taranarak çıkarıldı. 4-6. maddeler iki sekmenin merkez yöneticisi gözünden incelenmesiyle eklendi.
+
+**İhtiyaç.**
+
+1. **İçe aktarma İşlemler'de tek satır.** `import_apply_v1` işlemi `kind: "tracked"` kümesinden çıksın, yalnız `import_rows_process_v1` işi kalsın. İstek uygulanan önizlemeyi taşıdığı için bugün ikisi birden girer.
+2. **Kalan anlık işlemler bitince İşlemler'den çıksın.** `private.tracking_instant_operation` listesine şunlar ve önizlemeleri eklensin: `document_version_publish_v1` (`document_publication_preview_v1`), `center_manager_revoke_v1`, `negative_limit_set_v1`, `organization_close_apply_v1`, `organization_delete_apply_v1`, `account_delete_apply_v1`. Bekleyen ve süresi dolan önizlemeleri bugünkü gibi kalır.
+3. **Belge yayını denetimde tek satır.** `document_upload_prepare_v1` ve `file_upload_complete_v1` listelenmesin, `document_version_publish_v1` kalsın. XREQ-102'deki "belge yüklemesinde görünmeye devam etsin" isteğinin yerine geçer: yayımlanmayan yükleme bir değişiklik değildir, içe aktarmayla aynı kurala girer.
+4. **Giriş ve güvenlik olayları merkez yöneticisine görünsün.** Kullanıcı kararı, 23 Aralık 2026: yönetici, merkezindeki kişilerin giriş ve güvenlik olaylarını denetim kaydında görür. Bugün her hesap yalnız kendi olaylarını `account_sessions_list_v1` ve `account_security_history_get_v1` ile okur. `audit_list_v1` ve `audit_center_export_v1` şunları da listelesin:
+   - **Giriş:** oturum açılışı, cihaz ve yaklaşık yerle. Bugün giriş yalnız açık oturumdan türetilir; oturum kapanınca iz kaybolur. Bu sürümden sonra her giriş kalıcı denetim kaydı bıraksın. Geçmiş girişler uydurulmaz, yalnız açık oturumlar aktarılabilir.
+   - **Güvenlik olayı:** `private.account_security_events` içindeki dokuz tür; varsa oturumun cihazı ve yeriyle, etkilenen oturum sayısıyla.
+   - **Satır:** yapan ve konu kişidir. Olay türü makinece okunur bir kodla döner ve tek modül değeriyle süzülebilir. Kişi adı ve `query_actions` araması çalışır.
+   - **Kapsam:** merkez yöneticisi, merkezle ilişkisi veya merkezde rolü olan kişileri; sahip ve organizasyon yöneticisi organizasyona bağlı herkesi görür. Yalnız hesap organizasyona bağlandıktan sonraki olaylar döner. Personel, eğitmen ve üye başkasınınkini görmez.
+   - **Kendi olayları:** kişinin kendi satırları da bu listede bir kez döner. Ekran bugün onları iki ayrı okumayla ekliyor; satır, aynı olayın iki kez görünmemesi için kaynak olayın kimliğini veya zamanını değiştirmeden taşısın.
+   - **Dönmeyenler:** IP adresi, e-posta ve telefon değeri, parola, kod, belirteç, oturum kimliği ve kişinin oturuma verdiği etiket.
+5. **Personelin kişi kayıtları merkezinde görünsün.** `private.audit_subject_scope` kişiyi merkeze yalnız `person_center_relationships` ile bağlıyor. Merkezde yalnız rolü olan kişi (geliştirme ortamında 3 personel ve 5 merkez yöneticisi ataması) `organization` kapsamına düşüyor ve o merkezin yöneticisi bu kişinin ad değişikliği gibi kayıtlarını göremiyor. `account_links` için var olan rol denetimi `people` için de uygulansın.
+6. **Yönetici, başkasının başarısız işini yeniden başlatabilsin.** Bugün başarısız içe aktarmayı ve dışa aktarmayı yalnız başlatan kişi yeniden deneyebiliyor (`can_retry` için `own` şartı). Merkez yöneticisi, gereken içe veya dışa aktarma yetkisi varsa aynı kayıtlı dosya ve süzgeçle kendi adına yeni iş başlatabilsin; `can_retry` ve `import_source` buna göre dönsün. XREQ-098'deki "yeniden deneme istenmiyor" hükmünün yerine geçer. Başkasının önizlemesini onaylama yine istenmez.
+
+**Bitince de İşlemler'de kalanlar.** `sale_apply_v1`, `sale_change_apply_v1`, `sale_renew_apply_v1`, `sale_terminate_apply_v1`, `sale_refund_apply_v1`, `program_apply_v1`, `session_change_apply_v1`, `session_cancel_apply_v1`, `reservation_impact_apply_v1`, `collection_correct_apply_v1` (iptal dışında), `product_publish_v1`, işler ve otomasyon çalışmaları.
+
+**Değişmeyenler.** Saklanan kayıtlar silinmez; satır yetkisi, sıralama, imleç, `total_count` ve kart sayılarının listeyle eşitliği korunur.
+
+**Kabul.** Uygulanan bir içe aktarma İşlemler'de tam bir satırdır ve kartlarda bir kez sayılır. Belge yayını denetimde tam bir satır üretir, uygulandıktan sonra İşlemler'de görünmez. Merkez yöneticisi, merkezindeki bir personelin girişini oturum kapandıktan sonra da görür; başka merkezin yöneticisi ve üye görmez. Yönetici, başkasının başarısız içe aktarmasını yeniden başlatınca yeni iş yöneticinin adıyla görünür.
+
+**Frontend notu, 23 Aralık 2026.** Altı madde ekrana bağlandı. Giriş ve güvenlik satırları yalnız `audit_list_v1` kaynağından gelir, kişinin kendi olayları için ayrı okuma kaldırıldı. Başkasının başarısız işi `can_retry` ve `import_source` alanlarına göre yeniden başlatılır.
+
+## XREQ-104
+
+**Frontend talebi, 23 Aralık 2026.** Bu talep, XREQ-102 ve XREQ-103'teki "bitince de İşlemler'de kalanlar" hükümlerinin yerine geçer. Saklanan kayıtlar silinmez veya değiştirilmez.
+
+**A. İşlemler kümesi**
+
+1. Bir iş ancak başlatıldıktan sonra kendi başına sürüyorsa ve şunlardan en az birini sağlıyorsa girer: dakikalarca sürmesi, çok öğeli olup kısmen başarısız olabilmesi, dış sisteme bağlı olup yeniden denenebilmesi.
+2. Girenler: otomasyon çalışması, üye ve aday içe aktarma, rapor ve denetim dışa aktarma, organizasyon verisi dışa aktarma, organizasyon silme, hesap silme, seans ve etkinlik bildirimi gönderimi.
+3. Çıkanlar: bekleyen ve süresi dolanlar dahil bütün önizlemeler, onaydan sonra anında biten bütün işlemler (satış, ders programı, seans, iade, tahsilat düzeltme dahil), `product_publish_v1`, tek alıcılı bildirimler.
+4. Liste, `total_count`, `summary.cards`, `needs_attention`, arama, tarih ve sayfalama aynı kümeyi sayar.
+5. Yeni işler ayrı `kind` değerleriyle gelir. Raporlar sayfasının kullandığı `kind: job` okuması değişmez.
+
+**B. Seans ve etkinlik bildirimi**
+
+1. Seans iptali, seans değişikliği ve etkinlik iptali için seans veya etkinlik başına tek satır olur.
+2. `event_cancel_apply_v1` bugün katılımcılara bildirim üretmiyor. Kaydı iptal olan her katılımcıya gönderilsin.
+3. Satır şu sayıları ayrı verir: alıcı, uygulama içi bildirim, e-postası teslim edilen, bekleyen, ulaşmayan, e-postayı kapatmış olan. Ulaşmayan üyelerin adı ve güvenli hata nedeni de döner.
+4. Yeniden gönderme komutu eklenir. Yalnız e-postası ulaşmayanlara gider, tekrar çağrılınca ikinci ileti üretmez. Merkez yöneticisi kullanır, `can_retry` buna göre döner.
+5. Gönderimin sonucu ilgili denetim satırında da okunur.
+
+**C. Hesap silme**
+
+1. Üyenin bağlı olduğu her organizasyonda, ilgili merkezin yöneticisine bir İşlemler satırı döner. Başka organizasyonun adı veya varlığı dönmez.
+2. Durumlar: vazgeçme süresinde (bitiş zamanıyla), sürüyor, yeniden denenecek (sonraki deneme zamanıyla), takıldı (güvenli neden ve platforma iletilecek talep numarasıyla), tamamlandı, vazgeçildi.
+3. Yönetici bu işi durduramaz, onaylayamaz, geri alamaz.
+4. Talep, vazgeçme ve sonuç denetim kaydına kalıcı yazılır. Bugün 2 tamamlanmış talep var, denetimde satırı yok.
+5. Hesap silindikten sonra kişinin eski ad değişikliği kayıtları yöneticide görünmeye devam eder. `audit_account_records` bugün yalnız etkin bağı okuyor.
+
+**D. Organizasyon**
+
+1. Organizasyon silme satırı, sahibin erişimi sürdükçe talep, adımlar, hata ve yeniden deneme durumunu gösterir.
+2. Organizasyon verisi dışa aktarma yeni iştir: üye, finans ve takvim kayıtları CSV olarak tek zip dosyasında hazırlanır. Bağlantı 7 gün geçerlidir. Yalnız sahip başlatır. Başlangıcı ve sonucu denetime yazılır.
+
+**E. Denetim kaydı**
+
+1. Gerekçe isteyen her işlemde gerekçe `reason` alanında döner. `event_cancel_apply_v1` bugün boş yazıyor (3 kaydın 3'ü). Sözleşmede `reason` taşıyan bütün önizleme ve komutlar tek tek test edilir.
+2. `notification_preferences_set_v1` görünür olur; hangi kanal ve amacın açılıp kapandığını taşır.
+3. Otomasyon çalışmaları `audit_list_v1` içinde satır olarak gelir; sıralama, süzgeç ve `total_count` onları kapsar.
+4. Denetim satırı, İşlemler'de karşılığı varsa o satırın `kind` ve kimliğini taşır. İçe aktarma satırında `audit_event_id` dolar.
+
+**F. Denetim dışa aktarma**
+
+1. `audit_center_export_v1` arka plan işine döner; ilerleme, dosya, süre sonu ve yeniden deneme rapor dışa aktarmasıyla aynı biçimdedir.
+2. Dosya ekrandaki dönem, modül, sonuç ve arama süzgeçlerini uygular; otomasyon satırlarını içerir.
+3. Başlıklar, işlem adları, modül ve sonuç Türkçe yazılır. İşlem adlarının kaynağı ekranın Türkçe ad listesidir.
+
+**Değişmeyenler.** Satır yetkisi, sıralama, imleç, IP, e-posta, telefon ve belirteçlerin dönmemesi.
+
+**Teslim şartı.** Her madde için sözleşme alanı, örnek yanıt ve test birlikte gelir. Yoklama düzeltme, iade, dondurmayı erken bitirme ve reddedilen deneme için canlı örnek yok; bunlar testle gösterilir. Karşılanmayan madde varsa teslimden önce gerekçesiyle yazılır. Kısmi teslim yapılmaz.
+
+<a id="xreq-104-backend"></a>
+
+**Backend değerlendirmesi, 23 Aralık 2026.** Altı bölüm de kabul edildi; davranış [WF00](workflows.md#xreq-104) sahibindedir, açık kabul [backend planındadır](../apps/backend/docs/remaining-work.md). Örneklerde satırın yalnız konuyla ilgili alanları vardır, kimlikler kısaltılmıştır. Testler `apps/backend/tests` altındadır.
+
+| Madde | Sözleşme alanı | Test |
+| --- | --- | --- |
+| A1–A5 | `kind: tracked`, `TrackingKind`, `summary.cards`, `summary.needs_attention` | `report-finance-tracking-acceptance.mjs` (W1-BE-34, XREQ-098, XREQ-102, XREQ-103) |
+| B1–B5 | `NotificationDispatchSummary`, `notification_dispatch_retry_v1`, `can_retry` | `notification-dispatch-acceptance.mjs` |
+| C1–C5 | `AccountDeletionSummary`, denetimde `deletion_state` | `account-erasure-completion-fixture.mjs` |
+| D1 | `OrganizationDeletionSummary` | `organization-deletion-progress-fixture.mjs`, `p07-lifecycle-acceptance.mjs` içinden |
+| D2 | `organization_export_start_v1` | `long-running-work-acceptance.mjs` |
+| E1 | `AuditView.reason` | `long-running-work-acceptance.mjs` sözleşmedeki her `reason` alanını tek tek dener; `command-reasons.mjs` bütün kabul testlerinde gerçek komutun gerekçesini denetim satırında arar |
+| E2–E4 | `diff.changes`, `automation_run`, `tracking_items`, `audit_event_id` | `long-running-work-acceptance.mjs`, `automation-page-acceptance.mjs`, `report-finance-tracking-acceptance.mjs` |
+| F1–F3 | `JobRef`, `TrackingReportFile.report_kind: audit_log` | `long-running-work-acceptance.mjs`, `automation-page-acceptance.mjs` |
+
+A ve B, `tracking_directory_get_v1` satırı ve özeti:
+
+```json
+{"kind":"notification_dispatch","id":"01a2…7c","operation":"session_cancel_apply_v1","state":"partial","can_retry":true,"audit_event_id":"01a2…5e","reason":"Salon arızası",
+ "notification_dispatch":{"kind":"session_cancelled","state":"partial","recipient_count":4,"in_app_count":4,"email_delivered_count":1,"email_pending_count":0,"email_failed_count":2,"email_off_count":1,"email_unavailable_count":0,"retryable_count":2,
+  "failed_recipients":[{"person_id":"01a2…11","display_name":"Ada Örnek","reason":"EMAIL_TEMPORARILY_REJECTED","retryable":true},{"person_id":"01a2…12","display_name":"Can Örnek","reason":"EMAIL_ADDRESS_REJECTED","retryable":true}]}}
+```
+
+```json
+{"total_count":1,"summary":{"cards":{"attention":1,"running":0,"retry":0,"completed":0},"needs_attention":{"total":1,"notification_dispatches":1,"deletions":0,"exports":0,"failed_imports":0}}}
+```
+
+B4, `notification_dispatch_retry_v1` yanıtı ve ikinci çağrısı: `{"operation_id":"01a2…90","dispatch_id":"01a2…7c","queued_count":2}`, sonra `queued_count: 0`.
+
+C, takılan hesap silme satırı ve denetim satırının değişikliği:
+
+```json
+{"kind":"account_deletion","state":"stuck","can_retry":false,"can_apply":false,"account_deletion":{"state":"stuck","person_id":"01a2…21","requested_at":"2026-12-01T09:00:00Z","cancellable_until":"2026-12-15T09:00:00Z","next_attempt_at":null,"reason":"RETENTION_HOLD","completed_at":null,"support_reference":"4F1A09C2D7E3"}}
+```
+
+```json
+{"action":"privacy_execute_v1","diff":{"changes":[{"field":"deletion_state","old_value":"requested","new_value":"completed"}]}}
+```
+
+D, organizasyon silme ve veri dışa aktarma satırları:
+
+```json
+{"kind":"organization_deletion","state":"retry_wait","progress_count":1,"total_count":4,"organization_deletion":{"state":"retry_wait","requested_at":"2026-12-20T09:00:00Z","next_attempt_at":"2026-12-21T09:00:00Z","reason":null,"completed_at":null,"support_reference":"8B0C55D1E2F4","steps":[{"step":"database","state":"completed"},{"step":"storage","state":"pending"},{"step":"exports","state":"pending"},{"step":"backups","state":"pending"}]}}
+```
+
+```json
+{"kind":"organization_export","state":"succeeded","report_file":{"report_kind":"organization_data","interval":null,"filename":"organization-01a2…33.zip","ready_at":"2026-12-23T12:00:00Z","expires_at":"2026-12-30T12:00:00Z"}}
+```
+
+E, `audit_list_v1` satırları (gerekçe, bildirim tercihi, otomasyon çalışması, içe aktarma):
+
+```json
+[{"action":"event_cancel_apply_v1","reason":"Eğitmen hastalandı","tracking_items":[{"kind":"notification_dispatch","id":"01a2…7d"}]},
+ {"action":"notification_preferences_set_v1","module":"M10","diff":{"changes":[{"field":"channel","old_value":null,"new_value":"email"},{"field":"purpose","old_value":null,"new_value":"transactional"},{"field":"enabled","old_value":true,"new_value":false}]}},
+ {"action":"automation_run_v1","module":"M17","id":"01a2…41","tracking_items":[{"kind":"automation_run","id":"01a2…41"}]},
+ {"action":"import_apply_v1","job_result":"partial","tracking_items":[{"kind":"job","id":"01a2…51"}]}]
+```
+
+F, `audit_center_export_v1` yanıtı `{"job_id":"01a2…61","state":"queued"}` biçimindedir; dosyanın ilk satırları:
+
+```csv
+"Kayıt no","Zaman","Modül","İşlem","İşlemi yapan","Konu türü","Konu no","Konu","Sonuç","İşlem durumu","Kişi","Gerekçe","Kayıt kodu","Değişiklikler","Hata"
+"01a2…71","2026-12-23 14:05:00","Bildirimler","Bildirim tercihi değişikliği","Ada Örnek","Üye","01a2…11","Ada Örnek","Başarılı","","Ada Örnek","","AU-0F3C21AB","Kanal: E-posta; Amaç: Ders ve etkinlik bildirimi; Açık: Evet → Hayır",""
+```
+
+**Karşılanamayan geçmiş kayıtlar.** Tamamlanmış 2 hesap silme talebinin organizasyon bağı kalmadığından hangi organizasyona ait olduğu bilinemez ve satır üretilemez; yeni talepler kayda girer. Daha önce silinmiş hesapların ad değişiklikleri de saklanmamıştır. Bu sürümden önceki bildirim tercihi kayıtlarından isteği saklanmamış olanlar açılıp kapandığını söylemez. Uydurma değer dönmez.
+
+**Frontend'in yapacakları.** `audit_center_export_v1` artık `csv` alanı yerine iş döndürür ve `operation_key` ister; ekran iş okuması ve `report_file_get_v1` indirmesine geçene dek dışa aktarma düğmesi çalışmaz. Yeni `kind` değerleri, `automation_run_v1` işlemi, `deletion_state` alanı ve uygulama içi `event_cancelled_by_center` bildirimi için Türkçe metin gerekir.
+
+<a id="xreq-105"></a>
+
+## XREQ-105
+
+**Backend talebi, 24 Aralık 2026.** Kullanıcı, Davetler ve Hesap Bağlantıları sayfasının Hesap bağlantıları sekmesinde bağlantı tarihini ve son kullanımı istedi. "Son giriş" yerine "Son kullanım" gösterilmesine ve yalnız bu organizasyondaki kullanımın sayılmasına karar verdi. Alanların anlamı [WF04](workflows.md#xreq-105) sahibindedir.
+
+**Frontend'in yapacakları.**
+
+1. "Bağlandı" sütunu `access_detail.linked_at` değerini merkezin saat dilimiyle gösterir.
+2. "Son giriş" sütununun adı "Son kullanım" olur ve `access_detail.last_used_on` gününü gösterir. Değer takvim günüdür; saat dilimi dönüşümü uygulanmaz.
+3. `last_used_on` `null` ise "Paylaşılmıyor" yerine henüz kayıtlı kullanım olmadığını anlatan bir metin gösterilir. Kayıt bu sürümle başladığı için ilk günlerde bu durum normaldir.
+4. Alanlar yanıtta yoksa ekran hata vermez.
+
+**Kabul.** Bağlı üyede iki tarih görünür, bağlı olmayan üyede görünmez. Üye bu organizasyonu kullandığı gün son kullanım o güne ilerler; başka organizasyondaki kullanım tarihi değiştirmez.
+
+<a id="xreq-106"></a>
+
+## XREQ-106
+
+**Backend talebi, 24 Aralık 2026.** Kullanıcı, yönetici ve personelin aynı paneli ve aynı izin listesini kullanmasına karar verdi ([ortak izin modeli](contracts/02-FtkSaaS-teknik-sozlesme.md#ortak-izin-modeli)). Panel bugün personel rolünü `roles_list_v1` ile arıyor. Bu dizin personele kapalıdır ve `FORBIDDEN` döner; panel bunu rol yok sayıp yalnız Hesap menüsünü açar. Tarayıcı testleri sahte yanıtta personele kendi rolünü döndürdüğü için bunu göstermiyor. Alanların anlamı [WF02](workflows.md#xreq-106) sahibindedir.
+
+**Frontend'in yapacakları.**
+
+1. Çalışma alanı okuması `include_self_center_permissions: true` gönderir ve seçili merkezin satırını kullanır.
+2. Yönetim menüsü `center_manager` veya `staff` satırıyla açılır. Bölümler ve düğmeler `permissions` listesine bakar; sahip ve organizasyon yöneticisi görünümü `self_management_scope` ile sürer.
+3. Kişinin kendi rolü için `roles_list_v1` çağrısı kaldırılır.
+4. Test verisi gerçek davranışa uyar: personelin `roles_list_v1` isteği `FORBIDDEN` döner.
+
+**Kabul.** Yalnız personel rolü olan kişi izinli bölümleri görür, izinsiz bölümleri görmez. Yönetici bir izni kapattığında yeniden okumadan sonra ilgili bölüm kapanır. Yönetici, sahip, eğitmen ve öğrenci görünümleri değişmez.
+
+### Frontend değerlendirmesi — XREQ-106, 25 Aralık 2026
+
+- **Tüketim.** Çalışma alanı `include_self_center_permissions: true` gönderir ve seçili merkezin satırını kullanır. Menü bölümleri ve düğmeler bu satırdaki rol ve izinlere bakar. Kişinin kendi rolü için `roles_list_v1` çağrısı kalktı.
+- **Yetki kaybı.** İzin reddinde çalışma alanı yeniden okunur; kapanan bölüm menüden ve ekrandan kalkar. Sahip ve organizasyon yöneticisi `self_management_scope` ile sürer.
+- **Test verisi.** Personelin `roles_list_v1` isteği sahte yanıtta da `FORBIDDEN` döner.
+- **Kabul.** Sentetik veriyle doğrulandı. Gerçek ortam kabulü açık.
+
+<a id="xreq-107"></a>
+
+## XREQ-107
+
+**Backend talebi, 24 Aralık 2026.** Kullanıcı ilk personel atamasının varsayılan izinlerle yapılmasına, okumanın dört alanda yazmadan ayrılmasına, CRM kapsamına ve tahsilat yapan personelin borcu görmesine karar verdi ([ortak izin modeli](contracts/02-FtkSaaS-teknik-sozlesme.md#ortak-izin-modeli)). İzin kodları, bağlı değişiklikler ve hata sonuçları [WF02](workflows.md#wf02), aday kapsamı [WF16](workflows.md#wf16), borç okuması [WF08](workflows.md#wf08) sahibindedir.
+
+**Frontend'in yapacakları.**
+
+1. Ekip izin listesi `person.read`, `schedule.read`, `crm.read` ve `product.read` satırlarını gösterir. Bir izin değişince kişinin bütün izinleri yeniden okunur, çünkü bağlı izinler de değişebilir.
+2. CRM merkezdeki bütün adayları listeler. Kendi ve sahipsiz adaylarda düzenleme, sahipsiz adayda üstlenme sunulur; başkasına atanmış aday yalnız okunur.
+3. Tahsilat izni olan personel üyenin borcunu ve ödemelerini tahsilattan önce ve sonra görür. Merkez geneli finans ekranı kapalı kalır.
+4. Düzeltme, iade ve hakediş düğmeleri personele gösterilmez.
+
+**Kabul.** Yeni atanan personel varsayılan bölümleri açar. Yönetici program okumasını kapatınca rezervasyon ve yoklama izinleri ekranda da kapanır. İki personel aynı sahipsiz adayı üstlenmeye çalışınca ikincisi güncel sorumluyu görür. Tahsilat izni kapatılınca borç bilgisi yeniden okumadan sonra kapanır.
+
+### Frontend değerlendirmesi — XREQ-107, 25 Aralık 2026
+
+- **Ekip izinleri.** Dört okuma izni kendi satırında gösterilir. Taslakta yazma açılınca gereken okuma açık, okuma kapanınca bağlı yazmalar kapalı görünür. Kayıttan sonra bütün izinler yeniden okunur ve sonuç sunucudan gelir.
+- **Adaylar.** Personel sahipsiz adayı üstlenir, kendi adayını düzenler, başkasının adayını yalnız okur. Aynı adayı üstlenen ikinci personel güncel sorumluyu görür.
+- **Tahsilat.** Tahsilat izni olan personel üye profilinde borcu ve ödemeleri görür. Düzeltme, iade ve hakediş düğmeleri personele gösterilmez.
+- **Kabul.** Sentetik veriyle doğrulandı. Gerçek ortam kabulü açık.
+
+<a id="xreq-108"></a>
+
+## XREQ-108
+
+**Backend talebi, 24 Aralık 2026.** Kullanıcı kararıyla personel izinleri karar ve operasyon olarak ayrıldı ([ortak izin modeli](contracts/02-FtkSaaS-teknik-sozlesme.md#ortak-izin-modeli)). Program ve etkinlik yönetimi personele verilebilir iki ayrı izin oldu; indirim ve kontenjan aşımı personele verilemez. İşlem listesi, yöneticide kalan kararlar ve hata sonuçları [WF02](workflows.md#xreq-108) sahibindedir.
+
+**Frontend'in yapacakları.**
+
+1. Ekip izin listesi `schedule.manage` ve `event.manage` satırlarını gösterir. İkisi de kapalı gelir ve yalnız Personel rolünde açılabilir. `sale.discount` yalnız yönetici satırında görünür, `reservation.capacity_override` hiçbir satırda ayar olarak görünmez.
+2. Program ekranında tek seans açma, taşıma, telafi ve seansa eğitmen atama `schedule.manage` iznine; sınıf, haftalık program, kontenjan ve seans iptali `center.manage` iznine bakar. Personelin taşıma formu yalnız `scope:single` gönderir ve kontenjan alanını göstermez.
+3. Etkinlik ekranında taslak, başlangıç kaydı ve tamamlama `event.manage` iznine; yayımlama ve iptal `event.close` iznine bakar. Personelin formunda koşullar ve görevli ücreti alanları bulunmaz; istekte `terms`, `fee_minor` ve `currency` gönderilmez. Yönetici formu üçünü de göndermeyi sürdürür.
+4. `terms_pending:true` olan taslakta ücret ve koşul gösterilmez, "Koşulları yönetici belirleyecek" anlamı verilir. Yönetici formu bu taslakta koşul ve görevli ücreti alanlarını boş açar; yer tutucu sıfırları geri göndermez. Yönetici koşulları kaydetmeden yayımlama düğmesi kapalıdır.
+5. Personelin satış ve yenileme formunda bitiş tarihi düzenlenmez; `start_date` + `suggested_validity_days` hesaplanıp gösterilir. Süresi olmayan pakette satış kapalıdır ve süreyi yöneticinin tanımlayacağı anlatılır. İndirim alanı personelde bulunmaz.
+6. Yöneticilik kaldırma önizlemesindeki `crm.read` ve `product.read` izinleri okunur adlarıyla gösterilir.
+
+**İlk iş, tip uyumu.** `event_save_v1` isteğinde `terms` artık isteğe bağlıdır. `apps/web/src/features/events/event-command.ts` içindeki `readEventResult` bu alanı zorunlu saydığı için web tip denetimi yeni sözleşmeyle hata verir. İstekte `terms` yoksa sonucu eşleşmemiş sayan bir kontrol yeterlidir; ekran davranışı değişmez.
+
+**Kabul.** Yönetici program yönetimini açınca personel tek seans açar ve taşır, sınıf ve program kuramaz. Etkinlik yönetimi açılınca taslak hazırlar; ücreti ve koşulları yönetici girip yayımlar. Personel paketi yalnız tanımlı süresiyle ve liste fiyatıyla satar. İzin kapatılınca düğmeler yeniden okumadan sonra kapanır.
+
+### Frontend değerlendirmesi — XREQ-108, 25 Aralık 2026
+
+- **Program.** Tek seans açma, taşıma, telafi ve seansa eğitmen atama `schedule.manage` iznine; sınıf, haftalık program, kontenjan ve iptal `center.manage` iznine bakar. Personelin taşıma isteği `scope:single` taşır ve kontenjan göndermez.
+- **Etkinlik.** Taslak, başlangıç kaydı ve tamamlama `event.manage` iznine; yayımlama ve iptal `event.close` iznine bakar. Personel isteğinde `terms`, `fee_minor` ve `currency` yoktur. `terms_pending` taslakta sıfır değerler gösterilmez ve yönetici koşulları kaydetmeden yayımlayamaz.
+- **Satış.** Personelde bitiş tarihi paketin tanımlı süresinden hesaplanır, süresi olmayan pakette satış kapalıdır. İndirim ayarı yalnız yönetici satırındadır; kontenjan aşımı ayar olarak görünmez.
+- **Tip uyumu.** `event_save_v1` isteğinde `terms` yoksa sonuç eşleşmesi koşulları aramaz.
+- **Kabul.** Sentetik veriyle doğrulandı. Gerçek ortam kabulü açık.
+
+<a id="xreq-109"></a>
+## XREQ-109
+
+**Backend talebi, 25 Aralık 2026.** Kullanıcı kararıyla sahip kısıtlamaları kaldırıldı: Owner, kendi organizasyonunun her merkezinde merkez yöneticisi yetkisini ayrı atama olmadan taşır ([Owner ve hesap erişimi](contracts/02-FtkSaaS-teknik-sozlesme.md#owner-ve-hesap-erişimi)). İstek ve yanıt şekilleri değişmez. Okuma alanlarının anlamı [WF02](workflows.md#wf02) sahibindedir.
+
+**Frontend'in yapacakları.**
+
+1. Merkez ekranları ve düğmeler `self_management_scope.managed_center_ids` ve `self_center_permissions` alanlarına bakar. Bu alanlar Owner için bütün erişilebilir merkezleri içerir; `roles_list_v1` içinde Owner'a ait atama satırı aranmaz.
+2. Kurulumdaki "kendini merkez yöneticisi ata" adımı Owner için zorunlu olmaktan çıkar. Sahipliğin merkez yöneticiliği vermediğini anlatan metinler kaldırılır.
+3. Merkezler arası hesaplaşma ekranı ayrı hesaplaşma iznine, indirim alanı `sale.discount` iznine bakmayı sürdürür.
+
+**Kabul.** Merkez yöneticisi ataması olmayan Owner üye ekler, ders açar, satış yapar ve ayarları değiştirir. Atanmamış organizasyon yöneticisi aynı merkez işlemlerinde `FORBIDDEN` alır.
+
+### Frontend değerlendirmesi — XREQ-109, 25 Aralık 2026
+
+- **Tüketim.** Merkez ekranları ve düğmeler zaten `self_management_scope.managed_center_ids` ve `self_center_permissions` alanlarına bakar; `roles_list_v1` içinde sahibin ataması aranmaz.
+- **Kurulum ve metin.** "Merkez yöneticisi rolünü üstlen" düğmesi yalnız sahip seçili merkezin yöneticisi değilse çıkar; yeni okumayla sahipte görünmez. Sahipliğin merkez yetkisi vermediğini anlatan iki metin değişti.
+- **Ayrı izinler.** Hesaplaşma ve indirim denetimleri değişmedi.
+- **Kabul.** Gerçek ortam kabulü açık.
+
+<a id="xreq-110"></a>
+## XREQ-110
+
+**Backend talebi, 25 Aralık 2026.** Kullanıcı kararıyla her plan ayrı ayrı satışa açılıp kapatılır ([plan satış durumu](contracts/01-FtkSaaS-urun-kapsam-sozlesmesi.md#plan-satış-durumu)). API sırası ve hata kodları [WF17](workflows.md#wf17) sahibindedir.
+
+**Frontend'in yapacakları.**
+
+1. Platform ayarlarına üç planın satış durumu eklenir. Değişiklik gerekçe ister ve okunan `version` ile gönderilir.
+2. Kuruluş ve abonelik ekranları plan listesini `initial_plans`, `upgrade_options` ve `downgrade_options` sonuçlarından alır; kapalı plan bu listelerde gelmez. Sabit plan listesi kullanılmaz.
+3. Kapalı planı kullanan müşteriye satışın kapandığı uyarısı gösterilmez; aboneliği değişmeden sürer.
+4. Yeni `platform_plan_sale_set_v1` işlemi denetim işlem listesine ve Türkçe etiketlere eklenir. Eklenene kadar `audit-labels.test.ts` içindeki işlem listesi ve etiket kapsamı testleri başarısız olur.
+
+**Kabul.** Business kapatıldığında yeni kuruluşta ve Pro müşterinin yükseltme seçeneklerinde görünmez. Business müşterisi çalışmaya devam eder. Yeniden açıldığında iki listeye de döner.
+
+### Frontend değerlendirmesi — XREQ-110, 25 Aralık 2026
+
+- **Platform.** `operator_manage` yetkisi olan kişi Plan satışı bölümünde üç planın durumunu görür. Değişiklik gerekçe ister, yazmadan önce sürümü yeniden okur ve sonucu `view:plan_sales` ile doğrular.
+- **Seçenekler.** Kuruluş, yükseltme ve düşürme listeleri yalnız sunucunun döndürdüğü planları gösterir. Kapalı planı kullanan müşteriye uyarı çıkmaz.
+- **Denetim.** İşlem listesi ve Türkçe etiket eklendi.
+- **Kabul.** Sentetik veriyle doğrulandı. Gerçek ortam kabulü açık.

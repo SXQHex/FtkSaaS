@@ -2,12 +2,14 @@ import { activate, hasTouchInput } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { captureAuth, mockNative, origin } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
+import { mockInvitation } from "./invitation-fixture.js";
 import type { FailureEnvelope } from "@ftksaas/api-contracts";
 
 for (const colorScheme of ["light", "dark"] as const) {
   for (const scale of [1, 2]) {
     test(`unavailable invitation recovery ${scale} ${colorScheme}`, async ({ page }) => {
       await mockNative(page);
+      await mockInvitation(page);
       let writes = 0;
       await page.route("**/functions/v1/backend-v1/account_access_accept_v1", (route) => {
         writes++;

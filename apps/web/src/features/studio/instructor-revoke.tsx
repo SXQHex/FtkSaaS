@@ -4,6 +4,8 @@ import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { BackendError } from "../../lib/backend";
+import { showCompletionNotice } from "../../lib/completion-notice";
+import { PendingButton } from "../../components/completion-notice";
 import {
   previewInstructorRevocation,
   instructorRevocationIntent,
@@ -149,6 +151,9 @@ export function InstructorRevoke({
     const current = snapshot.instructors.find((item) => item.assignmentId === target.assignmentId);
     if (!current || current.active) throw new Error("STUDIO_UNAVAILABLE");
     if (mounted.current) {
+      showCompletionNotice(
+        t(($) => $.studio.completed.instructorRevoked, { name: target.person.display_name }),
+      );
       setOpen(false);
       onComplete();
     }
@@ -179,7 +184,6 @@ export function InstructorRevoke({
       await revokeInstructor(current);
       accepted.current = true;
       intent.current = undefined;
-      if (mounted.current) setNotice("saved-unread");
       await reread();
     } catch (error) {
       if (!mounted.current) return;
@@ -408,14 +412,15 @@ export function InstructorRevoke({
               {t(($) => $.studio.revokeReloadPreview)}
             </Button>
           ) : (
-            <Button
+            <PendingButton
+              pending={busy && Boolean(preview)}
               variant="destructive"
               type="submit"
               form="instructor-revoke-form"
               isDisabled={disabled}
             >
               {t(($) => $.studio.revokeConfirm)}
-            </Button>
+            </PendingButton>
           )}
         </DialogFooter>
       </Dialog>

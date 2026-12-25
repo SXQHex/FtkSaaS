@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate } from "./device-input.js";
 import type { RequestPersonUpdate } from "@ftksaas/api-contracts";
 import { test, expect } from "./test.js";
@@ -162,7 +163,7 @@ test("person details preserve native/unknown fields and save local name/contact 
   await expect(dialog).toContainText("local@example.test");
   await expect(dialog).toContainText("new@example.test");
   await activate(dialog.getByRole("button", { name: text.apply, exact: true }));
-  await expect(dialog.getByRole("status")).toContainText(text.states.saved);
+  await expectCompletion(page, text.saved, dialog);
   expect(f.writes).toHaveLength(1);
   expect(f.committed.size).toBe(1);
   expect(f.otherWrites).toEqual([]);
@@ -176,7 +177,6 @@ test("person details preserve native/unknown fields and save local name/contact 
       { kind: "email", value: "new@example.test" },
     ],
   });
-  await activate(dialog.getByRole("button", { name: common.settings.discard, exact: true }));
   await page.reload();
   await expect(
     page.getByRole("heading", { name: "Yeni sentetik kişi", exact: true }),
@@ -204,7 +204,7 @@ test("lost person update reply recovers its receipt without repeating the mutati
     dialog.getByRole("button", { name: common.settings.discard, exact: true }),
   ).toBeDisabled();
   await activate(dialog.getByRole("button", { name: common.finance.readResult, exact: true }));
-  await expect(dialog.getByRole("status")).toContainText(text.states.saved);
+  await expectCompletion(page, text.saved, dialog);
   expect(f.writes).toHaveLength(1);
   expect(f.receipts).toHaveLength(1);
   expect(f.receipts[0]!.key).toBe(f.writes[0]!.operation_key);
@@ -217,7 +217,7 @@ test("ACK read failure rereads only the person; it never rewrites or asks for an
   await activate(dialog.getByRole("button", { name: text.apply, exact: true }));
   await expect(dialog.getByRole("status")).toContainText(text.states["saved-unread"]);
   await activate(dialog.getByRole("button", { name: common.finance.readResult, exact: true }));
-  await expect(dialog.getByRole("status")).toContainText(text.states.saved);
+  await expectCompletion(page, text.saved, dialog);
   expect(f.writes).toHaveLength(1);
   expect(f.receipts).toHaveLength(0);
 });
@@ -233,7 +233,7 @@ test("stale person version requires closing and reviewing fresh fields before a 
   await activate(page.getByRole("button", { name: text.title, exact: true }));
   dialog = await review(page, page.getByRole("dialog", { name: text.title, exact: true }));
   await activate(dialog.getByRole("button", { name: text.apply, exact: true }));
-  await expect(dialog.getByRole("status")).toContainText(text.states.saved);
+  await expectCompletion(page, text.saved, dialog);
   expect(f.writes).toHaveLength(2);
   expect(f.writes[1]!.expected_version).toBe(f.writes[0]!.expected_version + 1);
   expect(f.writes[1]!.operation_key).not.toBe(f.writes[0]!.operation_key);
@@ -247,7 +247,7 @@ test("native write denial never reports saved person details or creates relation
   const dialog = await review(page, f.panel);
   await activate(dialog.getByRole("button", { name: text.apply, exact: true }));
   await expect(dialog.getByRole("status")).toContainText(text.states.rejected);
-  await expect(page.getByText(text.states.saved, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(text.saved, { exact: true })).toHaveCount(0);
   expect(f.writes).toHaveLength(1);
   expect(f.committed.size).toBe(0);
   expect(f.person.display_name).toBe(name);

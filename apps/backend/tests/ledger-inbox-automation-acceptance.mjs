@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {preparationFixture} from './starter-preparation-fixture.mjs';import {authUser,must,call} from './api-client.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';
+import {preparationFixture} from './starter-preparation-fixture.mjs';import {authUser,must,call,asOrganizationManager} from './api-client.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';
 import {segmentFixture} from './crm-lifecycle-fixture.mjs';
 import {seedWaitingEntry} from './waitlist-fixture.mjs';
 test('W1-BE-19 native all-period self earning rows retain legacy balances, aliases and cursor scope',async t=>{
@@ -38,7 +38,9 @@ test('W1-BE-29 native segment audience, cross-scope usages and queue discovery p
  const references=[];for(const c of [center,other])references.push((await api('automation_save_v1',{center_id:c,scope:{kind:'center',center_id:c},definition:{name:'Disabled shared usage',trigger:{kind:'student_inactive',offset_days:1},segment_id:shared,action:{kind:'create_followup',channel:'in_app',template_key:'synthetic.shared'},execution_center_ids:[c],enabled:false}})).primary_id);
  const usageKey={scope:organizationScope,segment_id:shared,discovery:'automations'};let usages=await discover('segment_save_v1',usageKey);assert.deepEqual(usages.items.map(x=>x.automation_reference.id).toSorted(),references.toSorted());
  assert.equal((await discover('segment_save_v1',{...usageKey,discovery:'matches',execution_center_id:center})).segment_summary.using_automations,2);
- await db.query("update core.role_assignments set state='inactive',version=version+1 where org_id=$1 and person_id=$2 and role='center_manager' and scope_center_id=$3",[org,ownerPerson,other]);usages=await discover('segment_save_v1',usageKey);assert.deepEqual(usages.items.map(x=>x.automation_reference.id),[references[0]]);
+ await asOrganizationManager(db,org,ownerPerson,async()=>{
+  await db.query("update core.role_assignments set state='inactive',version=version+1 where org_id=$1 and person_id=$2 and role='center_manager' and scope_center_id=$3",[org,ownerPerson,other]);usages=await discover('segment_save_v1',usageKey);assert.deepEqual(usages.items.map(x=>x.automation_reference.id),[references[0]]);
+ });
  const a=await f.createAutomation('Discovery real worker A'),b=await f.createAutomation('Discovery real worker B'),worker=await f.nativeWorker(),claimed=await worker.claim();const owned=[];
  for(const job of claimed){const row=(await db.query('select automation_id from private.p05_jobs where job_id=$1',[job.request.job_id])).rows[0];if([a,b].includes(row.automation_id))owned.push(job);else assert.equal((await worker.invoke(job)).ok,true);}assert.equal(owned.length,2);
  const job=owned[0],jobId=job.request.job_id;await db.query("update core.outbox_jobs set state='failed',attempts=3,lease_until=null,version=version+1 where id=$1",[jobId]);await db.query("update private.p05_jobs set safe_error_code='INTEGRITY_VIOLATION' where job_id=$1",[jobId]);
@@ -47,7 +49,7 @@ test('W1-BE-29 native segment audience, cross-scope usages and queue discovery p
  const automation=failed.items[0].automation_job.automation_id,current=(await managed('automation_save_v1',{scope:configScope,automation_id:automation})).items[0];await api('automation_save_v1',{scope:configScope,automation_id:automation,expected_version:current.versions[0].version,definition:current.current.values.definition,retry_job:{id:jobId,version:failed.items[0].automation_job.version}});
  for(const remaining of owned.filter(x=>x!==job))assert.equal((await worker.invoke(remaining)).ok,true);const retry=(await worker.claim()).find(x=>x.request.job_id===jobId);assert(retry);assert.equal((await worker.invoke(retry)).ok,true);
  const done=await discover('automation_save_v1',{...jk,state:'all'});assert.equal(done.automation_queue_summary.succeeded,2);assert.equal(done.automation_queue_summary.followups_created,2);assert.equal(done.automation_queue_summary.notifications_created,0);assert(done.items.every(x=>x.automation_job.retry_available===false&&x.automation_job.result_reference.type==='crm_activities'));
- await db.query("update core.role_assignments set state='inactive',version=version+1 where org_id=$1 and person_id=$2 and role='center_manager'",[org,ownerPerson]);await f.denied('management_state_get_v1',{operation:'segment_save_v1',selector:{operation:'segment_save_v1',key:mk},page:{}},'FORBIDDEN');
+ await db.query("update core.role_assignments set state='inactive',version=version+1 where org_id=$1 and person_id=$2 and role='center_manager'",[org,ownerPerson]);await asOrganizationManager(db,org,ownerPerson,()=>f.denied('management_state_get_v1',{operation:'segment_save_v1',selector:{operation:'segment_save_v1',key:mk},page:{}},'FORBIDDEN'));
 });
 test('W1-BE-28 native inbox search, source state and atomic reversible read state preserve recipient authority',async t=>{
  const f=await preparationFixture({schedule:true,studentUser:true,studentMembership:true}),{db,api,org,center,student,studentPerson,owner,discipline}=f;t.after(()=>db.end());await db.query("update core.saas_plan_versions set name='business' where id=$1",[f.plan]);
@@ -105,6 +107,8 @@ test('W1-BE-28 resolve-only staff alerts retain native request navigation and li
  const {lifecycleFixture}=await import('./crm-lifecycle-fixture.mjs');const f=await lifecycleFixture(t),{db,org,center,api,person,owner}=f;
  const staff=await authUser('inbox-request-resolver'),staffAccount=await must(staff,'account_get_v1'),staffPerson=await person('Synthetic resolve-only staff'),target=await person('Synthetic request student');
  await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,staffAccount.id,staffPerson]);await api('role_assign_v1',{person_id:staffPerson,role:'staff',scope:{center_id:center}});
+ // Resolve-only staff: the default matrix is cleared before the single grant.
+ await db.query('delete from core.permission_overrides where org_id=$1 and person_id=$2',[org,staffPerson]);
  const grant=async enabled=>api('permission_set_v1',{person_id:staffPerson,permission:'request.resolve',enabled,expected_version:Number((await db.query('select version from core.people where id=$1',[staffPerson])).rows[0].version)});await grant(true);await api('student_activate_v1',{person_id:target});
  const discipline=(await must(owner,'discipline_save_v1',{org_id:org,name:'Synthetic inbox request discipline',state:'active'},key())).primary_id;await api('center_discipline_set_v1',{discipline_id:discipline,state:'active'});
  const automation=(await api('automation_save_v1',{scope:{kind:'center',center_id:center},definition:{name:'Resolve-only request alert',trigger:{kind:'pending_request',offset_days:0,recipient_person_ids:[staffPerson]},segment_id:null,action:{kind:'send_reminder',channel:'in_app',template_key:'work.pending_request'},execution_center_ids:[center],enabled:true}})).primary_id;

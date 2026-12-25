@@ -7,6 +7,7 @@ import { Input } from "@ftksaas/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { BackendError } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
+import { useCompletion } from "@/lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { SettingsReviewDialog } from "../settings/settings-review-dialog";
@@ -79,6 +80,7 @@ export function BusinessCenterCreate({
   }, [command.locked, onLockChange]);
   const title = t(($) => $.businessCenters.add);
   const quotaMessage = t(($) => $.businessCenters.quotaReached);
+  useCompletion(command.state === "saved" ? t(($) => $.businessCenters.created) : undefined, close);
   function close() {
     if (command.locked) return;
     command.reset();
@@ -197,6 +199,7 @@ export function BusinessCenterCreate({
           accepted={accepted}
           onAccepted={setAccepted}
           locked={command.locked}
+          pending={command.busy}
           onClose={close}
           onApply={command.state === "ready" ? () => void command.start(intent) : undefined}
           recoveryActions={

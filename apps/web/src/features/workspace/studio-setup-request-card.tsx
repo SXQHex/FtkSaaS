@@ -17,6 +17,7 @@ import { Field, FieldError, FieldLabel } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { z } from "zod";
 import { BackendError } from "../../lib/backend";
+import { useCompletion } from "../../lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { SettingsReviewDialog } from "../settings/settings-review-dialog";
@@ -104,6 +105,7 @@ export function StudioSetupRequestCard({
     setAccepted(false);
     setIntent(undefined);
   };
+  useCompletion(command.state === "saved" ? t(($) => $.studioSetup.sent) : undefined, closeReview);
   const data = !query.isError ? query.data : undefined;
   const current = data?.current;
   const locked = checking || command.locked;
@@ -220,6 +222,7 @@ export function StudioSetupRequestCard({
           accepted={accepted}
           onAccepted={setAccepted}
           locked={command.locked}
+          pending={command.busy}
           onClose={closeReview}
           onApply={
             eligible && command.state === "ready" && !current && !query.isError
@@ -232,7 +235,7 @@ export function StudioSetupRequestCard({
               command={command}
               onReload={() => {
                 closeReview();
-                if (command.state !== "saved") void refresh();
+                void refresh();
               }}
             />
           }

@@ -30,6 +30,7 @@ import {
   type MergeHistoryCursor,
 } from "../features/people/merge-directory";
 import { invalidateMergeViews } from "../features/people/merge-query";
+import { useCompletion } from "../lib/completion-notice";
 import { readMergeEvidence } from "../features/people/merge-evidence";
 import { useMergeCommand } from "../features/people/use-merge-command";
 import {
@@ -219,13 +220,23 @@ export function MergeContent({
     retry: false,
   });
   const locked = busy || command.locked;
+  const completedText =
+    command.state !== "saved"
+      ? undefined
+      : approval
+        ? t(($) => $.peopleMerge.result.approved)
+        : preview?.decision === "not_duplicate"
+          ? t(($) => $.peopleMerge.result.notDuplicate)
+          : t(($) => $.peopleMerge.result.merged);
+  useCompletion(completedText);
   useEffect(() => {
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
   useEffect(() => {
     if (!locked && reasonError) document.getElementById("merge-reason")?.focus();
-    else if (!busy && command.state !== "ready") document.getElementById("merge-notice")?.focus();
+    else if (!busy && command.state !== "ready")
+      document.getElementById(command.state === "saved" ? "merge-result" : "merge-notice")?.focus();
   }, [busy, locked, reasonError, command.state]);
   function clearSelection() {
     setPair(undefined);
@@ -598,7 +609,7 @@ export function MergeContent({
               command.state === "saved" && preview?.decision === "merge"
                 ? profileLink(preview.target.id)
                 : undefined,
-            notice: command.state === "saved" ? t(($) => $.peopleMerge.saved) : undefined,
+            notice: completedText,
           }
         : undefined;
   const commandNotice =
@@ -612,9 +623,7 @@ export function MergeContent({
             ? t(($) => $.peopleMerge.rejected)
             : command.state === "pending"
               ? t(($) => $.peopleMerge.receiptPending)
-              : command.state === "saved"
-                ? t(($) => $.peopleMerge.saved)
-                : undefined;
+              : undefined;
   const pageData = directory.data;
   const items = directory.isError
     ? []
@@ -662,6 +671,7 @@ export function MergeContent({
       reasonError={reasonError}
       state={directory.isPending ? "loading" : directory.isError ? "error" : "ready"}
       locked={locked}
+      applying={command.busy}
       canApply={canApply}
       hasPreview={Boolean(preview || approval)}
       scope={scope}

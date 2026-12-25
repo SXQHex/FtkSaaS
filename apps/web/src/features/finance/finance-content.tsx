@@ -1,6 +1,7 @@
 import { cacheVerifiedReadback } from "../../lib/cache-invalidation";
 import { financeKeys, invalidateFinanceViews } from "./finance-query";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
+import { offersAction } from "../workspace/workspace";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -10,7 +11,7 @@ import { FinanceView, type FinanceTab, type FinanceMovementRow } from "./finance
 import { DebtEditor } from "./debt-editor";
 import type { DebtAction } from "./debt-command";
 import { CreditRefundEditor } from "./credit-refund-editor";
-import { CorrectionEditor, type CollectionCancelResult } from "./correction-editor";
+import { CorrectionEditor } from "./correction-editor";
 import { FinanceActionSheet } from "@/components/finance-action-sheet";
 import { ProfilePagination } from "@/components/profile-pagination";
 import { PreparationPicker } from "../settings/preparation-picker";
@@ -42,6 +43,7 @@ import {
 import { Field, FieldGroup, FieldLabel, FieldError } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
+import { useCompletion } from "@/lib/completion-notice";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 
 export interface FinanceInitialContext {
@@ -58,7 +60,7 @@ export function FinanceContent({
   initialContext,
   onDirectoryReadback,
   onExitAction,
-  onCancelResult,
+  onCancelRejected,
   cancelAlert,
 }: {
   scope: ClientScope;
@@ -67,7 +69,7 @@ export function FinanceContent({
   initialContext?: FinanceInitialContext;
   onDirectoryReadback?: () => Promise<void>;
   onExitAction?: () => void;
-  onCancelResult: (result: CollectionCancelResult) => void;
+  onCancelRejected: (rejected: boolean) => void;
   cancelAlert?: ReactNode;
 }) {
   const { t } = useTranslation(),
@@ -183,7 +185,9 @@ export function FinanceContent({
     finance.data.currency === selection?.currency
       ? finance.data
       : undefined;
-  const canCollect = !workspace.isError && !authority.isError && authority.data === true;
+  const canCollect = !workspace.isError && !authority.isError && authority.data === true,
+    canCorrect = offersAction(workspace.data, scope.centerId, "finance.refund"),
+    canOffset = offersAction(workspace.data, scope.centerId, "finance.collect");
   const nextMovementCursor = source?.movements.next_cursor;
   const nextPersonCursor = people.isError ? undefined : people.data?.next_cursor;
   const accessLost = useCallback(
@@ -247,7 +251,11 @@ export function FinanceContent({
           amount: formatMinorAmount(row.amount_minor, row.currency),
           cancelled: row.kind === "collection" && row.cancelled,
           actions:
-            row.kind === "collection" && !row.cancelled && !workspace.isError && !locked
+            canCorrect &&
+            row.kind === "collection" &&
+            !row.cancelled &&
+            !workspace.isError &&
+            !locked
               ? (["correct", "cancel"] as const).map((kind) => ({
                   kind,
                   onPress: () => setCorrection({ id: row.id, cancel: kind === "cancel" }),
@@ -427,9 +435,12 @@ export function FinanceContent({
                                 ]
                               : []),
                             ...(
-                              (BigInt(source.credit_available_minor) > 0n
-                                ? ["offset", "adjust"]
-                                : ["adjust"]) as DebtAction[]
+                              [
+                                ...(canOffset && BigInt(source.credit_available_minor) > 0n
+                                  ? ["offset"]
+                                  : []),
+                                ...(canCorrect ? ["adjust"] : []),
+                              ] as DebtAction[]
                             ).map((action) => ({
                               kind: action,
                               onPress: () =>
@@ -458,7 +469,10 @@ export function FinanceContent({
                         source.currency,
                       ),
                       actions:
-                        !workspace.isError && !locked && BigInt(source.credit_available_minor) > 0n
+                        canCorrect &&
+                        !workspace.isError &&
+                        !locked &&
+                        BigInt(source.credit_available_minor) > 0n
                           ? [
                               {
                                 kind: "credit-refund" as const,
@@ -592,7 +606,7 @@ export function FinanceContent({
           personLabel={personLabel}
           sourceAvailable={!workspace.isError}
           onClose={onExitAction ?? (() => setCorrection(undefined))}
-          onCancelResult={onCancelResult}
+          onCancelRejected={onCancelRejected}
           onRefresh={refreshFinance}
           onLockChange={changeLock}
           onAccessLost={accessLost}
@@ -722,21 +736,18 @@ export function CollectionEditor({
       setPreparing(false);
     }
   }
-  const status = command.state,
-    notice =
-      status === "writing"
-        ? t(($) => $.finance.writing)
-        : status === "saved"
-          ? t(($) => $.finance.saved)
-          : status === "saved-unread"
-            ? t(($) => $.finance.savedUnread)
-            : status === "unknown"
-              ? t(($) => $.finance.unknownWrite)
-              : status === "pending"
-                ? t(($) => $.finance.pending)
-                : ["rejected", "stale"].includes(status)
-                  ? t(($) => $.finance.rejected)
-                  : undefined;
+  const status = command.state;
+  useCompletion(status === "saved" ? t(($) => $.finance.saved) : undefined, onClose);
+  const notice =
+    status === "saved-unread"
+      ? t(($) => $.finance.savedUnread)
+      : status === "unknown"
+        ? t(($) => $.finance.unknownWrite)
+        : status === "pending"
+          ? t(($) => $.finance.pending)
+          : ["rejected", "stale"].includes(status)
+            ? t(($) => $.finance.rejected)
+            : undefined;
   return (
     <FinanceActionSheet
       open
@@ -786,6 +797,7 @@ export function CollectionEditor({
       stage={review ? "review" : "edit"}
       accepted={accepted}
       pending={locked}
+      busy={preparing || command.busy}
       readOnly={!canWrite || status === "saved"}
       notice={
         <>

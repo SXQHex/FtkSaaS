@@ -9,7 +9,7 @@ import {
   SheetFooter,
   SheetClose,
 } from "@ftksaas/ui/components/sheet";
-import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 export function MemberClassSheet({
   open,
   onOpenChange,
@@ -25,7 +25,7 @@ export function MemberClassSheet({
   description: string;
   children: ReactNode;
   locked?: boolean;
-  action?: { label: string; disabled: boolean; onPress: () => void };
+  action?: { label: string; pending: boolean; disabled: boolean; onPress: () => void };
 }) {
   const { t } = useTranslation();
   return (
@@ -55,9 +55,13 @@ export function MemberClassSheet({
       <SheetFooter className="flex-wrap">
         <SheetClose isDisabled={locked}>{t(($) => $.memberClasses.cancel)}</SheetClose>
         {action && (
-          <Button isDisabled={action.disabled} onPress={action.onPress}>
+          <PendingButton
+            pending={action.pending}
+            isDisabled={action.disabled}
+            onPress={action.onPress}
+          >
             {action.label}
-          </Button>
+          </PendingButton>
         )}
       </SheetFooter>
     </Sheet>

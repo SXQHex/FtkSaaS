@@ -272,6 +272,8 @@ begin
  if r#>>'{items,0,access_detail,person_id}' is not distinct from read#>>'{items,0,access_detail,person_id}' then raise exception 'ACCOUNT_DIRECTORY_CURSOR_REPEATED';end if;
  r:=pg_temp.pcm_call('management_state_get_v1',jsonb_set(jsonb_set(request,'{selector,key,status}','"unlinked"'),'{page}',jsonb_build_object('limit',1,'cursor',cursor_value)));
  if r#>>'{error,code}' is distinct from 'VALIDATION_FAILED' then raise exception 'ACCOUNT_DIRECTORY_CURSOR_REBOUND %',r;end if;
+ -- The Owner manages every center; hand ownership over to test the center role alone.
+ update core.organizations set owner_person_id=c.third where id=c.org;
  update core.role_assignments set state='inactive',version=version+1 where org_id=c.org and person_id=c.actor and role='center_manager';
  r:=pg_temp.pcm_call('management_state_get_v1',group_request);if r#>>'{error,code}' is distinct from 'FORBIDDEN' then raise exception 'GROUP_CM_REVOCATION_IGNORED %',r;end if;
  r:=pg_temp.pcm_call('products_management_list_v1',jsonb_build_object('view','products','page',jsonb_build_object('limit',1)));if r#>>'{error,code}' is distinct from 'FORBIDDEN' then raise exception 'PRODUCT_CM_REVOCATION_IGNORED %',r;end if;

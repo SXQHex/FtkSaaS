@@ -2,7 +2,7 @@ import './availability-day-boundaries-acceptance.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';
+import {authUser,fixturePlatform,must,call,context,asOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 
@@ -55,7 +55,7 @@ test('Availability and policies through real Auth -> Edge -> RPC',async t=>{
   await inspectFail('center_discipline_set_v1',{discipline_id:key()},'NOT_FOUND');
   await inspectFail('center_discipline_set_v1',k,'NOT_FOUND',{entity:{type:'disciplines',id:fresh}});
   await inspectFail('center_discipline_set_v1',k,'VALIDATION_FAILED',{page:{cursor:'invalid'}});
-  await inspectFail('center_discipline_set_v1',k,'FORBIDDEN',{center_id:other});
+  await asOrganizationManager(db,org,person,()=>inspectFail('center_discipline_set_v1',k,'FORBIDDEN',{center_id:other}));
  });
  await t.test('configuration discovery requires live center management, tenant and feature scope',async()=>{
   const staff=await linked('resource-read-staff','staff');

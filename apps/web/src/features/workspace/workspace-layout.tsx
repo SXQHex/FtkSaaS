@@ -4,7 +4,12 @@ import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { BellIcon, MoonIcon, UsersRoundIcon } from "lucide-react";
-import { hasWorkspaceManagementScope, readWorkspace, workspaceRoles } from "./workspace";
+import {
+  hasCenterPermission,
+  hasWorkspaceManagementScope,
+  readWorkspace,
+  workspaceRoles,
+} from "./workspace";
 import { useWorkspaceQuery } from "./workspace-query";
 import {
   workspaceNavigation,
@@ -121,14 +126,7 @@ export function WorkspaceLayout({
   const modes: NavigationView[] = [];
   if (roles.some((role) => ["owner", "org_manager", "center_manager", "staff"].includes(role)))
     modes.push("management");
-  const instructor =
-    roles.includes("instructor") ||
-    Boolean(
-      view?.selected?.self_context?.centers.some(
-        (center) => center.center_id === centerId && center.instructor,
-      ),
-    );
-  if (instructor) modes.push("instructor");
+  if (roles.includes("instructor")) modes.push("instructor");
   if (!modes.length) modes.push("account");
   const mode =
     preferredView && modes.includes(preferredView)
@@ -177,12 +175,20 @@ export function WorkspaceLayout({
     : businessScope
       ? !businessAccess.isError && businessAccess.data === true
       : canManageCenters && manyCenters;
-  const groups = workspaceNavigation(mode, resolvedOrganizationId, centerId, starter, business);
+  const groups = workspaceNavigation(
+    mode,
+    resolvedOrganizationId,
+    centerId,
+    starter,
+    business,
+    (permission) => !!centerId && hasCenterPermission(view, centerId, permission),
+  );
   const accountHref = workspacePersonalHref("/account", resolvedOrganizationId, centerId);
   const memberSearchScope =
     mode === "management" &&
     view?.selected?.id &&
     centerId &&
+    hasCenterPermission(view, centerId, "person.read") &&
     !scope.isError &&
     !scopeLocked &&
     !scopeControl?.locked
@@ -195,10 +201,7 @@ export function WorkspaceLayout({
         ?.url
     : undefined;
   const roleNames = roles.map((role) => t(($) => $.workspace.roles[role]));
-  if (instructor) roleNames.push(t(($) => $.workspace.roles.instructor));
-  const roleLabel = roleNames.length
-    ? [...new Set(roleNames)].join(", ")
-    : t(($) => $.auth.account);
+  const roleLabel = roleNames.length ? roleNames.join(", ") : t(($) => $.auth.account);
   const caption = t(($) => $.workspace.views[mode]);
   const chooseMode = (value: string) => {
     if (scopeLocked || scopeControl?.locked) return;
@@ -323,6 +326,10 @@ export function WorkspaceLayout({
                 !pending && !scopeLocked && !scopeControl?.locked && mode === "management"
               }
               managementActions={Boolean(manager)}
+              canInvite={Boolean(
+                memberSearchScope &&
+                hasCenterPermission(view, memberSearchScope.centerId, "person.manage"),
+              )}
               onThemeChange={onThemeChange}
               onSignOut={onSignOut}
               groups={[

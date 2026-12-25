@@ -20,14 +20,11 @@ import { useFinanceCommand, type FinanceReadback } from "./use-finance-command";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
 import { Button } from "@ftksaas/ui/components/button";
+import { useCompletion } from "@/lib/completion-notice";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
 import { formatMinorAmount } from "../../lib/money";
 import { TriangleAlertIcon } from "lucide-react";
-
-export type CollectionCancelResult =
-  | { status: "saved"; debt?: { amount: string; person: string } }
-  | { status: "rejected" };
 
 export function CorrectionEditor({
   scope,
@@ -38,7 +35,7 @@ export function CorrectionEditor({
   personLabel,
   sourceAvailable,
   onClose,
-  onCancelResult,
+  onCancelRejected,
   onRefresh,
   onLockChange,
   onAccessLost,
@@ -51,7 +48,7 @@ export function CorrectionEditor({
   personLabel: string;
   sourceAvailable: boolean;
   onClose: () => void;
-  onCancelResult: (result: CollectionCancelResult) => void;
+  onCancelRejected: (rejected: boolean) => void;
   onRefresh: FinanceReadback;
   onLockChange: (locked: boolean) => void;
   onAccessLost: (error: unknown) => boolean;
@@ -190,21 +187,17 @@ export function CorrectionEditor({
             : t(($) => $.finance.conditionsRejected);
   const status = command.state,
     message =
-      status === "writing"
-        ? t(($) => $.finance.correctionWriting)
-        : status === "saved"
-          ? t(($) => $.finance.correctionSaved)
-          : status === "saved-unread"
-            ? t(($) => $.finance.correctionUnread)
-            : status === "unknown"
-              ? t(($) => $.finance.unknownWrite)
-              : status === "pending"
-                ? t(($) => $.finance.pending)
-                : status === "stale"
-                  ? t(($) => $.finance.previewStale)
-                  : status === "rejected"
-                    ? t(($) => $.finance.correctionRejected)
-                    : undefined;
+      status === "saved-unread"
+        ? t(($) => $.finance.correctionUnread)
+        : status === "unknown"
+          ? t(($) => $.finance.unknownWrite)
+          : status === "pending"
+            ? t(($) => $.finance.pending)
+            : status === "stale"
+              ? t(($) => $.finance.previewStale)
+              : status === "rejected"
+                ? t(($) => $.finance.correctionRejected)
+                : undefined;
   const methodLabel = (method: FinanceDraft["method"] | undefined) =>
     t(($) =>
       method === "cash"
@@ -215,31 +208,31 @@ export function CorrectionEditor({
             ? $.finance.bank
             : $.finance.unknown,
     );
-  const finishCancel = useEffectEvent((result: CollectionCancelResult["status"]) => {
-    const impact = review?.collectionAction;
-    const addedDebt = impact ? -BigInt(impact.debt_allocation_delta_minor) : 0n;
-    onCancelResult(
-      result === "saved"
-        ? {
-            status: result,
-            debt:
-              impact && addedDebt > 0n
-                ? {
-                    amount: formatMinorAmount(addedDebt.toString(), impact.currency, {
-                      trimZeroFraction: true,
-                    }),
-                    person: personLabel,
-                  }
-                : undefined,
-          }
-        : { status: result },
-    );
+  const impact = review?.collectionAction;
+  const addedDebt = impact ? -BigInt(impact.debt_allocation_delta_minor) : 0n;
+  const savedMessage = cancel
+    ? impact && addedDebt > 0n
+      ? t(($) => $.finance.cancelSavedWithDebt, {
+          amount: formatMinorAmount(addedDebt.toString(), impact.currency, {
+            trimZeroFraction: true,
+          }),
+          person: personLabel,
+        })
+      : t(($) => $.finance.cancelSaved)
+    : changeMethod
+      ? t(($) => $.finance.methodSaved)
+      : t(($) => $.finance.correctionSaved);
+  useCompletion(status === "saved" ? savedMessage : undefined, () => {
+    if (cancel) onCancelRejected(false);
+    onClose();
+  });
+  const rejectCancel = useEffectEvent(() => {
+    onCancelRejected(true);
     onClose();
   });
   useEffect(() => {
-    if (cancel && (status === "saved" || status === "rejected")) finishCancel(status);
+    if (cancel && status === "rejected") rejectCancel();
   }, [cancel, status]);
-  const impact = review?.collectionAction;
   const effects: FinanceEffect[] = impact
     ? [
         {
@@ -320,7 +313,7 @@ export function CorrectionEditor({
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
-      {message && (!cancel || (status !== "saved" && status !== "rejected")) && (
+      {message && (!cancel || status !== "rejected") && (
         <Alert variant={cancellationWarning ? "warning" : "default"}>
           {cancellationWarning && <TriangleAlertIcon />}
           <AlertDescription>{message}</AlertDescription>
@@ -399,6 +392,7 @@ export function CorrectionEditor({
         reason={draft.reason}
         reasonError={errors.reason}
         pending={preparing || command.locked}
+        busy={preparing || command.busy}
         readOnly={readOnly}
         review={
           review && {
@@ -434,6 +428,7 @@ export function CorrectionEditor({
       accepted={accepted}
       errors={errors}
       pending={command.locked}
+      busy={preparing || command.busy}
       readOnly={readOnly}
       pinnedSelection
       notice={

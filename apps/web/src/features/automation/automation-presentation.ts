@@ -8,6 +8,7 @@ import type {
   JobState,
 } from "@ftksaas/api-contracts";
 import type { AutomationRecord, SegmentRecord } from "./automation";
+import type common from "../../locales/tr/common.json";
 
 // Pure view models for the "Otomasyonlar" tab. Copy stays in i18n: every cell returns a
 // semantic kind the integrator maps to a message key, plus already-native values (names,
@@ -403,4 +404,28 @@ export function automationRunPreviewModel(
       })),
     ),
   };
+}
+
+type JobReason = keyof typeof common.automation.jobReasons;
+const jobReasons = new Map<string, JobReason>([
+  ["SERVICE_UNAVAILABLE", "temporary"],
+  ["TEMPORARY_FAILURE", "temporary"],
+  ["FORBIDDEN", "forbidden"],
+  ["NOT_FOUND", "sourceMissing"],
+  ["VALIDATION_FAILED", "invalid"],
+  ["POLICY_NOT_CONFIGURED", "settingsMissing"],
+  ["PLAN_FEATURE_UNAVAILABLE", "planUnavailable"],
+  ["PLAN_LIMIT_REACHED", "planLimit"],
+  ["BILLING_OPERATION_RESTRICTED", "subscription"],
+  ["SUBSCRIPTION_NOT_STARTED", "subscription"],
+  ["INVALID_STATE_TRANSITION", "sourceChanged"],
+  ["AUTOMATION_DELETED", "deleted"],
+  ["NOTIFICATION_UNAVAILABLE", "notificationUnavailable"],
+  ["EMAIL_REJECTED", "emailRejected"],
+  ["DELIVERY_OUTCOME_UNKNOWN", "emailOutcomeUnknown"],
+]);
+
+export function automationJobReason(code: string | null | undefined) {
+  // Worker reasons can expand independently of the application.
+  return jobReasons.get(code ?? "") ?? "unknown";
 }

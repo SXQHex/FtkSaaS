@@ -16,6 +16,7 @@ interface WorkspaceEntryOption {
 
 export function WorkspaceEntry({
   step,
+  platform = false,
   options,
   initialChoice,
   onChoose,
@@ -23,6 +24,7 @@ export function WorkspaceEntry({
   onAccount,
 }: {
   step: "organization" | "center";
+  platform?: boolean;
   options: WorkspaceEntryOption[];
   initialChoice?: string;
   onChoose: (id: string) => void | Promise<void>;
@@ -42,7 +44,11 @@ export function WorkspaceEntry({
   });
   const submitting = useStore(form.store, (state) => state.isSubmitting);
   const groupLabel = t(($) =>
-    organization ? $.workspace.entry.organizationLabel : $.workspace.entry.centerLabel,
+    platform
+      ? $.workspace.entry.platformLabel
+      : organization
+        ? $.workspace.entry.organizationLabel
+        : $.workspace.entry.centerLabel,
   );
   useEffect(() => {
     heading.current?.focus();
@@ -51,11 +57,21 @@ export function WorkspaceEntry({
     <section className="grid w-full max-w-88 gap-4" aria-labelledby={id}>
       <div>
         <h1 id={id} ref={heading} tabIndex={-1} className="text-balance outline-none">
-          {t(($) => (organization ? $.workspace.entry.organization : $.workspace.entry.center))}
+          {t(($) =>
+            platform
+              ? $.workspace.entry.platform
+              : organization
+                ? $.workspace.entry.organization
+                : $.workspace.entry.center,
+          )}
         </h1>
         <p className="mt-1 text-muted-foreground">
           {t(($) =>
-            organization ? $.workspace.entry.organizationHint : $.workspace.entry.centerHint,
+            platform
+              ? $.workspace.entry.platformHint
+              : organization
+                ? $.workspace.entry.organizationHint
+                : $.workspace.entry.centerHint,
           )}
         </p>
       </div>

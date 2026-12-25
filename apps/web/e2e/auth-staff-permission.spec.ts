@@ -1,35 +1,24 @@
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
-import { mockStudio, studioIds as I } from "./studio-fixture.js";
-import { clickWorkspaceLink, origin } from "./auth-fixture.js";
+import {
+  defaultStaffPermissions,
+  mockStudio,
+  selfScope,
+  studioIds as I,
+} from "./studio-fixture.js";
+import { clickWorkspaceLink, openWorkspaceNavigation, origin } from "./auth-fixture.js";
 import common from "../src/locales/tr/common.json" with { type: "json" };
 
 test("staff person.manage permits creation only while the native grant is active, including an already open form", async ({
   page,
 }) => {
   const native = await mockStudio(page);
+  native.self = selfScope("staff");
   const state = { granted: false, attempts: 0 };
   await page.route("**/functions/v1/backend-v1/*", async (route) => {
     const op = new URL(route.request().url()).pathname.split("/").at(-1)!,
       r = route.request().postDataJSON();
     const send = (data: unknown) => route.fulfill({ json: { ok: true, data, trace_id: I.role } });
-    if (op === "roles_list_v1") {
-      expect(r.person_id).toBe(I.self);
-      return send({
-        items: [
-          {
-            id: I.role,
-            person_id: I.self,
-            role: "staff",
-            scope_center_id: I.center,
-            state: "active",
-            version: 1,
-            account_access_granted: true,
-          },
-        ],
-        next_cursor: null,
-      });
-    }
     if (op === "people_list_v1")
       return send({
         items: native.people.filter((person) => person.id !== I.instructor),
@@ -86,4 +75,47 @@ test("staff person.manage permits creation only while the native grant is active
   expect(native.effects).toEqual(["person_create_v1"]);
   expect(state.attempts).toBe(3);
   await activate(form.getByRole("button", { name: "Vazgeç", exact: true }));
+});
+
+test("staff open only their permitted sections and lose one after its permission is closed", async ({
+  page,
+}) => {
+  const native = await mockStudio(page);
+  native.self = selfScope("staff");
+  const ownRoleReads: unknown[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/roles_list_v1")) ownRoleReads.push(request.postDataJSON());
+  });
+  await page.goto(`${origin}/login`);
+  await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
+  await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
+  await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+  await expect(page).toHaveURL(`${origin}/account`);
+  await openWorkspaceNavigation(page);
+  const section = (path: string) =>
+    page.getByRole("navigation", { name: "Ana menü", exact: true }).locator(`a[href$='/${path}']`);
+  for (const path of ["overview", "schedule", "events", "people", "leads", "requests", "products"])
+    await expect(section(path)).toBeVisible();
+  for (const path of [
+    "automation",
+    "finance",
+    "earnings",
+    "reports",
+    "studio",
+    "documents",
+    "audit",
+    "settings",
+  ])
+    await expect(section(path)).toHaveCount(0);
+
+  native.self = selfScope(
+    "staff",
+    defaultStaffPermissions.filter((permission) => !permission.startsWith("crm.")),
+  );
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
+  await openWorkspaceNavigation(page);
+  await expect(section("people")).toBeVisible();
+  await expect(section("leads")).toHaveCount(0);
+  expect(ownRoleReads).toEqual([]);
 });

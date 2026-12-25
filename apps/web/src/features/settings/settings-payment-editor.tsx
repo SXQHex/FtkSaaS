@@ -4,6 +4,7 @@ import { Button } from "@ftksaas/ui/components/button";
 import { BackendError } from "../../lib/backend";
 import { formatMinorAmount } from "../../lib/money";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { scheduleBackendError } from "../schedule/schedule-presentation";
 import { PaymentSheet, type PaymentDraft } from "./payment-sheet";
@@ -64,6 +65,10 @@ export function SettingsPaymentEditor({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useCompletion(
+    command.state === "saved" ? t(($) => $.settings.completed.payment) : undefined,
+    onClose,
+  );
   function invalid(field: keyof PaymentDraft) {
     const message =
       field === "amount"
@@ -131,6 +136,7 @@ export function SettingsPaymentEditor({
         accepted={accepted}
         onAccepted={setAccepted}
         locked={locked}
+        pending={command.busy}
         onClose={() => {
           if (locked) return;
           if (command.state === "ready") {
@@ -145,7 +151,6 @@ export function SettingsPaymentEditor({
               }
             : undefined
         }
-        notice={command.state === "saved" ? t(($) => $.settings.paymentSubmitted) : undefined}
         recoveryActions={
           <EventCommandNotice command={command} onReload={() => window.location.reload()} />
         }
@@ -159,6 +164,7 @@ export function SettingsPaymentEditor({
       writable={!command.unavailable}
       dirty={Object.values(draft).some(Boolean)}
       locked={locked}
+      pending={preparing}
       error={error}
       fieldErrors={fieldErrors}
       onInvalid={invalid}

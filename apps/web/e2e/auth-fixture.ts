@@ -156,6 +156,15 @@ export async function captureAuth(
       await page.setViewportSize(viewport);
       await page.emulateMedia({ colorScheme });
       await focus?.scrollIntoViewIfNeeded();
+      // Tarayıcılar kartı farklı hizalar; üst kenarı sabit başlığın hemen altına getirilir.
+      await focus?.evaluate((element) => {
+        const topbar = element.ownerDocument.querySelector(".workspace-topbar");
+        const offset = topbar?.getBoundingClientRect().bottom ?? 0;
+        element.ownerDocument.defaultView?.scrollBy(
+          0,
+          element.getBoundingClientRect().top - offset,
+        );
+      });
       expect(await page.evaluate("document.documentElement.scrollWidth > innerWidth")).toBe(false);
       const key = `${viewport.width}-${colorScheme}`;
       let scope;

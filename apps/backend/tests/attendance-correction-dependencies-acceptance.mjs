@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {must} from './api-client.mjs';
+import {must,asOrganizationManager} from './api-client.mjs';
 
 export async function verifyAttendanceCorrectionScope(fixture) {
  const {db,org,center,owner,account,person,student,target,sale,session,reservation,product,makeSession,book,scope,mut,fail,token}=fixture;
@@ -13,7 +13,10 @@ export async function verifyAttendanceCorrectionScope(fixture) {
  const independent=await preview('attended');
  await book((await makeSession()).primary_id,student.p);
  const before=await revision();
- await apply(independent);
+ // The preview counts only the credits its application moves.
+ const corrected=await apply(independent),told=(await db.query("select record#>'{details,effects}' effects from core.previews where id=$1",[independent.id])).rows[0].effects;
+ const moved=async kinds=>(await db.query('select coalesce(sum(quantity),0)::int n from core.entitlement_movements where org_id=$1 and operation_id=$2 and kind=any($3)',[org,corrected.operation_id,kinds])).rows[0].n;
+ assert.deepEqual([told.reservations_affected,told.credits_consumed,told.credits_returned],[1,await moved(['consume']),await moved(['release'])]);
  assert.equal(await revision(),before+1);
 
  const shared=await preview();
@@ -32,7 +35,9 @@ export async function verifyAttendanceCorrectionScope(fixture) {
  const role=(await db.query("select version from core.role_assignments where org_id=$1 and scope_center_id=$2 and person_id=$3 and role='center_manager' and state='active'",[org,center,person])).rows[0];
  await mut('center_manager_revoke_v1',{person_id:person,expected_version:Number(role.version),reason:'Test live correction authority'});
  try{
-  await fail('attendance_correct_apply_v1',{preview:token(revoked)},'FORBIDDEN');
+  await asOrganizationManager(db,org,person,async()=>{
+   await fail('attendance_correct_apply_v1',{preview:token(revoked)},'FORBIDDEN');
+  });
   assert.equal(await revision(),before+1);
  }finally{await mut('center_manager_assign_v1',{person_id:person});}
 

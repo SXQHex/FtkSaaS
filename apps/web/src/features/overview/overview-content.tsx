@@ -5,7 +5,7 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { BackendError } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
-import { hasWorkspaceManagementScope } from "../workspace/workspace";
+import { hasCenterPermission } from "../workspace/workspace";
 import { readOverviewDay, readOverviewLabels, readOverviewParticipants } from "./overview-read";
 import { scheduleCacheKeys } from "../schedule/schedule-cache";
 import { useOverviewWork } from "./use-overview-work";
@@ -33,7 +33,7 @@ export function OverviewContent({
   const program = useQuery({
     queryKey: [...scheduleCacheKeys.overview(scope), center?.timezone],
     queryFn: (context) => readOverviewDay(scope, center!.timezone, undefined, context),
-    enabled: !!center,
+    enabled: !!center && hasCenterPermission(workspace.data, scope.centerId, "schedule.read"),
     retry: false,
     refetchInterval: 60_000,
   });
@@ -120,7 +120,8 @@ export function OverviewContent({
     };
   });
   const active = rows?.find((row) => row.id === selected?.session.id);
-  const canAdd = !workspace.isError && hasWorkspaceManagementScope(workspace.data, scope.centerId);
+  const canAdd =
+    !workspace.isError && hasCenterPermission(workspace.data, scope.centerId, "schedule.manage");
   const params = { orgId: scope.orgId, centerId: scope.centerId };
   const sessionLocation = active
     ? {
@@ -140,7 +141,7 @@ export function OverviewContent({
         now={program.data?.now ?? ""}
         clockIndex={program.data?.clockIndex ?? 0}
         lessons={rows ?? null}
-        loading={!!center && program.isPending}
+        loading={!!center && program.isLoading}
         selected={active}
         participantCount={members.isError ? null : (members.data?.visibleCount ?? null)}
         participants={

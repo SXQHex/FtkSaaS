@@ -29,7 +29,7 @@ async function teamFixture(t){
 test('XREQ-083 and XREQ-085 preserve live team authority and assignment identity',{timeout:300000},async t=>{
 
  await t.test('XREQ-083 reads only exact open invitation roles through existing authorized selectors',async scenario=>{
-  const {db,center,api,denied,otherCenter,linkedPerson,teamManager}=await teamFixture(scenario);
+  const {db,org,center,api,denied,otherCenter,linkedPerson,teamManager}=await teamFixture(scenario);
   const email='invite-'+key()+'@ftksaas.invalid';
   const {primary_id:personId}=await api('person_create_v1',{display_name:'Synthetic pending team',contacts:[{kind:'email',value:email}]});
   const operator=await linkedPerson('Synthetic invitation staff');
@@ -72,11 +72,15 @@ test('XREQ-083 and XREQ-085 preserve live team authority and assignment identity
   await denied('management_state_get_v1',request(exact(active),{center_id:otherCenter}),'NOT_FOUND');
   await denied('management_state_get_v1',request(exact(active)),'FORBIDDEN',key(),operator.user);
 
+  assert.equal((await db.query('select count(*)::int n from core.permission_overrides where person_id=$1',[personId])).rows[0].n,0);
   const token=randomBytes(32).toString('hex');
   await db.query('update core.invitations set token_hash=$2 where id=$1',[active,createHash('sha256').update(token).digest('hex')]);
   const invitee=await authUser('pending-team',email);
   await must(invitee,'account_access_accept_v1',{token},key());
   assert.deepEqual(await roles(active),[]);
+  // The pending staff role opens the default matrix only with the acceptance.
+  const accepted=(await db.query('select array_agg(permission order by permission) stored,private.default_staff_permissions() defaults from core.permission_overrides where org_id=$1 and center_id=$2 and person_id=$3 and enabled',[org,center,personId])).rows[0];
+  assert.deepEqual(accepted.stored,[...accepted.defaults].sort());
   const effective=await api('roles_list_v1',{person_id:personId,state:'active',page:{}});
   assert.deepEqual(effective.items.map(row=>row.id).sort(),assigned.map(row=>row.assignment_id).sort());
  });
@@ -94,6 +98,8 @@ test('XREQ-083 and XREQ-085 preserve live team authority and assignment identity
   const setPermission=async(person_id,permission,enabled)=>api('permission_set_v1',{person_id,permission,enabled,
    expected_version:Number((await db.query('select version from core.people where id=$1',[person_id])).rows[0].version)});
   await setPermission(target,'person.manage',true);
+  await setPermission(target,'crm.daily',false);
+  for(const permission of ['crm.read','product.read'])await setPermission(target,permission,false);
   const recipient=await linkedPerson('Synthetic handover staff');
   await api('role_assign_v1',{person_id:recipient.personId,role:'staff',scope:{center_id:center}});
   await setPermission(recipient.personId,'crm.daily',true);
@@ -113,6 +119,8 @@ test('XREQ-083 and XREQ-085 preserve live team authority and assignment identity
   assert.equal(impact.handover_required,true);
   assert(impact.lost_permissions.includes('schedule.manage'));
   assert(impact.lost_permissions.includes('crm.daily'));
+  // Lead and catalog reads are listed too; this person's staff role no longer keeps them.
+  for(const permission of ['crm.read','product.read'])assert(impact.lost_permissions.includes(permission),permission);
   assert(!impact.lost_permissions.includes('person.manage'));
   assert.deepEqual(impact.open_leads.map(row=>row.lead_id),[lead.primary_id]);
   assert.deepEqual(impact.open_leads[0].followups.map(row=>row.activity_id),[activity.primary_id]);
@@ -131,6 +139,7 @@ test('XREQ-083 and XREQ-085 preserve live team authority and assignment identity
   const retainsCrm=(await preview()).center_manager_impact;
   assert.equal(retainsCrm.handover_required,false);
   assert(!retainsCrm.lost_permissions.includes('crm.daily'));
+  assert(!retainsCrm.lost_permissions.includes('crm.read'));
   assert.deepEqual(retainsCrm.open_leads,[]);
   await setPermission(target,'crm.daily',false);
   const fresh=await preview();

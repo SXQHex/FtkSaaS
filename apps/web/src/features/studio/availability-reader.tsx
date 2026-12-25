@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useBlocker } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { BackendError } from "../../lib/backend";
+import { useCompletion } from "../../lib/completion-notice";
 import { AvailabilityPanel, type AvailabilityDraft } from "./availability-panel";
 import {
   availabilityDraft,
@@ -120,6 +121,7 @@ export function StudioAvailabilityReader({
     enableBeforeUnload: preventLeave,
     disabled: !preventLeave,
   });
+  useCompletion(notice === "saved" ? t(($) => $.studio.completed.availability) : undefined);
   async function selectResource(id: string) {
     if (preventLeave) return;
     const choice = choices.find((item) => item.key === id);
@@ -199,6 +201,7 @@ export function StudioAvailabilityReader({
       accepted.current = [];
       pending.current = intent;
       setProgress({ done: 0, total: intent.steps.length });
+      setNotice("ready");
     }
     if (!intent) return;
     lock.current = true;
@@ -212,7 +215,6 @@ export function StudioAvailabilityReader({
         nextStep.current += 1;
         if (mounted.current) setProgress({ done: nextStep.current, total: intent.steps.length });
       }
-      if (mounted.current) setNotice("saved-unread");
       await finishRead();
     } catch (error) {
       if (!mounted.current) return;
@@ -273,13 +275,11 @@ export function StudioAvailabilityReader({
                   ? t(($) => $.studio.availabilityRejected)
                   : notice === "saved-unread"
                     ? t(($) => $.studio.availabilitySavedUnread)
-                    : notice === "saved"
-                      ? t(($) => $.studio.availabilitySaved)
-                      : !rows?.length
-                        ? t(($) => $.studio.noAvailabilityRules)
-                        : !periodId
-                          ? t(($) => $.studio.chooseAvailabilityPeriod)
-                          : t(($) => $.studio.availabilityWriteHint);
+                    : !rows?.length
+                      ? t(($) => $.studio.noAvailabilityRules)
+                      : !periodId
+                        ? t(($) => $.studio.chooseAvailabilityPeriod)
+                        : t(($) => $.studio.availabilityWriteHint);
   return (
     <>
       <AvailabilityPanel
@@ -291,6 +291,7 @@ export function StudioAvailabilityReader({
         readOnly={!editable}
         locked={preventLeave || busy}
         loading={busy}
+        pending={mutating}
         valuesKnown={valuesKnown}
         onDirtyChange={setDirty}
         onSelectInstructor={(id) => {

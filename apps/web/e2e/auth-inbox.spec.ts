@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { restoreAuthState } from "./auth-fixture.js";
 import { activate } from "./device-input.js";
 import { lockShots } from "./lock-shot.js";
@@ -494,9 +495,7 @@ test("participant sees a native session change notice and retains its exact read
     changeBody,
   );
   await activate(page.getByRole("button", { name: "Okundu yap", exact: true }));
-  await expect(
-    page.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Okundu olarak işaretlendi");
   expect(state.writes[0]).toMatchObject({
     read: true,
     notifications: [{ expected_version: 7, id }],
@@ -525,9 +524,7 @@ test("member all-read covers the entire inbox and recovers the receipt without a
   await activate(page.getByRole("radio", { name: "Okunmamış", exact: true }));
   await activate(page.getByRole("button", { name: "Tümünü okundu yap", exact: true }));
   await activate(page.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-  await expect(
-    page.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Tüm iletiler okundu olarak işaretlendi");
   await expect(page.getByText("Bu kapsamda görünür ileti yok.", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Bildirimler", exact: true }),
@@ -669,9 +666,7 @@ test("inbox unknown write recovers its exact receipt and never marks twice", asy
     await expect(all).toBeHidden();
   }
   await activate(page.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-  await expect(
-    page.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Okundu olarak işaretlendi");
   expect(state.writes).toHaveLength(1);
   expect(state.effects).toBe(1);
 });
@@ -683,9 +678,7 @@ test("inbox acknowledged result failure retries only the original result read", 
   await activate(page.getByRole("button", { name: "Okundu yap", exact: true }));
   await expect(page.getByText(/güncel sonuç henüz okunamadı/)).toBeVisible();
   await activate(page.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-  await expect(
-    page.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Okundu olarak işaretlendi");
   expect(state.writes).toHaveLength(1);
 });
 test("inbox source denial remains unknown and recovers only on explicit retry", async ({
@@ -730,9 +723,7 @@ test("inbox explicit selection uses atomic batch and reverse read remains a sepa
     "Space",
   );
   await activate(page.getByRole("button", { name: /Seçilenleri okundu yap/ }));
-  await expect(
-    page.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "2 ileti okundu yapıldı");
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]).toMatchObject({
     read: true,
@@ -747,9 +738,7 @@ test("inbox explicit selection uses atomic batch and reverse read remains a sepa
   await activate(page.getByRole("button", { name: "Örnek bildirim", exact: true }));
   await activate(page.getByRole("button", { name: "Okunmadı yap", exact: true }));
   await expect.poll(() => state.writes.length).toBe(2);
-  await expect(
-    page.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Okunmadı olarak işaretlendi");
   expect(state.writes[1]).toMatchObject({
     read: false,
     notifications: [{ id, expected_version: 8 }],
@@ -763,11 +752,10 @@ test("inbox archives, deletes with confirmation, and restores the exact selected
   const state = await fixture(page, "batch");
   const message = page.getByRole("button", { name: "Örnek bildirim", exact: true });
   const select = page.getByRole("checkbox", { name: "Seç: Örnek bildirim", exact: true });
-  const saved = page.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true });
 
   await activate(select, "Space");
   await activate(page.getByRole("button", { name: "Seçilenleri arşivle", exact: true }));
-  await expect(saved).toBeVisible();
+  await expectCompletion(page, "1 ileti arşivlendi");
   await expect(message).toHaveCount(0);
   expect(state.writes[0]).toMatchObject({
     visibility: "archived",
@@ -785,7 +773,7 @@ test("inbox archives, deletes with confirmation, and restores the exact selected
   expect(state.writes).toHaveLength(1);
   await activate(page.getByRole("button", { name: "Seçilenleri sil", exact: true }));
   await activate(dialog.getByRole("button", { name: "Silinenler’e taşı", exact: true }));
-  await expect(saved).toBeVisible();
+  await expectCompletion(page, "1 ileti silindi");
   await expect(message).toHaveCount(0);
   await activate(page.getByRole("radio", { name: "Silinenler", exact: true }));
   await expect(message).toBeVisible();
@@ -834,9 +822,7 @@ test("inbox bulk selection undoes only changed read states using confirmed versi
   await expect(undo).toBeEnabled();
   await activate(undo);
   await expect.poll(() => state.writes.length).toBe(2);
-  await expect(
-    page.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "İşlem geri alındı");
   expect(state.writes[1]).toMatchObject({
     read: false,
     notifications: [{ id, expected_version: 8 }],
@@ -869,12 +855,11 @@ test("inbox detail moves only its message and all-read leaves the source work pe
   const state = await fixture(page, "source");
   const message = page.getByRole("button", { name: "Örnek bildirim", exact: true });
   const detail = page.getByRole("complementary", { name: "İleti ayrıntısı", exact: true });
-  const saved = page.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true });
   await activate(message);
   await expect(detail.getByText("İşlem bekliyor", { exact: true })).toBeVisible();
   expect(state.writes).toHaveLength(0);
   await activate(detail.getByRole("button", { name: "Arşivle", exact: true }));
-  await expect(saved).toBeVisible();
+  await expectCompletion(page, "1 ileti arşivlendi");
   await expect(message).toHaveCount(0);
   expect(state.writes[0]).toMatchObject({
     visibility: "archived",
@@ -886,7 +871,7 @@ test("inbox detail moves only its message and all-read leaves the source work pe
   await activate(detail.getByRole("button", { name: "Sil", exact: true }));
   const confirm = page.getByRole("alertdialog");
   await activate(confirm.getByRole("button", { name: "Silinenler’e taşı", exact: true }));
-  await expect(saved).toBeVisible();
+  await expectCompletion(page, "1 ileti silindi");
   await expect(message).toHaveCount(0);
   expect(state.writes[2]).toMatchObject({
     visibility: "deleted",

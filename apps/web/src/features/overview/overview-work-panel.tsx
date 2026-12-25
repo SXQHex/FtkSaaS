@@ -18,6 +18,7 @@ import { Field, FieldLabel } from "@ftksaas/ui/components/field";
 import { Textarea } from "@ftksaas/ui/components/textarea";
 import { ApplicationEditor } from "../leads/application-editor";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { SettingsReviewDialog } from "../settings/settings-review-dialog";
 import {
@@ -92,6 +93,10 @@ export function OverviewWorkPanel({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useCompletion(
+    command.state === "saved" ? t(($) => $.leads.completed.followup.complete) : undefined,
+    onClose,
+  );
   const source =
     !query.isError && !query.isFetching && query.isFetchedAfterMount && !command.unavailable
       ? query.data
@@ -148,6 +153,7 @@ export function OverviewWorkPanel({
         accepted={accepted}
         onAccepted={setAccepted}
         locked={locked}
+        pending={preparing || command.busy}
         blockers={error ? [{ id: "error", text: error }] : []}
         onClose={() => {
           if (!locked) {

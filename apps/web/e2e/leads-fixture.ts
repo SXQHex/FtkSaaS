@@ -7,7 +7,7 @@ import type {
   CrmPipelineConfiguration,
   CrmLeadSummary,
 } from "@ftksaas/api-contracts";
-import { mockStudio, studioIds as I } from "./studio-fixture.js";
+import { mockStudio, selfScope, studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
 const id = (n: number) => `019a7b00-0000-7000-8000-${String(n).padStart(12, "0")}`;
 export const leadIds = { first: id(900), person: id(901), activity: id(902), application: id(903) };
@@ -27,6 +27,10 @@ export async function mockLeads(
   } = {},
 ) {
   const studio = await mockStudio(page);
+  if (options.staff) studio.self = selfScope("staff");
+  // A role that is not bound to the account gives the session no management scope.
+  if (options.unboundManager)
+    studio.self = { self_management_scope: null, self_center_permissions: null };
   const catalog: CrmPipelineConfiguration = {
     stages: [
       { key: "new", name: "Yeni", kind: "open" },
@@ -121,20 +125,6 @@ export async function mockLeads(
       next_cursor: null,
       as_of: "2026-11-16T12:00:00Z",
     });
-    if (operation === "roles_list_v1" && (options.staff || options.unboundManager))
-      return send(
-        list([
-          {
-            id: I.role,
-            person_id: I.self,
-            role: options.staff ? "staff" : "owner",
-            account_access_granted: !options.unboundManager,
-            scope_center_id: options.staff ? I.center : null,
-            state: "active",
-            version: 1,
-          },
-        ]),
-      );
     if (operation === "person_get_v1" && people.has(req.person_id)) {
       if (options.personDenied) return reject();
       return send(people.get(req.person_id));

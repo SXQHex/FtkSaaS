@@ -1,8 +1,8 @@
 import { activate } from "./device-input.js";
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
-import type { EventView, RequestEventSave, ProductView } from "@ftksaas/api-contracts";
-import { mockStudio, studioIds as I } from "./studio-fixture.js";
+import type { Permission, EventView, RequestEventSave, ProductView } from "@ftksaas/api-contracts";
+import { mockStudio, selfScope, studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
 export const eventId = "019ab7b0-0000-7000-8000-000000000090";
 export const product: ProductView = {
@@ -56,11 +56,15 @@ export async function mockEvents(
   mode: "normal" | "unknown" | "result" | "denied" | "empty" | "directory" | "starter" = "normal",
   options: {
     limited?: boolean;
+    /** Staff with these grants instead of the owner. */
+    staff?: Permission[];
     missingPayments?: boolean;
     openList?: boolean;
   } = {},
 ) {
   const studio = await mockStudio(page);
+  if (options.staff) studio.self = selfScope("staff", options.staff);
+  if (options.limited) studio.self = selfScope("staff", ["schedule.read"]);
   await page.clock.install({ time: new Date("2026-11-16T12:00:00Z") });
   const state = {
     events:
@@ -158,8 +162,6 @@ export async function mockEvents(
           : {}),
       });
     }
-    if (op === "roles_list_v1" && options.limited)
-      return send({ items: [], next_cursor: null, as_of: "2026-11-16T12:00:00Z" });
     if (op === "event_get_v1") {
       if (state.failResult > 0) {
         state.failResult--;
@@ -203,7 +205,14 @@ export async function mockEvents(
           timezone: r.timezone,
           venue: r.venue,
           capacity: r.capacity,
-          terms: r.terms,
+          // A draft saved without terms keeps placeholders and says that the manager still decides.
+          terms: r.terms ?? {
+            ...event.terms,
+            fee_minor: "0",
+            full_payment_required: false,
+            allowed_product_version_ids: [],
+          },
+          ...(r.terms ? {} : { terms_pending: true }),
           discipline_ids: r.discipline_ids,
           state: before?.state ?? "draft",
           attendance_state: "open",
@@ -213,7 +222,7 @@ export async function mockEvents(
               duty,
             }),
           ),
-          assignment_terms: r.assignments,
+          ...(options.staff ? {} : { assignment_terms: r.assignments }),
           version: (before?.version ?? 0) + 1,
         };
         state.events = state.events.filter((row) => row.id !== id);

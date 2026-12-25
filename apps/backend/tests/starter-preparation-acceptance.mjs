@@ -1,6 +1,6 @@
 import {publishSyntheticSharingNotices} from './sharing-consent-fixture.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';
-import {call,context} from './api-client.mjs';
+import {call,context,asOrganizationManager} from './api-client.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 import {preparationFixture} from './starter-preparation-fixture.mjs';
 import fs from 'node:fs';import {createHash} from 'node:crypto';
@@ -220,8 +220,10 @@ test('ST-03 collection methods, notification support and live authority',{timeou
    for(const value of [0,1.5,2147483648,'60',null])await denied(owner,'settings_update_v1',{...q('center'),expected_version:(await read('center')).version,patch:{program_duration_minutes:value}},'VALIDATION_FAILED');
    const k=key(),b={...q('center'),expected_version:(await read('center')).version,patch:{program_duration_minutes:30}};await must(owner,'settings_update_v1',b,k);
    const version=(await rows("select version from core.role_assignments where org_id=$1 and person_id=$2 and role='center_manager' and state='active'",[org,person]))[0].version;await api('center_manager_revoke_v1',{person_id:person,expected_version:Number(version),reason:'Synthetic ST03 live authority test'});
-   const replay=await call(owner,'settings_update_v1',b,k);assert.equal(replay.result.error.code,'FORBIDDEN');
-   await change('organization',{availability_templates:[availabilityTemplate]});const resolved=await call(owner,'settings_preparation_resolve_v1',scoped({kind:'availability',source:{scope:'organization',key:'weekday',version:0},resource:{kind:'room',id:room},rule_index:0}));assert.equal(resolved.result.ok,false);assert.equal(resolved.result.error.code,'FORBIDDEN');
+   await asOrganizationManager(db,org,person,async()=>{
+    const replay=await call(owner,'settings_update_v1',b,k);assert.equal(replay.result.error.code,'FORBIDDEN');
+    await change('organization',{availability_templates:[availabilityTemplate]});const resolved=await call(owner,'settings_preparation_resolve_v1',scoped({kind:'availability',source:{scope:'organization',key:'weekday',version:0},resource:{kind:'room',id:room},rule_index:0}));assert.equal(resolved.result.ok,false);assert.equal(resolved.result.error.code,'FORBIDDEN');
+   });
   });
  }finally{await db.end();}
 });

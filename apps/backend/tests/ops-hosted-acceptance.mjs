@@ -1,8 +1,10 @@
 // Existing registry shard: real LOGIN roles, native cron command and durable recovery.
 import test from 'node:test';import assert from 'node:assert/strict';import pg from 'pg';import {randomBytes} from 'node:crypto';
 import {connect,runOpsTick} from '../scripts/db.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';
+import {isolateOpsScopes} from './ops-scope-fixture.mjs';import {readFileSync} from 'node:fs';
 test('O01 p07 native scheduler applies one due Pro boundary without renewal or email and restores its fixture',async()=>{
  const db=await connect(),password=randomBytes(24).toString('hex');let worker,org,before,health,armed=false,roleTouched=false;
+ const resumeBinding=await isolateOpsScopes(db);
  const read=async()=> (await db.query('select to_jsonb(s) value from core.saas_subscriptions s where org_id=$1',[org])).rows[0].value;
  const money=async()=> (await db.query('select count(*)::int payments,coalesce(sum(amount_minor),0)::text amount,(select count(*)::int from private.p07_payment_allocations a where a.payment_id in (select id from core.saas_payment_verifications where org_id=$1)) allocations from core.saas_payment_verifications where org_id=$1',[org])).rows[0];
  try{
@@ -45,19 +47,88 @@ test('O01 p07 native scheduler applies one due Pro boundary without renewal or e
    }
   }finally{
    try{
+    await resumeBinding();
     if(org)await db.query("delete from private.p07_worker_scopes where db_role='ftk_ops_p07' and org_id=$1",[org]);
     if(health)await db.query("update private.ops_worker_health set enabled=$1 where lane='p07'",[health.enabled]);
    }finally{try{if(roleTouched)await db.query('alter role ftk_ops_p07 password null');}finally{await db.end();}}
   }
  }
 });
+test('WF20 organization creation and confirmed deletion bind exactly the lanes they need',async t=>{
+ const db=await connect(),q=async(sql,args=[])=>(await db.query(sql,args)).rows;
+ const lanes=['p01','p05','p06','p07','p07_privacy'],ordinary=lanes.slice(0,4);let trigger,worker;
+ const bound=async org=>(await q(lanes.map(lane=>`select '${lane}' lane,db_role from private.${lane}_worker_scopes where org_id=$1`).join(' union all ')+' order by 1,2',[org])).map(r=>[r.lane,r.db_role]);
+ const expected=names=>names.map(lane=>[lane,'ftk_ops_'+lane]);
+ const coverage=async()=>(await db.query(readFileSync(new URL('../scripts/ops-worker-coverage.sql',import.meta.url),'utf8'))).map(r=>r.rows);
+ try{
+  const {platform,plan}=await fixturePlatform(),owner=await authUser('ops-bind-owner'),other=await authUser('ops-bind-other');
+  const account=await must(owner,'account_get_v1'),otherAccount=await must(other,'account_get_v1');
+  const create=(id,name,operation=key())=>call(platform,'organization_create_v1',{verified_account_id:id,name,initial_plan_id:plan},operation);
+  const org=(await must(platform,'organization_create_v1',{verified_account_id:account.id,name:'Synthetic bound tenant',initial_plan_id:plan},key())).primary_id;
+  await t.test('creation binds the four ordinary lanes and never the erasure lane',async()=>{
+   assert.deepEqual(await bound(org),expected(ordinary));
+   for(const lane of lanes)await assert.rejects(db.query(`begin;set local role service_role;insert into private.${lane}_worker_scopes values('ftk_ops_${lane}','${org}')`),/permission denied/).finally(()=>db.query('rollback'));
+   for(const name of ['bind_new_organization_workers','bind_organization_erasure_worker'])for(const role of ['anon','authenticated','service_role'])
+    assert.equal((await q('select has_function_privilege($1,$2,$3) ok',[role,`private.${name}()`,'execute']))[0].ok,false);
+  });
+  await t.test('a failed binding rolls back the organization; the same command then succeeds once',async()=>{
+   const operation=key(),name='Synthetic atomic '+operation;trigger='ops_bind_'+key().replaceAll('-','');
+   await db.query(`create function private.${trigger}() returns trigger language plpgsql as $$begin if exists(select 1 from core.organizations where id=new.org_id and name='${name}') then raise exception using errcode='23514',message='synthetic binding failure';end if;return new;end$$`);
+   await db.query(`create trigger ${trigger} before insert on private.p07_worker_scopes for each row execute function private.${trigger}()`);
+   const failed=await create(otherAccount.id,name,operation);assert.equal(failed.result.ok,false);
+   assert.equal((await q('select count(*)::int n from core.organizations where name=$1',[name]))[0].n,0);
+   await db.query(`drop trigger ${trigger} on private.p07_worker_scopes`);await db.query(`drop function private.${trigger}()`);trigger=null;
+   const created=await create(otherAccount.id,name,operation);assert.equal(created.result.ok,true,JSON.stringify(created.result));
+   const replay=await create(otherAccount.id,name,operation);assert.equal(replay.result.data.primary_id,created.result.data.primary_id);
+   assert.deepEqual(await bound(created.result.data.primary_id),expected(ordinary));
+  });
+  await t.test('coverage lists an organization that lost a lane',async()=>{
+   assert.equal((await coverage())[1].some(r=>r.org_id===org),false);
+   await db.query('delete from private.p05_worker_scopes where org_id=$1',[org]);
+   assert.deepEqual((await coverage())[1].find(r=>r.org_id===org)?.missing_lanes,['p05']);
+   await db.query("insert into private.p05_worker_scopes values('ftk_ops_p05',$1)",[org]);
+  });
+  await t.test('confirmed deletion binds only that organization and still erases nothing before the register starts',async()=>{
+   await db.query('insert into private.p07_lifecycle_config values(true,300) on conflict(singleton) do update set reauth_max_age_seconds=excluded.reauth_max_age_seconds');
+   const control=(await q("select org_id from private.p07_privacy_worker_scopes where db_role='ftk_ops_p07_privacy' order by 1")).map(r=>r.org_id);
+   const preview=await must(owner,'organization_delete_preview_v1',{org_id:org,all_data:true,reason:org});
+   assert.deepEqual(await bound(org),expected(ordinary));
+   const {job_id:job}=await must(owner,'organization_delete_apply_v1',{org_id:org,all_data:true,preview:{id:preview.id,token:preview.token},reauth:owner.jwt},key());
+   assert.deepEqual(await bound(org),expected(lanes));
+   const granted=(await q("select org_id from private.p07_privacy_worker_scopes where db_role='ftk_ops_p07_privacy' order by 1")).map(r=>r.org_id);
+   assert.deepEqual(granted.filter(id=>!control.includes(id)),[org]);
+   const password=randomBytes(24).toString('hex');await db.query(`alter role ftk_ops_p07_privacy password '${password}'`);
+   const url=new URL(context().env.DB_URL);url.username='ftk_ops_p07_privacy';url.password=password;worker=new pg.Client({connectionString:url.href});await worker.connect();
+   assert.deepEqual((await worker.query('select private.p07_privacy_claim($1,private.ops_uuid_bank(32),1) jobs',[org])).rows[0].jobs,[]);
+   assert.deepEqual(await q('select state,attempts from private.p07_privacy_jobs where id=$1',[job]),[{state:'pending',attempts:0}]);
+   assert.equal((await q('select name from core.organizations where id=$1',[org]))[0].name,'Synthetic bound tenant');
+   const find=async()=>(await coverage())[0].find(r=>r.job_state==='pending'&&r.kind==='organization_delete'&&r.request_id===request);
+   const request=(await q('select request_id from private.p07_privacy_jobs where id=$1',[job]))[0].request_id;
+   const waiting=await find();assert.equal(waiting.overdue,false);assert.equal(waiting.worker_bound,true);assert.equal(waiting.register_started,false);
+   assert.equal(waiting.due_at-waiting.requested_at,30*86400000);
+   await db.query("update core.privacy_requests set requested_at=requested_at-interval '31 days' where id=$1",[request]);
+   assert.equal((await find()).overdue,true);
+   // An overdue request left behind would add a deadline email to the next suite's ticks.
+   await db.query("update core.privacy_requests set requested_at=requested_at+interval '31 days' where id=$1",[request]);
+  });
+ }finally{
+  if(worker)await worker.end();await db.query('alter role ftk_ops_p07_privacy password null');
+  if(trigger){await db.query(`drop trigger if exists ${trigger} on private.p07_worker_scopes`);await db.query(`drop function if exists private.${trigger}()`);}
+  await db.end();
+ }
+});
 test('OPS-W01 native scheduler identity, bounded heartbeat and committed lease recovery',async t=>{
- const db=await connect(),password=randomBytes(24).toString('hex');let worker,trigger;const clients=[];
+ const db=await connect(),password=randomBytes(24).toString('hex');let worker,trigger,night;const clients=[];
+ const resumeBinding=await isolateOpsScopes(db);
  const login=async lane=>{const u=new URL(context().env.DB_URL);u.username='ftk_ops_'+lane;u.password=password;const c=new pg.Client({connectionString:u.href});await c.connect();clients.push(c);return c;};
  const q=async(sql,args=[])=> (await db.query(sql,args)).rows;
  try{
   for(const lane of ['p01','p05','p06'])await db.query(`alter role ftk_ops_${lane} password '${password}'`);
   await db.query('update private.ops_worker_health set enabled=true');
+  // p06 cleanup and expiry run only in the night window; these checks run at any
+  // hour, so the window covers the whole day until the finally block restores it.
+  night=(await q('select night_start,night_end from private.ops_due_settings'))[0];
+  await db.query("update private.ops_due_settings set night_start='00:00',night_end='23:59:59.999999'");
   await t.test('dedicated sessions heartbeat empty scopes; other lanes and tables remain denied',async()=>{
    for(const lane of ['p01','p05','p06']){const c=await login(lane);assert.equal((await c.query('select session_user role')).rows[0].role,'ftk_ops_'+lane);await c.query("set search_path=public");await runOpsTick(c,lane);assert.equal((await c.query('show search_path')).rows[0].search_path,'pg_catalog');const h=(await q('select * from private.ops_worker_health where lane=$1',[lane]))[0];assert.equal(h.last_status,'idle');assert.equal(Number(h.ticks),1);assert(h.last_finished_at);await assert.rejects(c.query('select * from core.people'),/permission denied/);await assert.rejects(c.query('select * from private.ops_worker_health'),/permission denied/);await assert.rejects(runOpsTick(c,lane==='p01'?'p06':'p01'),/FORBIDDEN/);await c.end();}
    await assert.rejects(db.query("select private.ops_begin('p06')"),/FORBIDDEN/);
@@ -228,6 +299,8 @@ test('OPS-W01 native scheduler identity, bounded heartbeat and committed lease r
   });
  }finally{
   if(trigger){await db.query(`drop trigger if exists ${trigger} on core.audit_events`);await db.query(`drop function if exists private.${trigger}()`);}
+  await resumeBinding();
+  if(night)await db.query('update private.ops_due_settings set night_start=$1,night_end=$2',[night.night_start,night.night_end]);
   for(const c of clients)if(!c._ending)await c.end();
   await db.query('update private.ops_worker_health set enabled=false');for(const lane of ['p01','p05','p06'])await db.query(`alter role ftk_ops_${lane} password null`);await db.end();
  }
@@ -284,8 +357,8 @@ test('O02 stale worker alarms after two minutes, with equality still healthy',()
  assert.equal(result.events[0].reason,'stale');
  assert.deepEqual(keys(evaluateMonitor(result.state,snapshot(4))),[['recovery','worker:p01']]);
 });
-test('O02 five-minute p07 lanes alarm only after fifteen minutes without a heartbeat',()=>{
- for(const lane of ['p07','p07_privacy']){
+test('O02 the five-minute p07 lane alarms only after fifteen minutes without a heartbeat',()=>{
+ for(const lane of ['p07']){
   const index=lanes.indexOf(lane);
   const boundary=snapshot(15);boundary.workers[index].lastFinishedAt=new Date(start).toISOString();
   assert.deepEqual(evaluateMonitor(null,boundary).events,[]);
@@ -295,6 +368,13 @@ test('O02 five-minute p07 lanes alarm only after fifteen minutes without a heart
  // Faster lanes keep the two-minute limit.
  const fast=snapshot(3);fast.workers[lanes.indexOf('p06')].lastFinishedAt=new Date(start).toISOString();
  assert.deepEqual(keys(evaluateMonitor(null,fast)),[['alarm','worker:p06']]);
+});
+test('O02 the nightly privacy lane alarms only after a missed night',()=>{
+ const index=lanes.indexOf('p07_privacy');
+ const boundary=snapshot(1500);boundary.workers[index].lastFinishedAt=new Date(start).toISOString();boundary.backup.usableAt=boundary.checkedAt;
+ assert.deepEqual(evaluateMonitor(null,boundary).events,[]);
+ const stale=snapshot(1501);stale.workers[index].lastFinishedAt=new Date(start).toISOString();stale.backup.usableAt=stale.checkedAt;
+ assert.deepEqual(keys(evaluateMonitor(null,stale)),[['alarm','worker:p07_privacy']]);
 });
 test('O02 disabling a failed worker produces suppression, never a recovery claim',()=>{
  const failed=snapshot();failed.workers[0].lastStatus='claim_error';
@@ -576,4 +656,198 @@ test('O02 Edge critical reporting bounds a hung body and cancels the internal re
  t.mock.timers.enable({apis:['setTimeout']});const body=edgeFailure(),response=new Response(JSON.stringify(body)),logs=[];let signal;noteGatewayError(response,body);
  const pending=reportGatewayError(response,'account_get_v1',edgeEnv,async(_,init)=>{signal=init.signal;return {ok:true,json:()=>new Promise(()=>{})};},event=>logs.push(event));
  t.mock.timers.tick(1500);await pending;assert.equal(signal.aborted,true);assert.equal(logs[1].event,'backend_integrity_report_failed');assert.equal(await response.text(),JSON.stringify(body));
+});
+test('Cron history pruning walks the primary key in small steps, keeps the retention windows and other jobs, and starts over',async()=>{
+ const db=await connect(),q=async sql=>(await db.query(sql)).rows;
+ try{
+  await db.query('begin');
+  if((await q("select to_regclass('cron.job_run_details') is null absent"))[0].absent)await db.query('create schema if not exists cron;create table cron.job(jobid bigint primary key,jobname text);create table cron.job_run_details(jobid bigint,runid bigint primary key,status text,start_time timestamptz,end_time timestamptz)');
+  const [{base}]=await q('select coalesce(max(runid),0)::int base from cron.job_run_details');assert.equal(base,0);
+  await db.query("insert into cron.job(jobid,jobname) values(901,'ftksaas-ops-p01'),(902,'ftksaas-invitations'),(903,'synthetic-other')");
+  // Twenty days of history; every fiftieth run failed.
+  await db.query("insert into cron.job_run_details(jobid,runid,status,start_time,end_time) select 901+g%3,g,case when g%50=0 then 'failed' else 'succeeded' end,x,x from (select g,now()-interval '20 days'+g*interval '20 minutes' x from generate_series(1,1400) g) s");
+  // Rows of a job that no longer exists, as a rename leaves them: two days old
+  // succeeded runs and twenty days old failed runs, after the newest row.
+  await db.query("insert into cron.job_run_details(jobid,runid,status,start_time,end_time) select 904,1400+g,case when g%10=0 then 'failed' else 'succeeded' end,x,x from (select g,now()-case when g%10=0 then interval '20 days' else interval '2 days' end x from generate_series(1,50) g) s");
+  const state=async()=>(await q('select last_runid::int from private.cron_history_prune_state'))[0].last_runid,count=async()=>(await q('select count(*)::int n from cron.job_run_details'))[0].n;
+  const due="update private.cron_history_prune_state set ran_at='-infinity'",run='select private.cron_history_prune()';
+  await db.query("update private.cron_history_prune_state set ran_at='-infinity',last_runid=0");
+  await db.query(run);assert.equal(await state(),200);const once=await count();assert(once<1400&&once>=1100);
+  await db.query(run);assert.equal(await count(),once);assert.equal(await state(),200);
+  // A walk reads 200 rows, so reaching the rows after the first restart takes more steps.
+  for(let i=0;i<12;i++){await db.query(due);await db.query(run);}
+  const left=await q("select count(*) filter(where jobid=903)::int other,count(*) filter(where jobid<>903 and status='succeeded' and end_time<now()-interval '24 hours')::int old_ok,count(*) filter(where jobid<>903 and status='failed' and end_time<now()-interval '14 days')::int old_failed,count(*) filter(where jobid<>903 and status='failed' and end_time between now()-interval '14 days' and now()-interval '24 hours')::int kept_failed,count(*) filter(where jobid<>903 and end_time>=now()-interval '24 hours')::int recent,count(*) filter(where jobid<>903 and status='succeeded' and end_time between now()-interval '3 days' and now()-interval '24 hours')::int old_window_ok from cron.job_run_details");
+  assert.equal((await q('select count(*)::int n from cron.job_run_details where jobid=904'))[0].n,0);
+  assert.equal(left[0].other,467);assert.equal(left[0].old_ok,0);assert.equal(left[0].old_failed,0);assert(left[0].kept_failed>0);assert(left[0].recent>15);assert.equal(left[0].old_window_ok,0);
+  let restarted=false;for(let i=0;i<4;i++){await db.query(due);await db.query(run);restarted||=await state()===0;}assert(restarted);
+  for(const role of ['ftk_ops_invitation','ftk_ops_p01','service_role'])assert.equal((await db.query("select has_function_privilege($1,'private.cron_history_prune()','execute') allowed",[role])).rows[0].allowed,false);
+ }finally{await db.query('rollback');await db.end();}
+});
+test('WF20 due ledger shadow: domain writes mark due work, a real p05 tick clears what it visited, and an idle lane would be skipped',async()=>{
+ const db=await connect(),q=async(sql,args=[])=>(await db.query(sql,args)).rows,password=randomBytes(24).toString('hex');
+ let worker,org,health,roleTouched=false,jobId;
+ const resumeBinding=await isolateOpsScopes(db);
+ const due=async(lane,kind,ref)=>(await q('select due_at from private.ops_due where lane=$1 and org_id=$2 and kind=$3 and ref_id=$4',[lane,org,kind,ref]))[0]?.due_at??null;
+ const shadow=async lane=>(await q('select ticks::int,would_skip::int,gate_misses::int,visits::int,visit_misses::int from private.ops_due_shadow where lane=$1',[lane]))[0];
+ try{
+  const {platform,plan}=await fixturePlatform(),owner=await authUser('wf20-due-owner');
+  const account=await must(owner,'account_get_v1');
+  org=(await must(platform,'organization_create_v1',{verified_account_id:account.id,name:'Synthetic WF20 due ledger',initial_plan_id:plan},key())).primary_id;
+  // The fallback interval has one owner row; the user decision is one minute.
+  assert.equal((await q("select extract(epoch from sweep_interval)::int s from private.ops_due_settings"))[0].s,60);
+  // An outbox job of a lane is due at its retry time and leaves the ledger when it ends.
+  jobId=key();const later=new Date(Date.now()+3600e3);
+  await db.query("insert into core.outbox_jobs(id,org_id,kind,dedupe_key,state,attempts,next_attempt_at) values($1::uuid,$2,'p06.report','wf20-due:'||$1::uuid::text,'pending',0,$3)",[jobId,org,later]);
+  assert.equal((await due('p06','job',jobId)).getTime(),later.getTime());
+  await db.query("update core.outbox_jobs set state='running',lease_until=clock_timestamp()+interval '60 seconds',attempts=1 where id=$1",[jobId]);
+  assert((await due('p06','job',jobId))>new Date());
+  await db.query("update core.outbox_jobs set state='succeeded',lease_until=null where id=$1",[jobId]);
+  assert.equal(await due('p06','job',jobId),null);
+  // Kinds outside the four lanes, such as invitation and email, never enter the ledger.
+  const mail=key();
+  await db.query("insert into core.outbox_jobs(id,org_id,kind,dedupe_key,state,attempts,next_attempt_at) values($1::uuid,$2,'wf20.due_probe','wf20-due:'||$1::uuid::text,'pending',0,clock_timestamp())",[mail,org]);
+  assert.equal((await q('select count(*)::int n from private.ops_due where ref_id=$1',[mail]))[0].n,0);
+  await db.query("update core.outbox_jobs set state='cancelled' where id=$1",[mail]);
+  // The subscription period end is a p07 due time that follows the row.
+  const sub=(await q("select id,period_end from core.saas_subscriptions where org_id=$1 and state not in ('pending_payment','ended') order by created_at desc limit 1",[org]))[0];
+  if(sub)assert.equal((await due('p07','period',sub.id)).getTime(),sub.period_end.getTime());
+  // Only the lane identity may observe; client roles have no access.
+  await assert.rejects(db.query("select private.ops_due_observe('p05',$1,false,true,clock_timestamp())",[org]),/FORBIDDEN/);
+  for(const role of ['authenticated','service_role','ftk_ops_invitation'])for(const fn of ['private.ops_due_observe(text,uuid,boolean,boolean,timestamptz)','private.ops_due_lane_pending(text)','private.ops_due_mark(text,uuid,text,uuid,timestamptz)'])
+   assert.equal((await q('select has_function_privilege($1::text,$2::text,$3::text) allowed',[role,fn,'execute']))[0].allowed,false);
+  // A real p05 tick visits the bound organization: what was due before the visit
+  // goes, a future row stays, the sweep time is recorded and nothing is missed.
+  const past=key(),future=key();
+  await db.query("select private.ops_due_mark('p05',$1,'probe',$2,clock_timestamp()-interval '1 minute'),private.ops_due_mark('p05',$1,'probe',$3,clock_timestamp()+interval '1 day')",[org,past,future]);
+  health=(await q("select enabled from private.ops_worker_health where lane='p05'"))[0];
+  await db.query(`alter role ftk_ops_p05 password '${password}'`);roleTouched=true;
+  await db.query("insert into private.p05_worker_scopes values('ftk_ops_p05',$1)",[org]);
+  await db.query("update private.ops_worker_health set enabled=true where lane='p05'");
+  const url=new URL(context().env.DB_URL);assert(['127.0.0.1','localhost','[::1]'].includes(url.hostname));url.username='ftk_ops_p05';url.password=password;
+  worker=new pg.Client({connectionString:url.href});await worker.connect();
+  const before=await shadow('p05');
+  // Organization creation may queue in-app work; a visit that claims leaves the
+  // ledger for the next visit, so tick until a visit has finished everything due.
+  let ticks=0;
+  do{await runOpsTick(worker,'p05');ticks++;}while(ticks<5&&await due('p05','probe',past)!==null);
+  const first=await shadow('p05');
+  assert.equal(first.ticks-before.ticks,ticks);assert(first.visits>before.visits);assert.equal(first.visit_misses,before.visit_misses);assert.equal(first.gate_misses,before.gate_misses);
+  assert.equal(await due('p05','probe',past),null);assert.notEqual(await due('p05','probe',future),null);
+  assert.equal((await q("select count(*)::int n from private.ops_due_sweeps where lane='p05' and org_id=$1 and swept_at>clock_timestamp()-interval '1 minute'",[org]))[0].n,1);
+  // Right after the visit nothing is due and the sweep is fresh: the gate ends the
+  // tick without visiting the organization.
+  await runOpsTick(worker,'p05');
+  const second=await shadow('p05');
+  assert.equal(second.ticks-first.ticks,1);assert.equal(second.would_skip-first.would_skip,1);assert.equal(second.gate_misses,first.gate_misses);
+  assert.equal(second.visits,first.visits);
+  // A newly due row opens the gate again and the visit clears it.
+  const again=key();
+  await db.query("select private.ops_due_mark('p05',$1,'probe',$2,clock_timestamp()-interval '1 second')",[org,again]);
+  await runOpsTick(worker,'p05');
+  const third=await shadow('p05');
+  assert.equal(third.would_skip,second.would_skip);assert(third.visits>second.visits);assert.equal(third.visit_misses,second.visit_misses);
+  assert.equal(await due('p05','probe',again),null);assert.notEqual(await due('p05','probe',future),null);
+ }finally{
+  try{
+   if(worker)await worker.end();
+   if(org){
+    await db.query("delete from private.ops_due where org_id=$1",[org]);
+    await db.query("delete from private.ops_due_sweeps where org_id=$1",[org]);
+   }
+  }finally{
+   try{
+    await resumeBinding();
+    if(org)await db.query("delete from private.p05_worker_scopes where db_role='ftk_ops_p05' and org_id=$1",[org]);
+    if(health)await db.query("update private.ops_worker_health set enabled=$1 where lane='p05'",[health.enabled]);
+   }finally{try{if(roleTouched)await db.query('alter role ftk_ops_p05 password null');}finally{await db.end();}}
+  }
+ }
+});
+test('WF20 a worker that meets a user lock steps back at once and keeps the attempt',async()=>{
+ const db=await connect(),holder=await connect(),q=async(sql,args=[])=>(await db.query(sql,args)).rows,password=randomBytes(24).toString('hex');
+ let worker,org,health,roleTouched=false,holding=false;
+ const resumeBinding=await isolateOpsScopes(db);
+ const waits=async()=>(await q("select waits::int,returned::int from private.ops_lock_waits where lane='p05'"))[0];
+ const step=async(name,ctx)=>(await worker.query('select private.ops_tick_step($1,$2,$3::jsonb) ctx',['p05',name,ctx])).rows[0].ctx;
+ const hold=async()=>{await holder.query('begin');holding=true;await holder.query('select 1 from core.organizations where id=$1 for update',[org]);};
+ const release=async()=>{holding=false;await holder.query('rollback');};
+ const timed=async run=>{const started=Date.now(),out=await run();return {out,ms:Date.now()-started};};
+ try{
+  const {platform,plan}=await fixturePlatform(),owner=await authUser('wf20-lock-owner');
+  const account=await must(owner,'account_get_v1');
+  org=(await must(platform,'organization_create_v1',{verified_account_id:account.id,name:'Synthetic WF20 lock wait',initial_plan_id:plan},key())).primary_id;
+  // A paid subscription opens normal access, so the lane may claim work.
+  const center=(await must(owner,'center_create_v1',{org_id:org,name:'WF20 lock wait center',timezone:'UTC'},key())).primary_id;
+  const payment=await must(owner,'saas_payment_submit_v1',{org_id:org,center_id:center,amount_minor:'1000',currency:'TRY',reference:'Synthetic WF20 lock wait',occurred_at:new Date().toISOString()},key());
+  await must(platform,'saas_payment_verify_v1',{org_id:org,center_id:center,payment_id:payment.primary_id,accepted:true},key());
+  // Only the lane identity may note a lock wait; client roles have no access.
+  await assert.rejects(db.query("select private.ops_lock_wait('p05',null)"),/FORBIDDEN/);
+  for(const role of ['authenticated','service_role','ftk_ops_invitation'])
+   assert.equal((await q("select has_function_privilege($1::text,'private.ops_lock_wait(text,jsonb)','execute') allowed",[role]))[0].allowed,false);
+  // A pending in-app delivery is claimable work for the lane.
+  const person=(await q('select owner_person_id from core.organizations where id=$1',[org]))[0].owner_person_id,notice=key();
+  await db.query("insert into core.notifications(id,org_id,recipient_person_id,kind,subject_id,payload) values($1,$2,$3,'security',$3,'{}')",[notice,org,person]);
+  await db.query("insert into core.outbox_jobs(id,org_id,notification_id,kind,dedupe_key,state,attempts,next_attempt_at) values($1::uuid,$2,$3,'in_app',$1::text,'pending',0,clock_timestamp())",[key(),org,notice]);
+  health=(await q("select enabled from private.ops_worker_health where lane='p05'"))[0];
+  await db.query(`alter role ftk_ops_p05 password '${password}'`);roleTouched=true;
+  await db.query("insert into private.p05_worker_scopes values('ftk_ops_p05',$1)",[org]);
+  await db.query("update private.ops_worker_health set enabled=true where lane='p05'");
+  const url=new URL(context().env.DB_URL);assert(['127.0.0.1','localhost','[::1]'].includes(url.hostname));url.username='ftk_ops_p05';url.password=password;
+  worker=new pg.Client({connectionString:url.href});await worker.connect();
+  const before=await waits();
+  // Claim: a user transaction holds the organization row. The claim gives way
+  // well inside a second, takes nothing, reports no claim error and leaves the
+  // due work for the next visit.
+  let ctx=await step('start',null);assert.equal(ctx.org,org);
+  await hold();
+  let run=await timed(()=>step('claim',ctx));ctx=run.out;
+  assert(run.ms<2000,`claim waited ${run.ms} ms`);assert.equal(ctx.busy,true);assert.equal(ctx.job,null);
+  assert.equal(ctx.it_claim_error,false);assert.equal(ctx.claim_error,false);
+  ctx=await step('execute',ctx);ctx=await step('advance',ctx);
+  await release();
+  assert.equal(ctx.next,'finish');assert.equal(ctx.busy,undefined);
+  assert((await q("select count(*)::int n from private.ops_due where lane='p05' and org_id=$1 and kind='job'",[org]))[0].n>0);
+  ctx=await step('finish',ctx);await step('unlock',ctx);
+  assert.deepEqual((await q("select last_status,last_error_code from private.ops_worker_health where lane='p05'"))[0],{last_status:'idle',last_error_code:null});
+  const afterClaim=await waits();
+  assert.equal(afterClaim.waits-before.waits,1);assert.equal(afterClaim.returned,before.returned);
+  // Execute: the claim succeeds, then the user lock arrives. The work rolls back,
+  // the claim goes back with its attempt and nothing counts as a failure.
+  ctx=await step('start',null);ctx=await step('claim',ctx);
+  assert(ctx.job,`a claimable delivery: ${JSON.stringify(ctx)}`);const job=ctx.job.request.job_id;
+  assert.deepEqual((await q('select state,attempts::int attempts from core.outbox_jobs where id=$1',[job]))[0],{state:'running',attempts:1});
+  await hold();
+  run=await timed(()=>step('execute',ctx));ctx=run.out;
+  await release();
+  assert(run.ms<2000,`execute waited ${run.ms} ms`);
+  assert.equal(ctx.busy,true);assert.equal(ctx.claimed,false);assert.equal(ctx.claims,0);assert.equal(ctx.failures,0);assert.equal(ctx.code,null);
+  const back=(await q('select state,attempts::int attempts,lease_until,next_attempt_at>clock_timestamp() later from core.outbox_jobs where id=$1',[job]))[0];
+  assert.deepEqual(back,{state:'retry_wait',attempts:0,lease_until:null,later:true});
+  assert.equal((await q("select count(*)::int n from private.p05_jobs where job_id=$1 and safe_error_code is not null",[job]))[0].n,0);
+  assert.equal((await q("select count(*)::int n from private.ops_due where lane='p05' and kind='job' and ref_id=$1",[job]))[0].n,1);
+  ctx=await step('advance',ctx);assert.equal(ctx.next,'finish');
+  ctx=await step('finish',ctx);await step('unlock',ctx);
+  assert.deepEqual((await q("select last_status,last_error_code from private.ops_worker_health where lane='p05'"))[0],{last_status:'idle',last_error_code:null});
+  const afterExecute=await waits();
+  assert.equal(afterExecute.waits-afterClaim.waits,1);assert.equal(afterExecute.returned-afterClaim.returned,1);
+  // Without the user lock the next tick delivers it on its first attempt.
+  await db.query('update core.outbox_jobs set next_attempt_at=clock_timestamp() where id=$1',[job]);
+  await runOpsTick(worker,'p05');
+  assert.deepEqual((await q('select state,attempts::int attempts from core.outbox_jobs where id=$1',[job]))[0],{state:'succeeded',attempts:1});
+ }finally{
+  try{
+   if(holding)await holder.query('rollback');
+   if(worker)await worker.end();
+   if(org){
+    await db.query("delete from private.ops_due where org_id=$1",[org]);
+    await db.query("delete from private.ops_due_sweeps where org_id=$1",[org]);
+   }
+  }finally{
+   try{
+    await resumeBinding();
+    if(org)await db.query("delete from private.p05_worker_scopes where db_role='ftk_ops_p05' and org_id=$1",[org]);
+    if(health)await db.query("update private.ops_worker_health set enabled=$1 where lane='p05'",[health.enabled]);
+   }finally{try{if(roleTouched)await db.query('alter role ftk_ops_p05 password null');}finally{await holder.end();await db.end();}}
+  }
+ }
 });

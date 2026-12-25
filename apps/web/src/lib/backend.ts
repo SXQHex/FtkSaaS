@@ -45,6 +45,16 @@ export class BackendError extends Error {
   }
 }
 
+/** Kaynak o an yanıt veremedi: süre aşımı, kesinti veya ağ. Yetki ve doğrulama retleri kalıcıdır. */
+export const isTemporaryFailure = (error: unknown) =>
+  error instanceof BackendError &&
+  ["TEMPORARY_FAILURE", "SERVICE_UNAVAILABLE", "TRANSPORT_ERROR"].includes(error.code);
+
+/** Geçici hatada okuma, kaynak yinelenebilir diyorsa bir kez ve toparlanma payı bırakılarak yinelenir. */
+export const isRepeatableRead = (error: unknown) =>
+  error instanceof BackendError && error.retryable && isTemporaryFailure(error);
+export const temporaryRetryDelay = 2_000;
+
 export function createBackend(config: {
   functionsUrl: string;
   publishableKey: string;
@@ -145,6 +155,11 @@ export async function readEnvelope(response: Response, signal?: AbortSignal): Pr
     throw new BackendError();
   }
   signal?.throwIfAborted();
+  return openEnvelope(result, response.ok);
+}
+
+/** Yayımlanan başarı veya hata zarfını açar; `delivered` yanıtın HTTP başarısıdır. */
+export function openEnvelope(result: unknown, delivered = true): unknown {
   if (!result || typeof result !== "object" || !("ok" in result)) throw new BackendError();
   if (
     result.ok === false &&
@@ -161,7 +176,7 @@ export async function readEnvelope(response: Response, signal?: AbortSignal): Pr
     throw new BackendError(result.error as SafeError);
   }
   if (
-    !response.ok ||
+    !delivered ||
     result.ok !== true ||
     !("data" in result) ||
     result.data === null ||

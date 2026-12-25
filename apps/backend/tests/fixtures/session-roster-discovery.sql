@@ -115,9 +115,12 @@ begin
  p:=pg_temp.member_call('management_state_get_v1',b);if p#>>'{error,code}' is distinct from 'OPERATION_IN_PROGRESS' then raise exception 'ROSTER_PENDING_BOUNDARY_BYPASS %',p;end if;
  delete from core.saas_change_requests where org_id=c.org and source_plan_id is null;
 
+ -- The Owner manages every center; hand ownership over to test the center role alone.
+ update core.organizations set owner_person_id=c.third where id=c.org;
  update core.role_assignments set state='inactive' where org_id=c.org and person_id=original_actor and role='center_manager';
  p:=pg_temp.member_call('management_state_get_v1',b||jsonb_build_object('page',jsonb_build_object('cursor',cursor)));if p->>'ok'='true' then raise exception 'ROSTER_STALE_ROLE_CURSOR';end if;
  update core.role_assignments set state='active' where org_id=c.org and person_id=original_actor and role='center_manager';
+ update core.organizations set owner_person_id=original_actor where id=c.org;
 end$roster$;
 do $source$
 declare c pg_temp.member_context;d uuid;terms jsonb;product uuid;sale uuid;sale2 uuid;sid uuid;sid2 uuid;wait_sid uuid;waiting uuid:=(pg_temp.bank(1))[1];wait_request jsonb;rid uuid;rid2 uuid;policy uuid:=(pg_temp.bank(1))[1];p jsonb;q jsonb;b jsonb;plan uuid;saved_features text[];saved_end date;original_actor uuid;unassigned uuid:=(pg_temp.bank(1))[1];alias_id uuid:=(pg_temp.bank(1))[1];ss jsonb;

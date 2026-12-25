@@ -22,6 +22,7 @@ import { Input } from "@ftksaas/ui/components/input";
 import { Textarea } from "@ftksaas/ui/components/textarea";
 import { Switch } from "@ftksaas/ui/components/switch";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 import { Badge } from "@ftksaas/ui/components/badge";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
@@ -45,6 +46,7 @@ export function DisciplineSheet({
   writable = false,
   descriptionWritable = false,
   locked = false,
+  pending = false,
   notice,
   error,
   onDraft,
@@ -62,6 +64,8 @@ export function DisciplineSheet({
   writable?: boolean;
   descriptionWritable?: boolean;
   locked?: boolean;
+  /** İnceleme hazırlanırken basılan düğmede bekleme işareti gösterilir. */
+  pending?: boolean;
   notice?: string;
   error?: string;
   onDraft?: (draft: DisciplineDraft) => void;
@@ -305,9 +309,14 @@ export function DisciplineSheet({
         <Button variant="outline" type="button" isDisabled={locked} onPress={onClose}>
           {t(($) => $.settings.discard)}
         </Button>
-        <Button type="submit" form={`${id}-form`} isDisabled={disabled || !onSubmit}>
+        <PendingButton
+          type="submit"
+          form={`${id}-form`}
+          pending={pending}
+          isDisabled={disabled || !onSubmit}
+        >
           {submitLabel ?? t(($) => $.settings.save)}
-        </Button>
+        </PendingButton>
       </SheetFooter>
     </Sheet>
   );

@@ -8,6 +8,7 @@ import { Button, LinkButton } from "@ftksaas/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@ftksaas/ui/components/card";
 import { Field, FieldError, FieldLabel } from "@ftksaas/ui/components/field";
 import { Textarea } from "@ftksaas/ui/components/textarea";
+import { useCompletion } from "@/lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { SettingsReviewDialog } from "../settings/settings-review-dialog";
@@ -80,6 +81,15 @@ export function PlatformOrganizationDetail({
     setAccepted(false);
     setIntent(undefined);
   };
+  useCompletion(
+    command.state === "saved" && intent
+      ? t(
+          ($) => (intent.suspended ? $.platform.completed.suspended : $.platform.completed.resumed),
+          { name: detail.data?.organization?.name ?? t(($) => $.platform.organization) },
+        )
+      : undefined,
+    closeReview,
+  );
   const row = detail.isError ? undefined : detail.data?.organization;
   const subscription = row?.subscription_state;
   const action = t(($) =>
@@ -244,6 +254,7 @@ export function PlatformOrganizationDetail({
           accepted={accepted}
           onAccepted={setAccepted}
           locked={command.locked}
+          pending={command.busy}
           onClose={closeReview}
           onApply={
             canSuspend &&
@@ -259,7 +270,7 @@ export function PlatformOrganizationDetail({
               receiptAvailable={false}
               onReload={() => {
                 closeReview();
-                if (command.state !== "saved") void detail.refetch();
+                void detail.refetch();
               }}
             />
           }

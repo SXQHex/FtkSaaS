@@ -38,6 +38,7 @@ export async function readPeoplePage(
   signal?: AbortSignal,
   context?: AccountReadContext,
   limit: 6 | 20 = 20,
+  relationship?: "student",
 ) {
   const backend = await scopedBackend(scope, signal, context);
   return queryBackendRead(
@@ -49,12 +50,34 @@ export async function readPeoplePage(
       org_id: scope.orgId,
       ...(scope.centerId ? { center_id: scope.centerId } : {}),
       ...(query.trim() ? { query: query.trim() } : {}),
+      ...(relationship ? { relationship } : {}),
       ...(status ? { student_status: status } : {}),
       ...(includeSummary ? { include_member_summary: true } : {}),
       ...(includeSummary === "rights-display" ? { include_member_rights_display: true } : {}),
       page: { limit, ...(cursor ? { cursor } : {}) },
     },
     signal,
+  );
+}
+/** Members page: only people with a student relationship (active or past), never staff-only or lead-only people. */
+export function readMemberPage(
+  scope: Pick<PeopleScope, "accountId" | "orgId"> & Partial<Pick<PeopleScope, "centerId">>,
+  query: string,
+  cursor?: string,
+  status?: "active" | "inactive",
+  signal?: AbortSignal,
+  context?: AccountReadContext,
+) {
+  return readPeoplePage(
+    scope,
+    query,
+    cursor,
+    status,
+    "rights-display",
+    signal,
+    context,
+    20,
+    "student",
   );
 }
 export async function createPerson(intent: PersonCreateIntent) {

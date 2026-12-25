@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {authUser,fixturePlatform,must,call} from './api-client.mjs';
+import {authUser,fixturePlatform,must,call,asOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 
@@ -118,6 +118,8 @@ for(const planName of ['pro','business'])test('XREQ029 '+planName+' discovers ex
  const latest=await read(sale);assert(latest.items.some(x=>x.entity.id===additional.primary_id));assert(!latest.items.some(x=>x.entity.id===registration.primary_id));
  const finalChoice={...choice,keep_reservation_ids:[one.primary_id,two.primary_id,additional.primary_id]},confirmed=await api('sale_change_preview_v1',finalChoice);assert.deepEqual(confirmed.blockers,[]);
  const changed=await api('sale_change_apply_v1',{preview:token(confirmed)});
+ // XREQ-098: reservations moved to the new package are kept, not cancelled.
+ assert.deepEqual((await db.query("select private.audit_event_details(org_id,id,null,true)->'effects' e from core.audit_events where org_id=$1 and action='sale_change_apply_v1' and subject_id=$2",[org,changed.primary_id])).rows[0].e,{reservations_cancelled:0,reservations_kept:3});
  assert.equal((await db.query('select state from core.sales where org_id=$1 and id=$2',[org,sale])).rows[0].state,'terminated');
  assert.deepEqual((await db.query('select distinct source_sale_id from core.reservations where org_id=$1 and id=any($2::uuid[])',[org,finalChoice.keep_reservation_ids])).rows.map(x=>x.source_sale_id),[changed.primary_id]);
  const activeSale=changed.primary_id;
@@ -135,9 +137,13 @@ for(const planName of ['pro','business'])test('XREQ029 '+planName+' discovers ex
   await denied('NOT_FOUND','management_state_get_v1',{center_id:secondCenter,operation,selector:{operation,key:{sale_id:activeSale}}});
   const role=(await db.query("select version from core.role_assignments where org_id=$1 and scope_center_id=$2 and person_id=$3 and role='center_manager' and state='active'",[org,secondCenter,person])).rows[0];
   await api('center_manager_revoke_v1',{center_id:secondCenter,person_id:person,expected_version:Number(role.version),reason:'Synthetic remote CM revocation'});
-  await denied('FORBIDDEN','management_state_get_v1',{operation,selector:{operation,key:{sale_id:activeSale}},page:{limit:1}});
+  await asOrganizationManager(db,org,person,async()=>{
+   await denied('FORBIDDEN','management_state_get_v1',{operation,selector:{operation,key:{sale_id:activeSale}},page:{limit:1}});
+  });
  }
  const role=(await db.query("select version from core.role_assignments where org_id=$1 and scope_center_id=$2 and person_id=$3 and role='center_manager' and state='active'",[org,center,person])).rows[0];
  await api('center_manager_revoke_v1',{person_id:person,expected_version:Number(role.version),reason:'Synthetic source CM revocation'});
- await denied('FORBIDDEN','management_state_get_v1',{operation,selector:{operation,key:{sale_id:activeSale}}});
+ await asOrganizationManager(db,org,person,async()=>{
+  await denied('FORBIDDEN','management_state_get_v1',{operation,selector:{operation,key:{sale_id:activeSale}}});
+ });
 });

@@ -16,3 +16,15 @@ export function getSupabaseClient(): SupabaseClient {
   });
   return client;
 }
+
+/** Holds a session only in memory, so an unfinished step never becomes the app's session. */
+export function createTemporaryAuth(): SupabaseClient["auth"] {
+  return createClient(requireSupabaseUrl(), requireSupabasePublishableKey(), {
+    auth: {
+      storageKey: "ftk-temporary-auth",
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  }).auth;
+}

@@ -1,6 +1,6 @@
 // Registered through the existing registry API suite; clean shard coverage stays unchanged.
 import test from 'node:test';import assert from 'node:assert/strict';import {createHash,randomBytes} from 'node:crypto';
-import pg from 'pg';import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';
+import pg from 'pg';import {authUser,fixturePlatform,must,call,context,becomeOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';import {tick} from '../scripts/p05-worker.mjs';
 test('P05 actual Auth/Storage/documents/inbox/scoped worker acceptance',async t=>{
  const {platform,plan}=await fixturePlatform(),owner=await authUser('p05-owner'),student=await authUser('p05-student'),otherUser=await authUser('p05-other');
@@ -87,6 +87,7 @@ test('P05 actual Auth/Storage/documents/inbox/scoped worker acceptance',async t=
   await fail('document_version_publish_v1',{...request,version_label:'changed',impact_approval:approval(before)},'PREVIEW_STALE');
   const preview=await must(owner,'document_publication_preview_v1',scope(request)),k=key();
   const published=await mut('document_version_publish_v1',{...request,impact_approval:approval(preview)},owner,k);assert.equal((await mut('document_version_publish_v1',{...request,impact_approval:approval(preview)},owner,k)).replayed,true);
+  assert.deepEqual((await rows("select state,record->>'applied_operation_id' operation from core.previews where id=any($1::uuid[]) order by created_at",[[before.preview.id,preview.preview.id]])).map(x=>x.operation),[null,published.operation_id]);
   const attendance=id=>({gate:'attendance',subject:{type:'reservations',id}});
   await db.query('select private.p05_assert_documents($1,$2,$3,$4)',[org,center,person,attendance(reservation)]);
   assert.equal((await requirements(attendance(reservation)))[0].accepted,false); // protection never invents acceptance evidence
@@ -191,6 +192,8 @@ test('P05 actual Auth/Storage/documents/inbox/scoped worker acceptance',async t=
  await t.test('Business segment/automation definition is not center authority; active student without lead gets actionable followup',async()=>{
   const segment=(await mut('segment_save_v1',{name:'Active students',scope:{kind:'organization'},center_id:null,definition:{all:[{field:'active_student',operator:'eq',value:true}]}})).primary_id;
   const secondCenter=(await must(owner,'center_create_v1',{org_id:org,name:'No CM assignment',timezone:'UTC'},key())).primary_id;
+  // The Owner manages every center; an organization manager only defines the automation.
+  await becomeOrganizationManager(db,org,(await rows('select owner_person_id from core.organizations where id=$1',[org]))[0].owner_person_id);
   await db.query("insert into core.center_relationships(id,org_id,center_id,person_id,kind,state,started_at) values($1,$2,$3,$4,'student','active',now()-interval '2 days')",[key(),org,secondCenter,person]);
   const automation=(await mut('automation_save_v1',{scope:{kind:'organization'},center_id:null,definition:{name:'Follow inactive',trigger:{kind:'student_inactive',offset_days:0},segment_id:segment,action:{kind:'create_followup',channel:'in_app',template_key:'followup'},execution_center_ids:[center,secondCenter],enabled:true}})).primary_id;
   let jobs=await claim();const auto=(await inspect(jobs)).find(x=>x.c.automation_id===automation)?.j;assert(auto);

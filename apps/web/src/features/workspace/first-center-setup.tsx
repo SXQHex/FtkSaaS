@@ -4,6 +4,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { BackendError } from "../../lib/backend";
+import { useCompletion } from "../../lib/completion-notice";
+import { PendingButton } from "../../components/completion-notice";
 import { workspaceRoles, type readWorkspace } from "./workspace";
 import { invalidateWorkspace } from "./workspace-query";
 import type { ClientScope } from "../../lib/scoped-backend";
@@ -206,7 +208,7 @@ export function FirstCenterSetup({
       (formElement.current?.elements.namedItem(field) as HTMLElement | null)?.focus();
     },
     onSubmit: ({ value }) => {
-      if (!allowed || locked || command.state === "saved" || !organizationId) return;
+      if (!allowed || locked || !organizationId) return;
       if (step === "studio") {
         setStep("resources");
         return;
@@ -226,12 +228,6 @@ export function FirstCenterSetup({
   useEffect(() => {
     if (step !== "studio") stepHeading.current?.focus();
   }, [step]);
-  if (initial && catalog.isPending && !locked) return <SetupLoading />;
-  if (!allowed && !created && !locked && !unavailable)
-    return resourceScope ? <NextCenterSetup scope={resourceScope} /> : null;
-  function clearRejected() {
-    if (["rejected", "stale"].includes(command.state)) command.reset();
-  }
   function closeSetup() {
     if (locked) return;
     command.reset();
@@ -240,8 +236,21 @@ export function FirstCenterSetup({
     form.reset();
     entry.current?.focus();
   }
+  useCompletion(
+    command.state === "saved" ? t(($) => $.centerSetup.completed) : undefined,
+    closeSetup,
+  );
+  if (initial && catalog.isPending && !locked) return <SetupLoading />;
+  if (!allowed && !created && !locked && !unavailable)
+    return resourceScope ? <NextCenterSetup scope={resourceScope} /> : null;
+  function clearRejected() {
+    if (["rejected", "stale"].includes(command.state)) command.reset();
+  }
   const state = command.state;
-  const notice = state === "ready" ? null : t(($) => $.centerSetup.states[state]);
+  const notice =
+    state === "ready" || state === "writing" || state === "saved"
+      ? null
+      : t(($) => $.centerSetup.states[state]);
   const stepNumber = steps.indexOf(step) + 1;
   return (
     <Card>
@@ -330,7 +339,7 @@ export function FirstCenterSetup({
                           enterKeyHint="next"
                           required
                           value={field.state.value}
-                          disabled={locked || command.state === "saved"}
+                          disabled={locked}
                           aria-invalid={invalid}
                           aria-describedby={invalid ? id + "-name-error" : undefined}
                           onChange={(event) => {
@@ -361,7 +370,7 @@ export function FirstCenterSetup({
                           name={field.name}
                           required
                           value={field.state.value}
-                          disabled={locked || command.state === "saved"}
+                          disabled={locked}
                           aria-invalid={invalid}
                           aria-describedby={invalid ? id + "-zone-error" : undefined}
                           onChange={(event) => {
@@ -460,14 +469,19 @@ export function FirstCenterSetup({
               </Button>
             )}
             <Button variant="ghost" onPress={closeSetup} isDisabled={locked}>
-              {created ? t(($) => $.memberProfile.close) : t(($) => $.centerSetup.later)}
+              {t(($) => $.centerSetup.later)}
             </Button>
-            {["ready", "rejected", "stale"].includes(command.state) && (
-              <Button type="submit" form={id} isDisabled={locked || !allowed}>
+            {(command.busy || ["ready", "rejected", "stale"].includes(command.state)) && (
+              <PendingButton
+                pending={command.busy}
+                type="submit"
+                form={id}
+                isDisabled={locked || !allowed}
+              >
                 {step === "review"
                   ? t(($) => $.centerSetup.action)
                   : t(($) => $.centerSetup.continue)}
-              </Button>
+              </PendingButton>
             )}
           </SheetFooter>
         </Sheet>

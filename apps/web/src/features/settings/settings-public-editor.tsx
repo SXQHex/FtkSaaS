@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { PendingButton } from "@/components/completion-notice";
+import { useCompletion } from "@/lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import {
   Sheet,
@@ -129,6 +131,10 @@ export function SettingsPublicEditor({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useCompletion(
+    command.state === "saved" ? t(($) => $.settings.completed.changes) : undefined,
+    onClose,
+  );
   const writable = (key: string) =>
     before.catalog.fields.some((row) => row.key === key && row.writable);
   const pageWritable = before.level === "organization" && writable("public_page");
@@ -237,6 +243,7 @@ export function SettingsPublicEditor({
         accepted={accepted}
         onAccepted={setAccepted}
         locked={locked}
+        pending={command.busy}
         onClose={() => {
           if (!locked) {
             if (command.state === "ready") setReview(undefined);
@@ -537,7 +544,8 @@ export function SettingsPublicEditor({
         <Button variant="outline" isDisabled={locked} onPress={onClose}>
           {t(($) => $.settings.discard)}
         </Button>
-        <Button
+        <PendingButton
+          pending={preparing}
           isDisabled={
             locked ||
             command.unavailable ||
@@ -547,7 +555,7 @@ export function SettingsPublicEditor({
           onPress={() => void prepare()}
         >
           {t(($) => $.settings.policyEditor.review)}
-        </Button>
+        </PendingButton>
       </SheetFooter>
     </Sheet>
   );

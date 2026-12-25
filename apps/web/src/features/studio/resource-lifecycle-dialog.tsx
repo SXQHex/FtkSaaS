@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Text } from "react-aria-components";
 import { useTranslation } from "react-i18next";
+import { PendingButton } from "../../components/completion-notice";
 import {
   AlertDialog,
   AlertDialogHeader,
@@ -8,7 +9,6 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogCancel,
-  AlertDialogAction,
 } from "@ftksaas/ui/components/alert-dialog";
 import { Field, FieldGroup, FieldLabel, FieldError } from "@ftksaas/ui/components/field";
 import { Textarea } from "@ftksaas/ui/components/textarea";
@@ -159,15 +159,16 @@ export function ResourceLifecycleDialog({
         <AlertDialogCancel autoFocus onPress={onClose} isDisabled={busy || locked}>
           {t(($) => $.studio.cancel)}
         </AlertDialogCancel>
-        <AlertDialogAction
+        <PendingButton
+          pending={busy}
           slot={null}
           type="submit"
           form="resource-lifecycle"
           variant="destructive"
-          isDisabled={busy || locked || !onConfirm}
+          isDisabled={locked || !onConfirm}
         >
           {title}
-        </AlertDialogAction>
+        </PendingButton>
       </AlertDialogFooter>
     </AlertDialog>
   );

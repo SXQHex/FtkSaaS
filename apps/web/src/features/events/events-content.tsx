@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { BackendError } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { formatMinorAmount } from "../../lib/money";
-import { hasWorkspaceManagementScope } from "../workspace/workspace";
+import { hasWorkspaceManagementScope, offersAction } from "../workspace/workspace";
 import { EventsView, type EventRow, type EventFilter } from "@/components/events-view";
 import { EventEditor } from "./event-editor";
 import { readEventsPage } from "./events-read";
@@ -44,6 +44,9 @@ export function EventsContent({
       : undefined;
   const canReadSummary =
     !workspace.isError && hasWorkspaceManagementScope(workspace.data, scope.centerId);
+  const canPrepare = offersAction(workspace.data, scope.centerId, "event.manage"),
+    canDecide = offersAction(workspace.data, scope.centerId, "event.close"),
+    canReadRooms = canPrepare || offersAction(workspace.data, scope.centerId, "schedule.manage");
   const prefix = ["events", scope.accountId, scope.orgId, scope.centerId];
   const query = search.trim();
   const directoryKey = [...prefix, directoryInterval];
@@ -87,7 +90,8 @@ export function EventsContent({
   });
   const eventRows =
     center && !workspace.isError && !program.isError ? program.data?.items : undefined;
-  const needsRooms = eventRows?.some((row) => row.venue.kind === "internal" && !!row.venue.room_id);
+  const needsRooms =
+    canReadRooms && eventRows?.some((row) => row.venue.kind === "internal" && !!row.venue.room_id);
   const rooms = useQuery({
     ...studioRoomsQuery(scope),
     enabled: Boolean(center && !workspace.isError && needsRooms),
@@ -134,7 +138,7 @@ export function EventsContent({
           weekday: "short",
           timeZone: row.timezone,
         });
-        const practice = row.terms.package_usage === "eligibility_only";
+        const practice = !row.terms_pending && row.terms.package_usage === "eligibility_only";
         return {
           id: row.id,
           name: row.name,
@@ -147,11 +151,13 @@ export function EventsContent({
               : (usableRooms?.find((room) => room.active && room.id === row.venue.room_id)?.name ??
                 t(($) => $.events.unknown)),
           registrations: `${row.active_registration_count === undefined ? "—" : row.active_registration_count.toLocaleString("tr-TR")} / ${"kind" in row.capacity ? t(($) => $.events.unlimited) : row.capacity.maximum.toLocaleString("tr-TR")}`,
-          fee: practice
-            ? t(($) => $.events.freePractice)
-            : formatMinorAmount(row.terms.fee_minor, row.terms.currency, {
-                trimZeroFraction: true,
-              }),
+          fee: row.terms_pending
+            ? t(($) => $.events.termsPending)
+            : practice
+              ? t(($) => $.events.freePractice)
+              : formatMinorAmount(row.terms.fee_minor, row.terms.currency, {
+                  trimZeroFraction: true,
+                }),
           state: row.state,
         };
       }) ?? null,
@@ -233,8 +239,9 @@ export function EventsContent({
             : t(($) => $.events.metricHints.unpaid),
         }}
         locked={locked}
+        offersAdd={canPrepare}
         onAdd={
-          center && !creationPlanBlocked
+          center && canPrepare && !creationPlanBlocked
             ? () => {
                 if (!locked) setSelected(null);
               }
@@ -276,6 +283,7 @@ export function EventsContent({
           scope={scope}
           target={selected}
           timezone={center.timezone}
+          canSetTerms={canDecide}
           onClose={() => {
             if (!locked) setSelected(undefined);
           }}

@@ -2,6 +2,7 @@ import { useId, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { XIcon } from "lucide-react";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 import {
   Sheet,
   SheetClose,
@@ -76,6 +77,7 @@ export function SessionBookingSheet({
   onClose,
   onSubmit,
   locked,
+  pending = false,
   notice,
   recovery,
   peoplePagination,
@@ -94,6 +96,8 @@ export function SessionBookingSheet({
   onClose: () => void;
   onSubmit?: () => void;
   locked?: boolean;
+  /** Hazırlık veya yazma sürerken basılan düğmede bekleme işareti gösterilir. */
+  pending?: boolean;
   notice?: ReactNode;
   recovery?: ReactNode;
   peoplePagination?: ReactNode;
@@ -330,9 +334,10 @@ export function SessionBookingSheet({
         <Button variant="outline" isDisabled={locked} onPress={onClose}>
           {t(($) => $.sessionDetail.cancel)}
         </Button>
-        <Button
+        <PendingButton
           type="submit"
           form={`${id}-booking`}
+          pending={pending}
           isDisabled={
             locked ||
             !onSubmit ||
@@ -343,7 +348,7 @@ export function SessionBookingSheet({
           }
         >
           {t(($) => (waitlist ? $.sessionDetail.joinWaitlist : $.sessionDetail.createReservation))}
-        </Button>
+        </PendingButton>
       </SheetFooter>
     </Sheet>
   );
@@ -361,6 +366,7 @@ export function SessionAttendanceClose({
   onClose,
   onSubmit,
   locked,
+  pending = false,
   notice,
   recovery,
 }: {
@@ -375,6 +381,8 @@ export function SessionAttendanceClose({
   onClose: () => void;
   onSubmit?: () => void;
   locked?: boolean;
+  /** Hazırlık veya yazma sürerken basılan düğmede bekleme işareti gösterilir. */
+  pending?: boolean;
   notice?: ReactNode;
   recovery?: ReactNode;
 }) {
@@ -446,9 +454,13 @@ export function SessionAttendanceClose({
         <AlertDialogCancel ref={safe} autoFocus isDisabled={locked} onPress={onClose}>
           {t(($) => $.sessionDetail.cancel)}
         </AlertDialogCancel>
-        <Button isDisabled={locked || !reviewed || !onSubmit} onPress={onSubmit}>
+        <PendingButton
+          pending={pending}
+          isDisabled={locked || !reviewed || !onSubmit}
+          onPress={onSubmit}
+        >
           {t(($) => $.sessionDetail.closeAttendance)}
-        </Button>
+        </PendingButton>
       </AlertDialogFooter>
     </AlertDialog>
   );
@@ -460,6 +472,7 @@ export function SessionAttendanceStart({
   reason,
   accepted,
   locked,
+  pending = false,
   onReason,
   onAccepted,
   onClose,
@@ -472,6 +485,8 @@ export function SessionAttendanceStart({
   reason: string;
   accepted: boolean;
   locked: boolean;
+  /** Hazırlık veya yazma sürerken basılan düğmede bekleme işareti gösterilir. */
+  pending?: boolean;
   onReason: (value: string) => void;
   onAccepted: (value: boolean) => void;
   onClose: () => void;
@@ -543,13 +558,14 @@ export function SessionAttendanceStart({
         <AlertDialogCancel ref={safe} autoFocus isDisabled={locked} onPress={onClose}>
           {t(($) => $.sessionDetail.cancel)}
         </AlertDialogCancel>
-        <Button
+        <PendingButton
           type="submit"
           form={`${id}-start`}
+          pending={pending}
           isDisabled={locked || !accepted || !reason.trim() || !onSubmit}
         >
           {t(($) => $.sessionDetail.startAttendance)}
-        </Button>
+        </PendingButton>
       </AlertDialogFooter>
     </AlertDialog>
   );

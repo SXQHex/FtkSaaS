@@ -1,7 +1,8 @@
+import { expectCompletion } from "./completion.js";
 import { restoreAuthState } from "./auth-fixture.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
-import { mockStudio, studioIds as I } from "./studio-fixture.js";
+import { mockStudio, selfScope, studioIds as I } from "./studio-fixture.js";
 import { clickWorkspaceLink, origin } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
 import type { DisciplinePresentation, DisciplineView } from "@ftksaas/api-contracts";
@@ -11,7 +12,10 @@ test("settings creates a master and an explicitly selected center relation with 
 }) => {
   test.setTimeout(90_000);
   await page.clock.setFixedTime(new Date("2026-11-17T10:00:00Z"));
-  await mockStudio(page);
+  const studio = await mockStudio(page);
+  // The owner also leads this center, so both settings scopes are open.
+  studio.self = selfScope("owner");
+  studio.self.self_management_scope!.managed_center_ids = [I.center];
   const id = "019a7b00-0000-7000-8000-000000000091",
     relationId = "019a7b00-0000-7000-8000-000000000092";
   const relationFor = (masterId: string) =>
@@ -49,30 +53,6 @@ test("settings creates a master and an explicitly selected center relation with 
         logo: null,
         overridden_fields: [],
         as_of: "2026-11-17T00:00:00Z",
-      });
-    if (operation === "roles_list_v1")
-      return send({
-        items: [
-          {
-            id: relationId,
-            person_id: I.self,
-            role: "center_manager",
-            scope_center_id: I.center,
-            state: "active",
-            version: 1,
-            account_access_granted: true,
-          },
-          {
-            id: I.account,
-            person_id: I.self,
-            role: "owner",
-            scope_center_id: null,
-            state: "active",
-            version: 1,
-            account_access_granted: true,
-          },
-        ],
-        next_cursor: null,
       });
     if (operation === "calendar_get_v1")
       return send({ items: [], next_cursor: null, as_of: "2026-11-17T10:00:00Z" });
@@ -198,10 +178,7 @@ test("settings creates a master and an explicitly selected center relation with 
     await activate(
       review.getByRole("button", { name: "Onaylanan değişiklikleri uygula", exact: true }),
     );
-    await expect(sheet.getByRole("status")).toContainText(
-      "Güncel disiplin kaydı yeniden okunarak doğrulandı.",
-    );
-    await activate(sheet.getByRole("button", { name: "Vazgeç", exact: true }));
+    await expectCompletion(page, "Disiplin eklendi", sheet);
     await expect(sheet).toHaveCount(0);
     await page.setViewportSize({ width: 320, height: 1000 });
     await scope.selectOption("center");
@@ -219,10 +196,7 @@ test("settings creates a master and an explicitly selected center relation with 
     await activate(
       review.getByRole("button", { name: "Onaylanan değişiklikleri uygula", exact: true }),
     );
-    await expect(sheet.getByRole("status")).toContainText(
-      "Güncel disiplin kaydı yeniden okunarak doğrulandı.",
-    );
-    await activate(sheet.getByRole("button", { name: "Vazgeç", exact: true }));
+    await expectCompletion(page, "Disiplin güncellendi", sheet);
   }
   expect(writes.map((item) => item.operation)).toEqual([
     "discipline_save_v1",

@@ -5,7 +5,7 @@ import {verifyAttendanceCorrectionScope} from './attendance-correction-dependenc
 import {attendanceLockAcceptance} from './attendance-lock-acceptance.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {authUser,fixturePlatform,must,call} from './api-client.mjs';
+import {authUser,fixturePlatform,must,call,asOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 async function attendanceFixture(t){
@@ -33,9 +33,9 @@ async function attendanceFixture(t){
   return {p,u,a,grant};
  }
  const student=await linked('starter-student'),instructor=await linked('starter-instructor','instructor');
- await mut('availability_save_v1',{resource:{kind:'person',id:instructor.p},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+ await mut('availability_save_v1',{resource:{kind:'person',id:instructor.p},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
  const room=(await mut('room_save_v1',{name:'Starter single room',capacity:50})).primary_id;
- await mut('availability_save_v1',{resource:{kind:'room',id:room},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+ await mut('availability_save_v1',{resource:{kind:'room',id:room},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
  let sessionIndex=0,pastSessionIndex=0;
  const syncFixtureBookings=async sid=>{
   // Keep every open reservation's resource evidence intact; each elapsed fixture gets its own day.
@@ -223,7 +223,9 @@ test('Starter instructor redaction and live operational authority',async t=>{
   const p=await preview({kind:'negative_limit',person_id:student.p,discipline_id:discipline,allowed_negative_credits:3}),k=key();
   await mut('reservation_impact_apply_v1',{preview:token(p.preview),accepted_reservation_ids:[]},k);
   await mut('center_manager_revoke_v1',{person_id:person,expected_version:1,reason:'No operational role from owner'});
-  await fail('reservation_impact_apply_v1',{preview:token(p.preview),accepted_reservation_ids:[]},'FORBIDDEN',owner,k);
+  await asOrganizationManager(db,org,person,async()=>{
+   await fail('reservation_impact_apply_v1',{preview:token(p.preview),accepted_reservation_ids:[]},'FORBIDDEN',owner,k);
+  });
   await mut('center_manager_assign_v1',{person_id:person});
  });
 });

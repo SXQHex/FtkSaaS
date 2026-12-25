@@ -119,10 +119,17 @@ async function reportFileSession(scope: ClientScope) {
   if (account.id !== scope.accountId) throw Error("ACCOUNT_CHANGED");
   return { backend, base, bearer };
 }
-export async function downloadReport(scope: ClientScope, jobId: string, key: string) {
+/** Raporlar ve denetim kaydı CSV, organizasyon verisi ZIP olarak iner. Organizasyon verisi bir merkeze bağlı değildir. */
+export async function downloadReport(
+  scope: ClientScope,
+  jobId: string,
+  key: string,
+  format: "csv" | "zip" = "csv",
+) {
   const { backend, base, bearer } = await reportFileSession(scope);
   const request = {
     ...reportsCommon(scope),
+    ...(format === "zip" ? { center_id: null } : {}),
     request_id: uuidv7(),
     operation_key: key,
     job_id: z.uuid().parse(jobId),
@@ -141,22 +148,32 @@ export async function downloadReport(scope: ClientScope, jobId: string, key: str
     !(Date.parse(file.expires_at) > Date.now())
   )
     throw Error("REPORT_DOWNLOAD_INVALID");
-  return requestCsv(url, bearer, { ...request, request_id: uuidv7() });
+  return requestFile(
+    url,
+    bearer,
+    { ...request, request_id: uuidv7() },
+    format === "zip" ? "application/zip" : "text/csv",
+  );
 }
 
 export async function downloadSkippedImportRows(scope: ClientScope, jobId: string) {
   const { base, bearer } = await reportFileSession(scope);
   const url = new URL(`${base}/functions/v1/backend-v1/import_rows_list_v1?download=skipped_csv`);
-  return requestCsv(url, bearer, {
-    ...reportsCommon(scope),
-    request_id: uuidv7(),
-    job_id: z.uuid().parse(jobId),
-    page: { limit: 1 },
-    include_apply_summary: true,
-  });
+  return requestFile(
+    url,
+    bearer,
+    {
+      ...reportsCommon(scope),
+      request_id: uuidv7(),
+      job_id: z.uuid().parse(jobId),
+      page: { limit: 1 },
+      include_apply_summary: true,
+    },
+    "text/csv",
+  );
 }
 
-async function requestCsv(url: URL, bearer: string, request: object) {
+async function requestFile(url: URL, bearer: string, request: object, mime: string) {
   const response = await fetch(url, {
     method: "POST",
     credentials: "omit",
@@ -170,7 +187,7 @@ async function requestCsv(url: URL, bearer: string, request: object) {
     body: JSON.stringify(request),
     signal: AbortSignal.timeout(30000),
   });
-  if (!response.ok || !response.headers.get("content-type")?.startsWith("text/csv")) {
+  if (!response.ok || !response.headers.get("content-type")?.startsWith(mime)) {
     await readEnvelope(response);
     throw Error("REPORT_DOWNLOAD_INVALID");
   }

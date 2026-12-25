@@ -2,6 +2,7 @@ import { memo, type ReactNode } from "react";
 import { act, render, renderHook, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
+import { BackendError } from "../../lib/backend";
 import { clearPrivateQueries } from "../../lib/cache-invalidation";
 import { PrivateSessionRevision } from "../auth/private-session-revision";
 import { useWorkspaceQuery, workspaceKeys } from "./workspace-query";
@@ -69,4 +70,44 @@ it("reattaches an unchanged feature observer to the workspace rebuilt by a new s
   expect(await screen.findByText("Revalidated workspace")).toBeVisible();
   expect(screen.queryByText("New workspace")).not.toBeInTheDocument();
   expect(read).not.toHaveBeenCalled();
+});
+
+it("keeps the shown workspace through one slow moment, but not when the source refuses a repeat", async () => {
+  vi.useFakeTimers();
+  const error = (code: "TEMPORARY_FAILURE" | "SERVICE_UNAVAILABLE") =>
+    new BackendError({ code, retryable: code === "TEMPORARY_FAILURE", trace_id: "trace" });
+  const value = { organizations: [], selected: undefined, centers: [], roles: [] };
+  const read = vi.spyOn(workspaceSource, "readWorkspace");
+  const queries = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queries}>{children}</QueryClientProvider>
+  );
+  try {
+    queries.setQueryData(workspaceKeys.projection("actor-a", "org-a"), value);
+    const { result, unmount } = renderHook(() => useWorkspaceQuery("actor-a", "org-a"), {
+      wrapper,
+    });
+    read.mockRejectedValueOnce(error("TEMPORARY_FAILURE")).mockResolvedValueOnce(value);
+    await act(async () => {
+      void result.current.refetch();
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(result.current.isError).toBe(false);
+    expect(result.current.data).toEqual(value);
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(result.current.isError).toBe(false);
+    read.mockRejectedValueOnce(error("SERVICE_UNAVAILABLE"));
+    await act(async () => {
+      void result.current.refetch();
+      await vi.advanceTimersByTimeAsync(3_000);
+    });
+    expect(read).toHaveBeenCalledTimes(3);
+    expect(result.current.isError).toBe(true);
+    unmount();
+  } finally {
+    queries.clear();
+    read.mockRestore();
+    vi.useRealTimers();
+  }
 });

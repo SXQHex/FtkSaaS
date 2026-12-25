@@ -10,12 +10,8 @@ import {
 } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
 import { assertLayoutFit, readLayoutFit } from "./layout.js";
-import { mockStudio, openStudio } from "./studio-fixture.js";
-import type {
-  SuccessOrganizationsList,
-  SuccessCentersList,
-  SuccessRolesList,
-} from "@ftksaas/api-contracts";
+import { mockStudio, openStudio, selfScope } from "./studio-fixture.js";
+import type { SuccessOrganizationsList, SuccessCentersList } from "@ftksaas/api-contracts";
 const org = "019a7b00-0000-7000-8000-000000000003",
   center = "019a7b00-0000-7000-8000-000000000004",
   person = "019a7b00-0000-7000-8000-000000000005";
@@ -83,6 +79,7 @@ async function openReadyWorkspace(page: Page, colorScheme: "light" | "dark") {
               access_mode: "normal",
               version: 1,
               self_context: { person_id: person, subscriber_number: null, centers: [] },
+              ...selfScope("owner", undefined, [center]),
             },
           ],
           next_cursor: null,
@@ -114,29 +111,6 @@ async function openReadyWorkspace(page: Page, colorScheme: "light" | "dark") {
       } satisfies SuccessCentersList,
     }),
   );
-  await page.route("**/functions/v1/backend-v1/roles_list_v1", (route) => {
-    expect(route.request().postDataJSON()).toMatchObject({ org_id: org, person_id: person });
-    return route.fulfill({
-      json: {
-        ok: true,
-        data: {
-          items: [
-            {
-              id: person,
-              person_id: person,
-              role: "owner",
-              scope_center_id: null,
-              state: "active",
-              version: 1,
-            },
-          ],
-          next_cursor: null,
-          as_of: "2026-11-14T06:00:00Z",
-        },
-        trace_id: org,
-      } satisfies SuccessRolesList,
-    });
-  });
   await page.goto(`${origin}/login`);
   await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
   await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
@@ -263,7 +237,10 @@ test("Starter self management opens the native owner navigation and removes it a
     managed_center_ids: [center],
   };
   await page.route("**/functions/v1/backend-v1/organizations_list_v1", (route) => {
-    expect(route.request().postDataJSON()).toMatchObject({ include_self_management_scope: true });
+    expect(route.request().postDataJSON()).toMatchObject({
+      include_self_management_scope: true,
+      include_self_center_permissions: true,
+    });
     return route.fulfill({
       json: {
         ok: true,
@@ -286,14 +263,6 @@ test("Starter self management opens the native owner navigation and removes it a
       } satisfies SuccessOrganizationsList,
     });
   });
-  await page.route("**/functions/v1/backend-v1/roles_list_v1", (route) =>
-    route.fulfill({
-      json: {
-        ok: false,
-        error: { code: "PLAN_FEATURE_UNAVAILABLE", retryable: false, trace_id: org },
-      },
-    }),
-  );
   await page.route("**/functions/v1/backend-v1/subscription_get_v1", (route) =>
     route.fulfill({
       json: {
@@ -375,6 +344,7 @@ test("workspace entry offers authorized studios and keeps the selected center on
               name: "Açık stüdyo",
               access_mode: "normal",
               self_context: { person_id: person, subscriber_number: null, centers: [] },
+              ...selfScope("owner", undefined, [center, otherCenter]),
             },
             { ...listed, id: closedOrg, name: "Askıdaki stüdyo", access_mode: "closed" },
           ],
@@ -400,26 +370,6 @@ test("workspace entry offers authorized studios and keeps the selected center on
       } satisfies SuccessCentersList,
     });
   });
-  await page.route("**/functions/v1/backend-v1/roles_list_v1", (route) =>
-    route.fulfill({
-      json: {
-        ok: true,
-        trace_id: org,
-        data: {
-          ...pagination,
-          items: [
-            {
-              ...listed,
-              id: person,
-              person_id: person,
-              role: "owner",
-              scope_center_id: null,
-            },
-          ],
-        },
-      } satisfies SuccessRolesList,
-    }),
-  );
   await page.route("**/functions/v1/backend-v1/notifications_list_v1", (route) => {
     inboxReads.push(route.request().postDataJSON());
     return route.fulfill({

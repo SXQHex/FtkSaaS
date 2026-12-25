@@ -7,7 +7,7 @@ import type {
   EntitlementView,
   PersonView,
 } from "@ftksaas/api-contracts";
-import { mockStudio, studioIds as I } from "./studio-fixture.js";
+import { mockStudio, selfScope, studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
 export const sessionIds = {
   session: "019a7b00-0000-7000-8000-000000000085",
@@ -40,12 +40,16 @@ export async function mockSessionDetail(
     attendanceWindow?: AttendanceView["attendance_window"];
     correctionRequest?: "success" | "unknown";
     centerManager?: boolean;
+    /** With `centerManager`: the same person also manages the organization. */
+    orgManager?: boolean;
     now?: Date;
     origins?: Parameters<typeof mockStudio>[1];
     source?: { session: SessionView; attendance: AttendanceView; reservation: ReservationView };
   } = {},
 ) {
   const studio = await mockStudio(page, options.origins);
+  if (options.centerManager) studio.self = selfScope("center_manager");
+  if (options.orgManager) studio.self.self_management_scope!.org_manager = true;
   const appOrigin = options.origins?.app ?? origin;
   if (options.allowEditor) studio.roles[0]!.accountAccessGranted = true;
   const S = sessionIds,
@@ -151,6 +155,8 @@ export async function mockSessionDetail(
                 },
               ],
             },
+            self_management_scope: null,
+            self_center_permissions: null,
           },
         ],
         next_cursor: null,
@@ -168,21 +174,6 @@ export async function mockSessionDetail(
     }
     if (options.instructor && operation === "roles_list_v1")
       return reject(options.starterRoleGate ? "PLAN_FEATURE_UNAVAILABLE" : "FORBIDDEN");
-    if (options.centerManager && operation === "roles_list_v1")
-      return send({
-        items: [
-          {
-            id: I.role,
-            person_id: I.self,
-            role: "center_manager",
-            scope_center_id: I.center,
-            state: "active",
-            version: 1,
-          },
-        ],
-        next_cursor: null,
-        as_of: new Date().toISOString(),
-      });
     if (operation === "session_get_v1") {
       expect(req.session_id).toBe(S.session);
       if (req.include_center_id === true) calendarDiscoveryReads.push(req);

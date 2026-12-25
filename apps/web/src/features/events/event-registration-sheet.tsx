@@ -8,6 +8,7 @@ import {
   SheetFooter,
 } from "@ftksaas/ui/components/sheet";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 import { Field, FieldLabel } from "@ftksaas/ui/components/field";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
@@ -26,6 +27,7 @@ export function EventRegistrationSheet({
   onBack,
   onClose,
   locked = false,
+  pending = false,
   nextDisabled = false,
   backDisabled = false,
   error,
@@ -44,6 +46,8 @@ export function EventRegistrationSheet({
   onBack: () => void;
   onClose: () => void;
   locked?: boolean;
+  /** Hazırlık veya yazma sürerken basılan düğmede bekleme işareti gösterilir. */
+  pending?: boolean;
   nextDisabled?: boolean;
   backDisabled?: boolean;
   error?: string;
@@ -125,15 +129,16 @@ export function EventRegistrationSheet({
             ? t(($) => $.events.editor.cancel)
             : t(($) => $.eventDetail.registration.back)}
         </Button>
-        <Button
+        <PendingButton
           type="button"
+          pending={pending}
           isDisabled={locked || nextDisabled || (step === 3 && !reviewed)}
           onPress={onNext}
         >
           {step === 3
             ? t(($) => $.eventDetail.registration.save)
             : t(($) => $.eventDetail.registration.next)}
-        </Button>
+        </PendingButton>
       </SheetFooter>
     </Sheet>
   );

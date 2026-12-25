@@ -27,7 +27,11 @@ test('P01-A catalog and purchased-right reads through real Auth -> Edge -> RPC',
   await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,a.id,p]);
   if(role==='student')await mut('student_activate_v1',{center_id:c1,person_id:p});
   if(role==='center_manager')await mut('center_manager_assign_v1',{center_id:c1,person_id:p});
-  if(role==='staff')await mut('role_assign_v1',{center_id:c1,person_id:p,role,scope:{center_id:c1}});
+  if(role==='staff'){
+   await mut('role_assign_v1',{center_id:c1,person_id:p,role,scope:{center_id:c1}});
+   // This staff member starts closed; the reservation test opens its own permission.
+   await db.query('delete from core.permission_overrides where org_id=$1 and person_id=$2',[org,p]);
+  }
   return {p,u,a};
  }
  const self=await linked('p01-self','student'),other=await linked('p01-other','student'),cm=await linked('p01-cm','center_manager'),staff=await linked('p01-staff','staff');

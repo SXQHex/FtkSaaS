@@ -163,15 +163,15 @@ export async function reservationLockTests(t, {db, org, c1, c2, d2, platform, ow
    assert.deepEqual(counts,{seats:1,allocations:1,audit:1});
   });
 
-  await t.test('revoking override permission waits for the booking and prevents receipt replay',async()=>{
-   const grant={center_id:c1,person_id:staff.p,permission:'reservation.capacity_override'};
+  await t.test('revoking booking permission waits for the booking and prevents receipt replay',async()=>{
+   const grant={center_id:c1,person_id:staff.p,permission:'reservation.write'};
    const {rows:[person]}=await db.query('select version from core.people where org_id=$1 and id=$2',[org,staff.p]);
    const enabled=await mut('permission_set_v1',{...grant,expected_version:Number(person.version),enabled:true});
-   const request={...booking(await session(),self.p,await sale(version,self.p)),reason:'Authorized staff override'};
+   const request=booking(await session(),self.p,await sale(version,self.p));
    const revoke={...grant,client_api_version:1,request_id:key(),org_id:org,operation_key:key(),expected_version:enabled.version,enabled:false};
-   const [,revoked]=await overlap(c=>rpc(c,override,request,staff.u),c=>rpc(c,'permission_set_v1',revoke),{wait:true,commit:true});
+   const [,revoked]=await overlap(c=>rpc(c,create,request,staff.u),c=>rpc(c,'permission_set_v1',revoke),{wait:true,commit:true});
    assert.equal(revoked.ok,true,JSON.stringify(revoked));
-   const replay=await rpc(contender,override,{...request,request_id:key()},staff.u);
+   const replay=await rpc(contender,create,{...request,request_id:key()},staff.u);
    assert.equal(replay.error?.code,'FORBIDDEN',JSON.stringify(replay));
   });
 

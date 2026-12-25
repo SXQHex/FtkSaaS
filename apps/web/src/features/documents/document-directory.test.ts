@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { readDocumentDirectory } from "./document-directory";
+import type { DocumentDirectoryDocument } from "@ftksaas/api-contracts";
+import { mergeDocuments, readDocumentDirectory, readDocumentVersions } from "./document-directory";
 import { previewPublication } from "./document-publication";
 const call = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/scoped-backend", () => ({ scopedBackend: async () => ({ call }) }));
@@ -180,5 +181,39 @@ it("new versions preserve exact old gate scopes and apply newly added gates only
       renewed_acceptance: false,
     },
     { gate: "reservation", scope: { center_ids: [scope.centerId] }, renewed_acceptance: false },
+  ]);
+});
+it("reads every version page in its own scope and lists the newest first", async () => {
+  const row = (n: number, day: string) => ({
+    ...version,
+    version_id: id(20 + n),
+    version: n,
+    published_at: `2026-11-${day}T12:00:00Z`,
+  });
+  call
+    .mockResolvedValueOnce({ ...response("versions", [row(1, "01")]), next_cursor: "older" })
+    .mockResolvedValueOnce(response("versions", [row(2, "05"), row(3, "09")]));
+  const rows = await readDocumentVersions(scope, "organization", id(4));
+  expect(rows.map((item) => item.version)).toEqual([3, 2, 1]);
+  expect(call.mock.calls.map(([, request]) => request.page)).toEqual([
+    { limit: 100 },
+    { limit: 100, cursor: "older" },
+  ]);
+  expect(call.mock.calls.every(([, request]) => request.scope === "organization")).toBe(true);
+  call
+    .mockResolvedValueOnce({ ...response("versions", [row(1, "01")]), next_cursor: "older" })
+    .mockResolvedValueOnce(response("versions", [row(1, "01")]));
+  await expect(readDocumentVersions(scope, "center", id(4))).rejects.toThrow();
+});
+it("keeps center acceptance counts when the organization directory repeats a document", () => {
+  const row = (key: string, created_at: string, pending_members: number) =>
+    ({ ...doc, key, created_at, pending_members }) as DocumentDirectoryDocument;
+  const merged = mergeDocuments(
+    [row("b", "2026-11-02T00:00:00Z", 3)],
+    [row("b", "2026-11-02T00:00:00Z", 0), row("a", "2026-11-01T00:00:00Z", 0)],
+  );
+  expect(merged.map((item) => [item.key, item.level, item.pending_members])).toEqual([
+    ["a", "organization", 0],
+    ["b", "center", 3],
   ]);
 });

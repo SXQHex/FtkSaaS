@@ -84,13 +84,43 @@ export async function mockCompletion(
       handled = true;
       await route.fulfill({
         status: 403,
-        json: { ok: false, error: { code, retryable: false, trace_id: uid(990) } },
+        json: {
+          ok: false,
+          error: { code, retryable: code === "TEMPORARY_FAILURE", trace_id: uid(990) },
+        },
       });
     };
     const abort = async () => {
       handled = true;
       await route.abort("failed");
     };
+    if (request.op === "page_reads_get_v1") {
+      // Toplu istekteki her okuma, tek başına gelmiş gibi aynı işleyiciden geçer.
+      const results: unknown[] = [];
+      for (const read of request.r.reads) {
+        const single = parseCompletionRequest(read.operation, read.request);
+        requests.push(single);
+        const refusal = (code: string) => ({
+          ok: false,
+          error: { code, retryable: false, trace_id: uid(990) },
+        });
+        let result: unknown = refusal("NOT_FOUND");
+        await handler({
+          ...single,
+          route,
+          send: async (data) => {
+            result = { ok: true, data, trace_id: uid(990) };
+          },
+          fail: async (code) => {
+            result = refusal(code);
+          },
+          abort,
+        });
+        results.push({ operation: read.operation, result });
+      }
+      if (!handled) await send({ results });
+      return;
+    }
     await handler({ ...request, route, send, fail, abort });
     if (!handled) await route.fallback();
   });

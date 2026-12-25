@@ -22,6 +22,8 @@ export interface SaleReview {
   preview: SalePreview;
   purchase: { id: string; expiresAt: string };
   collectAfterSale: boolean;
+  /** Without a collection permission the person's finance stays closed after the sale. */
+  readsFinance: boolean;
 }
 export interface SaleIntent {
   scope: ClientScope;
@@ -40,6 +42,7 @@ export async function previewSale(
   product: ProductView,
   draft: MemberDraft,
   previous?: SaleReview,
+  readsFinance = true,
 ): Promise<SaleReview> {
   z.uuid().parse(personId);
   const value = z
@@ -119,6 +122,7 @@ export async function previewSale(
       ? structuredClone(previous.purchase)
       : { id: preview.id, expiresAt: preview.expires_at },
     collectAfterSale: value.collectAfterSale,
+    readsFinance,
   };
 }
 export function saleIntent(review: SaleReview): SaleIntent {
@@ -167,7 +171,8 @@ export async function readSaleReceipt(intent: SaleIntent) {
 export interface SaleResult {
   entitlements: EntitlementView[];
   entitlement: EntitlementView;
-  finance: FinanceView;
+  currency: string;
+  finance?: FinanceView;
 }
 export async function readSaleResult(intent: SaleIntent, id?: string): Promise<SaleResult> {
   z.uuid().parse(id);
@@ -186,9 +191,11 @@ export async function readSaleResult(intent: SaleIntent, id?: string): Promise<S
     row.sale_version! < 1
   )
     throw new Error("PROFILE_SALE_RESULT_UNAVAILABLE");
-  const finance = await readFinancePage(intent.scope, {
-    personId: intent.review.personId,
-    currency: projection.currency,
-  });
-  return { entitlements: rows, entitlement: row, finance };
+  const finance = intent.review.readsFinance
+    ? await readFinancePage(intent.scope, {
+        personId: intent.review.personId,
+        currency: projection.currency,
+      })
+    : undefined;
+  return { entitlements: rows, entitlement: row, currency: projection.currency, finance };
 }

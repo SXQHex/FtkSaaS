@@ -14,6 +14,7 @@ import { useFinanceCommand, type FinanceReadback } from "./use-finance-command";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
 import { Button } from "@ftksaas/ui/components/button";
+import { useCompletion } from "@/lib/completion-notice";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { formatMinorAmount } from "../../lib/money";
 
@@ -107,20 +108,22 @@ export function DebtEditor({
     }
   }
   const status = command.state;
+  useCompletion(
+    status === "saved"
+      ? t(($) => (action === "offset" ? $.finance.offsetSaved : $.finance.debtSaved))
+      : undefined,
+    onClose,
+  );
   const message =
-    status === "writing"
-      ? t(($) => $.finance.debtWriting)
-      : status === "saved"
-        ? t(($) => $.finance.debtSaved)
-        : status === "saved-unread"
-          ? t(($) => $.finance.debtUnread)
-          : status === "unknown"
-            ? t(($) => $.finance.unknownWrite)
-            : status === "pending"
-              ? t(($) => $.finance.pending)
-              : status === "rejected" || status === "stale"
-                ? t(($) => $.finance.debtRejected)
-                : undefined;
+    status === "saved-unread"
+      ? t(($) => $.finance.debtUnread)
+      : status === "unknown"
+        ? t(($) => $.finance.unknownWrite)
+        : status === "pending"
+          ? t(($) => $.finance.pending)
+          : status === "rejected" || status === "stale"
+            ? t(($) => $.finance.debtRejected)
+            : undefined;
   return (
     <FinanceActionSheet
       open
@@ -166,6 +169,7 @@ export function DebtEditor({
       accepted={accepted}
       errors={errors}
       pending={command.locked}
+      busy={preparing || command.busy}
       readOnly={preparing || !sourceAvailable || status === "saved"}
       pinnedSelection
       notice={
@@ -174,7 +178,6 @@ export function DebtEditor({
           <p className="text-sm text-muted-foreground">
             {t(($) => (action === "offset" ? $.finance.offsetHint : $.finance.debtAdjustHint))}
           </p>
-          {preparing && <p role="status">{t(($) => $.finance.loading)}</p>}
           {review && review.intent.operation === "debt_adjust_v1" && (
             <p>
               {t(($) => $.finance.reason)}: {review.intent.request.reason}

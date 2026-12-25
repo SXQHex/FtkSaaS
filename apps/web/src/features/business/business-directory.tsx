@@ -18,6 +18,7 @@ import {
 } from "@ftksaas/ui/components/table";
 import type { CenterView } from "@ftksaas/api-contracts";
 import { scopedBackend, type ClientScope } from "../../lib/scoped-backend";
+import { useCompletion } from "../../lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { readApplicationsPage } from "../leads/leads-read";
 import { applicationDetailFamilies } from "../leads/leads-query";
@@ -238,6 +239,15 @@ export function BusinessApplications({
   const centerName = (id?: string | null) =>
     centers.find((row) => row.id === id)?.name ?? t(($) => $.businessCenters.unassigned);
   const routeLabel = t(($) => $.businessCenters.route);
+  useCompletion(
+    command.state === "saved" && intent
+      ? t(($) => $.businessCenters.routed, {
+          name: intent.name,
+          center: centerName(intent.destination),
+        })
+      : undefined,
+    close,
+  );
   return (
     <Card className="min-w-0">
       <CardHeader>
@@ -344,6 +354,7 @@ export function BusinessApplications({
           onAccepted={setAccepted}
           onClose={close}
           locked={command.locked}
+          pending={command.busy}
           onApply={command.state === "ready" ? () => void command.start(intent) : undefined}
           recoveryActions={
             <EventCommandNotice command={command} receiptAvailable={false} onReload={close} />

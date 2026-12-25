@@ -3,6 +3,7 @@ import { useForm } from "@tanstack/react-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "./completion-notice";
 import {
   Dialog,
   DialogDescription,
@@ -16,14 +17,15 @@ import { attendanceCorrectionRequestReason } from "../features/session-detail/se
 
 export function AttendanceCorrectionRequestDialog({
   locked,
-  saved,
+  pending,
   notice,
   recovery,
   onClose,
   onSubmit,
 }: {
   locked: boolean;
-  saved: boolean;
+  /** Hazırlık veya yazma sürerken basılan düğmede bekleme işareti gösterilir. */
+  pending: boolean;
   notice: ReactNode;
   recovery: ReactNode;
   onClose: () => void;
@@ -76,7 +78,7 @@ export function AttendanceCorrectionRequestDialog({
                   className="min-h-20 rounded-lg border-border bg-background dark:bg-background"
                   rows={3}
                   maxLength={1000}
-                  disabled={locked || saved}
+                  disabled={locked}
                   value={field.state.value}
                   aria-invalid={invalid}
                   aria-describedby={invalid ? `${id}-error` : undefined}
@@ -96,13 +98,11 @@ export function AttendanceCorrectionRequestDialog({
         {recovery}
         <DialogFooter className="flex-row flex-wrap justify-end gap-2">
           <Button type="button" variant="outline" isDisabled={locked} onPress={onClose}>
-            {t(($) => (saved ? $.sessionDetail.closeCorrectionRequest : $.sessionDetail.cancel))}
+            {t(($) => $.sessionDetail.cancel)}
           </Button>
-          {!saved && (
-            <Button type="submit" isDisabled={locked || !onSubmit}>
-              {t(($) => $.sessionDetail.sendCorrectionRequest)}
-            </Button>
-          )}
+          <PendingButton type="submit" pending={pending} isDisabled={locked || !onSubmit}>
+            {t(($) => $.sessionDetail.sendCorrectionRequest)}
+          </PendingButton>
         </DialogFooter>
       </form>
     </Dialog>

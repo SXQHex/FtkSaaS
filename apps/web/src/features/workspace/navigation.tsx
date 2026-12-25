@@ -1,5 +1,6 @@
 import type common from "../../locales/tr/common.json";
 import type { ReactNode } from "react";
+import type { Permission } from "@ftksaas/api-contracts";
 import {
   LayoutDashboardIcon,
   CalendarDaysIcon,
@@ -32,6 +33,25 @@ export interface NavigationGroup {
   items: NavigationItem[];
 }
 
+// A section opens with any of these; the server still authorizes every read in it.
+const sectionPermissions: Partial<Record<NavigationKey, Permission[]>> = {
+  schedule: ["schedule.read"],
+  events: ["schedule.read"],
+  people: ["person.read"],
+  leads: ["crm.read"],
+  automation: ["crm.manage"],
+  requests: ["request.write", "request.resolve"],
+  products: ["product.read"],
+  finance: ["finance.read"],
+  earnings: ["earnings.read"],
+  reports: ["report.read"],
+  studio: ["center.manage"],
+  businessCenters: ["center.manage"],
+  documents: ["document.manage"],
+  audit: ["center.manage"],
+  settings: ["center.manage"],
+};
+
 export function workspacePersonalHref(path: string, orgId?: string, centerId?: string) {
   return orgId && centerId
     ? `${path}?${new URLSearchParams({ org: orgId, center: centerId })}`
@@ -44,6 +64,7 @@ export function workspaceNavigation(
   centerId?: string,
   starter = false,
   business = false,
+  allowed: (permission: Permission) => boolean = () => true,
 ): NavigationGroup[] {
   const base =
     orgId && centerId
@@ -105,9 +126,13 @@ export function workspaceNavigation(
       ],
     },
   ];
-  if (!starter) return groups;
-  return groups.map((group) => ({
-    ...group,
-    items: group.items.filter(({ key }) => !["events", "earnings", "automation"].includes(key)),
-  }));
+  const hidden = starter ? ["events", "earnings", "automation"] : [];
+  return groups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(
+        ({ key }) => !hidden.includes(key) && (sectionPermissions[key]?.some(allowed) ?? true),
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
 }

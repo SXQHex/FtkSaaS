@@ -47,7 +47,7 @@ export async function preparationFixture({schedule=false,templates=false,student
   if(schedule||roomOnly)room=(await api('room_save_v1',{name:'Only room',capacity:10})).primary_id;
   if(schedule){
    await api('role_assign_v1',{person_id:person,role:'instructor',scope:{center_id:center}});
-   for(const resource of [{kind:'room',id:room},{kind:'person',id:person}]){const saved=await api('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});if(resource.kind==='room')roomRule=saved.primary_id;}
+   for(const resource of [{kind:'room',id:room},{kind:'person',id:person}]){const saved=await api('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});if(resource.kind==='room')roomRule=saved.primary_id;}
    classId=(await api('class_save_v1',{name:'Preparation Yoga',discipline_id:discipline,external_open:false})).primary_id;
   }
   if(studentMembership){

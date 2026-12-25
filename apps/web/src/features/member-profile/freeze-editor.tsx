@@ -6,6 +6,7 @@ import type { PlanLimitRejection } from "@ftksaas/api-contracts";
 import { MemberActionSheet, type MemberEffect } from "@/components/member-action-sheet";
 import { emptyMemberDraft, type MemberDraft } from "./member-draft";
 import { previewFreeze, freezeIntent, type FreezeReview, type FreezeResult } from "./freeze";
+import { useCompletion } from "@/lib/completion-notice";
 import { useMemberCommand } from "./use-member-command";
 import { writeFreeze, readFreezeReceipt, readFreezeResult } from "./freeze";
 import type { ClientScope } from "../../lib/scoped-backend";
@@ -110,20 +111,35 @@ export function FreezeEditor({
       if (mounted.current) setPreparing(false);
     }
   }
-  const stateMessage =
+  const startsLater =
+    !!review &&
+    "dates" in review.request &&
+    review.request.dates.start_date >
+      new Intl.DateTimeFormat("sv-SE", { timeZone: timezone }).format(new Date());
+  useCompletion(
     command.state === "saved"
-      ? t(($) => $.memberProfile.freezeSaved)
-      : command.state === "saved-unread"
-        ? t(($) => $.memberProfile.freezeUnread)
-        : command.state === "unknown"
-          ? t(($) => $.finance.unknownWrite)
-          : command.state === "pending"
-            ? t(($) => $.finance.pending)
-            : command.state === "stale"
-              ? t(($) => $.memberProfile.freezeStale)
-              : command.state === "rejected"
-                ? t(($) => $.memberProfile.freezeRejected)
-                : undefined;
+      ? action === "cancelFreeze"
+        ? t(($) => $.memberProfile.freezeCancelled)
+        : action === "unfreeze"
+          ? t(($) => $.memberProfile.freezeEnded)
+          : startsLater
+            ? t(($) => $.memberProfile.freezePlanned)
+            : t(($) => $.memberProfile.freezeSaved)
+      : undefined,
+    onClose,
+  );
+  const stateMessage =
+    command.state === "saved-unread"
+      ? t(($) => $.memberProfile.freezeUnread)
+      : command.state === "unknown"
+        ? t(($) => $.finance.unknownWrite)
+        : command.state === "pending"
+          ? t(($) => $.finance.pending)
+          : command.state === "stale"
+            ? t(($) => $.memberProfile.freezeStale)
+            : command.state === "rejected"
+              ? t(($) => $.memberProfile.freezeRejected)
+              : undefined;
   const planLimit = sourceAvailable
     ? typeof error === "object"
       ? error
@@ -191,6 +207,7 @@ export function FreezeEditor({
       accepted={accepted}
       errors={errors}
       pending={locked}
+      busy={preparing || command.busy}
       readOnly={command.state === "saved" || command.unavailable}
       onDraft={(value) => {
         setDraft(value);

@@ -6,7 +6,8 @@ import { useRouter, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { BackendError } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
-import type { EventView } from "@ftksaas/api-contracts";
+import type { EventView, Permission } from "@ftksaas/api-contracts";
+import { offersAction, workspaceRoles } from "../workspace/workspace";
 import { getTemporal } from "../../lib/temporal";
 import { formatMinorAmount } from "../../lib/money";
 
@@ -65,6 +66,11 @@ export function EventDetailContent({
     (!workspace.isError || preservePending) && workspace.data?.selected?.id === scope.orgId
       ? workspace.data.centers.find((row) => row.id === scope.centerId && row.accessible)
       : undefined;
+  const offers = (permission: Permission) =>
+    offersAction(workspace.data, scope.centerId, permission);
+  const canPrepare = offers("event.manage"),
+    canDecide = offers("event.close"),
+    canReadRooms = canPrepare || offers("schedule.manage");
   const source = useQuery({
     ...eventDetailQuery(scope, eventId),
     enabled: !!center,
@@ -77,7 +83,7 @@ export function EventDetailContent({
   const eventUnavailable = !event;
   const venueRoomName = event?.venue_active_room_name;
   const roomId =
-    event?.venue.kind === "internal" && venueRoomName === undefined
+    event?.venue.kind === "internal" && venueRoomName === undefined && canReadRooms
       ? (event.venue.room_id ?? undefined)
       : undefined;
   const room = useQuery({
@@ -110,10 +116,13 @@ export function EventDetailContent({
   const endsAt = event?.interval.ends_at;
   const timezone = event?.timezone;
   const actualStartedAt = event?.actual_started_at;
-  const practice = event?.terms.package_usage === "eligibility_only";
+  const practice = !event?.terms_pending && event?.terms.package_usage === "eligibility_only";
   const products = useQuery({
     queryKey: ["event-allowed-products", scope.accountId, scope.orgId, scope.centerId],
-    enabled: practice && Boolean(event?.terms.allowed_product_version_ids.length),
+    enabled:
+      practice &&
+      offers("product.read") &&
+      Boolean(event?.terms.allowed_product_version_ids.length),
     retry: false,
     queryFn: ({ client, signal }) =>
       studioPages(async (cursor) => {
@@ -267,7 +276,24 @@ export function EventDetailContent({
           : []),
         ...(allowed && event.attendance_state === "open" ? (["close_attendance"] as const) : []),
         ...(event.attendance_state === "closed" ? (["correct_attendance"] as const) : []),
-      ];
+      ].filter((action) => (action === "record_start" ? canPrepare : canDecide));
+  const permits = (action: EventDetailAction) => {
+    switch (action) {
+      case "edit":
+        return canPrepare && (canDecide || event?.state === "draft");
+      case "complete":
+        return canPrepare;
+      case "publish":
+      case "cancel":
+      case "verify_duty":
+        return canDecide;
+      case "register":
+      case "cancel_registration":
+        return offers("event.register");
+      case "payment":
+        return offers("event.register") || offers("finance.collect");
+    }
+  };
   function renderDetail(event: EventView) {
     const rows = event.registrations;
     const attendanceClosed = event.attendance_state === "closed";
@@ -282,14 +308,18 @@ export function EventDetailContent({
       : venueRoomName === undefined && !room.isError && room.data?.active
         ? room.data.name
         : (venueRoomName ?? unknown);
-    const fee = practice
-      ? t(($) => $.events.freePractice)
-      : formatMinorAmount(event.terms.fee_minor, event.terms.currency, { trimZeroFraction: true });
+    const fee = event.terms_pending
+      ? t(($) => $.events.termsPending)
+      : practice
+        ? t(($) => $.events.freePractice)
+        : formatMinorAmount(event.terms.fee_minor, event.terms.currency, {
+            trimZeroFraction: true,
+          });
     const published = event.state === "published";
     const enabledActions: EventDetailAction[] = [
       "edit",
       "payment",
-      ...(event.state === "draft" ? (["publish"] as const) : []),
+      ...(event.state === "draft" && !event.terms_pending ? (["publish"] as const) : []),
       ...(published ? (["cancel", "cancel_registration"] as const) : []),
       ...(published && Date.parse(event.interval.starts_at) <= now ? (["complete"] as const) : []),
       ...(published && count !== null && (maximum === null || count < maximum)
@@ -442,6 +472,10 @@ export function EventDetailContent({
               }
               onAction={attendanceAction}
               enabledActions={attendanceActions}
+              allowMark={
+                offers("event.attendance") ||
+                workspaceRoles(workspace.data, scope.centerId).includes("instructor")
+              }
               locked={locked}
             />
           ) : (
@@ -461,22 +495,30 @@ export function EventDetailContent({
         }}
         onAction={detailAction}
         enabledActions={enabledActions}
+        permits={permits}
         locked={locked}
         notice={
-          presentationError && (
-            <Alert variant="destructive" className="mb-4">
-              <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-                {t(($) => $.events.sourceError)}
-                <Button
-                  variant="outline-subtle"
-                  size="sm"
-                  onPress={() => void actualTime.refetch()}
-                >
-                  {t(($) => $.events.reload)}
-                </Button>
-              </AlertDescription>
-            </Alert>
-          )
+          <>
+            {event.terms_pending && canDecide && (
+              <Alert className="mb-4">
+                <AlertDescription>{t(($) => $.events.termsMissingHint)}</AlertDescription>
+              </Alert>
+            )}
+            {presentationError && (
+              <Alert variant="destructive" className="mb-4">
+                <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+                  {t(($) => $.events.sourceError)}
+                  <Button
+                    variant="outline-subtle"
+                    size="sm"
+                    onPress={() => void actualTime.refetch()}
+                  >
+                    {t(($) => $.events.reload)}
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
+          </>
         }
       />
     );
@@ -509,6 +551,7 @@ export function EventDetailContent({
           scope={scope}
           target={eventId}
           timezone={event?.timezone ?? source.data?.timezone ?? "UTC"}
+          canSetTerms={canDecide}
           recoveryOnly={eventUnavailable}
           onClose={() => setEdit(false)}
           onSaved={() => refresh({})}
@@ -564,6 +607,7 @@ export function EventDetailContent({
           before={registration.event}
           registrationId={registration.id}
           recoveryOnly={eventUnavailable}
+          canCollect={offers("finance.collect")}
           selfPersonId={center ? workspace.data?.selected?.self_context?.person_id : undefined}
           onClose={() => {
             if (!locked) setRegistration(undefined);

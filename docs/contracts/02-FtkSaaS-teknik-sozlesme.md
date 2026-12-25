@@ -77,7 +77,7 @@ Plan erişimi, kaynak sayıları, ürün adı ve tek oda/disiplin davranışın�
 
 Kategori, bu teslimde kayıt isteğinde seçilen kontenjan kategorisidir; kişi profiline cinsiyet alanı eklenmez veya geçmiş kişi verisinden cinsiyet tahmin edilmez. Yeni bir hukuki kimlik doğrulama kuralı üretilmez.
 
-Yetki: merkez yöneticisinin canlı merkez yetkisi; personelin aynı merkezde açık `reservation.capacity_override` izni; eğitmenin aynı merkezde aktif eğitmen rolü ve ilgili seans görevlendirmesi gerekir. Owner/organizasyon yöneticiliği tek başına merkez operasyon yetkisi vermez. İstemciden aktör/rol beyanı kabul edilmez.
+Yetki: merkez yöneticisinin canlı merkez yetkisi; eğitmenin aynı merkezde aktif eğitmen rolü ve ilgili seans görevlendirmesi gerekir. Owner bu yetkiyi kendi organizasyonunun her merkezinde taşır; organizasyon yöneticiliği tek başına merkez operasyon yetkisi vermez. İstemciden aktör/rol beyanı kabul edilmez.
 
 ### Veri geçişi ve sınırlar
 
@@ -154,21 +154,24 @@ Aynı organizasyondaki mükerrer kayıtlar otomatik değil, yetkili yönetici i�
 
 ## 4. Rol ve kapsam matrisi
 
-Tek aktif owner bulunur; atama/kaldırma yalnız FtkSaaS platform yetkisidir. Diğer roller birden fazla kişiye atanabilir; bir kişi farklı kapsamlarla birden fazla rol taşıyabilir. Yetki, rol + kapsam + işlem iznidir; genel bir üst rol operasyon kapsamını otomatik aşmaz.
+Tek aktif owner bulunur; atama/kaldırma yalnız FtkSaaS platform yetkisidir. Diğer roller birden fazla kişiye atanabilir; bir kişi farklı kapsamlarla birden fazla rol taşıyabilir. Yetki, rol + kapsam + işlem iznidir; organizasyon yöneticiliği operasyon kapsamını otomatik aşmaz. Tek istisna Owner'dır: kendi organizasyonunun bütün merkezlerinde merkez yöneticisi yetkisini ayrı atama olmadan taşır.
 
 | Rol | Kabul edilmiş yetkiler ve sınırlar |
 |---|---|
-| Owner | Uygulama nezdinde nihai yetkili/ana muhatap; organizasyon kapatma, SaaS aboneliği, organizasyon yöneticisi atama/kaldırma. Organizasyon kuralları ile tüm merkezlerde görüntüleme/raporlama yetkisi var. Merkez operasyonu için ayrıca ilgili merkezde yönetici atanmalıdır. Owner rolünü verme/kaldırma yalnız FtkSaaS’a aittir; müşteri doğrudan owner devredemez. Owner merkez oluşturup kendisini/başkasını merkez yöneticisi atayabilir, kendi merkez yöneticiliğini owner yetkisiyle kaldırabilir. Canlı organizasyon ownersız bırakılamaz. |
+| Owner | Uygulama nezdinde nihai yetkili/ana muhatap; organizasyon kapatma, SaaS aboneliği, organizasyon yöneticisi atama/kaldırma. Organizasyon kuralları ile tüm merkezlerde görüntüleme/raporlama yetkisi var. Kendi organizasyonunun her merkezinde merkez yöneticisinin bütün işlemlerini ayrı atama olmadan yapar; plan, abonelik ve zorunlu güvenlik kuralları aynen uygulanır. Merkezler arası hesaplaşma ile satış indirimi açık izin istemeye devam eder. Owner rolünü verme/kaldırma yalnız FtkSaaS’a aittir; müşteri doğrudan owner devredemez. Owner merkez oluşturup kendisini/başkasını merkez yöneticisi atayabilir, kendi merkez yöneticiliği atamasını kaldırabilir; bu atama Owner yetkisini artırmaz, kaldırılması da eksiltmez. Canlı organizasyon ownersız bırakılamaz. |
 | Organizasyon yöneticisi | Organizasyon kurallarını ve zorunlu/tavsiye sınırlarını yönetir; bütün merkezlerin verilerini görür, raporlar. Yönetici atanmadığı merkezde operasyonel değişiklik yapamaz. Kendisini merkeze yetkili atayabilir; atama/kaldırma izlenir. Başka organizasyon yöneticisi atama/kaldırma owner'a aittir. |
 | Merkez yöneticisi | Atandığı merkezde oda/sınıf/seans/kontenjan, görevlendirme, rezervasyon/talep/iptal, yoklama kapatma/düzeltme, katalog/fiyat, paket satışı, kredi düzeltme, süre uzatma, kişisel negatif limit, tahsilat/iade, eğitmen anlaşması/hakedişi, yerel CRM/rapor ve personel/asistan yetkilendirmesi. Organizasyonun zorunlu sınırlarını aşamaz; diğer merkezler, owner, organizasyon yöneticiliği ve SaaS üzerinde yetki doğmaz. Hassas düzeltmeler gerekçeli/izlenebilir olur; organizasyon tutar/miktar sınırları koyabilir. |
-| Operasyon personeli | Merkez yöneticisi kişi kaydı, rezervasyon, açık yoklama, paket satışı ve tahsilat izinlerini ayrı ayrı verir. İade, kredi düzeltme, süre/negatif limit değişikliği, fiyat/anlaşma değiştirme veya yetki dağıtma yoktur. Günlük CRM aşağıdaki dar kapsamla ayrıca verilebilir. Yoklama kapatma yetkisi bu role verilmemiştir. |
+| Operasyon personeli | Merkez yöneticisi kişi kaydı, rezervasyon, açık yoklama, paket satışı ve tahsilat izinlerini ayrı ayrı verir. İade, kredi düzeltme, süre/negatif limit değişikliği, fiyat/anlaşma değiştirme veya yetki dağıtma yoktur. Günlük CRM aşağıdaki dar kapsamla ayrıca verilebilir. Yoklama kapatma yetkisi bu role verilmemiştir. [Ortak izin modeli](#ortak-izin-modeli) geçerlidir. |
 | Eğitmen | Kendi programı, gerekli katılımcı bilgileri ve kendi hakedişlerini okur; görevlendirildiği seansların açık yoklamasını düzenler ve kapatabilir. Seans iptali/saat değişikliği, rezervasyon, finans ve kredi düzeltmesi yapmaz; merkeze değişiklik talebi iletir. |
 | Eğitmen asistanı | Sınıf veya seans bazlı atama; ilgili katılımcıların gerekli bilgilerini görür, açık yoklamada katıldı/gelmedi kaydeder ve düzeltir. Yoklamayı kapatamaz; kapalı yoklamayı değiştiremez. Rezervasyon, iptal, paket, finans, CRM ve hakediş yönetimi yoktur. |
 | Öğrenci | Kendi rezervasyon/yoklama/paket/kredi/borç/ödeme geçmişini görür. Plan, paket, sınıf, kontenjan ve politika uygunsa kendi rezervasyon/iptal işlemini yapar. Özel ders talebi ve bekleyen talebi geri çekme mümkündür; kesin onayı merkez verir. Kendi yoklama/kredi/borç/ödeme kaydını doğrudan değiştiremez; başkalarının özel kayıtlarına erişemez. |
 
+<a id="ortak-izin-modeli"></a>
+**Ortak izin modeli — 24 Aralık 2026 kullanıcı kararı:** Merkez yöneticisi ve personel aynı paneli ve aynı izin listesini kullanır. Yöneticide merkez izinleri açıktır; personelde yalnız açılan izinler geçerlidir ve tanımsız izin kapalıdır. Personele yönetici rolü verilip sonradan kısıtlanmaz. İzinler tek ilkeyle ayrılır: kararı yönetici verir, personel o kararın içindeki operasyonu yürütür. Karar yetkisi personele hiçbir ayarla açılmaz. İlk personel ataması varsayılan personel matrisiyle yapılır. Üye kaydı ve etkinleştirme, üye daveti, rezervasyon, ders talepleri, açık yoklama ve günlük CRM açık gelir; satış ve tahsilat kapalı gelir. İndirim ve kontenjan aşımı karar yetkisidir; personele verilmez. Üyeler, program ve etkinlikler, CRM adayları ile paketler ve fiyatlar ayrı okuma izni taşır ve dördü de açık gelir; böylece personel gelen telefona cevap verebilir. Yazma izni açılınca o alanın okuması da açılır, okuma kapatılınca ona bağlı yazmalar da kapanır. Tahsilat izni üyenin aynı merkezdeki borcunu, kalan bakiyesini ve ödemelerini de okutur; borcu göremeyen personel tahsilat yapamaz. Bu izin merkez geneli finansı açmaz. Günlük CRM izni olan personel merkezdeki bütün adayları okur, kendi adaylarında ve sahipsiz adaylarda işlem yapar, sahipsiz adayı üstlenir; başkasına atanmış adayı yalnız okur. Yönetici sonradan Ekip'ten kapalı izinleri açabilir, gereksizleri kapatabilir. Program ve etkinlik yönetimi personele verilebilir iki ayrı izindir ve kapalı gelir. Personel tek seans açar, taşır, telafi seansı açar, seansa eğitmen atar; etkinlik taslağı hazırlar, gerçek başlangıcı kaydeder, etkinliği tamamlar ve katılımcıları görür. Sınıf ve haftalık program, kontenjan, seans iptali, etkinliğin ücreti, iade ve iptal koşulları, yayını ve iptali, eğitmen anlaşması ve görevli ücreti yöneticidedir. Personel tanımlı kontenjanı aşan seans açamaz. Paketin süresini yönetici belirler; personel satışta yalnız başlangıç gününü seçer ve süresi tanımsız paketi satamaz. Düzeltme yetkisi personele hiçbir durumda verilmez: kapanmış yoklama, kredi ve hak, tahsilat ve borç, hakediş ve etkinlik düzeltmeleri ile iade yöneticide kalır. Fiyat ve ürün yönetimi de yöneticidedir. Yetki dağıtma, yönetici atama ve abonelik personele açılmaz. Bağımsız personel yetkisi Pro ve Business kapsamındadır. Çalışan desteğin sınırı [WF02](../workflows.md#xreq-106) ve [karar/operasyon ayrımı](../workflows.md#xreq-108) sahibindedir; bu hüküm henüz uygulanmamış izinleri çalışır göstermez.
+
 Asistan, öğrenci olarak katıldığı seansa atanamaz. Ters yönde de asistan ataması kaldırılmadan öğrenci kaydı yapılamaz. Sınıf düzeyindeki atama bu seans kontrolünü aşmaz. Aynı kural etkinlik katılımcısı/görevli asistan için geçerlidir.
 
-CRM yönetimi yöneticide kalır; operasyon personeline merkez ve atanmış aday kapsamında aday oluşturma/güncelleme, kaynak/ilgi, takip/görüşme/sonuç ve önceden tanımlı sabit koşullarla deneme teklifi izinleri verilebilir. İndirim/fiyat değiştirme verilmez. Toplu dışa aktarım, segment ve otomasyon yönetimi verilmez. CRM izni satış/tahsilat izni doğurmaz; Pro/Business sınırları korunur.
+CRM yönetimi yöneticide kalır; operasyon personeline merkezde, [ortak izin modelindeki](#ortak-izin-modeli) aday kapsamıyla aday oluşturma/güncelleme, kaynak/ilgi, takip/görüşme/sonuç ve önceden tanımlı sabit koşullarla deneme teklifi izinleri verilebilir. İndirim/fiyat değiştirme verilmez. Toplu dışa aktarım, segment ve otomasyon yönetimi verilmez. CRM izni satış/tahsilat izni doğurmaz; Pro/Business sınırları korunur.
 
 Rapor ve dışa aktarım güncel veri/alan/merkez yetkilerine tabidir. Sınırlı işlem izni rapor üzerinden tam finans/kişisel veri erişimi vermez. Owner/organizasyon yöneticisi tüm merkezleri raporlar; çok merkezli özelliklerin ticari plan erişimi ayrıca uygulanır. Kayıt kapsamına etkisi olmayan organizasyon politikası yönetimi, geçmiş merkez kayıtlarını değiştirme yetkisi değildir.
 
@@ -420,7 +423,7 @@ Kesin teknik hata/izin/durum ve tip sözlüğü06/08’dedir; işlem bazlı eşl
 
 Asgari doğrulama konuları:
 
-- Tenant/merkez izolasyonu; owner/organizasyon yöneticisi merkez ataması olmadan operasyon yapamaz.
+- Tenant/merkez izolasyonu; Owner yalnız kendi organizasyonunun merkezlerinde atamasız operasyon yapar, organizasyon yöneticisi merkez ataması olmadan yapamaz.
 - Kaldırılmış rol/bağlantı açık oturumla çalışmaz; asistan–katılımcı çakışması iki yönde engellenir.
 - Son toplam/kategori/fiziksel oda yeri ve son hak/açık limiti yarışlarında fazla ayırma oluşmaz.
 - Teklif kabul/süre dolumu tek sonuç verir; teklif yeri ikinci kez sayılmaz.
@@ -481,6 +484,10 @@ Yöntem/değerler satışta sabitlenir. Politika gereği tüketen noShow/geç ip
 ### Hesap silme
 
 Ortak hesabın silinmesi bütün oturum/davet ve organizasyon hesap bağlantılarını geçersizleştirir. İşletmenin kişi, ders, hak, borç ve ödeme kayıtları ayrı saklama/silme politikasına tabidir; hesap silme borcu/alacağı kaldırmaz. Aktif owner, FtkSaaS tarafından owner değişimi tamamlanmadan veya organizasyon kapatma süreci tamamlanmadan hesabını silemez; müşteri kendi owner rolünü kaldırmaz. Aynı e-postayla yeni hesap eski bağları canlandırmaz; yeniden doğrulanmış davet gerekir.
+
+Üyenin kendi hesap silme talebini program yürütür: yeniden girişle verilen onay fiziksel silmenin yetkisidir, platform sahibi talep başına onay vermez. Platform sahibi, müşterisi olan organizasyonların silme taleplerini yönetir (kullanıcı kararı, 22 Aralık 2026). Talep 14 gün cayma süresinde bekler; üye bu sürede vazgeçebilir. İptalde üyelik bağlantıları geri gelir, görev rolleri ve yetkileri kapalı kalır. Süre dolunca silme başlar; 30 gün üst sınırdır. Silme işçisi günde iki kez çalışır (kullanıcı kararları, 22 Aralık 2026).
+
+Üyenin bağlı olduğu organizasyonun yöneticisi bu talebi yalnız izler; durduramaz, onaylayamaz, geri alamaz. Talep, vazgeçme ve sonuç o organizasyonun denetim kaydında kalır; hesap silinince kişinin orada görünmüş eski ad değişiklikleri de kalır. İki kayıt da organizasyon silinince silinir ve başka organizasyonun varlığını açmaz (kullanıcı kararı, 23 Aralık 2026).
 
 ### Organizasyon kapatma ve geri dönüş
 
@@ -649,9 +656,9 @@ Kontenjan/hak/yetki/politika engellerinde otomatik tekrar yoktur. Sürüm çatı
 
 ### Owner ve hesap erişimi
 
-Owner rolünü yalnız FtkSaaS doğrulanmış hesaba organizasyon kapsamında atar/kaldırır. Müşteri owner devir/kendi owner rolünü kaldırma yapamaz. Canlı org ownersız bırakılamaz; platform değişimde yeni owner atomik atanır. Owner merkez oluşturur, kendisini CM atar, sonra CM operasyon yetkisiyle hesap erişimi gönderir. Başka CM atayıp kendi CM rolünü owner yetkisiyle kaldırabilir. OM’nin önce kabul edilmiş kendi merkezine atanma hakkı korunur; bu owner rolü verme yetkisi değildir. CM/staff diğer CM/OM/owner atayamaz.
+Owner rolünü yalnız FtkSaaS doğrulanmış hesaba organizasyon kapsamında atar/kaldırır. Müşteri owner devir/kendi owner rolünü kaldırma yapamaz. Canlı org ownersız bırakılamaz; platform değişimde yeni owner atomik atanır. Owner merkez oluşturur ve kendisini CM atamadan hesap erişimi gönderir, merkez operasyonunu yürütür. Bu yetki sahiplikten gelir, saklanan bir rol ataması üretmez ve owner değiştiği anda biter. Başka CM atayabilir; kendi CM atamasını kaldırması yetkisini değiştirmez. OM’nin önce kabul edilmiş kendi merkezine atanma hakkı korunur; bu owner rolü verme yetkisi değildir. CM/staff diğer CM/OM/owner atayamaz.
 
-Hesap erişimi bağlantısı organizasyonda mevcut kişi/öğrenci kaydı içindir; orgda olmayan kişiyi çağırma ayrı yeni özellik olarak eklenmez. İlk bağ öğrenci self erişimiyle, rol ataması sonra yetkili tarafından yapılır. Aktif öğrenci ilişkisi ve SaaS sayımı ayrı, hesap erişimi yeni öğrenci kaydı çoğaltmaz. Offline eğitmen/personel/görev kaydı login grantı değildir. Owner CM değilse hesap erişimi gönderemez. Personelde mevcut öğrenci erişimi varsayılan açık, eğitmende izinle kendi öğrencileri, asistanda yok. Yanlış bağ kaldırılıp yeniden kurulması eski grantı otomatik canlandırmaz.
+Hesap erişimi bağlantısı organizasyonda mevcut kişi/öğrenci kaydı içindir; orgda olmayan kişiyi çağırma ayrı yeni özellik olarak eklenmez. İlk bağ öğrenci self erişimiyle, rol ataması sonra yetkili tarafından yapılır. Aktif öğrenci ilişkisi ve SaaS sayımı ayrı, hesap erişimi yeni öğrenci kaydı çoğaltmaz. Offline eğitmen/personel/görev kaydı login grantı değildir. Owner her merkezinde hesap erişimi gönderebilir; OM ise CM değilse gönderemez. Personelde mevcut öğrenci erişimi varsayılan açık, eğitmende izinle kendi öğrencileri, asistanda yok. Yanlış bağ kaldırılıp yeniden kurulması eski grantı otomatik canlandırmaz.
 
 ### Negatif kredi, başlangıç kapısı ve hakediş
 
@@ -665,11 +672,11 @@ Hafta/ay kota üyelik başlangıcına bağlıdır; hafta7 yerel gün. Aylık quo
 
 ### Kuruluş ve abonelik
 
-Platform doğrulanmış hesaba owner atar. Owner ilk merkez/self-CM kurabilir. Öğrenci, satış ve ders operasyonu ilk abonelik ödemesi doğrulandığında açılır; dönem o anda başlar. İlk ödeme öncesine7gün grace uygulanmaz, ücretsiz trial yoktur. Kuruluş taslağı ödeme öncesi sadece bu bootstrap/abonelik yetkilerine sahiptir. Yenileme gecikmesinin mevcut kabul edilmiş7gün modeli sürer.
+Platform doğrulanmış hesaba owner atar. Owner ilk merkezi kurabilir; self-CM ataması gerekmez. Öğrenci, satış ve ders operasyonu ilk abonelik ödemesi doğrulandığında açılır; dönem o anda başlar. İlk ödeme öncesine7gün grace uygulanmaz, ücretsiz trial yoktur. Kuruluş taslağı ödeme öncesi sadece bu bootstrap/abonelik yetkilerine sahiptir. Yenileme gecikmesinin mevcut kabul edilmiş7gün modeli sürer.
 
 ### Org konfigürasyonu ve otomasyon
 
-Ortak belge yayını, org segment/automation tanımı Owner/OM; CM kendi merkez kapsamını yönetir. Org tanım yetkisi merkez operasyonu vermez. Automation tanımı execute center scope ve güncel operasyon yetkisi gerektirir; rol/plan/zorunlu kuralı aşamaz. Gönderim sağlayıcısı seçimi/kullanım maliyeti ayrıca yapılandırılır.
+Ortak belge yayını, org segment/automation tanımı Owner/OM; CM kendi merkez kapsamını yönetir. Org tanım yetkisi OM'ye merkez operasyonu vermez. Automation tanımı execute center scope ve güncel operasyon yetkisi gerektirir; rol/plan/zorunlu kuralı aşamaz. Gönderim sağlayıcısı seçimi/kullanım maliyeti ayrıca yapılandırılır.
 
 ### Etkinlik kapanışı
 
@@ -905,7 +912,7 @@ Merkez yetkisi yalnız kendi canlı kapsamıdır. Organizasyonun zorunlu değeri
 
 #### Organizasyon O01–O21 — kabul edilmiş ayar grupları
 
-Her alan ilgili organizasyon yetkisiyle yönetilir. Owner unvanı toplu merkez operasyon yetkisi değildir; kesin permission adları alan eşlemesinde belirlenir.
+Her alan ilgili organizasyon yetkisiyle yönetilir. Owner kendi organizasyonunun merkezlerinde operasyon yetkisi taşır; kesin permission adları alan eşlemesinde belirlenir.
 
 | Grup | Kabul edilen ayar alanları ve sınırlar | Kapanış / kalan teknik iş |
 |---|---|---|
@@ -1189,7 +1196,7 @@ ST-03 availability/package hazırlıkları orgdan yeni merkeze bir kez kopyalan�
 | Standart negatif limit | Yeni org için **0**. Kullanıcı ayrıca teyit etti. Mevcut kulüp −2 ve diğer politikalar aynen korunur; mevcut org ayarları defaultla ezilmez. |
 | Kişisel istisna | Default kapalı; org açarsa yetkili merkez aktörü org sınırı içinde düzenler. Event negatif yasağı korunur. |
 | Borç engeli | Yeni orgda rezervasyon ve katılım ayrı, başlangıçta açık; mevcut borç denetimi kapsamı korunur. |
-| İndirim | Normal satış yetkisine ek açık merkez sale.discount izni ve organizasyon sale_discount_percent_upper IntegerPolicy (0–100) gerekir. Otomatik yönetici grantı veya varsayılan oran yoktur; ayar yapılana kadar indirim kapalıdır. Seçilen net tutar liste fiyatını aşamaz; preview/satış/borç ve sonraki net bazlı hesaplar aynı tutarı kullanır. |
+| İndirim | Yalnız merkez yöneticisi; açık merkez sale.discount izni ve organizasyon sale_discount_percent_upper IntegerPolicy (0–100) gerekir. Otomatik yönetici grantı veya varsayılan oran yoktur; ayar yapılana kadar indirim kapalıdır. Seçilen net tutar liste fiyatını aşamaz; preview/satış/borç ve sonraki net bazlı hesaplar aynı tutarı kullanır. |
 | İlk ödeme yöntemi listesi | Manuel nakit, banka transferi, kart/POS kaydı. Auto tahsilat/ödeme entegrasyonu değildir. Banka/kart referansı zorunlu; nakit isteğe bağlı. |
 | Ek onay eşiği | Ayrı alan olarak modellenebilir ama tutar defaultu yok; desteklenmeyen mekanizma etkinleştirilemez. FD11 ilk teslimde yeni genel ikinci-onay mekanizması eklemez. |
 

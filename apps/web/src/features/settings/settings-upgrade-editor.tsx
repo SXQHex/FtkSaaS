@@ -182,6 +182,7 @@ export function SettingsUpgradeEditor({
       description={t(($) => $.settings.upgradeCatalogHint)}
       selected={selected}
       locked={locked}
+      pending={preparing || command.busy}
       error={error}
       options={
         before.subscription.billing?.upgrade_options?.map((option) => ({

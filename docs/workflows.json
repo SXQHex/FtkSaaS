@@ -262,6 +262,10 @@
         "apps/backend/supabase/migrations/20261028180210_starter_availability_management_asof.sql",
         "apps/backend/supabase/migrations/20261028203952_organization_brand_colors.sql",
         "apps/backend/tests/api-client.mjs",
+        "apps/backend/tests/command-reasons.mjs",
+        "apps/backend/tests/notification-dispatch-acceptance.mjs",
+        "apps/backend/tests/long-running-work-acceptance.mjs",
+        "apps/backend/tests/organization-deletion-progress-fixture.mjs",
         "apps/backend/tests/availability-day-boundaries-acceptance.mjs",
         "apps/backend/tests/calendar-preferences-acceptance.mjs",
         "apps/backend/tests/canonical-settings-migration-acceptance.mjs",
@@ -328,7 +332,36 @@
         "apps/backend/supabase/migrations/20261201001158_seek_receipts_by_operation_identity.sql",
         "apps/backend/supabase/migrations/20261201090556_route_people_reads.sql",
         "apps/backend/supabase/migrations/20261201105640_share_finance_read_calculations.sql",
-        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql"
+        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
+        "apps/backend/supabase/migrations/20261221230000_audit_search_titles_sort.sql",
+        "apps/backend/supabase/migrations/20261222010000_audit_actor_session.sql",
+        "apps/backend/supabase/migrations/20261222030000_audit_record_details.sql",
+        "apps/backend/supabase/migrations/20261222040000_import_failure_reason.sql",
+        "apps/backend/supabase/migrations/20261222050000_audit_attempt_request_fields.sql",
+        "apps/backend/supabase/migrations/20261222060000_tracking_directory_read_cost.sql",
+        "apps/backend/supabase/migrations/20261222070000_empty_worker_tick_cost.sql",
+        "apps/backend/supabase/migrations/20261222080000_page_reads.sql",
+        "apps/backend/supabase/migrations/20261222090000_automatic_worker_scopes.sql",
+        "apps/backend/supabase/migrations/20261222100000_delivered_notification_erasure.sql",
+        "apps/backend/supabase/migrations/20261222110000_erasure_deadline_emails.sql",
+        "apps/backend/supabase/migrations/20261222160000_account_erasure_completion.sql",
+        "apps/backend/supabase/migrations/20261222180000_center_operation_visibility.sql",
+        "apps/backend/supabase/migrations/20261222200000_operation_change_details.sql",
+        "apps/backend/supabase/migrations/20261222220000_preview_operation_details.sql",
+        "apps/backend/supabase/migrations/20261222230000_audit_unnamed_subjects.sql",
+        "apps/backend/supabase/migrations/20261222240000_tracking_applied_previews.sql",
+        "apps/backend/supabase/migrations/20261222250000_tracking_reference_types_and_settings_cost.sql",
+        "apps/backend/supabase/migrations/20261223000000_tracking_tracked_set.sql",
+        "apps/backend/supabase/migrations/20261223010000_audit_page_reads_and_cron_history.sql",
+        "apps/backend/supabase/migrations/20261223020000_audit_and_tracking_split.sql",
+        "apps/backend/supabase/migrations/20261223030000_sign_in_audit.sql",
+        "apps/backend/supabase/migrations/20261223040000_sign_in_account_removal.sql",
+        "apps/backend/supabase/migrations/20261223050000_notification_dispatches.sql",
+        "apps/backend/supabase/migrations/20261223051000_deletion_and_name_records.sql",
+        "apps/backend/supabase/migrations/20261223052000_data_exports.sql",
+        "apps/backend/supabase/migrations/20261223053000_long_running_work.sql",
+        "apps/backend/supabase/migrations/20261225150000_audit_row_detail_plans.sql",
+        "apps/backend/supabase/migrations/20261225160000_share_remaining_screen_reads.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -337,11 +370,14 @@
         "audit_list_v1",
         "management_state_get_v1",
         "tracking_directory_get_v1",
-        "audit_center_export_v1"
+        "page_reads_get_v1",
+        "audit_center_export_v1",
+        "organization_export_start_v1",
+        "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "525680d091d51d879fb385f1283b68676a8b9628e2d7b07d8c9b20806bc1a660",
-        "reason": "CalendarItem.capacity artık EventCapacity kabul ediyor; sınırsız etkinlik {kind:unlimited} ile döner. API test bölümlemesi takvim testinin yeni satırlarına göre kaydırıldı."
+        "fingerprint": "c2050dc3d1d465d529898232b3f8862b5b44356ebaf8920d9399d43c25e58433",
+        "reason": "Yalnız okuyan ekran işlemleri organizasyon satırında ortak kilit alır; yanıt, yetki ve yazma kilidi değişmedi, migration ve test okundu"
       }
     },
     {
@@ -425,20 +461,23 @@
         "apps/backend/supabase/migrations/20261120145403_account_display_label.sql",
         "apps/backend/supabase/functions/backend-v1/auth-payload.ts",
         "apps/backend/supabase/migrations/20261125133000_reduce_account_projection_reads.sql",
-        "apps/backend/supabase/migrations/20261129013329_extract_operation_organization_authority.sql"
+        "apps/backend/supabase/migrations/20261129013329_extract_operation_organization_authority.sql",
+        "apps/backend/supabase/migrations/20261222020000_account_session_location.sql",
+        "apps/backend/transports/session-location-gateway.mjs"
       ],
       "operations": [
         "account_get_v1",
         "account_profile_update_v1",
         "account_sessions_list_v1",
         "account_session_label_v1",
+        "account_session_location_record_v1",
         "account_sessions_revoke_v1",
         "account_security_history_get_v1",
         "account_signup_check_v1"
       ],
       "review": {
-        "fingerprint": "bf14deaaf59a88fcc08ca7e1adaa5939a7ebe48c5a7da3132865a4ff46d4ff4c",
-        "reason": "Paylaşılan hizmet sarmalayıcılarına yalnız WF14 kapsamındaki üç eğitmen teklifi işlemi eklendi. Kimlik ve hesap güvenliği için giriş, yetki ve sonuç değişmedi."
+        "fingerprint": "a7d3505e0abcbdd147262cae5c8e340790a379ab9d18d937a20a04166c97f9cb",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -469,7 +508,8 @@
         "apps/backend/tests/role-directory-filter-acceptance.mjs",
         "apps/backend/tests/starter-studio-acceptance.mjs",
         "apps/backend/tests/student-status-filter-acceptance.mjs",
-        "apps/backend/tests/schedule-reads.test.mjs"
+        "apps/backend/tests/schedule-reads.test.mjs",
+        "apps/backend/tests/owner-center-authority-acceptance.mjs"
       ],
       "sources": [
         "apps/backend/supabase/migrations/20261205010624_typed_plan_limit_rejections.sql",
@@ -542,6 +582,7 @@
         "apps/backend/supabase/migrations/20261201100521_route_role_directory_read.sql",
         "apps/backend/database/account-self-management-scope.sql",
         "apps/backend/supabase/migrations/20261118110633_account_self_management_scope.sql",
+        "apps/backend/supabase/migrations/20261224080000_self_center_permissions.sql",
         "apps/backend/database/studio-setup-requests.sql",
         "apps/backend/supabase/migrations/20261118214200_studio_setup_requests.sql",
         "apps/backend/database/platform-console-completion.sql",
@@ -568,7 +609,10 @@
         "apps/backend/supabase/migrations/20261129013329_extract_operation_organization_authority.sql",
         "apps/backend/supabase/migrations/20261129030729_resolve_operation_center_scope.sql",
         "apps/backend/supabase/migrations/20261129114431_workflow_atomic_commands.sql",
-        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql"
+        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
+        "apps/backend/supabase/migrations/20261224090000_staff_default_permission_matrix.sql",
+        "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql",
+        "apps/backend/supabase/migrations/20261225090000_owner_center_authority.sql"
       ],
       "operations": [
         "organizations_list_v1",
@@ -596,8 +640,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "cc30e892b61f9944698f331a86cafc2a73023f6f95ce93618d4a4009b8fa3c37",
-        "reason": "Ortak takvim testine yalnız sınırsız etkinlik kontenjanı kontrolü eklendi; bu akışın yetki ve davranışı değişmedi."
+        "fingerprint": "4a2260ff03604a5f5cb949b4d2f82de54440f3cdae77fc4287dc30400848c5a0",
+        "reason": "Öğrenci durumu testine ortak kilit denetimi eklendi; akış, yanıt, yetki ve rehber değişmedi, test okundu"
       }
     },
     {
@@ -715,7 +759,8 @@
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261204193605_session_change_notification_preference.sql",
         "apps/backend/supabase/migrations/20261220011735_instructor_finance_and_offers.sql",
-        "apps/backend/supabase/migrations/20261221133000_calendar_unlimited_event_capacity.sql"
+        "apps/backend/supabase/migrations/20261221133000_calendar_unlimited_event_capacity.sql",
+        "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql"
       ],
       "operations": [
         "availability_save_v1",
@@ -738,8 +783,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "be02fa2c7e086cafdabc4118cde31938e5e6feaaf3c0e864d3e41adc966cd878",
-        "reason": "Takvim, salonsuz sınırsız etkinliği {kind:unlimited} kontenjanıyla döndürüyor; sayısal etkinlik ve seans kontenjanı değişmedi, takvim testi iki durumu da okuyor."
+        "fingerprint": "cd0aad0e9169a905e02d6c3fb2e53155aee0b0b7621fafcc4d10ed37e080111f",
+        "reason": "Öğrenci durumu testine ortak kilit denetimi eklendi; akış, yanıt, yetki ve rehber değişmedi, test okundu"
       }
     },
     {
@@ -751,6 +796,7 @@
       "tests": [
         "apps/backend/tests/team-invitation-and-manager-revocation-acceptance.mjs",
         "apps/backend/tests/invitation-delivery-acceptance.mjs",
+        "apps/backend/tests/invitation-account-start-acceptance.mjs",
         "apps/backend/tests/person-registry.test.mjs",
         "apps/backend/tests/p07-account-profile-merge-acceptance.mjs",
         "apps/backend/tests/p07-account-revocation-acceptance.mjs",
@@ -775,6 +821,8 @@
         "apps/backend/tests/api-acceptance.test.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/functions/backend-v1/account-invitation.ts",
+        "apps/backend/supabase/migrations/20261223210000_invitation_account_start.sql",
         "apps/backend/supabase/migrations/20261205010624_typed_plan_limit_rejections.sql",
         "apps/backend/supabase/migrations/20261204223803_pending_invitation_role_reads.sql",
         "apps/backend/database/active-discipline-projection-wrappers.sql",
@@ -792,6 +840,7 @@
         "apps/backend/database/frontend-settings.sql",
         "apps/backend/database/instructor-earnings-wrappers.sql",
         "apps/backend/database/invitation-delivery.sql",
+        "apps/backend/database/invitation-account-start.sql",
         "apps/backend/database/p07-account-profile-auth-merge-wrappers.sql",
         "apps/backend/database/p07-account-profile.sql",
         "apps/backend/database/p07-account-revocation-wrappers.sql",
@@ -849,6 +898,7 @@
         "apps/backend/supabase/migrations/20261125124000_selective_person_field_policy.sql",
         "apps/backend/supabase/migrations/20261125143626_people_page_operational_scope.sql",
         "apps/backend/supabase/migrations/20261126140500_batch_people_list_projection.sql",
+        "apps/backend/supabase/migrations/20261225140000_people_page_single_pass.sql",
         "apps/backend/supabase/migrations/20261125144852_management_account_directory_reads.sql",
         "apps/backend/supabase/migrations/20261126151242_reuse_person_detail_scope_and_family.sql",
         "apps/backend/database/pending-team-invitation-roles.sql",
@@ -871,12 +921,15 @@
         "apps/backend/supabase/migrations/20261201105640_share_finance_read_calculations.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261202181730_member_list_rights_display.sql",
-        "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql"
+        "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
+        "apps/backend/supabase/migrations/20261224070000_account_link_usage_dates.sql"
       ],
       "operations": [
         "account_access_send_v1",
         "account_access_revoke_v1",
         "account_access_accept_v1",
+        "account_invitation_get_v1",
+        "account_invitation_password_start_v1",
         "account_link_remove_v1",
         "people_list_v1",
         "person_get_v1",
@@ -890,8 +943,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "83976eb2fa840bd027fb52bf877a0e11c3de2232492453b1f9958cc8d16b27dd",
-        "reason": "Ortak takvim testine yalnız sınırsız etkinlik kontenjanı kontrolü eklendi; bu akışın yetki ve davranışı değişmedi."
+        "fingerprint": "ee85f506e4468cae6c4aa97953e49d5e728c4a6f4c830824897c955872f552b9",
+        "reason": "Öğrenci durumu testine ortak kilit denetimi eklendi; akış, yanıt, yetki ve rehber değişmedi, test okundu"
       }
     },
     {
@@ -1013,7 +1066,8 @@
         "apps/backend/supabase/migrations/20261201000340_index_pinned_document_versions.sql",
         "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
-        "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql"
+        "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
+        "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql"
       ],
       "operations": [
         "products_list_v1",
@@ -1045,8 +1099,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "daa36057b567a7ab538c446d209045d61ee8328b1fc57a9318a5180aedd30a48",
-        "reason": "Satış ve dondurma örneklerinde kapanış öncesi onay eklendi. Korunan rezervasyon ve kredi kuralları aynı."
+        "fingerprint": "1feea3aebcd513af9c0e2435fe2b05954d7413f2017c4915a2d8e820e110d128",
+        "reason": "Öğrenci durumu testine ortak kilit denetimi eklendi; akış, yanıt, yetki ve rehber değişmedi, test okundu"
       }
     },
     {
@@ -1173,7 +1227,8 @@
         "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261202062637_waitlist_management_outcomes.sql",
-        "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql"
+        "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
+        "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql"
       ],
       "operations": [
         "lesson_request_create_v1",
@@ -1188,8 +1243,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "21a7da039e485720b1b968358f616cca454056566a15e93226d1ba761647d347",
-        "reason": "Ortak takvim testine yalnız sınırsız etkinlik kontenjanı kontrolü eklendi; bu akışın yetki ve davranışı değişmedi."
+        "fingerprint": "43556141b28836bac5746c8a76e680383c1f3f114c2572abd7b85c5991e127c1",
+        "reason": "Öğrenci durumu testine ortak kilit denetimi eklendi; akış, yanıt, yetki ve rehber değişmedi, test okundu"
       }
     },
     {
@@ -1277,8 +1332,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "94e271de70f6d84fbf4c6202975c8564f7f24a2c55304cdae0327e1e4326547a",
-        "reason": "Ortak takvim testine yalnız sınırsız etkinlik kontenjanı kontrolü eklendi; bu akışın yetki ve davranışı değişmedi."
+        "fingerprint": "a42886ec08aa27a9880cc411311958abaf9bfc9d989057c8bdb6388e1b79efee",
+        "reason": "Eğitmen kazancı testindeki sabit 2027 tarihleri çalışma gününe göre hesaplanır yapıldı; ürün davranışı, API sırası ve rehber metni değişmedi."
       }
     },
     {
@@ -1357,7 +1412,8 @@
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
         "apps/backend/supabase/migrations/20261218181335_collection_actions.sql",
-        "apps/backend/supabase/migrations/20261220011735_instructor_finance_and_offers.sql"
+        "apps/backend/supabase/migrations/20261220011735_instructor_finance_and_offers.sql",
+        "apps/backend/supabase/migrations/20261224092000_collection_staff_debt_read.sql"
       ],
       "operations": [
         "finance_get_v1",
@@ -1371,8 +1427,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "9601e798d31f5e86dc9b975dd069566f875650f69c6a3426f3a3cb7d4e8ee5e2",
-        "reason": "Borçlu üye raporu vade kapsamındaki kalan borcu ve net etkisi pozitif son tahsilatı okur. Tahsilat iptali ve yöntem aktarımı değişmedi."
+        "fingerprint": "af7065365e72d2853a4c08642925c415cf14d82af64f38c34d8e5fc94bd43d4d",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -1497,8 +1553,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "9887ff03e92753e54f281f34895c3f7699e261590df7c4a9642d627a3dc899e8",
-        "reason": "Yayın öncesi eğitmen zorunluluğu eklenmedi. Üye ve başvuru örneklerinde ücretli görevler onay sonrasında görünür."
+        "fingerprint": "4021e25c0e335066b7c4634e642e468082a7ac649cce28b5629fa5eb25d8387a",
+        "reason": "Öğrenci durumu testine ortak kilit denetimi eklendi; akış, yanıt, yetki ve rehber değişmedi, test okundu"
       }
     },
     {
@@ -1601,8 +1657,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "2c8fe46a1b8bc50943cb75a2cf92b3eb651938aaf6cdfd68a1fc249443526637",
-        "reason": "XREQ-094 ayrıntıları için dönem, para birimi, ders bedeli, etkinlik tutarı, CSV sütunları ve dosya takibi kaynak ve kabul testleriyle eşleştirildi."
+        "fingerprint": "18708f244eda4018712caedf887d3f4343e205b9352e97a8e52eb93463ef6d73",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -1704,8 +1760,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "d0f1cca6705a48fff674aa716c4aabae08bca3ad6dad205664768c87c8847cce",
-        "reason": "Program eksik ücret tanısı, açık teklif şartı ve merkezdeki mevcut ücret sürümü incelendi."
+        "fingerprint": "31cd2942537ca08fc47e206496a0150ff9e92efc34a54a45a2fb47e2844db1f7",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -1851,8 +1907,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "5f2261fc01dfefdfaa5ba21c51730e32e5c7214b56de46213e4f78bc1ed924cb",
-        "reason": "Ücret hazırlık şablonundaki asgari tutar ile yayın ve teklif şemaları aynı parasal sınırı uyguluyor."
+        "fingerprint": "60fe0d76ca8800485241844cb8be4524e85e0f08d5353393063758a0485e8dfa",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -1939,8 +1995,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "5d2dee570ee894eeaf893a2c053a7c378c06f01fc0cc3cec14fde82067707911",
-        "reason": "Pro geçmişi onaylı görev ve denemeye özel yayın adresiyle hazırlanıyor. Starter geçişinden sonra hak, borç, rezervasyon ve yoklama geçmişi karşılaştırmaları korunuyor."
+        "fingerprint": "06a6525404a0ccf68d836b6d2d1ac7bb67bec528654e313363d704edff182002",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -2020,8 +2076,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "fa46bfc665afe5f4e254df00329652efb46828886c1cc4cfa40dcdb2239a6bb5",
-        "reason": "Salon kesintisinin iki sırası yıl sınırında geçerli satıştan hesaplanıyor. Teklif kabulü, 350 ve 250 tutar kontrolleri korunuyor."
+        "fingerprint": "a1e5f415c57dfb892a719b43378b90fe28f6d828ab2e08e6950ba1b001a7c0e8",
+        "reason": "Eğitmen kazancı testindeki sabit 2027 tarihleri çalışma gününe göre hesaplanır yapıldı; ürün davranışı, API sırası ve rehber metni değişmedi."
       }
     },
     {
@@ -2091,7 +2147,8 @@
         "apps/backend/supabase/migrations/20261130165454_unify_public_address_lookups.sql",
         "apps/backend/supabase/migrations/20261130215312_maintain_period_quota_deltas.sql",
         "apps/backend/supabase/migrations/20261130215834_evaluate_posted_credit_movements.sql",
-        "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql"
+        "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql",
+        "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql"
       ],
       "operations": [
         "event_save_v1",
@@ -2114,8 +2171,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "78951e9f33ac35c937f9fe4555ec09d356854a5912aa0869e11eeb5531a02405",
-        "reason": "Paylaşılan hizmet sarmalayıcılarına yalnız WF14 kapsamındaki üç eğitmen teklifi işlemi eklendi. Etkinlik kayıt, ödeme ve iptal için giriş, yetki ve sonuç değişmedi."
+        "fingerprint": "57fa8978aaa70dc1fe99bb3f5fcd8b73907e757c23bd0fa6e058e0ad2742c88e",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -2193,7 +2250,8 @@
         "apps/backend/supabase/migrations/20261130202359_typed_setting_scope_and_entry_positions.sql",
         "apps/backend/supabase/migrations/20261130202925_typed_crm_lead_stage_and_tag_membership.sql",
         "apps/backend/supabase/migrations/20261130203048_index_people_and_crm_search_predicates.sql",
-        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql"
+        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
+        "apps/backend/supabase/migrations/20261224091000_staff_crm_center_scope.sql"
       ],
       "operations": [
         "leads_list_v1",
@@ -2208,8 +2266,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "f71fb7bbae4bf87aa836d239ed48318186ae5d26d9a3da148c92013ebfe62cd9",
-        "reason": "CRM ve kişi testlerinde onaylı görevle kapanış yapılıyor. Otomasyon işlemlerine yeni yetki eklenmedi."
+        "fingerprint": "85313876b5fe0324e3b894067746083be4621fcd438a14485f8d3cb7f0262baf",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -2241,13 +2299,17 @@
         "apps/backend/tests/p07-invoice-archive-fixture.mjs",
         "apps/backend/tests/p07-billing-archive-fixture.mjs",
         "apps/backend/tests/p07-billing-history-fixture.mjs",
+        "apps/backend/tests/p07-delivery-erasure-fixture.mjs",
+        "apps/backend/tests/account-erasure-completion-fixture.mjs",
+        "apps/backend/tests/account-erasure-tick-unit.mjs",
         "apps/backend/tests/p07-signed-document-erasure-fixture.mjs",
         "apps/backend/tests/p07-organization-media-fixture.mjs",
         "apps/backend/tests/p07-organization-sale-fixture.mjs",
         "apps/backend/tests/p07-organization-directory-fixture.mjs",
         "apps/backend/tests/p07-organization-import-fixture.mjs",
         "apps/backend/tests/p07-crm-import-hold-fixture.mjs",
-        "apps/backend/tests/p07-crm-import-source-fixture.mjs"
+        "apps/backend/tests/p07-crm-import-source-fixture.mjs",
+        "apps/backend/tests/plan-sales-acceptance.mjs"
       ],
       "sources": [
         "apps/backend/database/account-session-management.sql",
@@ -2371,11 +2433,14 @@
         "apps/backend/supabase/migrations/20261130202359_typed_setting_scope_and_entry_positions.sql",
         "apps/backend/supabase/migrations/20261201000340_index_pinned_document_versions.sql",
         "apps/backend/supabase/migrations/20261201001158_seek_receipts_by_operation_identity.sql",
-        "apps/backend/supabase/migrations/20261201002612_accelerate_exact_erasure_reference_checks.sql"
+        "apps/backend/supabase/migrations/20261201002612_accelerate_exact_erasure_reference_checks.sql",
+        "apps/backend/supabase/migrations/20261225100000_plan_sales.sql"
       ],
       "operations": [
         "account_delete_preview_v1",
         "account_delete_apply_v1",
+        "account_delete_status_get_v1",
+        "account_delete_cancel_v1",
         "organization_close_preview_v1",
         "organization_close_apply_v1",
         "organization_reopen_v1",
@@ -2393,11 +2458,12 @@
         "platform_invoice_publish_v1",
         "organization_invoices_list_v1",
         "organization_invoice_file_get_v1",
-        "platform_operator_access_set_v1"
+        "platform_operator_access_set_v1",
+        "platform_plan_sale_set_v1"
       ],
       "review": {
-        "fingerprint": "5065cd6a84f17967888b5d6df3355590a0ad3be6cb45596386c4149fa32882bf",
-        "reason": "Paylaşılan hizmet sarmalayıcılarına yalnız WF14 kapsamındaki üç eğitmen teklifi işlemi eklendi. Kapatma, silme ve platform yönetimi için giriş, yetki ve sonuç değişmedi."
+        "fingerprint": "6c58498cfd4266ddc15d4adb03b078e714ad94104cc65658e603e0bf551cd71d",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -2432,8 +2498,8 @@
         "settlement_authority_set_v1"
       ],
       "review": {
-        "fingerprint": "1a4115a2a12dce0c7ac1b3903016eeb4b8279e3e9b2b066c2300e398aee1c17f",
-        "reason": "Merkezler arası pay testlerinde ücretli ders için eğitmen kabulü eklendi. Ödeme ve mahsup sınırları aynı."
+        "fingerprint": "30d3879945f57206d4967eced370711e92ab83dec671f2d7348753fa1441b898",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -2486,8 +2552,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "f9a051ca274cb50dbd24412bc7749a6ce25679a6409e8341b1df58fdb1619ed5",
-        "reason": "Ortak takvim testine yalnız sınırsız etkinlik kontenjanı kontrolü eklendi; bu akışın yetki ve davranışı değişmedi."
+        "fingerprint": "9c434b4535e22620a2a070f2364adcd1ee6a984d05836a1fbbdc5e6a6d366bdf",
+        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
       }
     },
     {
@@ -2503,6 +2569,7 @@
         "apps/backend/tests/invitation-delivery-acceptance.mjs",
         "apps/backend/tests/invitation-delivery-unit.mjs",
         "apps/backend/tests/ops-hosted-acceptance.mjs",
+        "apps/backend/tests/ops-scope-fixture.mjs",
         "apps/backend/tests/p01-waitlist-workers.test.mjs",
         "apps/backend/tests/p05-acceptance.mjs",
         "apps/backend/tests/p06-acceptance.mjs",
@@ -2563,10 +2630,20 @@
         "apps/backend/scripts/configure-invitation-delivery.mjs",
         "apps/backend/scripts/invitation-cron-install.sql",
         "apps/backend/scripts/ops-cron-health.sql",
+        "apps/backend/scripts/ops-worker-coverage.sql",
         "apps/backend/scripts/ops-cron-install.sql",
         "apps/backend/supabase/migrations/20261204140118_ops_cron_transaction_phases.sql",
         "apps/backend/supabase/migrations/20261214110000_cron_history_one_day_retention.sql",
         "apps/backend/supabase/migrations/20261214150000_cron_history_retention_windows.sql",
+        "apps/backend/supabase/migrations/20261224010000_cron_history_one_day_success_window.sql",
+        "apps/backend/supabase/migrations/20261224020000_ops_due_ledger_shadow.sql",
+        "apps/backend/supabase/migrations/20261224030000_ops_due_gate.sql",
+        "apps/backend/supabase/migrations/20261224040000_ops_night_window_and_email_interval.sql",
+        "apps/backend/supabase/migrations/20261224050000_ops_cron_names_and_night_privacy.sql",
+        "apps/backend/supabase/migrations/20261224060000_ops_lock_wait_without_attempt.sql",
+        "apps/backend/supabase/migrations/20261225110000_cron_history_prune_orphan_jobs.sql",
+        "apps/backend/supabase/migrations/20261225120000_cron_history_prune_every_five_minutes.sql",
+        "apps/backend/supabase/migrations/20261225130000_ops_idle_tick_single_transaction.sql",
         "apps/backend/supabase/migrations/20261214130000_ops_tick_budget_and_intervals.sql",
         "apps/backend/scripts/p01-worker.mjs",
         "apps/backend/scripts/p05-worker.mjs",
@@ -2574,6 +2651,8 @@
         "apps/backend/supabase/functions/backend-v1/email-events.ts",
         "apps/backend/supabase/functions/backend-v1/email-provider.ts",
         "apps/backend/supabase/functions/backend-v1/invitation-delivery.ts",
+        "apps/backend/supabase/functions/backend-v1/worker-tick.ts",
+        "apps/backend/supabase/functions/backend-v1/account-erasure.ts",
         "apps/backend/supabase/functions/backend-v1/transactional-email.ts",
         "apps/backend/supabase/functions/resend-webhook/handler.ts",
         "apps/backend/supabase/functions/resend-webhook/index.ts",
@@ -2679,8 +2758,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "6bf273ce1aa16a02da1d10abd6058951cee3dab341c0e4b8a1b925ec07922f40",
-        "reason": "Plan değişikliği zamanlayıcısına hazırlanan Pro yoklaması artık görev onayı içeriyor. Sınırda yetki kaybı ve geçmiş koruması kontrolleri aynı."
+        "fingerprint": "72616e74e1ddeec59a69207f1cc5a3536b26c4e7b30c71d415ee8db42e929fbb",
+        "reason": "İşi olmayan kapılı ops tick'i başlangıç işleminde tek commit ile biter; sayaç, sağlık ve geçmiş temizliği korunur"
       }
     }
   ]

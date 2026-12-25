@@ -1,11 +1,13 @@
+import { expectCompletion } from "./completion.js";
 import { activate } from "./device-input.js";
 import { clickWorkspaceLink } from "./auth-fixture.js";
 import { test, expect } from "./test.js";
-import { mockStudio, openStudio, studioIds as I } from "./studio-fixture.js";
+import { mockStudio, openStudio, selfScope, studioIds as I } from "./studio-fixture.js";
 import type { CenterWorkCalendar } from "@ftksaas/api-contracts";
 import { scanAccessibility } from "./accessibility.js";
 async function fixture(page: import("@playwright/test").Page) {
   const studio = await mockStudio(page);
+  studio.self = selfScope("center_manager");
   studio.roles[0]!.accountAccessGranted = true;
   const state = {
     version: 1,
@@ -28,20 +30,6 @@ async function fixture(page: import("@playwright/test").Page) {
       route.fulfill({
         status,
         json: { ok: false, error: { code, retryable: status === 503, trace_id: I.role } },
-      });
-    if (op === "roles_list_v1")
-      return send({
-        items: [
-          {
-            id: I.role,
-            person_id: I.self,
-            role: "center_manager",
-            scope_center_id: I.center,
-            state: "active",
-            version: 1,
-          },
-        ],
-        next_cursor: null,
       });
     if (op === "settings_catalog_get_v1" && r.scope !== "user")
       return send({
@@ -220,7 +208,7 @@ test("work calendar saves only after native impact and explicit review; local da
   await activate(
     dialog.getByRole("button", { name: "Onaylanan değişiklikleri uygula", exact: true }),
   );
-  await expect(dialog.getByRole("status")).toContainText("güncel kayıt okundu");
+  await expectCompletion(page, "Değişiklikler kaydedildi", dialog);
   expect(f.state.calendar?.rules[0]).toMatchObject({
     weekdays: [1],
     local_start: "09:00:00",
@@ -234,8 +222,6 @@ test("work calendar saves only after native impact and explicit review; local da
     expected_version: 1,
   });
   expect(f.studio.writes).toHaveLength(0);
-  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
-  await activate(f.sheet.getByRole("button", { name: "Vazgeç", exact: true }));
   await page.reload();
   await activate(page.getByRole("tab", { name: "Salonlar", exact: true }));
   await activate(page.getByRole("button", { name: "Merkez çalışma saatleri", exact: true }));
@@ -302,10 +288,8 @@ for (const lost of [true, false])
     await expect(retry).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Vazgeç", exact: true })).toBeDisabled();
     await activate(retry);
-    await expect(dialog.getByRole("status")).toContainText("güncel kayıt okundu");
+    await expectCompletion(page, "Değişiklikler kaydedildi", dialog);
     expect(f.state.effects).toBe(1);
     expect(f.state.writes).toHaveLength(lost ? 2 : 1);
     if (lost) expect(f.state.writes[0]?.operation_key).toBe(f.state.writes[1]?.operation_key);
-    await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
-    await activate(f.sheet.getByRole("button", { name: "Vazgeç", exact: true }));
   });

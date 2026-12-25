@@ -7,6 +7,7 @@ import { BackendError } from "../../lib/backend";
 import { readIntoCurrentQuery } from "../../lib/cache-invalidation";
 import { formatMinorAmount } from "../../lib/money";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { PrivateSessionRevision } from "../auth/private-session-revision";
 import { readProfileRights } from "../member-profile/profile-read";
 import { MemberDocumentsPanel } from "../member-documents/member-documents-panel";
@@ -50,6 +51,7 @@ type RegistrationControllerProps = {
   before: EventView;
   registrationId?: string;
   selfPersonId?: string;
+  canCollect?: boolean;
   onClose: () => void;
   onSaved: (detailVerified: boolean, personId?: string) => Promise<void>;
   recoveryOnly?: boolean;
@@ -68,6 +70,7 @@ function NewEventRegistrationController({
   scope,
   before,
   selfPersonId,
+  canCollect = true,
   onClose,
   recoveryOnly = false,
   onSaved,
@@ -77,6 +80,7 @@ function NewEventRegistrationController({
   scope: ClientScope;
   before: EventView;
   selfPersonId?: string;
+  canCollect?: boolean;
   onClose: () => void;
   onSaved: (detailVerified: boolean, personId?: string) => Promise<void>;
   recoveryOnly?: boolean;
@@ -218,6 +222,24 @@ function NewEventRegistrationController({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useCompletion(
+    registerCommand.state === "saved" && !capacityClosed
+      ? t(($) => $.eventDetail.completed.registered, { name })
+      : undefined,
+    onClose,
+  );
+  useCompletion(
+    prepareCommand.state === "saved" ? t(($) => $.eventDetail.completed.prepared) : undefined,
+    () => {
+      prepareCommand.reset();
+      setConfirmation(undefined);
+    },
+  );
+  useCompletion(collectionCommand.state === "saved" ? t(($) => $.finance.saved) : undefined, () => {
+    collectionCommand.reset();
+    setConfirmation(undefined);
+    setDraft({ ...emptyEventCollection });
+  });
   useEffect(() => {
     for (const cause of [rights.error, existing.error]) if (cause) onAccessLost(cause);
   }, [rights.error, existing.error, onAccessLost]);
@@ -389,6 +411,7 @@ function NewEventRegistrationController({
         onPrepare={() => openConfirmation("prepare")}
         onCollect={() => openConfirmation("collect")}
         canPrepare={
+          canCollect &&
           !!personId &&
           !sale &&
           before.state === "published" &&
@@ -398,6 +421,7 @@ function NewEventRegistrationController({
           prepareCommand.state === "ready"
         }
         canCollect={
+          canCollect &&
           !!payment &&
           ["prepared", "registered"].includes(payment.state) &&
           BigInt(payment.remaining_minor) > 0n &&
@@ -428,6 +452,7 @@ function NewEventRegistrationController({
         }}
         onClose={onClose}
         locked={locked}
+        pending={!confirmation && (working || registerCommand.busy)}
         backDisabled={!!payment && step === 2}
         nextDisabled={
           !personId ||
@@ -574,6 +599,7 @@ function NewEventRegistrationController({
             if (!locked) setConfirmation(undefined);
           }}
           locked={locked}
+          pending={working || prepareCommand.busy || collectionCommand.busy}
           disabled={
             (confirmation === "prepare" ? paymentSource?.kind !== "unavailable" : !payment) ||
             (confirmation === "prepare" ? prepareCommand.state : collectionCommand.state) !==

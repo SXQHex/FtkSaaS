@@ -40,7 +40,6 @@ export function HelpView({
   support,
   supportAddressRef,
   onCopy,
-  feedback,
   statesHref,
 }: {
   groups: HelpGroup[];
@@ -51,7 +50,6 @@ export function HelpView({
   support: HelpSupport;
   supportAddressRef: Ref<HTMLElement>;
   onCopy: () => void;
-  feedback: string;
   statesHref?: string;
 }) {
   const { t } = useTranslation(),
@@ -165,13 +163,6 @@ export function HelpView({
               >
                 {t(($) => $.help.copy)}
               </Button>
-              <p
-                role="status"
-                aria-atomic="true"
-                className="basis-full text-xs wrap-anywhere empty:sr-only"
-              >
-                {feedback}
-              </p>
             </CardFooter>
           </Card>
           <Card className="gap-1">

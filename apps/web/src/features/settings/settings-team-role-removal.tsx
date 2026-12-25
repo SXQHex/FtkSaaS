@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 import { Dialog, DialogTitle } from "@ftksaas/ui/components/dialog";
 import { Field, FieldLabel } from "@ftksaas/ui/components/field";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
@@ -44,6 +45,7 @@ export function SettingsTeamRoleRemoval({
   const [selection, setSelection] = useState<{ previewId: string; recipientId: string }>();
   const [submittedPreview, setSubmittedPreview] =
     useState<Awaited<ReturnType<typeof readTeamRoleRemovalPreview>>>();
+  const { state } = command;
   const readingPreview = !submittedPreview && command.state === "ready";
   const preview = useQuery({
     queryKey: ["settings-team-role-removal", scope, person.id, assignmentId, role],
@@ -199,14 +201,15 @@ export function SettingsTeamRoleRemoval({
             )}
           </>
         ) : null}
-        {(previewError || (command.state !== "ready" && command.state !== "saved")) && (
+        {(previewError ||
+          (!command.busy && state !== "ready" && state !== "writing" && state !== "saved")) && (
           <p role="status" className="text-muted-foreground">
             {t(($) =>
-              previewError
-                ? role === "staff"
+              state !== "saved" && !previewError
+                ? $.events.commandStates[state]
+                : role === "staff"
                   ? $.settings.teamEditor.staffPreviewError
-                  : $.settings.teamEditor.managerPreviewError
-                : $.events.commandStates[command.busy ? "writing" : command.state],
+                  : $.settings.teamEditor.managerPreviewError,
             )}
           </p>
         )}
@@ -215,15 +218,16 @@ export function SettingsTeamRoleRemoval({
         <Button autoFocus variant="outline" isDisabled={command.locked} onPress={onClose}>
           {t(($) => $.settings.discard)}
         </Button>
-        <Button
+        <PendingButton
           variant={retryPreview ? "default" : "destructive"}
+          pending={command.busy}
           isDisabled={!canSubmit}
           onPress={submit}
         >
           {t(($) =>
             retryPreview ? $.settings.teamEditor.reloadPreview : $.settings.teamEditor.removeRole,
           )}
-        </Button>
+        </PendingButton>
       </div>
     </Dialog>
   );

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { XIcon } from "lucide-react";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useTranslation } from "react-i18next";
+import { PendingButton } from "../../components/completion-notice";
 import { z } from "zod";
 import type { AccountIdentityView } from "@ftksaas/api-contracts";
 import { requestEmailChange, resendEmailChange } from "./email";
@@ -265,13 +266,18 @@ export function EmailChange({
           <Button variant="outline" isDisabled={busy} onPress={() => close(false)}>
             {t(($) => $.security.close)}
           </Button>
-          <Button
-            type="submit"
-            form="email-change"
-            isDisabled={busy || readFailed || !identity || Boolean(result)}
-          >
-            {t(($) => $.emailChange.request)}
-          </Button>
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(submitting) => (
+              <PendingButton
+                pending={submitting}
+                type="submit"
+                form="email-change"
+                isDisabled={busy || readFailed || !identity || Boolean(result)}
+              >
+                {t(($) => $.emailChange.request)}
+              </PendingButton>
+            )}
+          </form.Subscribe>
         </SheetFooter>
       </Sheet>
     </>

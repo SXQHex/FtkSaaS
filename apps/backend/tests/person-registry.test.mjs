@@ -1,13 +1,14 @@
 import './subscriber-number-acceptance.mjs';
 import './account-signup-acceptance.mjs';
 import './invitation-delivery-acceptance.mjs';
+import './invitation-account-start-acceptance.mjs';
 import './account-identity-acceptance.mjs';
 import './account-mfa-acceptance.mjs';
 import './account-session-management-acceptance.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {acceptSessionOffer,authUser,fixturePlatform,must,call} from './api-client.mjs';
+import {acceptSessionOffer,authUser,fixturePlatform,must,call,asOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 
@@ -87,7 +88,7 @@ test('Person registry real Auth/API authorization and contact privacy',async t=>
   for(const u of [student,instructor]){const r=await call(u,'disciplines_list_v1',b);assert.equal(r.result.ok,false);assert.equal(r.result.error.code,'FORBIDDEN');}
  });
  const cls=(await mutate('class_save_v1',{name:'People class',discipline_id:discipline,external_open:true})).primary_id;
- await mutate('availability_save_v1',{resource:{kind:'person',id:instructorPerson},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+ await mutate('availability_save_v1',{resource:{kind:'person',id:instructorPerson},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
  await db.query("insert into core.instructor_agreements(id,org_id,center_id,person_id,discipline_id,format,valid_from,model,terms,state) values($1,$2,$3,$4,$5,'group','2020-01-01','session_fixed',$6,'active')",[key(),org,center,instructorPerson,discipline,{model:'session_fixed',currency:'TRY',components:[{kind:'session_fixed',amount_minor:'100'}],room_fee:{kind:'free',order:'before_instructor_share'}}]);
  const future=new Date(Date.now()+86400000);future.setUTCHours(9,0,0,0);
  const at=+future,session=(await mutate('session_create_v1',{class_id:cls,discipline_id:discipline,format:'group',interval:{starts_at:new Date(at).toISOString(),ends_at:new Date(at+3600000).toISOString()},resources:[],assignments:[{person_id:instructorPerson,duty:'instructor'}],capacity:{total:10}})).primary_id;
@@ -150,11 +151,13 @@ test('P04 CRM/public intent -> review -> trial -> student, real Auth/Edge and is
  const staffPerson=(await mut('person_create_v1',{display_name:'P04 staff',contacts:[]})).primary_id,staffAccount=await must(staff,'account_get_v1');
  await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,staffAccount.id,staffPerson]);
  await mut('role_assign_v1',{person_id:staffPerson,role:'staff',scope:{center_id:center}});
+ // CRM-only staff: the default matrix is cleared before the single grant.
+ await db.query('delete from core.permission_overrides where org_id=$1 and person_id=$2',[org,staffPerson]);
  const grantVersion=async()=>Number((await rows('select version from core.people where id=$1',[staffPerson]))[0].version);
  await mut('permission_set_v1',{person_id:staffPerson,permission:'crm.daily',enabled:true,expected_version:await grantVersion()});
  const discipline=(await must(owner,'discipline_save_v1',{org_id:org,name:'P04 dance',state:'active'},key())).primary_id;
  await mut('center_discipline_set_v1',{discipline_id:discipline,state:'active'});
- const ses=key(),start=new Date(Date.now()+86400000),end=new Date(+start+3600000);
+ const ses=key(),start=new Date(Date.now()+86400000);start.setUTCHours(10,0,0,0);const end=new Date(+start+3600000);
  await db.query("insert into core.sessions(id,org_id,center_id,discipline_id,format,starts_at,ends_at,nominal,maximum,state,attendance_state) values($1,$2,$3,$4,'group',$5,$6,2,2,'planned','open')",[ses,org,center,discipline,start,end]);
  const publicDetails={title:'Public dance',venue_public_label:'Public studio',fee_minor:'0',currency:'TRY',public_conditions:'Application only; no seat held'};
  let publication,application,person,lead,offer,version;
@@ -244,7 +247,7 @@ test('P04 CRM/public intent -> review -> trial -> student, real Auth/Edge and is
   assert.equal((await rows("select count(*)::int n from core.center_relationships where org_id=$1 and center_id=$2 and person_id=$3 and kind='student' and state='active'",[org,center,ownerPerson]))[0].n,1);
   // Close real attendance before conversion: a per-person fee must still exclude the free trial.
   await mut('role_assign_v1',{person_id:ownerPerson,role:'instructor',scope:{center_id:center}});
-  await mut('availability_save_v1',{resource:{kind:'person',id:ownerPerson},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+  await mut('availability_save_v1',{resource:{kind:'person',id:ownerPerson},rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
   const agreement=(await mut('instructor_agreement_publish_v1',{person_id:ownerPerson,discipline_id:discipline,format:'group',valid:{starts_at:'2020-01-01T00:00:00Z',ends_at:'2030-01-01T00:00:00Z'},terms:{model:'explicit_mixed',currency:'TRY',components:[{kind:'per_person',amount_minor:'100'}],room_fee:{kind:'free',order:'before_instructor_share'}},reason:'Synthetic free trial exclusion'})).primary_id;
   await mut('instructor_offer_send_v1',{person_id:ownerPerson,agreement_id:agreement,sessions:[{session_id:ses,expected_version:(await must(owner,'session_get_v1',scope({session_id:ses}))).version}]});
   await acceptSessionOffer(owner,org,center,ownerPerson,ses);
@@ -396,7 +399,9 @@ for(const planName of ['starter','pro','business']){
    }
    // Losing live center authority also denies replay of an old successful command.
    await db.query("update core.role_assignments set state='inactive',version=version+1 where org_id=$1 and person_id=$2 and role='center_manager'",[org,ownerPerson]);
-   await fail('lead_save_v1',body,'FORBIDDEN',owner,operationKey);
+   await asOrganizationManager(db,org,ownerPerson,async()=>{
+    await fail('lead_save_v1',body,'FORBIDDEN',owner,operationKey);
+   });
   }finally{await db.end();}
  });
 }

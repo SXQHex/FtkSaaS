@@ -208,6 +208,7 @@ export interface Operations {
   reservation_capacity_override_v1: {request: T.RequestReservationCapacityOverride; response: T.SuccessReservationCapacityOverride};
   account_sessions_list_v1: {request: T.RequestAccountSessionsList; response: T.SuccessAccountSessionsList};
   account_session_label_v1: {request: T.RequestAccountSessionLabel; response: T.SuccessAccountSessionLabel};
+  account_session_location_record_v1: {request: T.RequestAccountSessionLocationRecord; response: T.SuccessAccountSessionLocationRecord};
   account_sessions_revoke_v1: {request: T.RequestAccountSessionsRevoke; response: T.SuccessAccountSessionsRevoke};
   account_security_history_get_v1: {request: T.RequestAccountSecurityHistoryGet; response: T.SuccessAccountSecurityHistoryGet};
   media_get_v1: {request: T.RequestMediaGet; response: T.SuccessMediaGet};
@@ -219,6 +220,8 @@ export interface Operations {
   calendar_feed_get_v1: {request: T.RequestCalendarFeedGet; response: T.SuccessCalendarFeedGet};
   settings_preparation_resolve_v1: {request: T.RequestSettingsPreparationResolve; response: T.SuccessSettingsPreparationResolve};
   account_signup_check_v1: {request: T.RequestAccountSignupCheck; response: T.SuccessAccountSignupCheck};
+  account_invitation_get_v1: {request: T.RequestAccountInvitationGet; response: T.SuccessAccountInvitationGet};
+  account_invitation_password_start_v1: {request: T.RequestAccountInvitationPasswordStart; response: T.SuccessAccountInvitationPasswordStart};
   role_revoke_preview_v1: {request: T.RequestRoleRevokePreview; response: T.SuccessRoleRevokePreview};
   subscription_period_change_request_v1: {request: T.RequestSubscriptionPeriodChangeRequest; response: T.SuccessSubscriptionPeriodChangeRequest};
   instructor_agreement_get_v1: {request: T.RequestInstructorAgreementGet; response: T.SuccessInstructorAgreementGet};
@@ -255,4 +258,10 @@ export interface Operations {
   instructor_offers_list_v1: {request: T.RequestInstructorOffersList; response: T.SuccessInstructorOffersList};
   instructor_offer_send_v1: {request: T.RequestInstructorOfferSend; response: T.SuccessInstructorOfferSend};
   instructor_offer_decide_v1: {request: T.RequestInstructorOfferDecide; response: T.SuccessInstructorOfferDecide};
+  page_reads_get_v1: {request: T.RequestPageReadsGet; response: T.SuccessPageReadsGet};
+  account_delete_status_get_v1: {request: T.RequestAccountDeleteStatusGet; response: T.SuccessAccountDeleteStatusGet};
+  account_delete_cancel_v1: {request: T.RequestAccountDeleteCancel; response: T.SuccessAccountDeleteCancel};
+  organization_export_start_v1: {request: T.RequestOrganizationExportStart; response: T.SuccessOrganizationExportStart};
+  notification_dispatch_retry_v1: {request: T.RequestNotificationDispatchRetry; response: T.SuccessNotificationDispatchRetry};
+  platform_plan_sale_set_v1: {request: T.RequestPlatformPlanSaleSet; response: T.SuccessPlatformPlanSaleSet};
 }

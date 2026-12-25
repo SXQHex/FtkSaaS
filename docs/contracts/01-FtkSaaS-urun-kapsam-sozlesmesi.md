@@ -78,6 +78,10 @@ Plan kapsamı bu belgenin; ayrıntılı davranış, geçiş ve güvenlik kararla
 | Pro | 10.000 TL | 100.000 TL |
 | Business | 20.000 TL | 200.000 TL |
 
+#### Plan satış durumu
+
+25 Aralık 2026 kullanıcı kararıyla platform yetkilisi Starter, Pro ve Business planlarını birbirinden bağımsız olarak satışa açar veya kapatır. Satışa kapalı planla yeni organizasyon kurulmaz; mevcut organizasyon o plana yükselemez veya düşemez. Planı kullanan organizasyonun erişimi, yenilemesi ve faturalama dönemi değişikliği sürer. Kapatmadan önce verilmiş yükseltme teklifi süresi içinde ödenebilir, planlanmış geçiş uygulanır. Bütün planlar açık başlar. Okuma ve yazma sırası [WF17](../workflows.md#wf17) sahibindedir.
+
 #### Plan geçişleri ve kaynak bütünlüğü
 
 Plan değişiminin sürümlü kapsam seçimi, dönem sınırı ve kapalı kaynaklardaki eski işlemlerin davranışı [teknik sözleşmede](02-FtkSaaS-teknik-sozlesme.md#starter-kapsam-seçimi-ve-kapı-uygulaması) tanımlıdır. Geçmiş kayıt korunumu operasyon yetkisi sağlamaz.

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { PolicyView } from "@ftksaas/api-contracts";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { PolicySheet, type PolicyChoiceField } from "./policy-sheet";
 import { SettingsReviewDialog } from "./settings-review-dialog";
@@ -94,6 +95,10 @@ export function SettingsPolicyEditor({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useCompletion(
+    command.state === "saved" ? t(($) => $.settings.completed.changes) : undefined,
+    onClose,
+  );
   const options = (values: string[]) =>
     values.map((value) => ({
       value,
@@ -264,6 +269,7 @@ export function SettingsPolicyEditor({
         accepted={accepted}
         onAccepted={setAccepted}
         locked={locked}
+        pending={command.busy}
         onClose={() => {
           if (!locked) {
             if (command.state === "ready") {
@@ -317,6 +323,7 @@ export function SettingsPolicyEditor({
       ]}
       dirty={true}
       locked={locked}
+      pending={preparing}
       onField={(key, value) => {
         if (locked) return;
         setError(false);

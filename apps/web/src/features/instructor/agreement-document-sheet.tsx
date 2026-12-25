@@ -19,6 +19,8 @@ import {
 } from "../../lib/cache-invalidation";
 import { PrivateSessionRevision } from "../auth/private-session-revision";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
+import { PendingButton } from "@/components/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import {
   readAgreementDocument,
@@ -124,6 +126,10 @@ export function AgreementDocumentSheet({
     reviewedDocument.id === document.id;
   const accepted = view ? ownServerAcceptance(view, binding.scope.accountId) : false;
   const disabled = locked || command.state !== "ready" || !document || accepted;
+  useCompletion(
+    command.state === "saved" && accepted ? t(($) => $.agreementDocument.completed) : undefined,
+    onClose,
+  );
   async function accept() {
     if (disabled || !view || queryRevision !== privateQueryRevision(queries)) return;
     if (!reviewed) {
@@ -251,17 +257,15 @@ export function AgreementDocumentSheet({
                 : t(($) => $.agreementDocument.changed)}
             </FieldError>
           )}
-          {scopeReady &&
-            (commandRevision === sessionRevision || view || query.isError) &&
-            (command.state !== "saved" || accepted) && (
-              <EventCommandNotice
-                command={command}
-                retryAvailable={commandRevision === sessionRevision}
-                onReload={() => {
-                  void reload();
-                }}
-              />
-            )}
+          {scopeReady && (commandRevision === sessionRevision || view || query.isError) && (
+            <EventCommandNotice
+              command={command}
+              retryAvailable={commandRevision === sessionRevision}
+              onReload={() => {
+                void reload();
+              }}
+            />
+          )}
         </FieldGroup>
       </form>
       <SheetFooter>
@@ -281,9 +285,14 @@ export function AgreementDocumentSheet({
           </Button>
         )}
         {document && !accepted && (
-          <Button type="submit" form={id} isDisabled={disabled}>
+          <PendingButton
+            type="submit"
+            form={id}
+            pending={preparing || command.busy}
+            isDisabled={disabled}
+          >
             {t(($) => $.agreementDocument.accept)}
-          </Button>
+          </PendingButton>
         )}
       </SheetFooter>
     </Sheet>

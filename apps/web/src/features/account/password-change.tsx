@@ -3,6 +3,7 @@ import { XIcon } from "lucide-react";
 import { isAuthError } from "@supabase/supabase-js";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useTranslation } from "react-i18next";
+import { PendingButton } from "../../components/completion-notice";
 import { z } from "zod";
 import { changePassword, requestPasswordCode } from "./password";
 import { Button } from "@ftksaas/ui/components/button";
@@ -251,9 +252,12 @@ export function PasswordChange({ onChanged }: { onChanged: () => Promise<void> }
           <Button variant="outline" isDisabled={busy} onPress={() => toggle(false)}>
             {t(($) => $.security.cancel)}
           </Button>
-          <form.Subscribe selector={(state) => state.values}>
-            {(values) => (
-              <Button
+          <form.Subscribe
+            selector={(state) => ({ values: state.values, submitting: state.isSubmitting })}
+          >
+            {({ values, submitting }) => (
+              <PendingButton
+                pending={submitting}
                 type="submit"
                 form="password-change"
                 isDisabled={
@@ -264,7 +268,7 @@ export function PasswordChange({ onChanged }: { onChanged: () => Promise<void> }
                 }
               >
                 {t(($) => $.passwordChange.title)}
-              </Button>
+              </PendingButton>
             )}
           </form.Subscribe>
         </SheetFooter>

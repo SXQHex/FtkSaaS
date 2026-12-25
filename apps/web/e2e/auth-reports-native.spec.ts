@@ -413,6 +413,16 @@ test("CRM import explicitly selects an off-page row and keeps same-job apply pen
     f.requests.some((row) => row.op === "import_rows_list_v1" && row.r.state === "applied"),
   ).toBe(true);
 });
+test("file list names who requested another person's export and offers no file action", async ({
+  page,
+}) => {
+  const f = await mockReports(page, { othersExport: true });
+  await activate(page.getByRole("tab", { name: "Dosyalar", exact: true }));
+  const files = page.getByRole("listitem").filter({ hasText: "Elif K." });
+  await expect(files).toHaveCount(2);
+  await expect(files.getByRole("button")).toHaveCount(0);
+  expect(f.requests.filter(({ op }) => op === "job_status_get_v1")).toHaveLength(0);
+});
 test("missing native limits disable upload rather than inventing a client allowance", async ({
   page,
 }) => {
@@ -520,7 +530,7 @@ test("student CSV maps opening rights and currency debts explicitly, previews in
   );
   await activate(dialog.getByRole("button", { name: "Seçilen satırları içe aktar", exact: true }));
   await expect(dialog.getByText(/İş: pending/)).toBeVisible();
-  await expect(dialog.getByText("İşlem kaydedildi; güncel kayıt okundu.")).toHaveCount(0);
+  await expect(dialog.getByText(/İş: succeeded/)).toHaveCount(0);
   expect(f.writes.find((row) => row.op === "import_apply_v1")!.r).not.toHaveProperty(
     "selected_row_numbers",
   );

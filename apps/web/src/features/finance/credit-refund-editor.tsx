@@ -12,6 +12,7 @@ import { useFinanceCommand, type FinanceReadback } from "./use-finance-command";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
 import { Button } from "@ftksaas/ui/components/button";
+import { useCompletion } from "@/lib/completion-notice";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { formatMinorAmount } from "../../lib/money";
 
@@ -105,20 +106,17 @@ export function CreditRefundEditor({
     }
   }
   const status = command.state;
+  useCompletion(status === "saved" ? t(($) => $.finance.creditRefundSaved) : undefined, onClose);
   const message =
-    status === "writing"
-      ? t(($) => $.finance.creditRefundWriting)
-      : status === "saved"
-        ? t(($) => $.finance.creditRefundSaved)
-        : status === "saved-unread"
-          ? t(($) => $.finance.creditRefundUnread)
-          : status === "unknown"
-            ? t(($) => $.finance.unknownWrite)
-            : status === "pending"
-              ? t(($) => $.finance.pending)
-              : status === "rejected" || status === "stale"
-                ? t(($) => $.finance.creditRefundRejected)
-                : undefined;
+    status === "saved-unread"
+      ? t(($) => $.finance.creditRefundUnread)
+      : status === "unknown"
+        ? t(($) => $.finance.unknownWrite)
+        : status === "pending"
+          ? t(($) => $.finance.pending)
+          : status === "rejected" || status === "stale"
+            ? t(($) => $.finance.creditRefundRejected)
+            : undefined;
   return (
     <FinanceActionSheet
       open
@@ -147,6 +145,7 @@ export function CreditRefundEditor({
       accepted={accepted}
       errors={errors}
       pending={command.locked}
+      busy={preparing || command.busy}
       readOnly={preparing || !sourceAvailable || status === "saved"}
       pinnedSelection
       notice={
@@ -155,7 +154,6 @@ export function CreditRefundEditor({
             {t(($) => $.finance.timezone, { timezone })}
           </p>
           <p className="text-sm text-muted-foreground">{t(($) => $.finance.creditRefundHint)}</p>
-          {preparing && <p role="status">{t(($) => $.finance.loading)}</p>}
           {review && (
             <p>
               {t(($) => $.finance.reason)}: {review.intent.request.reason}

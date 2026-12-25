@@ -5,6 +5,7 @@ import type {
   AccessAccountRow,
   AccessInvitationRow,
   AccessSummary,
+  AccountDate,
   AccountFilter,
   InvitationFilter,
 } from "@/components/access-view";
@@ -97,6 +98,28 @@ function shortDate(instant: string | null, timezone?: string) {
     month: "short",
   }).format(new Date(instant));
 }
+function fullDate(instant: string | null, timezone?: string) {
+  if (!instant || !timezone) return null;
+  return new Intl.DateTimeFormat("tr-TR", {
+    timeZone: timezone,
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(instant));
+}
+function linkedDate(instant: string | undefined, timezone?: string): AccountDate {
+  const date = fullDate(instant ?? null, timezone);
+  const title = label(instant ?? null, timezone);
+  return instant && date && title
+    ? { state: "known", at: instant, date, title }
+    : { state: "unavailable" };
+}
+// last_used_on is already a calendar day of the used center; never shift it.
+function lastUsedDate(day: string | null | undefined): AccountDate {
+  if (day === undefined) return { state: "unavailable" };
+  const date = fullDate(day && `${day}T00:00:00Z`, "UTC");
+  return day && date ? { state: "known", at: day, date } : { state: "none" };
+}
 function localDay(instant: string, dayFormat: Intl.DateTimeFormat) {
   const parts = dayFormat.formatToParts(new Date(instant));
   const year = Number(parts.find((part) => part.type === "year")?.value);
@@ -160,7 +183,10 @@ export function invitationDirectoryRows(
     };
   });
 }
-export function accountDirectoryRows(page: ManagementStatePage): AccessAccountRow[] {
+export function accountDirectoryRows(
+  page: ManagementStatePage,
+  timezone?: string,
+): AccessAccountRow[] {
   return page.items.map((item) => {
     const detail = item.access_detail;
     const current = item.current;
@@ -188,9 +214,9 @@ export function accountDirectoryRows(page: ManagementStatePage): AccessAccountRo
       email: null,
       inactive: false,
       binding: detail.linked ? "linked" : "unlinked",
-      // The directory creation date is the person date, never a link/login date.
-      linkedLabel: null,
-      lastSigninLabel: null,
+      // created_at is the person date, never a link/usage date.
+      linkedAt: linkedDate(detail.linked_at, timezone),
+      lastUsed: lastUsedDate(detail.last_used_on),
       canRemove: detail.linked && current.values.actionable === true,
       canInvite: detail.can_send_invitation,
     };

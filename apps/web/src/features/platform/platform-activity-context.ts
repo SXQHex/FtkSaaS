@@ -9,7 +9,9 @@ type ActivityKind =
   | "graceExtended"
   | "operatorAdded"
   | "operatorRemoved"
-  | "invoicePublished";
+  | "invoicePublished"
+  | "planSaleOpened"
+  | "planSaleClosed";
 
 type VerifiedActivity = { kind: ActivityKind; key: string; subject?: string };
 export type PlatformActivityEntry = VerifiedActivity & { verifiedAt: string };

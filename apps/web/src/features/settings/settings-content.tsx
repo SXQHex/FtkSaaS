@@ -78,9 +78,7 @@ export function SettingsContent({
     center &&
     !subscriptionSetup &&
     !workspace.isError &&
-    (organization.self_management_scope === undefined ||
-      roles.includes("owner") ||
-      roles.includes("org_manager")),
+    (roles.includes("owner") || roles.includes("org_manager")),
   );
   const catalog = useQuery({
     ...readOrganizationSettingsCatalogQuery(scope),

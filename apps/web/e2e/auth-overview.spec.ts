@@ -4,7 +4,7 @@ import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
 import { sessionIds as S } from "./session-detail-fixture.js";
 import { gotoOverview, mockOverviewSession } from "./overview-fixture.js";
-import { studioIds as I } from "./studio-fixture.js";
+import { selfScope, studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
 import common from "../src/locales/tr/common.json" with { type: "json" };
@@ -26,30 +26,7 @@ async function setup(
   state.reads.length = 0;
   let denied = mode === "denied";
   const requests: Record<string, unknown>[] = [];
-  if (staff)
-    await page.route("**/functions/v1/backend-v1/roles_list_v1", (route) => {
-      expect(route.request().postDataJSON()).toMatchObject({ org_id: I.org, person_id: I.self });
-      return route.fulfill({
-        json: {
-          ok: true,
-          trace_id: I.role,
-          data: {
-            items: [
-              {
-                id: I.role,
-                person_id: I.self,
-                role: "staff",
-                scope_center_id: I.center,
-                state: "active",
-                version: 1,
-                account_access_granted: true,
-              },
-            ],
-            next_cursor: null,
-          },
-        },
-      });
-    });
+  if (staff) state.studio.self = selfScope("staff");
   await page.route("**/functions/v1/backend-v1/calendar_get_v1", async (route) => {
     const r = route.request().postDataJSON();
     requests.push(r);

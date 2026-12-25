@@ -1,38 +1,48 @@
 import {contentHash} from './document-storage.ts';
 import {isRecord,isUnknownArray,parseJson,requireRecord,responseJson} from './edge-json.ts';
 type Column={source_column:string;target:string};
+// A rejected import file keeps the public VALIDATION_FAILED code; the reason is
+// recorded on the rejected attempt so the audit trail can say why.
+export type ImportFileFailure='file_unreadable'|'file_format'|'row_limit'|'mapping_mismatch'|'storage_unavailable';
+export class ImportFileError extends Error{
+ reason:ImportFileFailure;
+ constructor(reason:ImportFileFailure){super('VALIDATION_FAILED');this.reason=reason;}
+}
+const reject=(reason:ImportFileFailure):never=>{throw new ImportFileError(reason);};
+export const importFailureReason=(error:unknown):ImportFileFailure=>error instanceof ImportFileError?error.reason:'file_unreadable';
 const targets=new Set(['display_name','email','phone','source_key','person_ref','opening_credits','opening_debt_minor','opening_credit_value_minor','currency','product_version_ref','start_date','end_date']);
 // Strict RFC4180, including escaped quotes and quoted line breaks. Headers are
 // exact, unique names; malformed structure fails the file, typed values fail a row.
 export function parseImportCsv(text:string,mapping:{columns:Column[];delimiter?:','|';';kind?:'students'|'crm_applications'},maxRows:number,requireCompleteMapping=false){
- const crm=mapping.kind==='crm_applications';if(mapping.kind!==undefined&&!['students','crm_applications'].includes(mapping.kind))throw Error('VALIDATION_FAILED');
+ const crm=mapping.kind==='crm_applications';if(mapping.kind!==undefined&&!['students','crm_applications'].includes(mapping.kind))reject('mapping_mismatch');
  const allowed=crm?new Set(['source_key','display_name','phone','email','interest','message','partner_name','mode','consents','source_url']):targets;
  const delimiter=mapping.delimiter===undefined?',':mapping.delimiter;
- if(delimiter!==','&&delimiter!==';')throw Error('VALIDATION_FAILED');
- if(!Number.isSafeInteger(maxRows)||maxRows<1||maxRows>5000||text.includes('\0'))throw Error('VALIDATION_FAILED');
+ if(delimiter!==','&&delimiter!==';')reject('mapping_mismatch');
+ if(!Number.isSafeInteger(maxRows)||maxRows<1||maxRows>5000)reject('file_format');
+ if(text.includes('\0'))reject('file_unreadable');
  text=text.replace(/^\uFEFF/,'');let cell='',line:string[]=[],lines:string[][]=[],quoted=false,closed=false;
- const field=()=>{line.push(cell);cell='';closed=false;if(line.length>100)throw Error('VALIDATION_FAILED');};
- const row=()=>{field();lines.push(line);line=[];if(lines.length>maxRows+1)throw Error('VALIDATION_FAILED');};
+ const field=()=>{line.push(cell);cell='';closed=false;if(line.length>100)reject('file_format');};
+ const row=()=>{field();lines.push(line);line=[];if(lines.length>maxRows+1)reject('row_limit');};
  for(let i=0;i<text.length;i++){
   const ch=text[i];
   if(quoted){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++;}else{quoted=false;closed=true;}}else cell+=ch;continue;}
   if(ch===delimiter){field();continue;}
   if(ch==='\r'||ch==='\n'){if(ch==='\r'&&text[i+1]==='\n')i++;row();continue;}
   if(ch==='"'&&!cell&&!closed){quoted=true;continue;}
-  if(ch==='"'||closed)throw Error('VALIDATION_FAILED');cell+=ch;
+  if(ch==='"'||closed)reject('file_format');cell+=ch;
  }
- if(quoted)throw Error('VALIDATION_FAILED');if(cell||line.length||closed)row();
- if(lines.length<2)throw Error('VALIDATION_FAILED');
+ if(quoted)reject('file_format');if(cell||line.length||closed)row();
+ if(lines.length<2)reject('file_format');
  const headers=lines.shift();
- if(!headers)throw Error('VALIDATION_FAILED');
- if(headers.some(x=>!x.trim())||new Set(headers).size!==headers.length)throw Error('VALIDATION_FAILED');
- if(!mapping.columns.length||mapping.columns.length>100)throw Error('VALIDATION_FAILED');
+ if(!headers)return reject('file_format');
+ if(headers.some(x=>!x.trim())||new Set(headers).size!==headers.length)reject('file_format');
+ if(!mapping.columns.length||mapping.columns.length>100)reject('mapping_mismatch');
  const source=new Set<string>(),seen=new Set<string>();
  for(const c of mapping.columns){
-  if(!allowed.has(c.target)||!headers.includes(c.source_column)||source.has(c.source_column)||(seen.has(c.target)&&!(crm?[]:['email','phone']).includes(c.target)))throw Error('VALIDATION_FAILED');
+  if(!allowed.has(c.target)||!headers.includes(c.source_column)||source.has(c.source_column)||(seen.has(c.target)&&!(crm?[]:['email','phone']).includes(c.target)))reject('mapping_mismatch');
   source.add(c.source_column);seen.add(c.target);
  }
- if((requireCompleteMapping&&source.size!==headers.length)||!seen.has('source_key')||!seen.has('display_name')||crm&&!seen.has('phone'))throw Error('VALIDATION_FAILED');
+ if((requireCompleteMapping&&source.size!==headers.length)||!seen.has('source_key')||!seen.has('display_name')||crm&&!seen.has('phone'))reject('mapping_mismatch');
  const keys=new Set<string>();
  return lines.map((cells,index)=>{
   const fieldErrors:string[]=[];const payload:Record<string,unknown>={},contacts:{kind:string;value:string}[]=[];let error:string|null=cells.length!==headers.length?'VALIDATION_FAILED':null;
@@ -77,13 +87,17 @@ export function importStorage(base:string,key:string,fetcher:typeof fetch=fetch)
    if(!r.ok)throw Error('STORAGE_UNAVAILABLE');const data=requireRecord(await responseJson(r));if(typeof data.url!=='string'||!data.url.startsWith('/object/upload/sign/'+bucket+'/'))throw Error('INVALID_STORAGE_RESPONSE');return '/storage/v1'+data.url;
   },
   async read(meta:{object_key:string;bytes:number;checksum:string}){
-   if(!Number.isSafeInteger(meta.bytes)||meta.bytes<1||meta.bytes>2097152)throw Error('VALIDATION_FAILED');
-   const r=await fetcher(base+'/storage/v1/object/authenticated/'+bucket+'/'+path(meta.object_key),{headers,signal:AbortSignal.timeout(15000)});
-   if(!r.ok||!r.body||r.headers.get('content-type')?.split(';')[0]!=='text/csv')throw Error('VALIDATION_FAILED');
+   if(!Number.isSafeInteger(meta.bytes)||meta.bytes<1||meta.bytes>2097152)reject('file_unreadable');
+   const url=base+'/storage/v1/object/authenticated/'+bucket+'/'+path(meta.object_key);
+   const r=await fetcher(url,{headers,signal:AbortSignal.timeout(15000)}).catch(()=>reject('storage_unavailable'));
+   if(r.status===429||r.status>=500)reject('storage_unavailable');
+   if(!r.ok||!r.body||r.headers.get('content-type')?.split(';')[0]!=='text/csv')return reject('file_unreadable');
    const reader=r.body.getReader(),chunks:Uint8Array[]=[];let length=0;
-   try{while(true){const {value,done}=await reader.read();if(done)break;length+=value.length;if(length>meta.bytes||length>2097152)throw Error('VALIDATION_FAILED');chunks.push(value);}}catch(e){await reader.cancel();throw e;}
-   if(length!==meta.bytes)throw Error('VALIDATION_FAILED');const bytes=new Uint8Array(length);let at=0;for(const chunk of chunks){bytes.set(chunk,at);at+=chunk.length;}
-   if(await contentHash(bytes)!==meta.checksum)throw Error('VALIDATION_FAILED');return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+   try{while(true){const {value,done}=await reader.read();if(done)break;length+=value.length;if(length>meta.bytes||length>2097152)reject('file_unreadable');chunks.push(value);}}
+   catch(e){await reader.cancel().catch(()=>undefined);throw e instanceof ImportFileError?e:new ImportFileError('storage_unavailable');}
+   if(length!==meta.bytes)reject('file_unreadable');const bytes=new Uint8Array(length);let at=0;for(const chunk of chunks){bytes.set(chunk,at);at+=chunk.length;}
+   if(await contentHash(bytes)!==meta.checksum)reject('file_unreadable');
+   try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{return reject('file_unreadable');}
   }
  };
 }

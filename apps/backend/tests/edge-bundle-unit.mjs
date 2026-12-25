@@ -23,6 +23,36 @@ test('Generated JavaScript gateway loads and retains typed method rejection',asy
  }finally{if(previous===undefined)delete globalThis.Deno;else globalThis.Deno=previous;}
 });
 
+test('Page reads authenticate once, size one bank per read and contain a result that breaks its contract',async()=>{
+ const previous=globalThis.Deno,previousFetch=globalThis.fetch,previousError=console.error;let handler;
+ const id=n=>'01a29d63-2928-7161-9d02-'+String(n).padStart(12,'0'),user=id(1),seen=[];
+ const env={SUPABASE_URL:'http://stack.invalid',SUPABASE_SERVICE_ROLE_KEY:'synthetic'};
+ const jwt='x.'+Buffer.from(JSON.stringify({sub:user,session_id:id(2),aal:'aal1'})).toString('base64url')+'.x';
+ const refused={ok:false,error:{code:'FORBIDDEN',retryable:false,trace_id:id(3)}};
+ const read=operation=>({operation,request:{client_api_version:1,request_id:id(4),...(operation==='account_get_v1'?{}:{page:{}})}});
+ globalThis.Deno={serve:value=>{handler=value;},env:{get:name=>env[name]}};console.error=()=>{};
+ globalThis.fetch=async(url,init)=>{
+  const path=new URL(url).pathname,body=init?.body?JSON.parse(init.body):null;seen.push({path,body});
+  if(path==='/auth/v1/user')return Response.json({id:user,factors:[]});
+  if(path.endsWith('/page_reads_get_v1'))return Response.json({ok:true,trace_id:id(5),data:{results:[
+   {operation:'account_get_v1',result:{ok:true,trace_id:id(6),data:{private_column:'leak'}}},{operation:'organizations_list_v1',result:refused}]}});
+  return Response.json({accepted:true});
+ };
+ try{
+  await import('../supabase/functions/backend-v1/index.js?page-reads');
+  const send=reads=>handler(new Request('http://localhost/functions/v1/backend-v1/page_reads_get_v1',{method:'POST',headers:{authorization:'Bearer '+jwt},body:JSON.stringify({client_api_version:1,request_id:id(7),reads})}));
+  const response=await send([read('account_get_v1'),read('organizations_list_v1')]),body=await response.json();
+  assert.equal(response.status,200);assert.equal(body.ok,true);assert(validators.success_page_reads_get_v1(body));
+  assert.equal(body.data.results[0].result.error.code,'INTEGRITY_VIOLATION');assert.doesNotMatch(JSON.stringify(body),/leak/);
+  assert.deepEqual(body.data.results[1].result,refused);
+  assert.equal(seen.filter(x=>x.path==='/auth/v1/user').length,1);
+  const rpc=seen.filter(x=>x.path.endsWith('/page_reads_get_v1'));assert.equal(rpc.length,1);assert.equal(new Set(rpc[0].body.p_ids).size,65);
+  assert.equal(seen.filter(x=>x.path.endsWith('/outbox_deliver_v1')).length,1);
+  const before=seen.length,denied=await send([read('tracking_directory_get_v1')]);
+  assert.equal((await denied.json()).error.code,'VALIDATION_FAILED');assert.equal(seen.length,before);
+ }finally{globalThis.fetch=previousFetch;console.error=previousError;if(previous===undefined)delete globalThis.Deno;else globalThis.Deno=previous;}
+});
+
 test('Standalone optimization preserves exact errors and live schema constants',()=>{
  const source=`
 "use strict";

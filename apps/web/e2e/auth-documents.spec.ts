@@ -1,6 +1,6 @@
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { mockStudio, openStudio, studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
 import common from "../src/locales/tr/common.json" with { type: "json" };
@@ -248,6 +248,9 @@ async function setup(
       }
       return send({ primary_id: translationId, operation_id: previewId });
     }
+    // Dosya belgesinin katalogda metni yoktur.
+    if (op === "content_catalog_get_v1" && !state.digital)
+      return send({ items: [], as_of: "2026-11-17T00:00:00Z" });
     if (op === "content_catalog_get_v1" && state.digital) {
       expect(r).toMatchObject({
         org_id: I.org,
@@ -332,10 +335,15 @@ async function setup(
     await activate(page.getByRole("button", { name: "Belge yükle", exact: true }));
   return state;
 }
+const protectedReservations = (dialog: Locator) =>
+  dialog
+    .getByRole("list", { name: "Yayın etkisi" })
+    .getByRole("listitem")
+    .filter({ hasText: "Korunan kesin rezervasyon" })
+    .getByText("1", { exact: true });
 async function fill(page: Page) {
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Belge adı", { exact: true }).fill("Sentetik belge");
-  await dialog.getByLabel("Sürüm etiketi", { exact: true }).fill("v1");
   await dialog.locator('input[type="file"]').setInputFiles({
     name: "fixture.txt",
     mimeType: "text/plain",
@@ -345,17 +353,42 @@ async function fill(page: Page) {
   await activate(dialog.getByRole("button", { name: "Etkiyi göster", exact: true }));
   return dialog;
 }
-test("documents validates before upload and focuses the first invalid field", async ({ page }) => {
+test("documents stays closed for upload until name, valid file and gate are chosen", async ({
+  page,
+}) => {
   const state = await setup(page);
   const dialog = page.getByRole("dialog");
-  await activate(dialog.getByRole("button", { name: "Etkiyi göster", exact: true }));
-  await expect(dialog.getByLabel("Belge adı", { exact: true })).toBeFocused();
+  const name = dialog.getByLabel("Belge adı", { exact: true });
+  const file = dialog.locator('input[type="file"]');
+  const preview = dialog.getByRole("button", { name: "Etkiyi göster", exact: true });
+  await expect(name).toBeFocused();
+  await expect(preview).toBeDisabled();
+  await activate(dialog.getByRole("checkbox", { name: "Satış", exact: true }), "Space");
+  await expect(preview).toBeDisabled();
+  await file.setInputFiles({
+    name: "gorsel.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("Sentetik görsel"),
+  });
+  await expect(dialog.getByText("Yalnızca PDF ya da düz metin (.txt) yüklenebilir.")).toBeVisible();
+  await expect(preview).toBeDisabled();
+  // Ad boşken seçilen geçerli dosyanın adı öneri olur.
+  await file.setInputFiles({
+    name: "katilim_sartlari.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Sentetik belge"),
+  });
+  await expect(name).toHaveValue("Katilim sartlari");
+  await expect(dialog.getByText("katilim_sartlari.txt · 1 KB", { exact: true })).toBeVisible();
+  await expect(preview).toBeEnabled();
+  await name.fill("");
+  await expect(preview).toBeDisabled();
   expect(state.writes).toHaveLength(0);
 });
 test("M02 refreshes the directory after verified upload completion", async ({ page }) => {
   const state = await setup(page);
   const dialog = await fill(page);
-  await expect(dialog.getByText("Mevcut kaydı korunacak işlem: 1", { exact: true })).toBeVisible();
+  await expect(protectedReservations(dialog)).toBeVisible();
   expect(state.writes.filter((row) => row.op === "file_upload_complete_v1")).toHaveLength(1);
   expect(state.writes.filter((row) => row.op === "document_version_publish_v1")).toHaveLength(0);
   await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
@@ -371,8 +404,8 @@ test("document publication preserves a blocked preview and prevents publishing",
   await expect(
     dialog.getByText("Yayın önizlemesinde engel var. Güncel bilgileri yeniden oku."),
   ).toBeVisible();
-  await activate(dialog.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-  await expect(dialog.getByRole("button", { name: "Yayınla", exact: true })).toBeDisabled();
+  await expect(dialog.getByRole("checkbox", { name: "Etkiyi okudum", exact: true })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Yayınla", exact: true })).toHaveCount(0);
   await expect(dialog.getByRole("button", { name: "Etkiyi göster", exact: true })).toBeEnabled();
   expect(state.writes.filter(({ op }) => op === "document_version_publish_v1")).toEqual([]);
 });
@@ -383,9 +416,7 @@ for (const mode of ["normal", "unknown", "unread"] as const)
   }) => {
     const state = await setup(page, mode);
     const dialog = await fill(page);
-    await expect(
-      dialog.getByText("Mevcut kaydı korunacak işlem: 1", { exact: true }),
-    ).toBeVisible();
+    await expect(protectedReservations(dialog)).toBeVisible();
     const publish = dialog.getByRole("button", { name: "Yayınla", exact: true });
     await expect(publish).toBeDisabled();
     await activate(dialog.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
@@ -400,11 +431,13 @@ for (const mode of ["normal", "unknown", "unread"] as const)
         dialog.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }),
       );
     }
-    await expect(
-      page.getByText("v1 sürümü yayımlandı ve sunucudan yeniden doğrulandı.", { exact: true }),
-    ).toBeVisible();
+    await expect(page.getByText("Sentetik belge yayınlandı", { exact: true })).toBeVisible();
+    await expect(dialog).toHaveCount(0);
     expect(state.puts).toBe(1);
     expect(state.writes.filter((w) => w.op === "document_version_publish_v1")).toHaveLength(1);
+    expect(state.writes.find((w) => w.op === "document_version_publish_v1")?.r.version_label).toBe(
+      "v1",
+    );
     expect(state.writes.at(-1)?.r.impact_approval).toMatchObject({
       preview: { id: previewId, token: "synthetic" },
       accepted_subjects: [{ type: "reservations", id: documentId }],
@@ -430,9 +463,7 @@ for (const mode of ["prepare-unknown", "transfer-unknown"] as const)
       await activate(dialog.getByRole("button", { name: "Aynı isteği yeniden dene", exact: true }));
     else
       await activate(dialog.getByRole("button", { name: "Yüklenen dosyayı doğrula", exact: true }));
-    await expect(
-      dialog.getByText("Mevcut kaydı korunacak işlem: 1", { exact: true }),
-    ).toBeVisible();
+    await expect(protectedReservations(dialog)).toBeVisible();
     const prepares = state.writes.filter((w) => w.op === "document_upload_prepare_v1");
     expect(new Set(prepares.map((w) => w.r.operation_key)).size).toBe(1);
     expect(state.puts).toBe(1);
@@ -445,27 +476,23 @@ test("digital publication confirms exact server content without any Storage uplo
   const state = await setup(page, "digital");
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Belge adı", { exact: true }).fill("Sentetik belge");
-  await dialog.getByLabel("Sürüm etiketi", { exact: true }).fill("v1");
   await activate(dialog.getByRole("radio", { name: "Dijital metin", exact: true }));
   await expect(dialog.locator('input[type="file"]')).toHaveCount(0);
   await activate(dialog.getByRole("checkbox", { name: "Satış", exact: true }), "Space");
-  const field = dialog.getByLabel("Dijital metin", { exact: true });
+  const field = dialog.getByLabel("Metin", { exact: true });
   const preview = dialog.getByRole("button", { name: "Etkiyi göster", exact: true });
-  await activate(preview);
-  await expect(field).toBeFocused();
+  await expect(preview).toBeDisabled();
+  await field.fill("Kısa metin.");
+  await expect(preview).toBeDisabled();
   const source = "İlk satır.  \nİkinci satır.";
   await field.fill(source);
   await activate(preview);
-  await expect(dialog.getByText("Mevcut kaydı korunacak işlem: 1", { exact: true })).toBeVisible();
+  await expect(protectedReservations(dialog)).toBeVisible();
   await activate(dialog.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(dialog.getByRole("button", { name: "Yayınla", exact: true }));
-  await expect(
-    page.getByText("v1 sürümü yayımlandı ve sunucudan yeniden doğrulandı.", { exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByText("Sentetik belge yayınlandı", { exact: true })).toHaveCount(0);
   await activate(dialog.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-  await expect(
-    page.getByText("v1 sürümü yayımlandı ve sunucudan yeniden doğrulandı.", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Sentetik belge yayınlandı", { exact: true })).toBeVisible();
   expect(state.digitalPreview?.text).toBe(source);
   expect(state.digital?.text).toBe(source);
   expect(state.puts).toBe(0);
@@ -477,50 +504,57 @@ test("content catalogue manages an exact source translation and acknowledges inv
 }) => {
   const state = await setup(page, "catalog");
   await activate(page.getByRole("tab", { name: "İçerik kataloğu" }));
-  await page.getByLabel("Belge", { exact: true }).selectOption({ label: "Sentetik belge" });
   const grid = page.getByRole("grid", { name: "İçerik kataloğu" });
-  await expect(grid.getByRole("rowheader").last()).toHaveText(`document.${documentId}`);
-  await activate(page.getByRole("button", { name: "Çeviri ekle" }));
-  const form = page.getByRole("form", { name: "Belge çevirisi" });
+  const rowIn = (status: string) =>
+    grid
+      .getByRole("row")
+      .filter({ has: page.getByRole("gridcell", { name: status, exact: true }) });
+  await expect(rowIn("Yayında")).toHaveCount(1);
+  await expect(rowIn("Yayında")).toContainText("Sentetik belge");
+  await expect(rowIn("Yayında")).toContainText(`document.${documentId.slice(-8)}`);
+  await activate(rowIn("Yayında"));
+  const form = page.getByRole("dialog");
+  await expect(form.getByLabel("Metin", { exact: true })).toHaveValue("Sentetik kaynak metni");
+  await activate(form.getByRole("button", { name: "İngilizce çeviri ekle" }));
   await expect(form.getByLabel("Çeviri adı", { exact: true })).toHaveValue("Sentetik belge");
-  const field = form.getByLabel("Dijital metin");
-  await activate(form.getByRole("button", { name: "Taslağı kaydet" }));
-  await expect(field).toBeFocused();
+  const field = form.getByLabel("Metin", { exact: true });
+  const saveDraft = form.getByRole("button", { name: "Taslağı kaydet" });
+  await expect(field).toHaveValue("");
+  await expect(saveDraft).toBeDisabled();
   await field.fill("Synthetic translation.");
-  const confirm = async (name: string) => {
+  const confirm = async (name: string, result: string) => {
     const dialog = page.getByRole("dialog", { name, exact: true });
     const apply = dialog.getByRole("button", { name: common.settings.applyReview });
     await expect(apply).toBeDisabled();
     await activate(dialog.getByRole("checkbox"), "Space");
     await activate(apply);
-    await expect(
-      dialog.getByText(common.events.commandStates.saved, { exact: true }),
-    ).toBeVisible();
-    await activate(dialog.getByRole("button", { name: "Vazgeç" }));
+    // Bildirim yalnız yazma ve yeniden okuma doğrulanınca çıkar.
+    await expect(page.getByText(result, { exact: true })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   };
-  await activate(form.getByRole("button", { name: "Taslağı kaydet" }));
-  await confirm("Taslağı kaydet");
-  const row = grid
-    .getByRole("row")
-    .filter({ has: page.getByRole("gridcell", { name: "en", exact: true }) });
-  await expect(row.getByRole("gridcell", { name: "Taslak", exact: true })).toBeVisible();
-  await activate(row.getByRole("button", { name: "Taslağı düzenle" }));
+  await activate(saveDraft);
+  await confirm("Taslağı kaydet", "Sentetik belge taslağı r1 kaydedildi");
+  await expect(rowIn("Taslak")).toHaveCount(1);
+  await activate(rowIn("Taslak"));
   await expect(field).toHaveValue("Synthetic translation.");
-  await activate(form.getByRole("button", { name: "Çeviriyi yayımla" }));
-  await confirm("Çeviriyi yayımla");
-  await expect(row.getByRole("gridcell", { name: "Yayın sürümü" })).toBeVisible();
-  await activate(row.getByRole("button", { name: "Yayından kaldır" }));
-  await confirm("Yayından kaldır");
-  await expect(row.getByRole("gridcell", { name: "Kaldırıldı" })).toBeVisible();
-  await activate(row.getByRole("button", { name: "Geçersiz kıl" }));
-  await confirm("Geçersiz kıl");
-  await expect(page.getByText("Sunucu, sürümü geçersiz kıldığını doğruladı.")).toBeVisible();
-  await expect(row.getByRole("gridcell", { name: "Geçersiz kılındı" })).toBeVisible();
-  await expect(row.getByRole("button", { name: "Geçersiz kıl" })).toHaveCount(0);
+  await activate(form.getByRole("button", { name: "Yayınla", exact: true }));
+  await confirm("Yayınla", "Sentetik belge r1 yayınlandı");
+  await expect(rowIn("Yayında")).toHaveCount(2);
+  await activate(rowIn("Yayında").last());
+  await expect(field).toHaveValue("Synthetic translation.");
+  await activate(form.getByRole("button", { name: "Kaldır", exact: true }));
+  await confirm("Kaldır", "Sentetik belge kaldırıldı");
+  await expect(rowIn("Kaldırıldı")).toHaveCount(1);
+  await activate(rowIn("Kaldırıldı"));
+  await activate(form.getByRole("button", { name: "Geçersiz kıl", exact: true }));
+  await confirm("Geçersiz kıl", "Sentetik belge geçersiz kılındı");
+  await expect(rowIn("Geçersiz")).toHaveCount(1);
   await page.reload();
   await activate(page.getByRole("tab", { name: "İçerik kataloğu" }));
-  await page.getByLabel("Belge", { exact: true }).selectOption({ label: "Sentetik belge" });
-  await expect(row.getByRole("gridcell", { name: "Geçersiz kılındı" })).toBeVisible();
+  await expect(rowIn("Geçersiz")).toHaveCount(1);
+  await activate(rowIn("Geçersiz"));
+  await expect(form.getByRole("button", { name: "Kapat", exact: true })).toBeVisible();
+  await expect(form.getByRole("button", { name: "Geçersiz kıl" })).toHaveCount(0);
   expect(state.writes.map(({ r }) => r.action)).toEqual([
     "draft",
     "publish",

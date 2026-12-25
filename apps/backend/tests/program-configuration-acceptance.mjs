@@ -30,7 +30,7 @@ test('Program agreement requirements and native recovery preserve plan and scope
    const discipline=(await must(owner,'discipline_save_v1',{org_id:org,name:'Configuration discipline',state:'active'},key())).primary_id;
    await api('center_discipline_set_v1',{discipline_id:discipline,state:'active'});
    await api('role_assign_v1',{person_id:person,role:'instructor',scope:{center_id:center}});
-   const rule={weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'};
+   const rule={weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'};
    await api('availability_save_v1',{resource:{kind:'person',id:person},rule});
    const room=(await api('room_save_v1',{name:'Configuration room',capacity:8})).primary_id;
    await api('availability_save_v1',{resource:{kind:'room',id:room},rule});

@@ -3,7 +3,7 @@ const { call } = vi.hoisted(() => ({ call: vi.fn() }));
 vi.mock("../../lib/scoped-backend", () => ({
   scopedBackend: vi.fn(async () => ({ call })),
 }));
-import { readPeoplePage } from "./people";
+import { readMemberPage, readPeoplePage } from "./people";
 const scope = {
   accountId: "019a7b00-0000-7000-8000-000000000002",
   orgId: "019a7b00-0000-7000-8000-000000000003",
@@ -53,6 +53,27 @@ describe("server-scoped member page", () => {
     });
     await readPeoplePage(scope, "", undefined, undefined, true);
     expect(call.mock.calls[1]![1]).not.toHaveProperty("include_member_rights_display");
+  });
+  it("limits the member list to people with a student relationship in every status filter", async () => {
+    call.mockResolvedValue({ items: [], next_cursor: null });
+    await readMemberPage(scope, "");
+    await readMemberPage(scope, "", "current-synthetic-page", "inactive");
+    expect(call.mock.calls[0]![1]).toMatchObject({
+      relationship: "student",
+      include_member_summary: true,
+      include_member_rights_display: true,
+    });
+    expect(call.mock.calls[0]![1]).not.toHaveProperty("student_status");
+    expect(call.mock.calls[1]![1]).toMatchObject({
+      relationship: "student",
+      student_status: "inactive",
+      page: { limit: 20, cursor: "current-synthetic-page" },
+    });
+  });
+  it("keeps the general people search open to non-members", async () => {
+    call.mockResolvedValue({ items: [], next_cursor: null });
+    await readPeoplePage(scope, "Fixture");
+    expect(call.mock.calls[0]![1]).not.toHaveProperty("relationship");
   });
   it("preserves server failures instead of replacing them with an empty successful page", async () => {
     const error = new Error("VERSION_CONFLICT");

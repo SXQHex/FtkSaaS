@@ -12,7 +12,7 @@ import { Field, FieldGroup, FieldLabel } from "@ftksaas/ui/components/field";
 import { Textarea } from "@ftksaas/ui/components/textarea";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
-import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 
 export function EventActionDialog({
   title,
@@ -26,6 +26,7 @@ export function EventActionDialog({
   onConfirm,
   onClose,
   locked = false,
+  pending = false,
   disabled = false,
   extra,
   notice,
@@ -42,6 +43,8 @@ export function EventActionDialog({
   onConfirm: () => void;
   onClose: () => void;
   locked?: boolean;
+  /** Hazırlık veya yazma sürerken basılan düğmede bekleme işareti gösterilir. */
+  pending?: boolean;
   disabled?: boolean;
   extra?: ReactNode;
   notice?: ReactNode;
@@ -115,13 +118,14 @@ export function EventActionDialog({
         <AlertDialogCancel ref={cancel} isDisabled={locked} onPress={onClose}>
           {t(($) => $.events.editor.cancel)}
         </AlertDialogCancel>
-        <Button
+        <PendingButton
           type="submit"
           form={formId}
+          pending={pending}
           isDisabled={locked || disabled || !reviewed || (requireReason && !reason.trim())}
         >
           {confirmLabel}
-        </Button>
+        </PendingButton>
       </AlertDialogFooter>
     </AlertDialog>
   );

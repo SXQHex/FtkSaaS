@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate } from "./device-input.js";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./test.js";
@@ -104,10 +105,7 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
     await activate(
       panel.getByRole("button", { name: common.memberProfile.actions.activate, exact: true }),
     );
-    await expect(
-      panel.getByText(common.memberProfile.studentStates.saved, { exact: true }),
-    ).toBeVisible();
-    await activate(panel.getByRole("button", { name: common.memberProfile.close, exact: true }));
+    await expectCompletion(page, common.memberProfile.studentSaved.activate, panel);
   });
   await test.step("preview and apply one program with that instructor and the real room", async () => {
     await page.goto(`${base}/schedule`);
@@ -141,10 +139,9 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
     await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
     await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
     await activate(panel.getByRole("button", { name: "Uygula", exact: true }));
-    await expect.poll(() => f.rights()[0]?.available).toBe(8);
-    await expect(panel.getByRole("button", { name: "Kapat", exact: true })).toBeVisible();
+    await expectCompletion(page, "Hak tahsis edildi", panel);
+    expect(f.rights()[0]?.available).toBe(8);
     expect(f.debt()).toBe("100000");
-    await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
   });
   if (starter)
     await test.step("the same Starter student cannot reserve while the sale debt is unpaid", async () => {
@@ -175,9 +172,7 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
     await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
     await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
     await activate(panel.getByRole("button", { name: "Tahsilatı kaydet", exact: true }));
-    await expect(
-      panel.getByText("Tahsilat ve güncel finans doğrulandı.", { exact: true }),
-    ).toBeVisible();
+    await expectCompletion(page, "Tahsilat kaydedildi", panel);
     expect(f.cash).toMatchObject({
       id: C.cash,
       amount_minor: "100000",
@@ -185,22 +180,16 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
       occurred_at: "2026-11-17T08:00:00Z",
     });
     expect(f.debt()).toBe("0");
-    await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
   });
   await test.step("reserve the same sale, mark the student and close with the assigned instructor", async () => {
     let panel = await bookStudent();
-    await expect(
-      panel.getByText("Rezervasyon kaydedildi; güncel rezervasyon, haklar ve seans okundu.", {
-        exact: true,
-      }),
-    ).toBeVisible();
+    await expectCompletion(page, "Rezervasyon oluşturuldu", panel);
     expect(f.rights()[0]).toMatchObject({
       sale_id: S.sale,
       available: 7,
       reserved: 1,
       consumed: 0,
     });
-    await activate(panel.getByRole("button", { name: "Vazgeç", exact: true }));
     await page.clock.setFixedTime(new Date("2026-11-17T09:05:00Z"));
     await activate(page.getByRole("button", { name: "Yoklamayı başlat", exact: true }));
     panel = page.getByRole("alertdialog");
@@ -210,10 +199,7 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
       "Space",
     );
     await activate(panel.getByRole("button", { name: "Yoklamayı başlat", exact: true }));
-    await expect(
-      panel.getByText("İşlem kaydedildi; güncel yoklama ve seans okundu.", { exact: true }),
-    ).toBeVisible();
-    await activate(panel.getByRole("button", { name: "Vazgeç", exact: true }));
+    await expectCompletion(page, "Yoklama başladı", panel);
     await activate(page.getByRole("tab", { name: "Yoklama", exact: true }));
     const tab = page.getByRole("tabpanel", { name: "Yoklama", exact: true });
     await activate(
@@ -224,9 +210,7 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
     await activate(
       tab.getByRole("button", { name: `Kaydet — ${f.person.display_name}`, exact: true }),
     );
-    await expect(
-      tab.getByText("İşlem kaydedildi; güncel yoklama ve seans okundu.", { exact: true }),
-    ).toBeVisible();
+    await expectCompletion(page, "Katılım kaydedildi");
     await activate(tab.getByRole("button", { name: "Yoklamayı kapat", exact: true }));
     panel = page.getByRole("alertdialog");
     await activate(
@@ -242,10 +226,7 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
       "Space",
     );
     await activate(panel.getByRole("button", { name: "Yoklamayı kapat", exact: true }));
-    await expect(
-      panel.getByText("İşlem kaydedildi; güncel yoklama ve seans okundu.", { exact: true }),
-    ).toBeVisible();
-    await activate(panel.getByRole("button", { name: "Vazgeç", exact: true }));
+    await expectCompletion(page, "Yoklama kapatıldı", panel);
     expect(f.rights()[0]).toMatchObject({
       person_id: I.self,
       sale_id: S.sale,

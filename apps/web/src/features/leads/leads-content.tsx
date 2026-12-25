@@ -1,7 +1,7 @@
 import { invalidateLeadPages, leadsKeys } from "./leads-query";
 import { useLeadFollowupOutcomes } from "./use-lead-followup-outcomes";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
-import { hasWorkspaceManagementScope } from "../workspace/workspace";
+import { hasCenterPermission, hasWorkspaceManagementScope } from "../workspace/workspace";
 import { useCallback, useEffect, useState } from "react";
 import {
   infiniteQueryOptions,
@@ -22,6 +22,7 @@ import { FollowupEditor, type MemberFollowupTarget } from "@/components/followup
 import { readOverviewWork } from "../overview/overview-work";
 import { LeadsPagination, LeadsView, type LeadTab } from "@/components/leads-view";
 import { LeadFollowups, type LeadFollowupRow } from "@/components/lead-followups";
+import type { LeadAccess } from "./lead-draft";
 import { LeadEditor, type LeadTarget } from "./lead-editor";
 import { ApplicationEditor } from "./application-editor";
 import { LeadApplicationsView } from "@/components/lead-lists";
@@ -82,6 +83,17 @@ export function LeadsContent({
       ? workspace.data
       : undefined;
   const timezone = current?.centers.find((row) => row.id === scope.centerId)?.timezone;
+  const manages = hasWorkspaceManagementScope(workspace.data, scope.centerId);
+  const ownPersonId = workspace.data?.selected?.self_context?.person_id;
+  const canWorkLeads = hasCenterPermission(workspace.data, scope.centerId, "crm.daily");
+  const leadAccess: LeadAccess = {
+    manages,
+    claimant: manages ? undefined : ownPersonId,
+    canWork: (assignedTo) =>
+      manages || (canWorkLeads && (!assignedTo || assignedTo === ownPersonId)),
+    canCreatePerson: hasCenterPermission(workspace.data, scope.centerId, "person.manage"),
+    canConvert: hasCenterPermission(workspace.data, scope.centerId, "person.activate"),
+  };
   const canReview = !workspace.isError && hasWorkspaceManagementScope(current, scope.centerId);
   const onLocked = useCallback((value: boolean) => setLocked(value), []);
   useEffect(() => {
@@ -152,7 +164,9 @@ export function LeadsContent({
       : [
           ...new Map(
             followupCandidates.data?.pages.flatMap((page) =>
-              page.items.filter((row) => row.state === "open").map((row) => [row.id, row] as const),
+              page.items
+                .filter((row) => row.state === "open" && leadAccess.canWork(row.assigned_to))
+                .map((row) => [row.id, row] as const),
             ),
           ).values(),
         ];
@@ -399,7 +413,7 @@ export function LeadsContent({
       due,
       overdue,
       tags: row.pipeline?.tags.map((tag) => tag.name) ?? [],
-      movable: row.state === "open",
+      movable: row.state === "open" && leadAccess.canWork(row.assigned_to),
     };
   });
   const followupDays = new Intl.DateTimeFormat("sv-SE", { timeZone: timezone });
@@ -465,6 +479,7 @@ export function LeadsContent({
               note: row.note,
               owner: row.assigned_name,
               completedAt: row.completed_at,
+              readOnly: !leadAccess.canWork(row.assigned_to),
               outcome: followupOutcomes[row.activity_id],
               completedLabel: row.completed_at ? shortFollowupDate(row.completed_at) : null,
               ...duePresentation(row.due_at),
@@ -627,7 +642,8 @@ export function LeadsContent({
         disabled={locked || !current}
         onSelect={(id) => select(id)}
         onStage={advanced ? (id, stage) => select(id, "stage", stage) : undefined}
-        onAdd={!leads.isError && current ? () => setTarget(null) : undefined}
+        offersAdd={!workspace.data || canWorkLeads}
+        onAdd={!leads.isError && current && canWorkLeads ? () => setTarget(null) : undefined}
         notice={
           <>
             {leads.isPending && <p role="status">{t(($) => $.leads.loading)}</p>}
@@ -670,7 +686,9 @@ export function LeadsContent({
           ) : undefined
         }
         onAddFollowup={
-          current && timezone && !leads.isError ? () => setPickingFollowup(true) : undefined
+          current && timezone && !leads.isError && canWorkLeads
+            ? () => setPickingFollowup(true)
+            : undefined
         }
         tasks={
           <div className="flex flex-col gap-3 pt-3">
@@ -925,6 +943,11 @@ export function LeadsContent({
           catalog={data?.pipeline_catalog}
           advanced={advanced}
           owners={owners}
+          access={leadAccess}
+          assigneeName={(personId) =>
+            data?.items.find((row) => row.assigned_to === personId)?.assigned_name ??
+            owners.find((row) => row.id === personId)?.name
+          }
           assignmentWritable={
             canReview && assignees.isSuccess && !assignees.isFetching && !assignees.isError
           }

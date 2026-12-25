@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
@@ -171,11 +172,8 @@ test("own waiting directory discovers sessions without reservations and leaves w
   await expect(page.getByText("Rezervasyonsuz bekleme dersi", { exact: true })).toBeVisible();
   await activate(page.getByRole("button", { name: "Sıradan çık", exact: true }));
   const dialog = await submit(page, "Sıradan çık");
-  await expect(
-    dialog.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Sıradan çıktın", dialog);
   expect(state.writes).toHaveLength(1);
-  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(page.getByText("Rezervasyonsuz bekleme dersi", { exact: true })).toHaveCount(0);
 });
 test("own unknown leave locks dismissal and reads receipt without repeating writer", async ({
@@ -190,9 +188,7 @@ test("own unknown leave locks dismissal and reads receipt without repeating writ
   await attemptOutsideDismissal(dialog);
   await expect(dialog).toBeVisible();
   await activate(dialog.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-  await expect(
-    dialog.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Sıradan çıktın", dialog);
   expect(state.writes).toHaveLength(1);
 });
 for (const action of ["accept", "reject"] as const)
@@ -204,9 +200,11 @@ for (const action of ["accept", "reject"] as const)
     await expect(page.getByText("Bilinmeyen seanstaki teklif", { exact: true })).toBeVisible();
     await activate(page.getByRole("button", { name: label, exact: true }));
     const dialog = await submit(page, label);
-    await expect(
-      dialog.getByText("İşlem kaydedildi; güncel kayıt okundu.", { exact: true }),
-    ).toBeVisible();
+    await expectCompletion(
+      page,
+      action === "accept" ? "Yer senin, rezervasyonun oluştu" : "Teklifi reddettin, sıran silindi",
+      dialog,
+    );
     expect(state.writes).toHaveLength(1);
     expect(state.writes[0]!.op).toBe(
       action === "accept" ? "seat_offer_accept_v1" : "seat_offer_reject_v1",

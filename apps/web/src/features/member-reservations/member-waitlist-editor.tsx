@@ -15,6 +15,7 @@ import {
   type WaitlistAction,
 } from "../session-detail/session-waitlist";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Field, FieldLabel, FieldDescription } from "@ftksaas/ui/components/field";
@@ -76,6 +77,10 @@ export function MemberWaitlistEditor({
   useEffect(() => {
     onLockChange(locked);
   }, [locked, onLockChange]);
+  useCompletion(
+    command.state === "saved" ? t(($) => $.memberReservations.completed[action]) : undefined,
+    onClose,
+  );
   const rights = useQuery({
     queryKey: memberReservationKeys.bookingRights(scope, personId, before.session.id, "flexible"),
     queryFn: (readContext) =>
@@ -122,6 +127,7 @@ export function MemberWaitlistEditor({
       locked={locked}
       action={{
         label,
+        pending: busy || command.busy,
         disabled: readOnly || !reviewed,
         onPress: () => {
           void form.handleSubmit();

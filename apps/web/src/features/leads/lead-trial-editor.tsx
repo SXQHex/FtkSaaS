@@ -23,6 +23,7 @@ import {
   readTrialResult,
 } from "./lead-trial";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { invalidateMemberReservationViews } from "../member-reservations/member-reservations-query";
 import { LeadCommandNotice } from "./lead-command-notice";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
@@ -139,6 +140,10 @@ export function LeadTrialEditor({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useCompletion(
+    command.state === "saved" ? t(($) => $.leads.completed.trial[mode]) : undefined,
+    onClose,
+  );
   useEffect(() => {
     for (const cause of [products.error, history.error, sessions.error])
       if (cause) accessLost(cause);
@@ -255,7 +260,8 @@ export function LeadTrialEditor({
           name: `${formatMinorAmount(row.price_minor, row.currency)} · ${date(row.expires_at)}`,
         }))}
       disabled={locked}
-      readOnly={!ready || command.state !== "ready" || command.unavailable}
+      pending={preparing || command.busy}
+      readOnly={!command.busy && (!ready || command.state !== "ready" || command.unavailable)}
       errors={errors}
       sessionContent={
         <>

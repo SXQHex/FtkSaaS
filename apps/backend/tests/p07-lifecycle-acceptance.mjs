@@ -1,8 +1,11 @@
 import {runOpsTick} from '../scripts/db.mjs';
+import {isolateOpsScopes} from './ops-scope-fixture.mjs';
 // Existing registry shard. Native Auth -> Edge -> RPC plus real dedicated LOGIN sessions.
 import {eraseNativeAccount} from '../scripts/native-account-erasure.mjs';
 import {verifyNativeStorageErasure} from './p07-storage-erasure-acceptance.mjs';
 import {verifyOrganizationErasure} from './organization-erasure-acceptance.mjs';
+import {centerManager,verifyOrganizationDeletionProgress} from './organization-deletion-progress-fixture.mjs';
+import {verifyAccountErasureCompletion} from './account-erasure-completion-fixture.mjs';
 import {beginBoundR2PilotErasure} from './r2-erasure-pilot-fixture.mjs';
 import test,{resources,step} from './p07-diagnostics.mjs';import assert from 'node:assert/strict';import {randomBytes} from 'node:crypto';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';
@@ -36,6 +39,8 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
  try{
   await db.query('insert into private.p07_billing_config values(true,900) on conflict(singleton) do update set quote_ttl_seconds=excluded.quote_ttl_seconds');
   await db.query('insert into private.p07_lifecycle_config values(true,300) on conflict(singleton) do update set reauth_max_age_seconds=excluded.reauth_max_age_seconds');
+  // The withdrawal period has its own acceptance in the account erasure fixture.
+  await db.query('update private.account_erasure_policy set withdrawal_days=0');
   const pay=await must(owner,'saas_payment_submit_v1',{org_id:org,amount_minor:'1000',currency:'TRY',reference:'synthetic P07 initial',occurred_at:new Date().toISOString()},key());
   await must(platform,'saas_payment_verify_v1',{org_id:org,payment_id:pay.primary_id,accepted:true},key());
   const sub=(await q('select * from core.saas_subscriptions where org_id=$1',[org]))[0];
@@ -116,10 +121,12 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
    const replayed=await must(owner,'permission_set_v1',grant,grantKey);
    assert.equal(replayed.operation_id,saved.operation_id);
    assert.equal(replayed.replayed,true);
+   const closingManager=await centerManager({db,owner,org,center});
    const preview=await must(owner,'organization_delete_preview_v1',{org_id:org,reason:'synthetic org deletion',all_data:true});
    const k=key(),body={org_id:org,all_data:true,preview:{id:preview.id,token:preview.token},reauth:owner.jwt};
    const deleted=await must(owner,'organization_delete_apply_v1',body,k);assert.equal((await must(owner,'organization_delete_apply_v1',body,k)).job_id,deleted.job_id);
    const altered=await call(owner,'organization_delete_apply_v1',{...body,preview:{id:preview.id,token:preview.token+'changed'}},k);assert.equal(altered.result.error.code,'IDEMPOTENCY_PAYLOAD_MISMATCH');
+   await verifyOrganizationDeletionProgress({db,owner,manager:closingManager,org,center,erasure:deleted.job_id});
 
    const request=(await q('select request_id from private.p07_privacy_jobs where id=$1',[deleted.job_id]))[0].request_id;
    await beginBoundR2PilotErasure({db,requestId:request,orgId:org});
@@ -228,8 +235,9 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
    assert.deepEqual(await operationalProof(),[{invitation_rows:1,activity_rows:0},{invitation_rows:0,activity_rows:1}]);
    await assert.rejects(c.query('select * from private.organization_operational_erasures'),/permission denied/);
   });
-  await t.test('P07 hosted lanes use separate native identities, serve global and tenant privacy in one tick and stop when disabled',async()=>{
+  await t.test('P07 hosted lanes use separate native identities, serve global and tenant privacy in one tick and stop when disabled',async nested=>{
    const login=async lane=>{const role='ftk_ops_'+lane,password=randomBytes(24).toString('hex');hostedRoles.push(role);await db.query(`alter role ${role} password '${password}'`);const u=new URL(context().env.DB_URL);u.username=role;u.password=password;const c=await guard.connect(u.href);clients.push(c);return c;};
+   const resumeBinding=await isolateOpsScopes(db);nested.after(resumeBinding);
    await db.query("insert into private.p07_worker_scopes values('ftk_ops_p07',$1)",[org]);await db.query("insert into private.p07_privacy_worker_scopes values('ftk_ops_p07_privacy',null),('ftk_ops_p07_privacy',$1)",[org]);await db.query("update private.ops_worker_health set enabled=true where lane in ('p07','p07_privacy')");
    const billing=await login('p07'),privacy=await login('p07_privacy');await assert.rejects(billing.query("select private.ops_tick_step('p07_privacy','start',null)"),/FORBIDDEN/);await assert.rejects(privacy.query('select * from private.ops_worker_health'),/permission denied/);
    await runOpsTick(billing,'p07');assert.equal((await q("select last_status from private.ops_worker_health where lane='p07'"))[0].last_status,'idle');
@@ -334,6 +342,18 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
     await db.query("insert into core.operation_receipts(id,actor_account_id,actor_fingerprint,operation,key_hash,payload_hash,state,result_expires_at) values($1,$2,$3,'account_session_label_v1',$4,$4,'succeeded',clock_timestamp()+interval '30 days')",[operationId,actorId,actorId,hash]);
     await db.query("insert into private.account_security_events(id,account_id,operation_id,action,session_id,affected_count) values($1,$2,$3,'session_labelled',$4,1)",[id,actorId,operationId,sessionId]);
    }
+   const ownSessionAudit=key(),foreignSessionAudit=key();
+   for(const [id,actorId,sessionId] of [[ownSessionAudit,memberAccount.id,member.session_id],[foreignSessionAudit,account.id,owner.session_id]]){
+    await db.query("insert into core.audit_events(id,org_id,actor_account_id,action,subject_table,subject_id) values($1,$2,$3,'account_session_label_v1','accounts',$3)",[id,org,actorId]);
+    await db.query("insert into private.audit_event_sessions(audit_event_id,org_id,account_id,session_id,session_started_at,device) values($1,$2,$3,$4,clock_timestamp(),'Synthetic device')",[id,org,actorId,sessionId]);
+   }
+   const sessionAudit=async id=>(await q('select session_id,session_started_at,device from private.audit_event_sessions where audit_event_id=$1',[id]))[0];
+   const foreignSessionAuditBefore=await sessionAudit(foreignSessionAudit);
+   const signIns=account=>q('select id,at,session_id,device from private.account_sign_ins where account_id=$1 order by id',[account]);
+   const ownSignIns=await signIns(memberAccount.id),foreignSignIns=await signIns(account.id);assert(ownSignIns.some(x=>x.session_id===member.session_id)&&foreignSignIns.length);
+   const linkUsage=account=>q('select u.link_id,u.last_used_on::text from private.account_link_usage u join core.account_links l on l.id=u.link_id where l.account_id=$1 order by u.link_id',[account]);
+   await db.query("insert into private.account_link_usage(link_id,last_used_on) select id,'2026-12-01' from core.account_links where account_id=any($1::uuid[]) on conflict(link_id) do nothing",[[memberAccount.id,account.id]]);
+   const foreignLinkUsage=await linkUsage(account.id);assert((await linkUsage(memberAccount.id)).length&&foreignLinkUsage.length);
    const securityEvent=async id=>(await q('select * from private.account_security_events where id=$1',[id]))[0];
    const ownSecurityBefore=await securityEvent(ownSecurityEvent),foreignSecurityBefore=await securityEvent(foreignSecurityEvent);
    await assert.rejects(db.query('update private.account_security_events set session_id=null where id=$1',[ownSecurityEvent]),/INTEGRITY_VIOLATION/);
@@ -418,6 +438,10 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
    const securityPass=await execute(c,securityEntry,true);assert.equal(securityPass.ok,true);
    assert.deepEqual(await securityEvent(ownSecurityEvent),{...ownSecurityBefore,session_id:null});
    assert.deepEqual(await securityEvent(foreignSecurityEvent),foreignSecurityBefore);
+   assert.deepEqual(await sessionAudit(ownSessionAudit),{session_id:null,session_started_at:null,device:null});
+   assert.deepEqual(await signIns(memberAccount.id),ownSignIns.map(x=>({...x,session_id:null,device:null})));assert.deepEqual(await signIns(account.id),foreignSignIns);
+   assert.deepEqual(await linkUsage(memberAccount.id),[]);assert.deepEqual(await linkUsage(account.id),foreignLinkUsage);
+   assert.deepEqual(await sessionAudit(foreignSessionAudit),foreignSessionAuditBefore);
    assert.deepEqual(await execute(c,securityEntry,true),securityPass);
    const securityProof=(await q('select minimized_rows from private.account_security_history_minimizations where request_id=$1',[request]))[0];
    assert.equal(Number(securityProof.minimized_rows),1);
@@ -444,6 +468,7 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
   });
   await t.test('native contact and Storage receipts block pre-erasure restore and preserve the control object',{timeout:120000},verifyNativeStorageErasure);
   await t.test('organization DB and Storage discharge the same isolated deletion request',{timeout:180000},verifyOrganizationErasure);
+  await t.test('a member deletion request runs by itself through native Auth to its closing receipt',{timeout:120000},()=>verifyAccountErasureCompletion({db,connect:url=>guard.connect(url)}));
   await t.test('a shared native identity keeps the other tenant copy after scoped projection erasure',async()=>{
    const c=await native('ftk_p07_privacy_worker'),role=(await c.query('select session_user as role')).rows[0].role;
    const {owner_person_id:ownerPerson}=(await q('select owner_person_id from core.organizations where id=$1',[org]))[0];

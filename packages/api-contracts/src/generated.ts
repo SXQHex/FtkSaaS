@@ -426,12 +426,12 @@ export type CurrencyBasis = ("sale_unit" | "fixed_unit")
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "Permission".
  */
-export type Permission = ("account.self" | "org.read" | "org.manage" | "org.owner" | "center.manage" | "policy.manage" | "person.read" | "person.manage" | "person.activate" | "person.merge" | "invite.student" | "invite.accept" | "schedule.read" | "schedule.manage" | "request.write" | "request.resolve" | "reservation.write" | "attendance.draft" | "attendance.close" | "attendance.correct" | "product.manage" | "sale.write" | "entitlement.correct" | "finance.read" | "finance.collect" | "finance.refund" | "earnings.manage" | "crm.daily" | "crm.manage" | "notification.self" | "report.read" | "report.export" | "import.execute" | "subscription.owner" | "saas.operator" | "event.manage" | "event.register" | "document.manage" | "document.accept" | "public.apply" | "system.worker" | "earnings.read" | "platform.owner" | "center.manager.assign" | "org.configuration" | "auth.recover" | "event.attendance" | "event.close" | "attendance.block" | "reservation.capacity_override" | "sale.discount")
+export type Permission = ("account.self" | "org.read" | "org.manage" | "org.owner" | "center.manage" | "policy.manage" | "person.read" | "person.manage" | "person.activate" | "person.merge" | "invite.student" | "invite.accept" | "schedule.read" | "schedule.manage" | "request.write" | "request.resolve" | "reservation.write" | "attendance.draft" | "attendance.close" | "attendance.correct" | "product.read" | "product.manage" | "sale.write" | "entitlement.correct" | "finance.read" | "finance.collect" | "finance.refund" | "earnings.manage" | "crm.read" | "crm.daily" | "crm.manage" | "notification.self" | "report.read" | "report.export" | "import.execute" | "subscription.owner" | "saas.operator" | "event.manage" | "event.register" | "document.manage" | "document.accept" | "public.apply" | "system.worker" | "earnings.read" | "platform.owner" | "center.manager.assign" | "org.configuration" | "auth.recover" | "event.attendance" | "event.close" | "attendance.block" | "reservation.capacity_override" | "sale.discount")
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "OperationName".
  */
-export type OperationName = ("account_get_v1" | "account_profile_update_v1" | "account_delete_preview_v1" | "account_delete_apply_v1" | "organizations_list_v1" | "organization_create_v1" | "organization_get_v1" | "organization_update_v1" | "organization_close_preview_v1" | "organization_close_apply_v1" | "organization_reopen_v1" | "organization_delete_preview_v1" | "organization_delete_apply_v1" | "centers_list_v1" | "center_create_v1" | "center_update_v1" | "room_save_v1" | "availability_save_v1" | "availability_exception_save_v1" | "policies_get_v1" | "policy_publish_v1" | "roles_list_v1" | "role_assign_v1" | "role_revoke_v1" | "permission_set_v1" | "org_manager_assign_v1" | "org_manager_revoke_v1" | "manager_self_assign_center_v1" | "account_access_send_v1" | "account_access_revoke_v1" | "account_access_accept_v1" | "account_link_remove_v1" | "people_list_v1" | "person_get_v1" | "person_create_v1" | "person_update_v1" | "student_activate_v1" | "student_deactivate_v1" | "person_merge_preview_v1" | "person_merge_approve_v1" | "person_merge_apply_v1" | "calendar_get_v1" | "class_save_v1" | "program_preview_v1" | "program_apply_v1" | "session_create_v1" | "session_get_v1" | "session_change_preview_v1" | "session_change_apply_v1" | "session_capacity_set_v1" | "session_cancel_preview_v1" | "session_cancel_apply_v1" | "replacement_session_create_v1" | "session_assignment_set_v1" | "lesson_request_create_v1" | "lesson_request_withdraw_v1" | "lesson_request_reject_v1" | "lesson_request_offer_alternative_v1" | "lesson_request_accept_alternative_v1" | "lesson_request_approve_v1" | "reservation_create_v1" | "reservation_cancel_v1" | "reservation_list_v1" | "waitlist_join_v1" | "waitlist_leave_v1" | "seat_offer_accept_v1" | "seat_offer_reject_v1" | "attendance_get_v1" | "attendance_mark_v1" | "attendance_close_v1" | "attendance_correct_preview_v1" | "attendance_correct_apply_v1" | "products_list_v1" | "product_publish_v1" | "sale_preview_v1" | "sale_apply_v1" | "entitlements_get_v1" | "entitlement_extend_v1" | "credit_adjust_v1" | "negative_limit_set_v1" | "freeze_preview_v1" | "freeze_apply_v1" | "freeze_end_preview_v1" | "freeze_end_apply_v1" | "sale_terminate_preview_v1" | "sale_terminate_apply_v1" | "sale_refund_preview_v1" | "sale_refund_apply_v1" | "sale_change_preview_v1" | "sale_change_apply_v1" | "sale_renew_preview_v1" | "sale_renew_apply_v1" | "finance_get_v1" | "collection_record_v1" | "collection_correct_preview_v1" | "collection_correct_apply_v1" | "student_credit_refund_v1" | "student_credit_offset_v1" | "debt_adjust_v1" | "instructor_agreement_publish_v1" | "earnings_list_v1" | "instructor_account_get_v1" | "instructor_payment_record_v1" | "instructor_payment_correct_v1" | "leads_list_v1" | "lead_save_v1" | "crm_activity_save_v1" | "trial_offer_create_v1" | "trial_registration_confirm_v1" | "lead_convert_v1" | "crm_followup_list_v1" | "segment_save_v1" | "automation_save_v1" | "notifications_list_v1" | "notification_mark_read_v1" | "notification_preferences_set_v1" | "report_get_v1" | "report_export_start_v1" | "report_file_get_v1" | "import_upload_prepare_v1" | "import_preview_v1" | "import_apply_v1" | "import_rows_list_v1" | "subscription_get_v1" | "subscription_upgrade_quote_v1" | "subscription_downgrade_request_v1" | "subscription_change_cancel_v1" | "subscription_renewal_set_v1" | "saas_payment_submit_v1" | "saas_payment_verify_v1" | "saas_grace_extend_v1" | "event_save_v1" | "event_publish_v1" | "event_register_v1" | "event_registration_cancel_v1" | "event_complete_v1" | "event_duty_verify_v1" | "event_cancel_preview_v1" | "event_cancel_apply_v1" | "event_list_v1" | "document_upload_prepare_v1" | "document_version_publish_v1" | "document_requirements_get_v1" | "document_accept_v1" | "publication_set_v1" | "public_calendar_get_v1" | "public_application_submit_v1" | "public_application_review_v1" | "operation_status_get_v1" | "preview_get_v1" | "job_status_get_v1" | "audit_list_v1" | "seat_offer_issue_v1" | "seat_offer_expire_v1" | "request_expire_v1" | "outbox_deliver_v1" | "reminder_schedule_v1" | "automation_run_v1" | "import_rows_process_v1" | "report_build_v1" | "privacy_execute_v1" | "subscription_boundary_apply_v1" | "class_assignment_set_v1" | "event_attendance_mark_v1" | "platform_owner_set_v1" | "platform_owner_remove_v1" | "center_manager_assign_v1" | "center_manager_revoke_v1" | "attendance_block_v1" | "event_attendance_close_v1" | "event_attendance_correct_v1" | "file_upload_complete_v1" | "negcredit_valuation_set_v1" | "disciplines_list_v1" | "discipline_save_v1" | "center_discipline_set_v1" | "person_discipline_set_v1" | "event_get_v1" | "event_registration_preview_v1" | "event_payment_prepare_v1" | "event_payment_get_v1" | "event_actual_start_record_v1" | "event_actual_start_correct_v1" | "management_state_get_v1" | "instructor_agreements_list_v1" | "reservation_impact_preview_v1" | "reservation_impact_apply_v1" | "settlement_movements_list_v1" | "settlement_requests_list_v1" | "settlement_request_get_v1" | "settlement_request_submit_v1" | "settlement_request_withdraw_v1" | "settlement_request_decide_v1" | "settlement_authority_get_v1" | "settlement_delegation_set_v1" | "settlement_authority_set_v1" | "negative_limits_get_v1" | "attendance_start_v1" | "document_publication_preview_v1" | "settings_catalog_get_v1" | "settings_get_v1" | "settings_update_v1" | "settings_reset_preview_v1" | "settings_reset_apply_v1" | "settings_history_get_v1" | "reservation_capacity_override_v1" | "account_sessions_list_v1" | "account_session_label_v1" | "account_sessions_revoke_v1" | "account_security_history_get_v1" | "media_get_v1" | "settings_template_resolve_v1" | "calendar_links_get_v1" | "calendar_link_create_v1" | "calendar_link_rotate_v1" | "calendar_link_revoke_v1" | "calendar_feed_get_v1" | "settings_preparation_resolve_v1" | "account_signup_check_v1" | "role_revoke_preview_v1" | "subscription_period_change_request_v1" | "instructor_agreement_get_v1" | "instructor_agreement_accept_v1" | "content_catalog_get_v1" | "content_catalog_save_v1" | "finance_directory_get_v1" | "products_management_list_v1" | "product_state_set_v1" | "freeze_cancel_preview_v1" | "freeze_cancel_apply_v1" | "member_finance_currencies_get_v1" | "member_document_contexts_get_v1" | "notifications_read_set_v1" | "management_work_list_v1" | "instructor_finance_directory_get_v1" | "import_directory_get_v1" | "tracking_directory_get_v1" | "document_directory_get_v1" | "studio_setup_list_v1" | "studio_setup_open_v1" | "attendance_correction_request_v1" | "platform_directory_get_v1" | "organization_billing_tax_get_v1" | "organization_billing_tax_set_v1" | "platform_organization_suspension_set_v1" | "audit_center_export_v1" | "platform_invoice_upload_prepare_v1" | "platform_invoice_publish_v1" | "organization_invoices_list_v1" | "organization_invoice_file_get_v1" | "platform_operator_access_set_v1" | "instructor_offers_list_v1" | "instructor_offer_send_v1" | "instructor_offer_decide_v1")
+export type OperationName = ("account_get_v1" | "account_profile_update_v1" | "account_delete_preview_v1" | "account_delete_apply_v1" | "organizations_list_v1" | "organization_create_v1" | "organization_get_v1" | "organization_update_v1" | "organization_close_preview_v1" | "organization_close_apply_v1" | "organization_reopen_v1" | "organization_delete_preview_v1" | "organization_delete_apply_v1" | "centers_list_v1" | "center_create_v1" | "center_update_v1" | "room_save_v1" | "availability_save_v1" | "availability_exception_save_v1" | "policies_get_v1" | "policy_publish_v1" | "roles_list_v1" | "role_assign_v1" | "role_revoke_v1" | "permission_set_v1" | "org_manager_assign_v1" | "org_manager_revoke_v1" | "manager_self_assign_center_v1" | "account_access_send_v1" | "account_access_revoke_v1" | "account_access_accept_v1" | "account_link_remove_v1" | "people_list_v1" | "person_get_v1" | "person_create_v1" | "person_update_v1" | "student_activate_v1" | "student_deactivate_v1" | "person_merge_preview_v1" | "person_merge_approve_v1" | "person_merge_apply_v1" | "calendar_get_v1" | "class_save_v1" | "program_preview_v1" | "program_apply_v1" | "session_create_v1" | "session_get_v1" | "session_change_preview_v1" | "session_change_apply_v1" | "session_capacity_set_v1" | "session_cancel_preview_v1" | "session_cancel_apply_v1" | "replacement_session_create_v1" | "session_assignment_set_v1" | "lesson_request_create_v1" | "lesson_request_withdraw_v1" | "lesson_request_reject_v1" | "lesson_request_offer_alternative_v1" | "lesson_request_accept_alternative_v1" | "lesson_request_approve_v1" | "reservation_create_v1" | "reservation_cancel_v1" | "reservation_list_v1" | "waitlist_join_v1" | "waitlist_leave_v1" | "seat_offer_accept_v1" | "seat_offer_reject_v1" | "attendance_get_v1" | "attendance_mark_v1" | "attendance_close_v1" | "attendance_correct_preview_v1" | "attendance_correct_apply_v1" | "products_list_v1" | "product_publish_v1" | "sale_preview_v1" | "sale_apply_v1" | "entitlements_get_v1" | "entitlement_extend_v1" | "credit_adjust_v1" | "negative_limit_set_v1" | "freeze_preview_v1" | "freeze_apply_v1" | "freeze_end_preview_v1" | "freeze_end_apply_v1" | "sale_terminate_preview_v1" | "sale_terminate_apply_v1" | "sale_refund_preview_v1" | "sale_refund_apply_v1" | "sale_change_preview_v1" | "sale_change_apply_v1" | "sale_renew_preview_v1" | "sale_renew_apply_v1" | "finance_get_v1" | "collection_record_v1" | "collection_correct_preview_v1" | "collection_correct_apply_v1" | "student_credit_refund_v1" | "student_credit_offset_v1" | "debt_adjust_v1" | "instructor_agreement_publish_v1" | "earnings_list_v1" | "instructor_account_get_v1" | "instructor_payment_record_v1" | "instructor_payment_correct_v1" | "leads_list_v1" | "lead_save_v1" | "crm_activity_save_v1" | "trial_offer_create_v1" | "trial_registration_confirm_v1" | "lead_convert_v1" | "crm_followup_list_v1" | "segment_save_v1" | "automation_save_v1" | "notifications_list_v1" | "notification_mark_read_v1" | "notification_preferences_set_v1" | "report_get_v1" | "report_export_start_v1" | "report_file_get_v1" | "import_upload_prepare_v1" | "import_preview_v1" | "import_apply_v1" | "import_rows_list_v1" | "subscription_get_v1" | "subscription_upgrade_quote_v1" | "subscription_downgrade_request_v1" | "subscription_change_cancel_v1" | "subscription_renewal_set_v1" | "saas_payment_submit_v1" | "saas_payment_verify_v1" | "saas_grace_extend_v1" | "event_save_v1" | "event_publish_v1" | "event_register_v1" | "event_registration_cancel_v1" | "event_complete_v1" | "event_duty_verify_v1" | "event_cancel_preview_v1" | "event_cancel_apply_v1" | "event_list_v1" | "document_upload_prepare_v1" | "document_version_publish_v1" | "document_requirements_get_v1" | "document_accept_v1" | "publication_set_v1" | "public_calendar_get_v1" | "public_application_submit_v1" | "public_application_review_v1" | "operation_status_get_v1" | "preview_get_v1" | "job_status_get_v1" | "audit_list_v1" | "seat_offer_issue_v1" | "seat_offer_expire_v1" | "request_expire_v1" | "outbox_deliver_v1" | "reminder_schedule_v1" | "automation_run_v1" | "import_rows_process_v1" | "report_build_v1" | "privacy_execute_v1" | "subscription_boundary_apply_v1" | "class_assignment_set_v1" | "event_attendance_mark_v1" | "platform_owner_set_v1" | "platform_owner_remove_v1" | "center_manager_assign_v1" | "center_manager_revoke_v1" | "attendance_block_v1" | "event_attendance_close_v1" | "event_attendance_correct_v1" | "file_upload_complete_v1" | "negcredit_valuation_set_v1" | "disciplines_list_v1" | "discipline_save_v1" | "center_discipline_set_v1" | "person_discipline_set_v1" | "event_get_v1" | "event_registration_preview_v1" | "event_payment_prepare_v1" | "event_payment_get_v1" | "event_actual_start_record_v1" | "event_actual_start_correct_v1" | "management_state_get_v1" | "instructor_agreements_list_v1" | "reservation_impact_preview_v1" | "reservation_impact_apply_v1" | "settlement_movements_list_v1" | "settlement_requests_list_v1" | "settlement_request_get_v1" | "settlement_request_submit_v1" | "settlement_request_withdraw_v1" | "settlement_request_decide_v1" | "settlement_authority_get_v1" | "settlement_delegation_set_v1" | "settlement_authority_set_v1" | "negative_limits_get_v1" | "attendance_start_v1" | "document_publication_preview_v1" | "settings_catalog_get_v1" | "settings_get_v1" | "settings_update_v1" | "settings_reset_preview_v1" | "settings_reset_apply_v1" | "settings_history_get_v1" | "reservation_capacity_override_v1" | "account_sessions_list_v1" | "account_session_label_v1" | "account_session_location_record_v1" | "account_sessions_revoke_v1" | "account_security_history_get_v1" | "media_get_v1" | "settings_template_resolve_v1" | "calendar_links_get_v1" | "calendar_link_create_v1" | "calendar_link_rotate_v1" | "calendar_link_revoke_v1" | "calendar_feed_get_v1" | "settings_preparation_resolve_v1" | "account_signup_check_v1" | "account_invitation_get_v1" | "account_invitation_password_start_v1" | "role_revoke_preview_v1" | "subscription_period_change_request_v1" | "instructor_agreement_get_v1" | "instructor_agreement_accept_v1" | "content_catalog_get_v1" | "content_catalog_save_v1" | "finance_directory_get_v1" | "products_management_list_v1" | "product_state_set_v1" | "freeze_cancel_preview_v1" | "freeze_cancel_apply_v1" | "member_finance_currencies_get_v1" | "member_document_contexts_get_v1" | "notifications_read_set_v1" | "management_work_list_v1" | "instructor_finance_directory_get_v1" | "import_directory_get_v1" | "tracking_directory_get_v1" | "document_directory_get_v1" | "studio_setup_list_v1" | "studio_setup_open_v1" | "attendance_correction_request_v1" | "platform_directory_get_v1" | "organization_billing_tax_get_v1" | "organization_billing_tax_set_v1" | "platform_organization_suspension_set_v1" | "audit_center_export_v1" | "platform_invoice_upload_prepare_v1" | "platform_invoice_publish_v1" | "organization_invoices_list_v1" | "organization_invoice_file_get_v1" | "platform_operator_access_set_v1" | "instructor_offers_list_v1" | "instructor_offer_send_v1" | "instructor_offer_decide_v1" | "page_reads_get_v1" | "account_delete_status_get_v1" | "account_delete_cancel_v1" | "organization_export_start_v1" | "notification_dispatch_retry_v1" | "platform_plan_sale_set_v1")
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "EntityType".
@@ -690,6 +690,7 @@ lifecycle_impact?: LifecycleImpact
 configuration_requirement?: ScheduleConfigurationRequirement
 freeze_cancellation?: FreezeCancellationImpact
 collection_action?: CollectionActionImpact
+notify_member_count?: Count
 }
 /**
  * Organization-scoped immutable student number, starting at 1001. Decimal string preserves bigint precision; never an authentication proof.
@@ -975,6 +976,37 @@ export type PlanLimit = (FinitePlanLimit | UnlimitedPlanLimit)
  */
 export type PlanLimitKey = ("active_students" | "instructors" | "centers" | "rooms" | "disciplines")
 /**
+ * deleted: the account was removed; system: a worker wrote the row.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AuditActorState".
+ */
+export type AuditActorState = ("active" | "deleted" | "system")
+/**
+ * center: the center's own record; shared: an organization record the center works under; organization: visible to organization readers only.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AuditScope".
+ */
+export type AuditScope = ("center" | "shared" | "organization")
+/**
+ * A sign-in or security event of an account, listed in the center audit under module SECURITY.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AuditAccountEvent".
+ */
+export type AuditAccountEvent = ("signed_in" | "session_labelled" | "session_revoked" | "other_sessions_revoked" | "totp_enabled" | "totp_disabled" | "email_changed" | "phone_changed" | "identity_linked" | "identity_unlinked")
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AuditAction".
+ */
+export type AuditAction = (OperationName | AuditAccountEvent)
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "TrackingKind".
+ */
+export type TrackingKind = ("operation" | "preview" | "job" | "automation_run" | "audit_export" | "organization_export" | "notification_dispatch" | "account_deletion" | "organization_deletion")
+/**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "Request_availability_save".
  */
@@ -1086,7 +1118,7 @@ permission?: Permission
 enabled?: Bool
 /**
  * @minItems 1
- * @maxItems 51
+ * @maxItems 53
  */
 grants?: [{
 permission: Permission
@@ -2246,8 +2278,14 @@ subject?: SubjectRef
 interval?: Interval
 page: Page
 query?: string
-module?: ("M01" | "M02" | "M03" | "M04" | "M05" | "M06" | "M07" | "M08" | "M09" | "M10" | "M11" | "M12" | "M13" | "M14" | "M17" | "X")
+/**
+ * @minItems 1
+ * @maxItems 100
+ */
+query_actions?: [AuditAction, ...(AuditAction)[]]
+module?: ("M01" | "M02" | "M03" | "M04" | "M05" | "M06" | "M07" | "M08" | "M09" | "M10" | "M11" | "M12" | "M13" | "M14" | "M17" | "X" | "SECURITY")
 result?: "recorded"
+outcome?: ("recorded" | "rejected" | "failed" | "all")
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -2422,6 +2460,11 @@ export type CrmContactIntakeView1 = {
 [k: string]: unknown
 }
 /**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "PrivacyRequestState".
+ */
+export type PrivacyRequestState = ("requested" | "running" | "partial" | "completed" | "failed" | "cancelled")
+/**
  * All UUIDs generated by FtkSaaS must be RFC 9562 UUIDv7. Provider-issued IDs retain their original version.
  *
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -2546,7 +2589,7 @@ registration_id?: string
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "ManagementProjection".
  */
-export type ManagementProjection = (ManagementProjectionAccountProfileUpdateV1 | ManagementProjectionAccountDeletePreviewV1 | ManagementProjectionAccountDeleteApplyV1 | ManagementProjectionOrganizationCreateV1 | ManagementProjectionOrganizationUpdateV1 | ManagementProjectionOrganizationClosePreviewV1 | ManagementProjectionOrganizationCloseApplyV1 | ManagementProjectionOrganizationReopenV1 | ManagementProjectionOrganizationDeletePreviewV1 | ManagementProjectionOrganizationDeleteApplyV1 | ManagementProjectionCenterCreateV1 | ManagementProjectionCenterUpdateV1 | ManagementProjectionRoomSaveV1 | ManagementProjectionAvailabilitySaveV1 | ManagementProjectionAvailabilityExceptionSaveV1 | ManagementProjectionPolicyPublishV1 | ManagementProjectionRoleAssignV1 | ManagementProjectionRoleRevokeV1 | ManagementProjectionPermissionSetV1 | ManagementProjectionOrgManagerAssignV1 | ManagementProjectionOrgManagerRevokeV1 | ManagementProjectionManagerSelfAssignCenterV1 | ManagementProjectionAccountAccessSendV1 | ManagementProjectionAccountAccessRevokeV1 | ManagementProjectionAccountAccessAcceptV1 | ManagementProjectionAccountLinkRemoveV1 | ManagementProjectionPersonCreateV1 | ManagementProjectionPersonUpdateV1 | ManagementProjectionStudentActivateV1 | ManagementProjectionStudentDeactivateV1 | ManagementProjectionPersonMergePreviewV1 | ManagementProjectionPersonMergeApproveV1 | ManagementProjectionPersonMergeApplyV1 | ManagementProjectionClassSaveV1 | ManagementProjectionProgramPreviewV1 | ManagementProjectionProgramApplyV1 | ManagementProjectionSessionCreateV1 | ManagementProjectionSessionChangePreviewV1 | ManagementProjectionSessionChangeApplyV1 | ManagementProjectionSessionCapacitySetV1 | ManagementProjectionSessionCancelPreviewV1 | ManagementProjectionSessionCancelApplyV1 | ManagementProjectionReplacementSessionCreateV1 | ManagementProjectionSessionAssignmentSetV1 | ManagementProjectionLessonRequestCreateV1 | ManagementProjectionLessonRequestWithdrawV1 | ManagementProjectionLessonRequestRejectV1 | ManagementProjectionLessonRequestOfferAlternativeV1 | ManagementProjectionLessonRequestAcceptAlternativeV1 | ManagementProjectionLessonRequestApproveV1 | ManagementProjectionReservationCreateV1 | ManagementProjectionReservationCancelV1 | ManagementProjectionWaitlistJoinV1 | ManagementProjectionWaitlistLeaveV1 | ManagementProjectionSeatOfferAcceptV1 | ManagementProjectionSeatOfferRejectV1 | ManagementProjectionAttendanceMarkV1 | ManagementProjectionAttendanceCloseV1 | ManagementProjectionAttendanceCorrectPreviewV1 | ManagementProjectionAttendanceCorrectApplyV1 | ManagementProjectionProductPublishV1 | ManagementProjectionSalePreviewV1 | ManagementProjectionSaleApplyV1 | ManagementProjectionEntitlementExtendV1 | ManagementProjectionCreditAdjustV1 | ManagementProjectionNegativeLimitSetV1 | ManagementProjectionFreezePreviewV1 | ManagementProjectionFreezeApplyV1 | ManagementProjectionFreezeEndPreviewV1 | ManagementProjectionFreezeEndApplyV1 | ManagementProjectionSaleTerminatePreviewV1 | ManagementProjectionSaleTerminateApplyV1 | ManagementProjectionSaleRefundPreviewV1 | ManagementProjectionSaleRefundApplyV1 | ManagementProjectionSaleChangePreviewV1 | ManagementProjectionSaleChangeApplyV1 | ManagementProjectionSaleRenewPreviewV1 | ManagementProjectionSaleRenewApplyV1 | ManagementProjectionCollectionRecordV1 | ManagementProjectionCollectionCorrectPreviewV1 | ManagementProjectionCollectionCorrectApplyV1 | ManagementProjectionStudentCreditRefundV1 | ManagementProjectionStudentCreditOffsetV1 | ManagementProjectionDebtAdjustV1 | ManagementProjectionInstructorAgreementPublishV1 | ManagementProjectionInstructorPaymentRecordV1 | ManagementProjectionInstructorPaymentCorrectV1 | ManagementProjectionLeadSaveV1 | ManagementProjectionCrmActivitySaveV1 | ManagementProjectionTrialOfferCreateV1 | ManagementProjectionTrialRegistrationConfirmV1 | ManagementProjectionLeadConvertV1 | ManagementProjectionSegmentSaveV1 | ManagementProjectionAutomationSaveV1 | ManagementProjectionNotificationMarkReadV1 | ManagementProjectionNotificationPreferencesSetV1 | ManagementProjectionReportExportStartV1 | ManagementProjectionImportUploadPrepareV1 | ManagementProjectionImportPreviewV1 | ManagementProjectionImportApplyV1 | ManagementProjectionSubscriptionUpgradeQuoteV1 | ManagementProjectionSubscriptionDowngradeRequestV1 | ManagementProjectionSubscriptionChangeCancelV1 | ManagementProjectionSubscriptionRenewalSetV1 | ManagementProjectionSaasPaymentSubmitV1 | ManagementProjectionSaasPaymentVerifyV1 | ManagementProjectionSaasGraceExtendV1 | ManagementProjectionEventSaveV1 | ManagementProjectionEventPublishV1 | ManagementProjectionEventRegisterV1 | ManagementProjectionEventRegistrationCancelV1 | ManagementProjectionEventCompleteV1 | ManagementProjectionEventDutyVerifyV1 | ManagementProjectionEventCancelPreviewV1 | ManagementProjectionEventCancelApplyV1 | ManagementProjectionDocumentUploadPrepareV1 | ManagementProjectionDocumentVersionPublishV1 | ManagementProjectionDocumentAcceptV1 | ManagementProjectionPublicationSetV1 | ManagementProjectionPublicApplicationSubmitV1 | ManagementProjectionPublicApplicationReviewV1 | ManagementProjectionClassAssignmentSetV1 | ManagementProjectionEventAttendanceMarkV1 | ManagementProjectionPlatformOwnerSetV1 | ManagementProjectionPlatformOwnerRemoveV1 | ManagementProjectionCenterManagerAssignV1 | ManagementProjectionCenterManagerRevokeV1 | ManagementProjectionAttendanceBlockV1 | ManagementProjectionEventAttendanceCloseV1 | ManagementProjectionEventAttendanceCorrectV1 | ManagementProjectionFileUploadCompleteV1 | ManagementProjectionNegcreditValuationSetV1 | ManagementProjectionDisciplineSaveV1 | ManagementProjectionCenterDisciplineSetV1 | ManagementProjectionPersonDisciplineSetV1 | ManagementProjectionEventRegistrationPreviewV1 | ManagementProjectionEventPaymentPrepareV1 | ManagementProjectionEventActualStartRecordV1 | ManagementProjectionEventActualStartCorrectV1 | ManagementProjectionReservationImpactPreviewV1 | ManagementProjectionReservationImpactApplyV1 | ManagementProjectionSettlementRequestSubmitV1 | ManagementProjectionSettlementRequestWithdrawV1 | ManagementProjectionSettlementRequestDecideV1 | ManagementProjectionSettlementDelegationSetV1 | ManagementProjectionSettlementAuthoritySetV1 | ManagementProjectionAttendanceStartV1 | ManagementProjectionDocumentPublicationPreviewV1 | ManagementProjectionReservationCapacityOverrideV1 | ManagementProjectionRoleRevokePreviewV1 | ManagementProjectionSubscriptionPeriodChangeRequestV1 | ManagementProjectionInstructorAgreementAcceptV1 | ManagementProjectionSettingsUpdateV1 | ManagementProjectionContentCatalogSaveV1 | ManagementProjectionProductStateSetV1 | ManagementProjectionFreezeCancelPreviewV1 | ManagementProjectionFreezeCancelApplyV1 | ManagementProjectionAttendanceCorrectionRequestV1 | ManagementProjectionOrganizationBillingTaxSetV1 | ManagementProjectionPlatformOrganizationSuspensionSetV1 | ManagementProjectionPlatformInvoiceUploadPrepareV1 | ManagementProjectionPlatformInvoicePublishV1 | ManagementProjectionPlatformOperatorAccessSetV1 | ManagementProjectionInstructorOfferSendV1 | ManagementProjectionInstructorOfferDecideV1)
+export type ManagementProjection = (ManagementProjectionAccountProfileUpdateV1 | ManagementProjectionAccountDeletePreviewV1 | ManagementProjectionAccountDeleteApplyV1 | ManagementProjectionOrganizationCreateV1 | ManagementProjectionOrganizationUpdateV1 | ManagementProjectionOrganizationClosePreviewV1 | ManagementProjectionOrganizationCloseApplyV1 | ManagementProjectionOrganizationReopenV1 | ManagementProjectionOrganizationDeletePreviewV1 | ManagementProjectionOrganizationDeleteApplyV1 | ManagementProjectionCenterCreateV1 | ManagementProjectionCenterUpdateV1 | ManagementProjectionRoomSaveV1 | ManagementProjectionAvailabilitySaveV1 | ManagementProjectionAvailabilityExceptionSaveV1 | ManagementProjectionPolicyPublishV1 | ManagementProjectionRoleAssignV1 | ManagementProjectionRoleRevokeV1 | ManagementProjectionPermissionSetV1 | ManagementProjectionOrgManagerAssignV1 | ManagementProjectionOrgManagerRevokeV1 | ManagementProjectionManagerSelfAssignCenterV1 | ManagementProjectionAccountAccessSendV1 | ManagementProjectionAccountAccessRevokeV1 | ManagementProjectionAccountAccessAcceptV1 | ManagementProjectionAccountLinkRemoveV1 | ManagementProjectionPersonCreateV1 | ManagementProjectionPersonUpdateV1 | ManagementProjectionStudentActivateV1 | ManagementProjectionStudentDeactivateV1 | ManagementProjectionPersonMergePreviewV1 | ManagementProjectionPersonMergeApproveV1 | ManagementProjectionPersonMergeApplyV1 | ManagementProjectionClassSaveV1 | ManagementProjectionProgramPreviewV1 | ManagementProjectionProgramApplyV1 | ManagementProjectionSessionCreateV1 | ManagementProjectionSessionChangePreviewV1 | ManagementProjectionSessionChangeApplyV1 | ManagementProjectionSessionCapacitySetV1 | ManagementProjectionSessionCancelPreviewV1 | ManagementProjectionSessionCancelApplyV1 | ManagementProjectionReplacementSessionCreateV1 | ManagementProjectionSessionAssignmentSetV1 | ManagementProjectionLessonRequestCreateV1 | ManagementProjectionLessonRequestWithdrawV1 | ManagementProjectionLessonRequestRejectV1 | ManagementProjectionLessonRequestOfferAlternativeV1 | ManagementProjectionLessonRequestAcceptAlternativeV1 | ManagementProjectionLessonRequestApproveV1 | ManagementProjectionReservationCreateV1 | ManagementProjectionReservationCancelV1 | ManagementProjectionWaitlistJoinV1 | ManagementProjectionWaitlistLeaveV1 | ManagementProjectionSeatOfferAcceptV1 | ManagementProjectionSeatOfferRejectV1 | ManagementProjectionAttendanceMarkV1 | ManagementProjectionAttendanceCloseV1 | ManagementProjectionAttendanceCorrectPreviewV1 | ManagementProjectionAttendanceCorrectApplyV1 | ManagementProjectionProductPublishV1 | ManagementProjectionSalePreviewV1 | ManagementProjectionSaleApplyV1 | ManagementProjectionEntitlementExtendV1 | ManagementProjectionCreditAdjustV1 | ManagementProjectionNegativeLimitSetV1 | ManagementProjectionFreezePreviewV1 | ManagementProjectionFreezeApplyV1 | ManagementProjectionFreezeEndPreviewV1 | ManagementProjectionFreezeEndApplyV1 | ManagementProjectionSaleTerminatePreviewV1 | ManagementProjectionSaleTerminateApplyV1 | ManagementProjectionSaleRefundPreviewV1 | ManagementProjectionSaleRefundApplyV1 | ManagementProjectionSaleChangePreviewV1 | ManagementProjectionSaleChangeApplyV1 | ManagementProjectionSaleRenewPreviewV1 | ManagementProjectionSaleRenewApplyV1 | ManagementProjectionCollectionRecordV1 | ManagementProjectionCollectionCorrectPreviewV1 | ManagementProjectionCollectionCorrectApplyV1 | ManagementProjectionStudentCreditRefundV1 | ManagementProjectionStudentCreditOffsetV1 | ManagementProjectionDebtAdjustV1 | ManagementProjectionInstructorAgreementPublishV1 | ManagementProjectionInstructorPaymentRecordV1 | ManagementProjectionInstructorPaymentCorrectV1 | ManagementProjectionLeadSaveV1 | ManagementProjectionCrmActivitySaveV1 | ManagementProjectionTrialOfferCreateV1 | ManagementProjectionTrialRegistrationConfirmV1 | ManagementProjectionLeadConvertV1 | ManagementProjectionSegmentSaveV1 | ManagementProjectionAutomationSaveV1 | ManagementProjectionNotificationMarkReadV1 | ManagementProjectionNotificationPreferencesSetV1 | ManagementProjectionReportExportStartV1 | ManagementProjectionImportUploadPrepareV1 | ManagementProjectionImportPreviewV1 | ManagementProjectionImportApplyV1 | ManagementProjectionSubscriptionUpgradeQuoteV1 | ManagementProjectionSubscriptionDowngradeRequestV1 | ManagementProjectionSubscriptionChangeCancelV1 | ManagementProjectionSubscriptionRenewalSetV1 | ManagementProjectionSaasPaymentSubmitV1 | ManagementProjectionSaasPaymentVerifyV1 | ManagementProjectionSaasGraceExtendV1 | ManagementProjectionEventSaveV1 | ManagementProjectionEventPublishV1 | ManagementProjectionEventRegisterV1 | ManagementProjectionEventRegistrationCancelV1 | ManagementProjectionEventCompleteV1 | ManagementProjectionEventDutyVerifyV1 | ManagementProjectionEventCancelPreviewV1 | ManagementProjectionEventCancelApplyV1 | ManagementProjectionDocumentUploadPrepareV1 | ManagementProjectionDocumentVersionPublishV1 | ManagementProjectionDocumentAcceptV1 | ManagementProjectionPublicationSetV1 | ManagementProjectionPublicApplicationSubmitV1 | ManagementProjectionPublicApplicationReviewV1 | ManagementProjectionClassAssignmentSetV1 | ManagementProjectionEventAttendanceMarkV1 | ManagementProjectionPlatformOwnerSetV1 | ManagementProjectionPlatformOwnerRemoveV1 | ManagementProjectionCenterManagerAssignV1 | ManagementProjectionCenterManagerRevokeV1 | ManagementProjectionAttendanceBlockV1 | ManagementProjectionEventAttendanceCloseV1 | ManagementProjectionEventAttendanceCorrectV1 | ManagementProjectionFileUploadCompleteV1 | ManagementProjectionNegcreditValuationSetV1 | ManagementProjectionDisciplineSaveV1 | ManagementProjectionCenterDisciplineSetV1 | ManagementProjectionPersonDisciplineSetV1 | ManagementProjectionEventRegistrationPreviewV1 | ManagementProjectionEventPaymentPrepareV1 | ManagementProjectionEventActualStartRecordV1 | ManagementProjectionEventActualStartCorrectV1 | ManagementProjectionReservationImpactPreviewV1 | ManagementProjectionReservationImpactApplyV1 | ManagementProjectionSettlementRequestSubmitV1 | ManagementProjectionSettlementRequestWithdrawV1 | ManagementProjectionSettlementRequestDecideV1 | ManagementProjectionSettlementDelegationSetV1 | ManagementProjectionSettlementAuthoritySetV1 | ManagementProjectionAttendanceStartV1 | ManagementProjectionDocumentPublicationPreviewV1 | ManagementProjectionReservationCapacityOverrideV1 | ManagementProjectionRoleRevokePreviewV1 | ManagementProjectionSubscriptionPeriodChangeRequestV1 | ManagementProjectionInstructorAgreementAcceptV1 | ManagementProjectionSettingsUpdateV1 | ManagementProjectionContentCatalogSaveV1 | ManagementProjectionProductStateSetV1 | ManagementProjectionFreezeCancelPreviewV1 | ManagementProjectionFreezeCancelApplyV1 | ManagementProjectionAttendanceCorrectionRequestV1 | ManagementProjectionOrganizationBillingTaxSetV1 | ManagementProjectionPlatformOrganizationSuspensionSetV1 | ManagementProjectionPlatformInvoiceUploadPrepareV1 | ManagementProjectionPlatformInvoicePublishV1 | ManagementProjectionPlatformOperatorAccessSetV1 | ManagementProjectionInstructorOfferSendV1 | ManagementProjectionInstructorOfferDecideV1 | ManagementProjectionAuditCenterExportV1 | ManagementProjectionOrganizationExportStartV1 | ManagementProjectionNotificationDispatchRetryV1 | ManagementProjectionPlatformPlanSaleSetV1)
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "ReservationProtectionChange".
@@ -2593,6 +2636,14 @@ display_name: string
 created_at: Instant
 linked: boolean
 can_send_invitation: boolean
+/**
+ * When the active account link was created. Present only on linked rows.
+ */
+linked_at?: string
+/**
+ * Last calendar day the linked account used this organization, in the used center's timezone. Present only on linked rows; null until the first recorded use. Use of another organization is never reflected.
+ */
+last_used_on?: (Date | null)
 })
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -2719,12 +2770,12 @@ page?: Page
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "ManagementOperationName".
  */
-export type ManagementOperationName = ("account_profile_update_v1" | "account_delete_preview_v1" | "account_delete_apply_v1" | "organization_create_v1" | "organization_update_v1" | "organization_close_preview_v1" | "organization_close_apply_v1" | "organization_reopen_v1" | "organization_delete_preview_v1" | "organization_delete_apply_v1" | "center_create_v1" | "center_update_v1" | "room_save_v1" | "availability_save_v1" | "availability_exception_save_v1" | "policy_publish_v1" | "role_assign_v1" | "role_revoke_v1" | "permission_set_v1" | "org_manager_assign_v1" | "org_manager_revoke_v1" | "manager_self_assign_center_v1" | "account_access_send_v1" | "account_access_revoke_v1" | "account_access_accept_v1" | "account_link_remove_v1" | "person_create_v1" | "person_update_v1" | "student_activate_v1" | "student_deactivate_v1" | "person_merge_preview_v1" | "person_merge_approve_v1" | "person_merge_apply_v1" | "class_save_v1" | "program_preview_v1" | "program_apply_v1" | "session_create_v1" | "session_change_preview_v1" | "session_change_apply_v1" | "session_capacity_set_v1" | "session_cancel_preview_v1" | "session_cancel_apply_v1" | "replacement_session_create_v1" | "session_assignment_set_v1" | "lesson_request_create_v1" | "lesson_request_withdraw_v1" | "lesson_request_reject_v1" | "lesson_request_offer_alternative_v1" | "lesson_request_accept_alternative_v1" | "lesson_request_approve_v1" | "reservation_create_v1" | "reservation_cancel_v1" | "waitlist_join_v1" | "waitlist_leave_v1" | "seat_offer_accept_v1" | "seat_offer_reject_v1" | "attendance_mark_v1" | "attendance_close_v1" | "attendance_correct_preview_v1" | "attendance_correct_apply_v1" | "product_publish_v1" | "sale_preview_v1" | "sale_apply_v1" | "entitlement_extend_v1" | "credit_adjust_v1" | "negative_limit_set_v1" | "freeze_preview_v1" | "freeze_apply_v1" | "freeze_end_preview_v1" | "freeze_end_apply_v1" | "sale_terminate_preview_v1" | "sale_terminate_apply_v1" | "sale_refund_preview_v1" | "sale_refund_apply_v1" | "sale_change_preview_v1" | "sale_change_apply_v1" | "sale_renew_preview_v1" | "sale_renew_apply_v1" | "collection_record_v1" | "collection_correct_preview_v1" | "collection_correct_apply_v1" | "student_credit_refund_v1" | "student_credit_offset_v1" | "debt_adjust_v1" | "instructor_agreement_publish_v1" | "instructor_payment_record_v1" | "instructor_payment_correct_v1" | "lead_save_v1" | "crm_activity_save_v1" | "trial_offer_create_v1" | "trial_registration_confirm_v1" | "lead_convert_v1" | "segment_save_v1" | "automation_save_v1" | "notification_mark_read_v1" | "notification_preferences_set_v1" | "report_export_start_v1" | "import_upload_prepare_v1" | "import_preview_v1" | "import_apply_v1" | "subscription_upgrade_quote_v1" | "subscription_downgrade_request_v1" | "subscription_change_cancel_v1" | "subscription_renewal_set_v1" | "saas_payment_submit_v1" | "saas_payment_verify_v1" | "saas_grace_extend_v1" | "event_save_v1" | "event_publish_v1" | "event_register_v1" | "event_registration_cancel_v1" | "event_complete_v1" | "event_duty_verify_v1" | "event_cancel_preview_v1" | "event_cancel_apply_v1" | "document_upload_prepare_v1" | "document_version_publish_v1" | "document_accept_v1" | "publication_set_v1" | "public_application_submit_v1" | "public_application_review_v1" | "class_assignment_set_v1" | "event_attendance_mark_v1" | "platform_owner_set_v1" | "platform_owner_remove_v1" | "center_manager_assign_v1" | "center_manager_revoke_v1" | "attendance_block_v1" | "event_attendance_close_v1" | "event_attendance_correct_v1" | "file_upload_complete_v1" | "negcredit_valuation_set_v1" | "discipline_save_v1" | "center_discipline_set_v1" | "person_discipline_set_v1" | "event_registration_preview_v1" | "event_payment_prepare_v1" | "event_actual_start_record_v1" | "event_actual_start_correct_v1" | "reservation_impact_preview_v1" | "reservation_impact_apply_v1" | "settlement_request_submit_v1" | "settlement_request_withdraw_v1" | "settlement_request_decide_v1" | "settlement_delegation_set_v1" | "settlement_authority_set_v1" | "attendance_start_v1" | "document_publication_preview_v1" | "settings_update_v1" | "settings_reset_preview_v1" | "settings_reset_apply_v1" | "reservation_capacity_override_v1" | "role_revoke_preview_v1" | "subscription_period_change_request_v1" | "instructor_agreement_accept_v1" | "content_catalog_save_v1" | "product_state_set_v1" | "freeze_cancel_preview_v1" | "freeze_cancel_apply_v1" | "notifications_read_set_v1" | "attendance_correction_request_v1" | "organization_billing_tax_set_v1" | "platform_organization_suspension_set_v1" | "platform_invoice_upload_prepare_v1" | "platform_invoice_publish_v1" | "platform_operator_access_set_v1" | "instructor_offer_send_v1" | "instructor_offer_decide_v1")
+export type ManagementOperationName = ("account_profile_update_v1" | "account_delete_preview_v1" | "account_delete_apply_v1" | "organization_create_v1" | "organization_update_v1" | "organization_close_preview_v1" | "organization_close_apply_v1" | "organization_reopen_v1" | "organization_delete_preview_v1" | "organization_delete_apply_v1" | "center_create_v1" | "center_update_v1" | "room_save_v1" | "availability_save_v1" | "availability_exception_save_v1" | "policy_publish_v1" | "role_assign_v1" | "role_revoke_v1" | "permission_set_v1" | "org_manager_assign_v1" | "org_manager_revoke_v1" | "manager_self_assign_center_v1" | "account_access_send_v1" | "account_access_revoke_v1" | "account_access_accept_v1" | "account_link_remove_v1" | "person_create_v1" | "person_update_v1" | "student_activate_v1" | "student_deactivate_v1" | "person_merge_preview_v1" | "person_merge_approve_v1" | "person_merge_apply_v1" | "class_save_v1" | "program_preview_v1" | "program_apply_v1" | "session_create_v1" | "session_change_preview_v1" | "session_change_apply_v1" | "session_capacity_set_v1" | "session_cancel_preview_v1" | "session_cancel_apply_v1" | "replacement_session_create_v1" | "session_assignment_set_v1" | "lesson_request_create_v1" | "lesson_request_withdraw_v1" | "lesson_request_reject_v1" | "lesson_request_offer_alternative_v1" | "lesson_request_accept_alternative_v1" | "lesson_request_approve_v1" | "reservation_create_v1" | "reservation_cancel_v1" | "waitlist_join_v1" | "waitlist_leave_v1" | "seat_offer_accept_v1" | "seat_offer_reject_v1" | "attendance_mark_v1" | "attendance_close_v1" | "attendance_correct_preview_v1" | "attendance_correct_apply_v1" | "product_publish_v1" | "sale_preview_v1" | "sale_apply_v1" | "entitlement_extend_v1" | "credit_adjust_v1" | "negative_limit_set_v1" | "freeze_preview_v1" | "freeze_apply_v1" | "freeze_end_preview_v1" | "freeze_end_apply_v1" | "sale_terminate_preview_v1" | "sale_terminate_apply_v1" | "sale_refund_preview_v1" | "sale_refund_apply_v1" | "sale_change_preview_v1" | "sale_change_apply_v1" | "sale_renew_preview_v1" | "sale_renew_apply_v1" | "collection_record_v1" | "collection_correct_preview_v1" | "collection_correct_apply_v1" | "student_credit_refund_v1" | "student_credit_offset_v1" | "debt_adjust_v1" | "instructor_agreement_publish_v1" | "instructor_payment_record_v1" | "instructor_payment_correct_v1" | "lead_save_v1" | "crm_activity_save_v1" | "trial_offer_create_v1" | "trial_registration_confirm_v1" | "lead_convert_v1" | "segment_save_v1" | "automation_save_v1" | "notification_mark_read_v1" | "notification_preferences_set_v1" | "report_export_start_v1" | "import_upload_prepare_v1" | "import_preview_v1" | "import_apply_v1" | "subscription_upgrade_quote_v1" | "subscription_downgrade_request_v1" | "subscription_change_cancel_v1" | "subscription_renewal_set_v1" | "saas_payment_submit_v1" | "saas_payment_verify_v1" | "saas_grace_extend_v1" | "event_save_v1" | "event_publish_v1" | "event_register_v1" | "event_registration_cancel_v1" | "event_complete_v1" | "event_duty_verify_v1" | "event_cancel_preview_v1" | "event_cancel_apply_v1" | "document_upload_prepare_v1" | "document_version_publish_v1" | "document_accept_v1" | "publication_set_v1" | "public_application_submit_v1" | "public_application_review_v1" | "class_assignment_set_v1" | "event_attendance_mark_v1" | "platform_owner_set_v1" | "platform_owner_remove_v1" | "center_manager_assign_v1" | "center_manager_revoke_v1" | "attendance_block_v1" | "event_attendance_close_v1" | "event_attendance_correct_v1" | "file_upload_complete_v1" | "negcredit_valuation_set_v1" | "discipline_save_v1" | "center_discipline_set_v1" | "person_discipline_set_v1" | "event_registration_preview_v1" | "event_payment_prepare_v1" | "event_actual_start_record_v1" | "event_actual_start_correct_v1" | "reservation_impact_preview_v1" | "reservation_impact_apply_v1" | "settlement_request_submit_v1" | "settlement_request_withdraw_v1" | "settlement_request_decide_v1" | "settlement_delegation_set_v1" | "settlement_authority_set_v1" | "attendance_start_v1" | "document_publication_preview_v1" | "settings_update_v1" | "settings_reset_preview_v1" | "settings_reset_apply_v1" | "reservation_capacity_override_v1" | "role_revoke_preview_v1" | "subscription_period_change_request_v1" | "instructor_agreement_accept_v1" | "content_catalog_save_v1" | "product_state_set_v1" | "freeze_cancel_preview_v1" | "freeze_cancel_apply_v1" | "notifications_read_set_v1" | "attendance_correction_request_v1" | "organization_billing_tax_set_v1" | "platform_organization_suspension_set_v1" | "platform_invoice_upload_prepare_v1" | "platform_invoice_publish_v1" | "platform_operator_access_set_v1" | "instructor_offer_send_v1" | "instructor_offer_decide_v1" | "audit_center_export_v1" | "organization_export_start_v1" | "notification_dispatch_retry_v1" | "platform_plan_sale_set_v1")
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "ManagementSelector".
  */
-export type ManagementSelector = (ManagementSelectorAccountProfileUpdateV1 | ManagementSelectorAccountDeletePreviewV1 | ManagementSelectorAccountDeleteApplyV1 | ManagementSelectorOrganizationCreateV1 | ManagementSelectorOrganizationUpdateV1 | ManagementSelectorOrganizationClosePreviewV1 | ManagementSelectorOrganizationCloseApplyV1 | ManagementSelectorOrganizationReopenV1 | ManagementSelectorOrganizationDeletePreviewV1 | ManagementSelectorOrganizationDeleteApplyV1 | ManagementSelectorCenterCreateV1 | ManagementSelectorCenterUpdateV1 | ManagementSelectorRoomSaveV1 | ManagementSelectorAvailabilitySaveV1 | ManagementSelectorAvailabilityExceptionSaveV1 | ManagementSelectorPolicyPublishV1 | ManagementSelectorRoleAssignV1 | ManagementSelectorRoleRevokeV1 | ManagementSelectorPermissionSetV1 | ManagementSelectorOrgManagerAssignV1 | ManagementSelectorOrgManagerRevokeV1 | ManagementSelectorManagerSelfAssignCenterV1 | ManagementSelectorAccountAccessSendV1 | ManagementSelectorAccountAccessRevokeV1 | ManagementSelectorAccountAccessAcceptV1 | ManagementSelectorAccountLinkRemoveV1 | ManagementSelectorPersonCreateV1 | ManagementSelectorPersonUpdateV1 | ManagementSelectorStudentActivateV1 | ManagementSelectorStudentDeactivateV1 | ManagementSelectorPersonMergePreviewV1 | ManagementSelectorPersonMergeApproveV1 | ManagementSelectorPersonMergeApplyV1 | ManagementSelectorClassSaveV1 | ManagementSelectorProgramPreviewV1 | ManagementSelectorProgramApplyV1 | ManagementSelectorSessionCreateV1 | ManagementSelectorSessionChangePreviewV1 | ManagementSelectorSessionChangeApplyV1 | ManagementSelectorSessionCapacitySetV1 | ManagementSelectorSessionCancelPreviewV1 | ManagementSelectorSessionCancelApplyV1 | ManagementSelectorReplacementSessionCreateV1 | ManagementSelectorSessionAssignmentSetV1 | ManagementSelectorLessonRequestCreateV1 | ManagementSelectorLessonRequestWithdrawV1 | ManagementSelectorLessonRequestRejectV1 | ManagementSelectorLessonRequestOfferAlternativeV1 | ManagementSelectorLessonRequestAcceptAlternativeV1 | ManagementSelectorLessonRequestApproveV1 | ManagementSelectorReservationCreateV1 | ManagementSelectorReservationCancelV1 | ManagementSelectorWaitlistJoinV1 | ManagementSelectorWaitlistLeaveV1 | ManagementSelectorSeatOfferAcceptV1 | ManagementSelectorSeatOfferRejectV1 | ManagementSelectorAttendanceMarkV1 | ManagementSelectorAttendanceCloseV1 | ManagementSelectorAttendanceCorrectPreviewV1 | ManagementSelectorAttendanceCorrectApplyV1 | ManagementSelectorProductPublishV1 | ManagementSelectorSalePreviewV1 | ManagementSelectorSaleApplyV1 | ManagementSelectorEntitlementExtendV1 | ManagementSelectorCreditAdjustV1 | ManagementSelectorNegativeLimitSetV1 | ManagementSelectorFreezePreviewV1 | ManagementSelectorFreezeApplyV1 | ManagementSelectorFreezeEndPreviewV1 | ManagementSelectorFreezeEndApplyV1 | ManagementSelectorSaleTerminatePreviewV1 | ManagementSelectorSaleTerminateApplyV1 | ManagementSelectorSaleRefundPreviewV1 | ManagementSelectorSaleRefundApplyV1 | ManagementSelectorSaleChangePreviewV1 | ManagementSelectorSaleChangeApplyV1 | ManagementSelectorSaleRenewPreviewV1 | ManagementSelectorSaleRenewApplyV1 | ManagementSelectorCollectionRecordV1 | ManagementSelectorCollectionCorrectPreviewV1 | ManagementSelectorCollectionCorrectApplyV1 | ManagementSelectorStudentCreditRefundV1 | ManagementSelectorStudentCreditOffsetV1 | ManagementSelectorDebtAdjustV1 | ManagementSelectorInstructorAgreementPublishV1 | ManagementSelectorInstructorPaymentRecordV1 | ManagementSelectorInstructorPaymentCorrectV1 | ManagementSelectorLeadSaveV1 | ManagementSelectorCrmActivitySaveV1 | ManagementSelectorTrialOfferCreateV1 | ManagementSelectorTrialRegistrationConfirmV1 | ManagementSelectorLeadConvertV1 | ManagementSelectorSegmentSaveV1 | ManagementSelectorAutomationSaveV1 | ManagementSelectorNotificationMarkReadV1 | ManagementSelectorNotificationPreferencesSetV1 | ManagementSelectorReportExportStartV1 | ManagementSelectorImportUploadPrepareV1 | ManagementSelectorImportPreviewV1 | ManagementSelectorImportApplyV1 | ManagementSelectorSubscriptionUpgradeQuoteV1 | ManagementSelectorSubscriptionDowngradeRequestV1 | ManagementSelectorSubscriptionChangeCancelV1 | ManagementSelectorSubscriptionRenewalSetV1 | ManagementSelectorSaasPaymentSubmitV1 | ManagementSelectorSaasPaymentVerifyV1 | ManagementSelectorSaasGraceExtendV1 | ManagementSelectorEventSaveV1 | ManagementSelectorEventPublishV1 | ManagementSelectorEventRegisterV1 | ManagementSelectorEventRegistrationCancelV1 | ManagementSelectorEventCompleteV1 | ManagementSelectorEventDutyVerifyV1 | ManagementSelectorEventCancelPreviewV1 | ManagementSelectorEventCancelApplyV1 | ManagementSelectorDocumentUploadPrepareV1 | ManagementSelectorDocumentVersionPublishV1 | ManagementSelectorDocumentAcceptV1 | ManagementSelectorPublicationSetV1 | ManagementSelectorPublicApplicationSubmitV1 | ManagementSelectorPublicApplicationReviewV1 | ManagementSelectorClassAssignmentSetV1 | ManagementSelectorEventAttendanceMarkV1 | ManagementSelectorPlatformOwnerSetV1 | ManagementSelectorPlatformOwnerRemoveV1 | ManagementSelectorCenterManagerAssignV1 | ManagementSelectorCenterManagerRevokeV1 | ManagementSelectorAttendanceBlockV1 | ManagementSelectorEventAttendanceCloseV1 | ManagementSelectorEventAttendanceCorrectV1 | ManagementSelectorFileUploadCompleteV1 | ManagementSelectorNegcreditValuationSetV1 | ManagementSelectorDisciplineSaveV1 | ManagementSelectorCenterDisciplineSetV1 | ManagementSelectorPersonDisciplineSetV1 | ManagementSelectorEventRegistrationPreviewV1 | ManagementSelectorEventPaymentPrepareV1 | ManagementSelectorEventActualStartRecordV1 | ManagementSelectorEventActualStartCorrectV1 | ManagementSelectorReservationImpactPreviewV1 | ManagementSelectorReservationImpactApplyV1 | ManagementSelectorSettlementRequestSubmitV1 | ManagementSelectorSettlementRequestWithdrawV1 | ManagementSelectorSettlementRequestDecideV1 | ManagementSelectorSettlementDelegationSetV1 | ManagementSelectorSettlementAuthoritySetV1 | ManagementSelectorAttendanceStartV1 | ManagementSelectorDocumentPublicationPreviewV1 | ManagementSelectorSettingsUpdateV1 | ManagementSelectorSettingsResetPreviewV1 | ManagementSelectorSettingsResetApplyV1 | ManagementSelectorReservationCapacityOverrideV1 | ManagementSelectorRoleRevokePreviewV1 | ManagementSelectorSubscriptionPeriodChangeRequestV1 | ManagementSelectorInstructorAgreementAcceptV1 | ManagementSelectorContentCatalogSaveV1 | ManagementSelectorProductStateSetV1 | ManagementSelectorFreezeCancelPreviewV1 | ManagementSelectorFreezeCancelApplyV1 | ManagementSelectorNotificationsReadSetV1 | ManagementSelectorAttendanceCorrectionRequestV1 | ManagementSelectorOrganizationBillingTaxSetV1 | ManagementSelectorPlatformOrganizationSuspensionSetV1 | ManagementSelectorPlatformInvoiceUploadPrepareV1 | ManagementSelectorPlatformInvoicePublishV1 | ManagementSelectorPlatformOperatorAccessSetV1 | ManagementSelectorInstructorOfferSendV1 | ManagementSelectorInstructorOfferDecideV1)
+export type ManagementSelector = (ManagementSelectorAccountProfileUpdateV1 | ManagementSelectorAccountDeletePreviewV1 | ManagementSelectorAccountDeleteApplyV1 | ManagementSelectorOrganizationCreateV1 | ManagementSelectorOrganizationUpdateV1 | ManagementSelectorOrganizationClosePreviewV1 | ManagementSelectorOrganizationCloseApplyV1 | ManagementSelectorOrganizationReopenV1 | ManagementSelectorOrganizationDeletePreviewV1 | ManagementSelectorOrganizationDeleteApplyV1 | ManagementSelectorCenterCreateV1 | ManagementSelectorCenterUpdateV1 | ManagementSelectorRoomSaveV1 | ManagementSelectorAvailabilitySaveV1 | ManagementSelectorAvailabilityExceptionSaveV1 | ManagementSelectorPolicyPublishV1 | ManagementSelectorRoleAssignV1 | ManagementSelectorRoleRevokeV1 | ManagementSelectorPermissionSetV1 | ManagementSelectorOrgManagerAssignV1 | ManagementSelectorOrgManagerRevokeV1 | ManagementSelectorManagerSelfAssignCenterV1 | ManagementSelectorAccountAccessSendV1 | ManagementSelectorAccountAccessRevokeV1 | ManagementSelectorAccountAccessAcceptV1 | ManagementSelectorAccountLinkRemoveV1 | ManagementSelectorPersonCreateV1 | ManagementSelectorPersonUpdateV1 | ManagementSelectorStudentActivateV1 | ManagementSelectorStudentDeactivateV1 | ManagementSelectorPersonMergePreviewV1 | ManagementSelectorPersonMergeApproveV1 | ManagementSelectorPersonMergeApplyV1 | ManagementSelectorClassSaveV1 | ManagementSelectorProgramPreviewV1 | ManagementSelectorProgramApplyV1 | ManagementSelectorSessionCreateV1 | ManagementSelectorSessionChangePreviewV1 | ManagementSelectorSessionChangeApplyV1 | ManagementSelectorSessionCapacitySetV1 | ManagementSelectorSessionCancelPreviewV1 | ManagementSelectorSessionCancelApplyV1 | ManagementSelectorReplacementSessionCreateV1 | ManagementSelectorSessionAssignmentSetV1 | ManagementSelectorLessonRequestCreateV1 | ManagementSelectorLessonRequestWithdrawV1 | ManagementSelectorLessonRequestRejectV1 | ManagementSelectorLessonRequestOfferAlternativeV1 | ManagementSelectorLessonRequestAcceptAlternativeV1 | ManagementSelectorLessonRequestApproveV1 | ManagementSelectorReservationCreateV1 | ManagementSelectorReservationCancelV1 | ManagementSelectorWaitlistJoinV1 | ManagementSelectorWaitlistLeaveV1 | ManagementSelectorSeatOfferAcceptV1 | ManagementSelectorSeatOfferRejectV1 | ManagementSelectorAttendanceMarkV1 | ManagementSelectorAttendanceCloseV1 | ManagementSelectorAttendanceCorrectPreviewV1 | ManagementSelectorAttendanceCorrectApplyV1 | ManagementSelectorProductPublishV1 | ManagementSelectorSalePreviewV1 | ManagementSelectorSaleApplyV1 | ManagementSelectorEntitlementExtendV1 | ManagementSelectorCreditAdjustV1 | ManagementSelectorNegativeLimitSetV1 | ManagementSelectorFreezePreviewV1 | ManagementSelectorFreezeApplyV1 | ManagementSelectorFreezeEndPreviewV1 | ManagementSelectorFreezeEndApplyV1 | ManagementSelectorSaleTerminatePreviewV1 | ManagementSelectorSaleTerminateApplyV1 | ManagementSelectorSaleRefundPreviewV1 | ManagementSelectorSaleRefundApplyV1 | ManagementSelectorSaleChangePreviewV1 | ManagementSelectorSaleChangeApplyV1 | ManagementSelectorSaleRenewPreviewV1 | ManagementSelectorSaleRenewApplyV1 | ManagementSelectorCollectionRecordV1 | ManagementSelectorCollectionCorrectPreviewV1 | ManagementSelectorCollectionCorrectApplyV1 | ManagementSelectorStudentCreditRefundV1 | ManagementSelectorStudentCreditOffsetV1 | ManagementSelectorDebtAdjustV1 | ManagementSelectorInstructorAgreementPublishV1 | ManagementSelectorInstructorPaymentRecordV1 | ManagementSelectorInstructorPaymentCorrectV1 | ManagementSelectorLeadSaveV1 | ManagementSelectorCrmActivitySaveV1 | ManagementSelectorTrialOfferCreateV1 | ManagementSelectorTrialRegistrationConfirmV1 | ManagementSelectorLeadConvertV1 | ManagementSelectorSegmentSaveV1 | ManagementSelectorAutomationSaveV1 | ManagementSelectorNotificationMarkReadV1 | ManagementSelectorNotificationPreferencesSetV1 | ManagementSelectorReportExportStartV1 | ManagementSelectorImportUploadPrepareV1 | ManagementSelectorImportPreviewV1 | ManagementSelectorImportApplyV1 | ManagementSelectorSubscriptionUpgradeQuoteV1 | ManagementSelectorSubscriptionDowngradeRequestV1 | ManagementSelectorSubscriptionChangeCancelV1 | ManagementSelectorSubscriptionRenewalSetV1 | ManagementSelectorSaasPaymentSubmitV1 | ManagementSelectorSaasPaymentVerifyV1 | ManagementSelectorSaasGraceExtendV1 | ManagementSelectorEventSaveV1 | ManagementSelectorEventPublishV1 | ManagementSelectorEventRegisterV1 | ManagementSelectorEventRegistrationCancelV1 | ManagementSelectorEventCompleteV1 | ManagementSelectorEventDutyVerifyV1 | ManagementSelectorEventCancelPreviewV1 | ManagementSelectorEventCancelApplyV1 | ManagementSelectorDocumentUploadPrepareV1 | ManagementSelectorDocumentVersionPublishV1 | ManagementSelectorDocumentAcceptV1 | ManagementSelectorPublicationSetV1 | ManagementSelectorPublicApplicationSubmitV1 | ManagementSelectorPublicApplicationReviewV1 | ManagementSelectorClassAssignmentSetV1 | ManagementSelectorEventAttendanceMarkV1 | ManagementSelectorPlatformOwnerSetV1 | ManagementSelectorPlatformOwnerRemoveV1 | ManagementSelectorCenterManagerAssignV1 | ManagementSelectorCenterManagerRevokeV1 | ManagementSelectorAttendanceBlockV1 | ManagementSelectorEventAttendanceCloseV1 | ManagementSelectorEventAttendanceCorrectV1 | ManagementSelectorFileUploadCompleteV1 | ManagementSelectorNegcreditValuationSetV1 | ManagementSelectorDisciplineSaveV1 | ManagementSelectorCenterDisciplineSetV1 | ManagementSelectorPersonDisciplineSetV1 | ManagementSelectorEventRegistrationPreviewV1 | ManagementSelectorEventPaymentPrepareV1 | ManagementSelectorEventActualStartRecordV1 | ManagementSelectorEventActualStartCorrectV1 | ManagementSelectorReservationImpactPreviewV1 | ManagementSelectorReservationImpactApplyV1 | ManagementSelectorSettlementRequestSubmitV1 | ManagementSelectorSettlementRequestWithdrawV1 | ManagementSelectorSettlementRequestDecideV1 | ManagementSelectorSettlementDelegationSetV1 | ManagementSelectorSettlementAuthoritySetV1 | ManagementSelectorAttendanceStartV1 | ManagementSelectorDocumentPublicationPreviewV1 | ManagementSelectorSettingsUpdateV1 | ManagementSelectorSettingsResetPreviewV1 | ManagementSelectorSettingsResetApplyV1 | ManagementSelectorReservationCapacityOverrideV1 | ManagementSelectorRoleRevokePreviewV1 | ManagementSelectorSubscriptionPeriodChangeRequestV1 | ManagementSelectorInstructorAgreementAcceptV1 | ManagementSelectorContentCatalogSaveV1 | ManagementSelectorProductStateSetV1 | ManagementSelectorFreezeCancelPreviewV1 | ManagementSelectorFreezeCancelApplyV1 | ManagementSelectorNotificationsReadSetV1 | ManagementSelectorAttendanceCorrectionRequestV1 | ManagementSelectorOrganizationBillingTaxSetV1 | ManagementSelectorPlatformOrganizationSuspensionSetV1 | ManagementSelectorPlatformInvoiceUploadPrepareV1 | ManagementSelectorPlatformInvoicePublishV1 | ManagementSelectorPlatformOperatorAccessSetV1 | ManagementSelectorInstructorOfferSendV1 | ManagementSelectorInstructorOfferDecideV1 | ManagementSelectorAuditCenterExportV1 | ManagementSelectorOrganizationExportStartV1 | ManagementSelectorNotificationDispatchRetryV1 | ManagementSelectorPlatformPlanSaleSetV1)
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "ManagementSelector_subscription_downgrade_request_v1".
@@ -4486,7 +4537,7 @@ client_api_version: 1
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 request_id: string
-view: ("organizations" | "owners" | "payments" | "verified_accounts" | "initial_plans" | "operators" | "invoices")
+view: ("organizations" | "owners" | "payments" | "verified_accounts" | "initial_plans" | "operators" | "invoices" | "plan_sales")
 page: Page
 scope?: {
 /**
@@ -4501,6 +4552,136 @@ payment_state?: ApprovalState
  */
 payment_id?: string
 }
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "PageRead".
+ */
+export type PageRead = ({
+operation: "account_get_v1"
+request: RequestAccountGet
+} | {
+operation: "organizations_list_v1"
+request: RequestOrganizationsList
+} | {
+operation: "centers_list_v1"
+request: RequestCentersList
+} | {
+operation: "roles_list_v1"
+request: RequestRolesList
+} | {
+operation: "subscription_get_v1"
+request: RequestSubscriptionGet
+} | {
+operation: "settings_get_v1"
+request: RequestSettingsGet
+} | {
+operation: "settings_catalog_get_v1"
+request: RequestSettingsCatalogGet
+} | {
+operation: "policies_get_v1"
+request: RequestPoliciesGet
+} | {
+operation: "disciplines_list_v1"
+request: RequestDisciplinesList
+} | {
+operation: "people_list_v1"
+request: RequestPeopleList
+} | {
+operation: "person_get_v1"
+request: RequestPersonGet
+} | {
+operation: "calendar_get_v1"
+request: RequestCalendarGet
+} | {
+operation: "session_get_v1"
+request: RequestSessionGet
+} | {
+operation: "reservation_list_v1"
+request: RequestReservationList
+} | {
+operation: "attendance_get_v1"
+request: RequestAttendanceGet
+} | {
+operation: "products_list_v1"
+request: RequestProductsList
+} | {
+operation: "products_management_list_v1"
+request: RequestProductsManagementList
+} | {
+operation: "finance_get_v1"
+request: RequestFinanceGet
+} | {
+operation: "management_state_get_v1"
+request: RequestManagementStateGet
+} | {
+operation: "notifications_list_v1"
+request: RequestNotificationsList
+})
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "PageReadResult".
+ */
+export type PageReadResult = ({
+operation: "account_get_v1"
+result: (SuccessAccountGet | FailureEnvelope)
+} | {
+operation: "organizations_list_v1"
+result: (SuccessOrganizationsList | FailureEnvelope)
+} | {
+operation: "centers_list_v1"
+result: (SuccessCentersList | FailureEnvelope)
+} | {
+operation: "roles_list_v1"
+result: (SuccessRolesList | FailureEnvelope)
+} | {
+operation: "subscription_get_v1"
+result: (SuccessSubscriptionGet | FailureEnvelope)
+} | {
+operation: "settings_get_v1"
+result: (SuccessSettingsGet | FailureEnvelope)
+} | {
+operation: "settings_catalog_get_v1"
+result: (SuccessSettingsCatalogGet | FailureEnvelope)
+} | {
+operation: "policies_get_v1"
+result: (SuccessPoliciesGet | FailureEnvelope)
+} | {
+operation: "disciplines_list_v1"
+result: (SuccessDisciplinesList | FailureEnvelope)
+} | {
+operation: "people_list_v1"
+result: (SuccessPeopleList | FailureEnvelope)
+} | {
+operation: "person_get_v1"
+result: (SuccessPersonGet | FailureEnvelope)
+} | {
+operation: "calendar_get_v1"
+result: (SuccessCalendarGet | FailureEnvelope)
+} | {
+operation: "session_get_v1"
+result: (SuccessSessionGet | FailureEnvelope)
+} | {
+operation: "reservation_list_v1"
+result: (SuccessReservationList | FailureEnvelope)
+} | {
+operation: "attendance_get_v1"
+result: (SuccessAttendanceGet | FailureEnvelope)
+} | {
+operation: "products_list_v1"
+result: (SuccessProductsList | FailureEnvelope)
+} | {
+operation: "products_management_list_v1"
+result: (SuccessProductsManagementList | FailureEnvelope)
+} | {
+operation: "finance_get_v1"
+result: (SuccessFinanceGet | FailureEnvelope)
+} | {
+operation: "management_state_get_v1"
+result: (SuccessManagementStateGet | FailureEnvelope)
+} | {
+operation: "notifications_list_v1"
+result: (SuccessNotificationsList | FailureEnvelope)
+})
 /**
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  *
@@ -4637,6 +4818,7 @@ RoomFee?: RoomFee
 PayTerms?: PayTerms
 VenueSpec?: VenueSpec
 EventDutyInput?: EventDutyInput
+EventDutyChange?: EventDutyChange
 CancellationTerms?: CancellationTerms
 EventTerms?: EventTerms
 DocumentRequirement?: DocumentRequirement
@@ -4678,6 +4860,7 @@ WorkerResult?: WorkerResult
 ContactView?: ContactView
 AccountView?: AccountView
 OrganizationSelfManagementScope?: OrganizationSelfManagementScope
+SelfCenterPermissions?: SelfCenterPermissions
 OrganizationView?: OrganizationView
 CenterView?: CenterView
 RoleView?: RoleView
@@ -4717,6 +4900,14 @@ OperationStatusView?: OperationStatusView
 JobStatusView?: JobStatusView
 AuditFieldChange?: AuditFieldChange
 AuditDiff?: AuditDiff
+AuditSubjectContext?: AuditSubjectContext
+AuditActorState?: AuditActorState
+AuditScope?: AuditScope
+AuditSubject?: AuditSubject
+AuditAmount?: AuditAmount
+AuditEffects?: AuditEffects
+AuditAccountEvent?: AuditAccountEvent
+AuditAction?: AuditAction
 AuditView?: AuditView
 PrivacyScope?: PrivacyScope
 EligibilitySnapshot?: EligibilitySnapshot
@@ -6053,7 +6244,6 @@ ManagementProjection_organization_billing_tax_set_v1?: ManagementProjectionOrgan
 ManagementSelector_platform_organization_suspension_set_v1?: ManagementSelectorPlatformOrganizationSuspensionSetV1
 ManagementProjection_platform_organization_suspension_set_v1?: ManagementProjectionPlatformOrganizationSuspensionSetV1
 Request_audit_center_export?: RequestAuditCenterExport
-AuditCenterCsv?: AuditCenterCsv
 Success_audit_center_export?: SuccessAuditCenterExport
 TrackingImportResult?: TrackingImportResult
 PlatformInvoice?: PlatformInvoice
@@ -6120,6 +6310,50 @@ ManagementSelector_instructor_offer_decide_v1?: ManagementSelectorInstructorOffe
 ManagementProjection_instructor_offer_decide_v1?: ManagementProjectionInstructorOfferDecideV1
 ReportDetail?: ReportDetail
 TrackingReportFile?: TrackingReportFile
+AuditActorSession?: AuditActorSession
+SessionLocation?: SessionLocation
+IngressSessionLocation?: IngressSessionLocation
+Request_account_session_location_record?: RequestAccountSessionLocationRecord
+Success_account_session_location_record?: SuccessAccountSessionLocationRecord
+SessionLocationRecord?: SessionLocationRecord
+PageRead?: PageRead
+PageReadResult?: PageReadResult
+PageReads?: PageReads
+Request_page_reads_get?: RequestPageReadsGet
+Success_page_reads_get?: SuccessPageReadsGet
+PrivacyRequestState?: PrivacyRequestState
+Request_account_delete_status_get?: RequestAccountDeleteStatusGet
+AccountDeletionStatus?: AccountDeletionStatus
+Success_account_delete_status_get?: SuccessAccountDeleteStatusGet
+Request_account_delete_cancel?: RequestAccountDeleteCancel
+Success_account_delete_cancel?: SuccessAccountDeleteCancel
+AuditBlockers?: AuditBlockers
+NotificationDispatchSummary?: NotificationDispatchSummary
+AccountDeletionSummary?: AccountDeletionSummary
+OrganizationDeletionSummary?: OrganizationDeletionSummary
+TrackingKind?: TrackingKind
+Request_organization_export_start?: RequestOrganizationExportStart
+Success_organization_export_start?: SuccessOrganizationExportStart
+Request_notification_dispatch_retry?: RequestNotificationDispatchRetry
+Success_notification_dispatch_retry?: SuccessNotificationDispatchRetry
+ManagementSelector_audit_center_export_v1?: ManagementSelectorAuditCenterExportV1
+ManagementProjection_audit_center_export_v1?: ManagementProjectionAuditCenterExportV1
+ManagementSelector_organization_export_start_v1?: ManagementSelectorOrganizationExportStartV1
+ManagementProjection_organization_export_start_v1?: ManagementProjectionOrganizationExportStartV1
+ManagementSelector_notification_dispatch_retry_v1?: ManagementSelectorNotificationDispatchRetryV1
+ManagementProjection_notification_dispatch_retry_v1?: ManagementProjectionNotificationDispatchRetryV1
+AccountInvitationView?: AccountInvitationView
+AccountInvitationPasswordStart?: AccountInvitationPasswordStart
+Request_account_invitation_get?: RequestAccountInvitationGet
+Success_account_invitation_get?: SuccessAccountInvitationGet
+Request_account_invitation_password_start?: RequestAccountInvitationPasswordStart
+Success_account_invitation_password_start?: SuccessAccountInvitationPasswordStart
+PlatformDirectoryPlanSale?: PlatformDirectoryPlanSale
+PlatformPlanSaleChange?: PlatformPlanSaleChange
+Request_platform_plan_sale_set?: RequestPlatformPlanSaleSet
+Success_platform_plan_sale_set?: SuccessPlatformPlanSaleSet
+ManagementSelector_platform_plan_sale_set_v1?: ManagementSelectorPlatformPlanSaleSetV1
+ManagementProjection_platform_plan_sale_set_v1?: ManagementProjectionPlatformPlanSaleSetV1
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -6483,7 +6717,7 @@ quota?: (QuotaSpec | null)
  */
 scopes: [ProductScope, ...(ProductScope)[]]
 /**
- * Advisory validity length for prefilling a sale end date; sales still carry explicit dates and the backend never derives them.
+ * Package duration in days set by a center manager. Sales still carry explicit dates and the backend never derives them. For a manager's sale it only prefills the end date; for a staff sale end_date must equal start_date plus this value (FORBIDDEN otherwise, POLICY_NOT_CONFIGURED when it is missing).
  */
 suggested_validity_days?: number
 }
@@ -6512,6 +6746,21 @@ person_id: string
 duty: Duty
 fee_minor: Money
 currency: Currency
+}
+/**
+ * A center manager must send fee_minor and currency. Staff with event.manage must omit both: an unchanged duty keeps its stored fee and a new duty waits for the manager's fee (terms_pending).
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "EventDutyChange".
+ */
+export interface EventDutyChange {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+person_id: string
+duty: Duty
+fee_minor?: Money
+currency?: Currency
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -8633,6 +8882,19 @@ managed_center_ids: string[]
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "SelfCenterPermissions".
+ */
+export interface SelfCenterPermissions {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+center_id: string
+center_manager: Bool
+staff: Bool
+permissions: Permission[]
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "OrganizationView".
  */
 export interface OrganizationView {
@@ -8646,6 +8908,7 @@ access_mode: ("bootstrap" | "normal" | "grace" | "closed")
 version: PositiveInt
 logo?: (SettingsMediaAsset | null)
 self_context?: (AccountSelfContext | null)
+self_center_permissions?: (SelfCenterPermissions[] | null)
 self_management_scope?: (OrganizationSelfManagementScope | null)
 regional_defaults?: OrganizationRegionalDefaults
 brand_colors?: OrganizationBrandColors
@@ -10219,6 +10482,10 @@ venue_room_name?: Text
  * Explicit null when the internal room is inactive, absent if the caller cannot read the room.
  */
 venue_active_room_name?: (Text | null)
+/**
+ * Present on a draft whose terms or duty fees still wait for a center manager. The terms are then placeholders or incomplete, and publishing is refused with POLICY_NOT_CONFIGURED until a manager saves the event.
+ */
+terms_pending?: true
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -10344,6 +10611,7 @@ export interface AuditFieldChange {
 field: Text
 old_value: (string | number | boolean | null)
 new_value: (string | number | boolean | null)
+label?: (string | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -10466,6 +10734,71 @@ result_available: Bool
 result_reference: (EntityRef | null)
 }
 /**
+ * What tells two subjects with the same name apart: the lesson's or event's time, the package's or document's version, or the assigned role.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AuditSubjectContext".
+ */
+export interface AuditSubjectContext {
+starts_at?: Instant
+ends_at?: Instant
+version_label?: Text
+role?: Text
+}
+/**
+ * The subject of an audit or operation row. content_templates and product_drafts have no table of their own in the entity catalogue.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AuditSubject".
+ */
+export interface AuditSubject {
+type: (EntityType | ("content_templates" | "product_drafts"))
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+id: string
+}
+/**
+ * What the recorded operation was worth; null for a reader without finance.read.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AuditAmount".
+ */
+export interface AuditAmount {
+amount_minor: Money
+currency: Currency
+method: (Text | null)
+}
+/**
+ * How many records the operation touched. Only the counts that apply to the operation are present.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AuditEffects".
+ */
+export interface AuditEffects {
+reservations_cancelled?: Count
+reservations_kept?: Count
+registrations_cancelled?: Count
+credits_returned?: Count
+credits_consumed?: Count
+attended?: Count
+no_show?: Count
+blocked?: Count
+sessions_created?: Count
+sessions_changed?: Count
+sessions_cancelled?: Count
+sessions_offered?: Count
+members_notified?: Count
+rows_applied?: Count
+rows_skipped?: Count
+rows_failed?: Count
+reservations_affected?: Count
+sessions_affected?: Count
+rows_valid?: Count
+rows_invalid?: Count
+rows_exported?: Count
+}
+/**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "AuditView".
  */
@@ -10474,17 +10807,795 @@ export interface AuditView {
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 id: string
-action: OperationName
-subject: EntityRef
+action: AuditAction
+subject: AuditSubject
 actor_display: Text
 created_at: Instant
 reason: (Text | null)
 diff: (AuditDiff | null)
 module?: (Text | null)
-result?: "recorded"
+result?: ("recorded" | "rejected" | "failed")
 operation_id?: (string | null)
 subject_title?: Text
+subject_person_display?: (Text | null)
 operation_state?: (Text | null)
+actor_session?: (AuditActorSession | null)
+record_code?: string
+settings_sections?: (Text[] | null)
+error_code?: (Text | null)
+/**
+ * Why an import file was refused, on import_preview_v1 attempts; null otherwise.
+ */
+failure_reason?: (("file_unreadable" | "file_format" | "row_limit" | "mapping_mismatch" | "storage_unavailable") | null)
+/**
+ * Amounts, currencies, counts and dates of a refused attempt's request; null for recorded rows and when the request had none.
+ */
+request_fields?: ([]|[{
+path: Text
+value: Text
+}]|[{
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}]|[{
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}]|[{
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}]|[{
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}]|[{
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}]|[{
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}]|[{
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}]|[{
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}]|[{
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}]|[{
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}]|[{
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}]|[{
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}]|[{
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}]|[{
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}]|[{
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}]|[{
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}]|[{
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}]|[{
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}]|[{
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}, {
+path: Text
+value: Text
+}] | null)
+actor_state?: AuditActorState
+scope?: AuditScope
+subject_deleted?: Bool
+subject_context?: (AuditSubjectContext | null)
+amount?: (AuditAmount | null)
+effects?: (AuditEffects | null)
+/**
+ * What a finished import or export came to, on import_apply_v1, report_export_start_v1, audit_center_export_v1 and organization_export_start_v1 rows. null while the job is unfinished and on every other row.
+ */
+job_result?: ("complete" | "partial" | "not_applied" | "failed" | null)
+/**
+ * Whether the exported file can name or identify a person, on export rows; null on every other row.
+ */
+contains_personal_data?: (Bool | null)
+/**
+ * How many sessions a session_revoked or other_sessions_revoked event closed; null on every other row.
+ */
+affected_session_count?: (Count | null)
+/**
+ * The operations list rows this record belongs to, for a reader who sees them there; empty when there is none.
+ */
+tracking_items?: {
+kind: TrackingKind
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+id: string
+}[]
+notification_dispatch?: (NotificationDispatchSummary | null)
+/**
+ * Present on automation_run_v1 rows; their id is the run's id.
+ */
+automation_run?: (AutomationRunSummary | null)
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AuditActorSession".
+ */
+export interface AuditActorSession {
+device: (string | null)
+label: (string | null)
+started_at: (Instant | null)
+active: boolean
+location: (SessionLocation | null)
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "SessionLocation".
+ */
+export interface SessionLocation {
+country: (string | null)
+city: (string | null)
+asn: (number | null)
+provider: (string | null)
+country_changed: boolean
+}
+/**
+ * Deliveries of one lesson's or event's announcement. The five e-mail counts add up to recipient_count: off means the person had e-mail turned off when the message was written, unavailable that the organization's plan or sender could not send. retryable_count is what notification_dispatch_retry_v1 would send now. On an audit row the counts are the sum of every announcement of that operation.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "NotificationDispatchSummary".
+ */
+export interface NotificationDispatchSummary {
+kind: ("session_cancelled" | "session_changed" | "event_cancelled")
+state: ("running" | "succeeded" | "partial" | "failed")
+recipient_count: Count
+in_app_count: Count
+email_delivered_count: Count
+email_pending_count: Count
+email_failed_count: Count
+email_off_count: Count
+email_unavailable_count: Count
+retryable_count: Count
+failed_recipients: {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+person_id: string
+display_name: Text
+reason: ("EMAIL_ADDRESS_REJECTED" | "EMAIL_TEMPORARILY_REJECTED" | "EMAIL_ADDRESS_SUPPRESSED" | "EMAIL_BOUNCED" | "EMAIL_COMPLAINED" | "EMAIL_FAILED" | "EMAIL_REJECTED" | "NOTIFICATION_UNAVAILABLE" | "POLICY_NOT_CONFIGURED" | "SERVICE_UNAVAILABLE" | "DELIVERY_OUTCOME_UNKNOWN")
+retryable: Bool
+}[]
+}
+/**
+ * Result of one run. in_progress while any job is pending/running/retry_wait; partial when finished with both succeeded and unsuccessful jobs. Email counts come from the P14 email jobs: accepted is provider acceptance, delivered is recipient mail-server evidence.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AutomationRunSummary".
+ */
+export interface AutomationRunSummary {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+run_id: string
+initiator_kind: ("automation" | "manual")
+initiator_person_id: (string | null)
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+center_id: string
+automation_version: PositiveInt
+created_at: Instant
+state: ("in_progress" | "succeeded" | "partial" | "failed" | "cancelled")
+job_count: Count
+succeeded_count: Count
+failed_count: Count
+cancelled_count: Count
+in_progress_count: Count
+retry_available_count: Count
+email_accepted_count: Count
+email_delivered_count: Count
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+automation_id: string
+automation_name: Text
+/**
+ * Current display name of the person who started a manual run; null for scheduled work.
+ */
+initiator_display_name: (Text | null)
+/**
+ * People the run targeted when it started.
+ */
+target_count: number
+/**
+ * What the run did; null when neither its definition nor its results prove it.
+ */
+action_kind?: (("send_reminder" | "create_followup") | null)
+/**
+ * Safe error codes of the failed and cancelled jobs, most frequent first.
+ */
+failure_reasons?: {
+code: (Text | null)
+count: Count
+}[]
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -10978,7 +12089,12 @@ as_of: Instant
 export interface Page_AuditView {
 items: AuditView[]
 next_cursor?: (OpaqueToken | null)
+total_count?: Count
 as_of: Instant
+retention?: {
+recorded: "until_organization_erasure"
+attempt_days: 90
+}
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -11108,6 +12224,7 @@ client_api_version: 1
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 request_id: string
+include_self_center_permissions?: Bool
 include_self_management_scope?: Bool
 page: Page
 }
@@ -15367,8 +16484,8 @@ interval: Interval
 timezone: IanaZone
 venue: VenueSpec
 capacity: EventCapacity
-terms: EventTerms
-assignments: EventDutyInput[]
+terms?: EventTerms
+assignments: EventDutyChange[]
 discipline_ids: EventDisciplineIds
 }
 /**
@@ -18750,6 +19867,7 @@ published: Bool
 attendance_state: AttendanceClosure
 attendance_revision: Int
 actual_started_at?: (Instant | null)
+terms_pending: Bool
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -19266,7 +20384,7 @@ org_id?: (string | null)
 kind: PrivacyKind
 requester_account_id?: (string | null)
 scope: PrivacyScope
-state: PrivacyState
+state: PrivacyRequestState
 requested_at: Instant
 completed_at?: (Instant | null)
 }
@@ -21583,48 +22701,6 @@ initiator_person_id?: (string | null)
 email_job?: (JobStatusView | null)
 }
 /**
- * Result of one run. in_progress while any job is pending/running/retry_wait; partial when finished with both succeeded and unsuccessful jobs. Email counts come from the P14 email jobs: accepted is provider acceptance, delivered is recipient mail-server evidence.
- *
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "AutomationRunSummary".
- */
-export interface AutomationRunSummary {
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-run_id: string
-initiator_kind: ("automation" | "manual")
-initiator_person_id: (string | null)
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-center_id: string
-automation_version: PositiveInt
-created_at: Instant
-state: ("in_progress" | "succeeded" | "partial" | "failed" | "cancelled")
-job_count: Count
-succeeded_count: Count
-failed_count: Count
-cancelled_count: Count
-in_progress_count: Count
-retry_available_count: Count
-email_accepted_count: Count
-email_delivered_count: Count
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-automation_id: string
-automation_name: Text
-/**
- * Current display name of the person who started a manual run; null for scheduled work.
- */
-initiator_display_name: (Text | null)
-/**
- * People the run targeted when it started.
- */
-target_count: number
-}
-/**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "ManagementProjection_notification_mark_read_v1".
  */
@@ -22876,6 +23952,46 @@ values: {
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 offer_id: string
+}
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "ManagementProjection_audit_center_export_v1".
+ */
+export interface ManagementProjectionAuditCenterExportV1 {
+operation: "audit_center_export_v1"
+values: {
+
+}
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "ManagementProjection_organization_export_start_v1".
+ */
+export interface ManagementProjectionOrganizationExportStartV1 {
+operation: "organization_export_start_v1"
+values: {
+
+}
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "ManagementProjection_notification_dispatch_retry_v1".
+ */
+export interface ManagementProjectionNotificationDispatchRetryV1 {
+operation: "notification_dispatch_retry_v1"
+values: {
+
+}
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "ManagementProjection_platform_plan_sale_set_v1".
+ */
+export interface ManagementProjectionPlatformPlanSaleSetV1 {
+operation: "platform_plan_sale_set_v1"
+values: {
+name?: Text
 }
 }
 /**
@@ -25853,6 +26969,46 @@ key: {
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 offer_id: string
+}
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "ManagementSelector_audit_center_export_v1".
+ */
+export interface ManagementSelectorAuditCenterExportV1 {
+operation: "audit_center_export_v1"
+key: {
+
+}
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "ManagementSelector_organization_export_start_v1".
+ */
+export interface ManagementSelectorOrganizationExportStartV1 {
+operation: "organization_export_start_v1"
+key: {
+
+}
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "ManagementSelector_notification_dispatch_retry_v1".
+ */
+export interface ManagementSelectorNotificationDispatchRetryV1 {
+operation: "notification_dispatch_retry_v1"
+key: {
+
+}
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "ManagementSelector_platform_plan_sale_set_v1".
+ */
+export interface ManagementSelectorPlatformPlanSaleSetV1 {
+operation: "platform_plan_sale_set_v1"
+key: {
+
 }
 }
 /**
@@ -31431,6 +32587,7 @@ aal: (("aal1" | "aal2") | null)
 user_agent: (string | null)
 label: (string | null)
 version: SettingsVersion
+location?: (SessionLocation | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -33211,7 +34368,7 @@ trace_id: string
  * via the `definition` "TrackingDirectoryItem".
  */
 export interface TrackingDirectoryItem {
-kind: ("operation" | "preview" | "job")
+kind: TrackingKind
 /**
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
@@ -33224,10 +34381,63 @@ progress_count: (Count | null)
 total_count: (Count | null)
 safe_error_code: (Text | null)
 next_attempt_at: (Instant | null)
-result_reference: (EntityRef | null)
+result_reference: (AuditSubject | null)
 import_result?: TrackingImportResult
 retry_mode?: ("none" | "automatic" | "report_export")
 report_file?: TrackingReportFile
+attempts?: Count
+max_attempts?: Count
+failure_reason?: "timeout"
+file_name?: Text
+import_source?: {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+file_id: string
+file_name: (Text | null)
+mapping: ImportMapping
+source_namespace: Text
+rerun_available: boolean
+}
+automation_run?: AutomationRunSummary
+/**
+ * The caller started this row.
+ */
+own?: boolean
+scope?: AuditScope
+recorded_state?: Text
+subject?: (AuditSubject | null)
+subject_title?: (Text | null)
+subject_person_display?: (Text | null)
+subject_deleted?: Bool
+subject_context?: (AuditSubjectContext | null)
+actor_display?: (Text | null)
+actor_state?: AuditActorState
+audit_event_id?: (string | null)
+/**
+ * The caller may still apply this preview; never true for another person's preview.
+ */
+can_apply?: boolean
+/**
+ * The caller may run this row again: an own or, for managers, any failed job or export of the center, a run's failed jobs, or a dispatch with undelivered e-mails.
+ */
+can_retry?: boolean
+diff?: (AuditDiff | null)
+amount?: (AuditAmount | null)
+effects?: (AuditEffects | null)
+reason?: (Text | null)
+settings_sections?: (Text[] | null)
+/**
+ * Preview rows only: what kept the preview from being applied when it was made.
+ */
+blockers?: (AuditBlockers | null)
+/**
+ * Preview rows only: the operation row that applied this preview.
+ */
+applied_operation_id?: (string | null)
+notification_dispatch?: NotificationDispatchSummary
+account_deletion?: AccountDeletionSummary
+organization_deletion?: OrganizationDeletionSummary
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -33247,9 +34457,9 @@ unprocessed_rows: Count
  * via the `definition` "TrackingReportFile".
  */
 export interface TrackingReportFile {
-report_kind: ReportKind
+report_kind: (ReportKind | ("audit_log" | "organization_data"))
 detail: (ReportDetail | null)
-interval: Interval
+interval: (Interval | null)
 currency: (Currency | null)
 ready_at: (Instant | null)
 expires_at: (Instant | null)
@@ -33260,12 +34470,58 @@ skipped_rows: (Count | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AuditBlockers".
+ */
+export interface AuditBlockers {
+count: Count
+codes: Text[]
+}
+/**
+ * A linked person's account deletion as this organization sees it. The manager can only follow it; support_reference is what to give the platform when it is stuck. Other organizations are never named.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AccountDeletionSummary".
+ */
+export interface AccountDeletionSummary {
+state: ("withdrawal_period" | "running" | "retry_wait" | "stuck" | "completed" | "cancelled")
+requested_at: Instant
+cancellable_until: (Instant | null)
+next_attempt_at: (Instant | null)
+reason: (("RETENTION_HOLD" | "SERVICE_NOT_CONFIGURED" | "ERASURE_ATTEMPTS_EXHAUSTED") | null)
+completed_at: (Instant | null)
+support_reference: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+person_id: string
+}
+/**
+ * The organization's own erasure, readable by its Owner as long as their access lasts.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "OrganizationDeletionSummary".
+ */
+export interface OrganizationDeletionSummary {
+state: ("running" | "retry_wait" | "stuck" | "completed" | "cancelled")
+requested_at: Instant
+next_attempt_at: (Instant | null)
+reason: (("RETENTION_HOLD" | "SERVICE_NOT_CONFIGURED" | "ERASURE_ATTEMPTS_EXHAUSTED") | null)
+completed_at: (Instant | null)
+support_reference: string
+steps: {
+step: ("database" | "storage" | "exports" | "backups")
+state: ("pending" | "stuck" | "completed")
+}[]
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "TrackingDirectory".
  */
 export interface TrackingDirectory {
 items: TrackingDirectoryItem[]
 as_of: Instant
 next_cursor: (OpaqueToken | null)
+total_count?: Count
 summary: {
 total: Count
 previews: Count
@@ -33275,6 +34531,30 @@ attention: Count
 running: Count
 retry: Count
 completed: Count
+automation_runs?: Count
+/**
+ * With kind tracked or one of the kinds added with it, total equals cards.attention and the parts add up to it.
+ */
+needs_attention?: {
+total: Count
+previews: Count
+partial_imports: Count
+report_retries: Count
+automation_runs: Count
+failed_imports?: Count
+exports?: Count
+notification_dispatches?: Count
+deletions?: Count
+}
+/**
+ * Each count equals the total_count of the same read with that card.
+ */
+cards?: {
+attention: Count
+running: Count
+retry: Count
+completed: Count
+}
 }
 }
 /**
@@ -33296,10 +34576,23 @@ org_id: string
  */
 center_id: string
 page: Page
-kind?: ("all" | "operation" | "preview" | "job")
+/**
+ * tracked is the work that keeps running after it is started: automation runs, member and lead imports, report, audit and organization exports, the organization's erasure, account erasures and the announcements of cancelled or changed lessons and events. Previews and operations that finish at once are not in it. all, operation, preview and job keep their earlier rows; the kinds after automation_run are listed only by themselves and by tracked.
+ */
+kind?: ("all" | "operation" | "preview" | "job" | "automation_run" | "audit_export" | "organization_export" | "notification_dispatch" | "account_deletion" | "organization_deletion" | "tracked")
 state?: Text
 query?: string
 interval?: Interval
+summary_scope?: ("directory" | "kind")
+/**
+ * @minItems 1
+ * @maxItems 100
+ */
+query_actions?: [AuditAction, ...(AuditAction)[]]
+/**
+ * Only the rows this summary card counts; the count is summary.cards.
+ */
+card?: ("attention" | "running" | "retry" | "completed")
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -33609,7 +34902,7 @@ account_id: string
  * via the `definition` "Page_PlatformDirectory".
  */
 export interface Page_PlatformDirectory {
-items: (PlatformDirectoryOrganization | PlatformDirectoryOwner | PlatformDirectoryPayment | PlatformDirectoryAccount | PlatformDirectoryInitialPlan | PlatformDirectoryOperator | PlatformDirectoryInvoice)[]
+items: (PlatformDirectoryOrganization | PlatformDirectoryOwner | PlatformDirectoryPayment | PlatformDirectoryAccount | PlatformDirectoryInitialPlan | PlatformDirectoryOperator | PlatformDirectoryInvoice | PlatformDirectoryPlanSale)[]
 next_cursor?: (OpaqueToken | null)
 as_of: Instant
 }
@@ -33654,6 +34947,16 @@ mime: ("application/zip" | "application/pdf")
 bytes: number
 published_at: (Instant | null)
 checksum: string
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "PlatformDirectoryPlanSale".
+ */
+export interface PlatformDirectoryPlanSale {
+kind: "plan_sale"
+plan: Plan
+on_sale: boolean
+version: number
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -33793,21 +35096,20 @@ org_id: string
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 center_id: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+operation_key: string
 interval?: Interval
 query?: string
-module?: ("M01" | "M02" | "M03" | "M04" | "M05" | "M06" | "M07" | "M08" | "M09" | "M10" | "M11" | "M12" | "M13" | "M14" | "M17" | "X")
-result?: "recorded"
-}
 /**
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "AuditCenterCsv".
+ * @minItems 1
+ * @maxItems 100
  */
-export interface AuditCenterCsv {
-filename: Text
-mime: "text/csv"
-csv: Text
-row_count: Count
-as_of: Instant
+query_actions?: [AuditAction, ...(AuditAction)[]]
+module?: ("M01" | "M02" | "M03" | "M04" | "M05" | "M06" | "M07" | "M08" | "M09" | "M10" | "M11" | "M12" | "M13" | "M14" | "M17" | "X" | "SECURITY")
+result?: "recorded"
+outcome?: ("recorded" | "rejected" | "failed" | "all")
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -33815,7 +35117,7 @@ as_of: Instant
  */
 export interface SuccessAuditCenterExport {
 ok: true
-data: AuditCenterCsv
+data: JobRef
 /**
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
@@ -34234,6 +35536,356 @@ trace_id: string
 export interface SuccessInstructorOfferDecide {
 ok: true
 data: Mutation
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+trace_id: string
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "IngressSessionLocation".
+ */
+export interface IngressSessionLocation {
+country: (string | null)
+city: (string | null)
+asn: (number | null)
+provider: (string | null)
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Request_account_session_location_record".
+ */
+export interface RequestAccountSessionLocationRecord {
+client_api_version: 1
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+request_id: string
+location: IngressSessionLocation
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Success_account_session_location_record".
+ */
+export interface SuccessAccountSessionLocationRecord {
+ok: true
+data: SessionLocationRecord
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+trace_id: string
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "SessionLocationRecord".
+ */
+export interface SessionLocationRecord {
+recorded_at: Instant
+location: (SessionLocation | null)
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "PageReads".
+ */
+export interface PageReads {
+/**
+ * @minItems 1
+ * @maxItems 20
+ */
+results: [PageReadResult]|[PageReadResult, PageReadResult]|[PageReadResult, PageReadResult, PageReadResult]|[PageReadResult, PageReadResult, PageReadResult, PageReadResult]|[PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult]|[PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult]|[PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult]|[PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult]|[PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult]|[PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult]|[PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult]|[PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult]|[PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult]|[PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult]|[PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult]|[PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult]|[PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult]|[PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult]|[PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult]|[PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult, PageReadResult]
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Request_page_reads_get".
+ */
+export interface RequestPageReadsGet {
+client_api_version: 1
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+request_id: string
+/**
+ * @minItems 1
+ * @maxItems 20
+ */
+reads: [PageRead]|[PageRead, PageRead]|[PageRead, PageRead, PageRead]|[PageRead, PageRead, PageRead, PageRead]|[PageRead, PageRead, PageRead, PageRead, PageRead]|[PageRead, PageRead, PageRead, PageRead, PageRead, PageRead]|[PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead]|[PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead]|[PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead]|[PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead]|[PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead]|[PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead]|[PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead]|[PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead]|[PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead]|[PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead]|[PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead]|[PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead]|[PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead]|[PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead, PageRead]
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Success_page_reads_get".
+ */
+export interface SuccessPageReadsGet {
+ok: true
+data: PageReads
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+trace_id: string
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Request_account_delete_status_get".
+ */
+export interface RequestAccountDeleteStatusGet {
+client_api_version: 1
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+request_id: string
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AccountDeletionStatus".
+ */
+export interface AccountDeletionStatus {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+job_id: string
+state: PrivacyState
+requested_at: Instant
+/**
+ * End of the withdrawal period while the request can still be cancelled; null once it cannot.
+ */
+cancellable_until: (Instant | null)
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Success_account_delete_status_get".
+ */
+export interface SuccessAccountDeleteStatusGet {
+ok: true
+data: AccountDeletionStatus
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+trace_id: string
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Request_account_delete_cancel".
+ */
+export interface RequestAccountDeleteCancel {
+client_api_version: 1
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+request_id: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+operation_key: string
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Success_account_delete_cancel".
+ */
+export interface SuccessAccountDeleteCancel {
+ok: true
+data: Mutation
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+trace_id: string
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Request_organization_export_start".
+ */
+export interface RequestOrganizationExportStart {
+client_api_version: 1
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+request_id: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+org_id: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+operation_key: string
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Success_organization_export_start".
+ */
+export interface SuccessOrganizationExportStart {
+ok: true
+data: JobRef
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+trace_id: string
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Request_notification_dispatch_retry".
+ */
+export interface RequestNotificationDispatchRetry {
+client_api_version: 1
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+request_id: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+org_id: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+center_id: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+dispatch_id: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+operation_key: string
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Success_notification_dispatch_retry".
+ */
+export interface SuccessNotificationDispatchRetry {
+ok: true
+data: {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+operation_id: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+dispatch_id: string
+queued_count: Count
+}
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+trace_id: string
+}
+/**
+ * Shown only to the holder of the emailed invitation token.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AccountInvitationView".
+ */
+export interface AccountInvitationView {
+email: string
+organization_name: string
+center_name: string
+/**
+ * Pending team roles of this exact invitation; empty for member access.
+ */
+roles: Role[]
+expires_at: Instant
+/**
+ * password_required: the invited address has no usable account and only a password is needed. sign_in_required: sign in with the existing account for this address.
+ */
+account_state: ("password_required" | "sign_in_required")
+}
+/**
+ * Single-use native Supabase Auth proof for verifyOtp({type,token_hash}). Keep it out of URLs, logs and storage.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AccountInvitationPasswordStart".
+ */
+export interface AccountInvitationPasswordStart {
+email: string
+token_hash: string
+verification_type: "recovery"
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Request_account_invitation_get".
+ */
+export interface RequestAccountInvitationGet {
+client_api_version: 1
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+request_id: string
+token: string
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Success_account_invitation_get".
+ */
+export interface SuccessAccountInvitationGet {
+ok: true
+data: AccountInvitationView
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+trace_id: string
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Request_account_invitation_password_start".
+ */
+export interface RequestAccountInvitationPasswordStart {
+client_api_version: 1
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+request_id: string
+token: string
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Success_account_invitation_password_start".
+ */
+export interface SuccessAccountInvitationPasswordStart {
+ok: true
+data: AccountInvitationPasswordStart
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+trace_id: string
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "PlatformPlanSaleChange".
+ */
+export interface PlatformPlanSaleChange {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+operation_id: string
+plan: Plan
+on_sale: boolean
+version: number
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Request_platform_plan_sale_set".
+ */
+export interface RequestPlatformPlanSaleSet {
+client_api_version: 1
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+request_id: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+operation_key: string
+plan: Plan
+on_sale: boolean
+expected_version: PositiveInt
+reason: string
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Success_platform_plan_sale_set".
+ */
+export interface SuccessPlatformPlanSaleSet {
+ok: true
+data: PlatformPlanSaleChange
 /**
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */

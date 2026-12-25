@@ -1,7 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {randomBytes} from 'node:crypto';
+import fs from 'node:fs';import {randomBytes} from 'node:crypto';
 import {authUser,fixturePlatform,must,call} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';
+const contract=JSON.parse(fs.readFileSync(new URL('../../../packages/api-contracts/schema/contract.json',import.meta.url),'utf8'));
 
 test('Student status filters selected-center current membership before pagination and binds cursors',{timeout:300000},async t=>{
  const {platform,plan}=await fixturePlatform(),owner=await authUser('status-owner'),member=await authUser('status-member'),stranger=await authUser('status-stranger');
@@ -36,6 +37,10 @@ test('Student status filters selected-center current membership before paginatio
    ['products_list_v1',{center_id:center,page:{limit:1}}],
    ['person_get_v1',{center_id:center,person_id:people[4]}],
    ['calendar_get_v1',{center_id:center,interval:{starts_at:'2026-11-23T00:00:00Z',ends_at:'2026-11-30T00:00:00Z'},page:{limit:1}}],
+   ['organization_get_v1',{}],
+   ['entitlements_get_v1',{center_id:center,person_id:people[4]}],
+   ['instructor_agreements_list_v1',{center_id:center,page:{limit:1}}],
+   ['instructor_finance_directory_get_v1',{center_id:center,view:'instructors',page:{limit:1}}],
   ];
   try{
    for(const [operation,body] of reads){
@@ -77,6 +82,37 @@ test('Student status filters selected-center current membership before paginatio
    await db.query('rollback');
    try{await reader.query('rollback');}finally{await reader.end();}
   }
+ });
+ await t.test('every contract read shares the organization lock unless it is a listed exception',async()=>{
+  // A new read that is missing here would again make each request of the organization wait for it.
+  const exclusive=new Set([
+   // They resolve or prepare a stored preparation, file, link or document snapshot, or follow a running command.
+   'document_publication_preview_v1','settings_reset_preview_v1','settings_template_resolve_v1','settings_preparation_resolve_v1',
+   'preview_get_v1','operation_status_get_v1','job_status_get_v1','import_rows_list_v1','document_requirements_get_v1',
+   'instructor_agreement_get_v1','event_payment_get_v1','organization_invoice_file_get_v1','media_get_v1','calendar_links_get_v1','calendar_feed_get_v1',
+   // They answer before an organization is chosen.
+   'account_get_v1','organizations_list_v1','account_sessions_list_v1','account_security_history_get_v1','account_invitation_get_v1',
+   'account_delete_status_get_v1','studio_setup_list_v1','platform_directory_get_v1','page_reads_get_v1','public_calendar_get_v1',
+  ]);
+  const reads=contract['x-contract'].operations.filter(x=>x.transport==='R').map(x=>x.name),reader=await connect();
+  assert.deepEqual([...exclusive].filter(x=>!reads.includes(x)),[]);
+  const authority=async operation=>{
+   await reader.query('begin');
+   try{
+    await reader.query("set local lock_timeout='250ms'");
+    await reader.query('select * from private.operation_organization_authority($1,$2,$3,$4,$5,$6,false,false)',[operation,{org_id:org,center_id:center},org,account.id,owner.session_id,{verified_aal:'aal1'}]);
+    return null;
+   }catch(error){return error.code;}finally{await reader.query('rollback');}
+  };
+  try{
+   await db.query('begin');await db.query('select id from core.organizations where id=$1 for share',[org]);
+   for(const operation of reads)assert.equal(await authority(operation),exclusive.has(operation)?'55P03':null,operation);
+   assert.equal(await authority('room_save_v1'),'55P03');
+   await db.query('rollback');
+   // A writer still keeps every reader out until it commits.
+   await db.query('begin');await db.query('select id from core.organizations where id=$1 for update',[org]);
+   for(const operation of reads)assert.equal(await authority(operation),'55P03',operation);
+  }finally{await db.query('rollback');await reader.end();}
  });
  await t.test('all matching pages are complete despite earlier opposite-state rows',async()=>{
   assert.deepEqual(await all({student_status:'active'}),[people[4],people[5]].sort());assert.deepEqual(await all({student_status:'inactive'}),people.slice(0,4).sort());
@@ -145,13 +181,26 @@ test('Student status filters selected-center current membership before paginatio
   const summary=async(u=owner,b={})=>{const p=await read({query:'Synthetic status 5',include_member_summary:true,page:{limit:1},...b},u);assert.equal(p.items.length,1);return p.items[0].member_summary;};
   const counts=async()=>(await db.query('select (select count(*) from core.audit_events where org_id=$1) a,(select count(*) from core.operation_receipts where org_id=$1) r,(select count(*) from core.outbox_jobs where org_id=$1) o',[org])).rows;const before=await counts(),initial=await summary();assert.deepEqual(await counts(),before);assert.deepEqual(initial.rights,{status:'available',available_credits:'10',available_timed_packages:1});assert.deepEqual(initial.debt,{status:'available',by_currency:[{currency:'EUR',remaining_minor:'30'},{currency:'USD',remaining_minor:'9007199254741005'}]});assert.equal(initial.next_lesson.status,'available');assert.equal(initial.next_lesson.lesson.session_id,nearest.id);assert.equal(Date.parse(initial.next_lesson.lesson.starts_at),Date.parse(nearest.starts));
   assert(!(await read({query:'Synthetic status 5',page:{limit:1}})).items[0].member_summary);
+  // The next lesson authorizes only the member's own booked sessions of the center.
+  await db.query("insert into core.sessions(id,org_id,center_id,discipline_id,format,starts_at,ends_at,nominal,maximum,state,attendance_state) select x,$2,$3,$4,'group',now()+interval '1 hour',now()+interval '2 hours',10,10,'planned','open' from unnest($1::uuid[]) x",[Array.from({length:12},key),org,center,discipline]);
+  await db.query('begin');
+  try{
+   await db.query("set local track_functions='all'");
+   const {rows:[{lesson}]}=await db.query("select private.member_page_summary($1,$2,(select owner_person_id from core.organizations where id=$1),$3)->'next_lesson' lesson",[org,center,target]);
+   assert.equal(lesson.lesson.session_id,nearest.id);
+   const {rows:[{calls}]}=await db.query("select calls::int from pg_stat_xact_user_functions where schemaname='private' and funcname='session_readable'");
+   assert(calls<=2,'Unbooked sessions were authorized: '+calls);
+  }finally{await db.query('rollback');}
   const defaultPage=await read({query:null,student_status:'active'});assert(defaultPage.next_cursor);const mismatched=await call(owner,'people_list_v1',{org_id:org,center_id:center,query:null,student_status:'active',include_member_summary:true,page:{limit:1,cursor:defaultPage.next_cursor}});assert.equal(mismatched.result.ok,false);assert.equal(mismatched.result.error.code,'VALIDATION_FAILED');
   // The response remains cursor-page bounded when enrichment is requested.
   await db.query("insert into core.debts(id,org_id,center_id,person_id,amount_minor,currency,due_at,state) values($1,$2,$3,$4,5,'EUR',now(),'open')",[key(),org,center,people[0]]);
   const first=await read({include_member_summary:true,page:{limit:1}});assert.equal(first.items.length,1);assert(first.next_cursor);assert(first.items[0].member_summary);
   const staff=await authUser('summary-collection-staff'),staffAccount=await must(staff,'account_get_v1'),staffPerson=(await api('person_create_v1',{display_name:'Synthetic staff summary',contacts:[]})).primary_id;
   await db.query("insert into core.account_links(id,org_id,person_id,account_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,staffPerson,staffAccount.id]);await api('role_assign_v1',{person_id:staffPerson,role:'staff',scope:{center_id:center}});
-  for(const permission of ['person.manage','finance.collect'])await db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,$5,true)",[key(),org,center,staffPerson,permission]);
+  // Only the permissions under test open for this staff member, one after the other.
+  await db.query('delete from core.permission_overrides where org_id=$1 and person_id=$2',[org,staffPerson]);
+  const open=async permission=>db.query("insert into core.permission_overrides(id,org_id,center_id,person_id,permission,enabled) values($1,$2,$3,$4,$5,true)",[key(),org,center,staffPerson,permission]);
+  await open('person.manage');
   const restricted=await summary(staff);assert.deepEqual(restricted.rights,{status:'restricted'});assert.deepEqual(restricted.debt,{status:'restricted'});assert.deepEqual(restricted.next_lesson,{status:'restricted'});
   const rightsDisplay={include_member_rights_display:true};
   assert.deepEqual((await summary(owner,rightsDisplay)).rights,{
@@ -246,6 +295,10 @@ test('Student status filters selected-center current membership before paginatio
   assert.equal(adjusted.total_credits,'12');
   assert.equal(adjusted.available_credits,'12');
   const denied=await call(staff,'finance_get_v1',{org_id:org,center_id:center,person_id:target,currency:'USD',page:{}});assert.equal(denied.result.ok,false);assert.equal(denied.result.error.code,'FORBIDDEN');
+  // The collector knows what the member still owes; the other parts stay closed.
+  await open('finance.collect');
+  const collector=await summary(staff);assert.deepEqual(collector.debt,(await summary(owner)).debt);assert.equal(collector.debt.status,'available');assert.deepEqual(collector.rights,{status:'restricted'});assert.deepEqual(collector.next_lesson,{status:'restricted'});
+  assert.equal((await call(staff,'finance_get_v1',{org_id:org,center_id:center,person_id:target,currency:'USD',page:{}})).result.ok,true);
   await db.query("update core.saas_plan_versions set features=array_remove(features,'F19') where id=$1",[plan]);
   try{assert.deepEqual((await summary()).debt,{status:'not_enabled'});}finally{await db.query("update core.saas_plan_versions set features=features||array['F19'] where id=$1",[plan]);}
   // A downgraded visible non-kept person must not gain summaries through list enrichment.
@@ -305,6 +358,37 @@ test('Student status filters selected-center current membership before paginatio
   const personView=await directory(linkOp,{...aliasQuery,view:'people',status:'linked'},{limit:1},managerUser);
   assert.deepEqual(personView.items.map(item=>({link:item.entity.id,person:item.access_detail.person_id})),[{link:aliasLink,person:canonical}]);
   assert.deepEqual(personView.access_summary,{total:1,filtered:1,by_state:[{state:'linked',count:1}]});
+  // Dates belong to this organization's link; another organization's use stays invisible.
+  const usage=async()=>(await directory(linkOp,{...aliasQuery,view:'people',status:'linked'},{limit:1},managerUser)).items[0].access_detail;
+  const linkedAt=(await db.query('select created_at from core.account_links where id=$1',[aliasLink])).rows[0].created_at;
+  assert.equal(Date.parse(personView.items[0].access_detail.linked_at),linkedAt.getTime());
+  assert.equal(personView.items[0].access_detail.last_used_on,null);
+  const elsewhere=(await must(platform,'organization_create_v1',{verified_account_id:aliasAccount.id,name:'Synthetic other organization',initial_plan_id:plan},key())).primary_id;
+  await must(aliasUser,'centers_list_v1',{org_id:elsewhere,page:{}});
+  assert.equal((await db.query('select count(*)::int n from private.account_link_usage u join core.account_links l on l.id=u.link_id where l.org_id=$1',[elsewhere])).rows[0].n,1);
+  assert.equal((await usage()).last_used_on,null);
+  const rejected=await call(aliasUser,'management_state_get_v1',{org_id:org,center_id:center,operation:linkOp,selector:{operation:linkOp,key:{directory:'center',view:'people'}},page:{}});
+  assert.equal(rejected.result.error.code,'FORBIDDEN');
+  assert.equal((await usage()).last_used_on,null);
+  const today=async()=>(await db.query("select (clock_timestamp() at time zone 'UTC')::date::text d")).rows[0].d,before=await today();
+  await must(aliasUser,'centers_list_v1',{org_id:org,page:{}});
+  assert([before,await today()].includes((await usage()).last_used_on));
+  // An older day advances; a later stored day never moves back.
+  await db.query("update private.account_link_usage set last_used_on='2026-01-01' where link_id=$1",[aliasLink]);
+  await must(aliasUser,'centers_list_v1',{org_id:org,page:{}});assert([before,await today()].includes((await usage()).last_used_on));
+  await db.query("update private.account_link_usage set last_used_on='2099-01-01' where link_id=$1",[aliasLink]);
+  await must(aliasUser,'centers_list_v1',{org_id:org,page:{}});assert.equal((await usage()).last_used_on,'2099-01-01');
+  // A concurrent first request of the day is never waited for.
+  await db.query("update private.account_link_usage set last_used_on='2026-01-01' where link_id=$1",[aliasLink]);
+  await db.query('begin');
+  try{
+   await db.query("select pg_advisory_xact_lock(hashtextextended('account_link_usage:'||$1,0))",[aliasLink]);
+   await must(aliasUser,'centers_list_v1',{org_id:org,page:{}});
+  }finally{await db.query('rollback');}
+  assert.equal((await usage()).last_used_on,'2026-01-01');
+  const unlinkedView=await directory(linkOp,{query:'Directory invite 1',view:'people',status:'unlinked'},{limit:1});
+  assert.equal(unlinkedView.items.length,1);
+  for(const field of ['linked_at','last_used_on'])assert.equal(field in unlinkedView.items[0].access_detail,false);
   const legacyView=await directory(linkOp,{...aliasQuery,status:'active'},{limit:1},managerUser);
   assert.deepEqual(legacyView.items.map(item=>item.entity.id),[aliasLink]);
   for(const selectorKey of [{...aliasQuery,view:'people',status:'linked'},{...aliasQuery,status:'active'}]){
@@ -316,7 +400,7 @@ test('Student status filters selected-center current membership before paginatio
    assert.equal(denied.result.error.code,'FORBIDDEN');
   }
   const inviter=await authUser('directory-inviter'),inviterAccount=await must(inviter,'account_get_v1'),inviterPerson=(await api('person_create_v1',{display_name:'Directory inviter',contacts:[]})).primary_id;
-  await db.query("insert into core.account_links(id,org_id,person_id,account_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,inviterPerson,inviterAccount.id]);await api('role_assign_v1',{person_id:inviterPerson,role:'staff',scope:{center_id:center}});await api('student_activate_v1',{person_id:ids[1]});
+  await db.query("insert into core.account_links(id,org_id,person_id,account_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,inviterPerson,inviterAccount.id]);await api('role_assign_v1',{person_id:inviterPerson,role:'staff',scope:{center_id:center}});await db.query('delete from core.permission_overrides where org_id=$1 and person_id=$2',[org,inviterPerson]);await api('student_activate_v1',{person_id:ids[1]});
   const hiddenName=await directory(op,{}, {},inviter);assert.equal(hiddenName.items.length,1);assert.equal(hiddenName.items[0].access_detail.display_name,null);assert.deepEqual(hiddenName.items[0].access_detail.delivery,{visibility:'restricted'});
   assert.equal((await directory(op,{query:'Directory invite 1'},{},inviter)).access_summary.total,0);
   const noPerson=await call(inviter,'person_get_v1',{org_id:org,center_id:center,person_id:ids[1]});assert.equal(noPerson.result.ok,false);

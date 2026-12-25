@@ -1,4 +1,5 @@
 import { useWorkspaceQuery } from "../workspace/workspace-query";
+import { offersAction } from "../workspace/workspace";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { invalidateCachedFamilies } from "../../lib/cache-invalidation";
@@ -28,6 +29,7 @@ import {
   readScheduleEditor,
   readScheduleSession,
   scheduleLocalDate,
+  type ScheduleAccess,
 } from "./schedule-read";
 import { scheduleRangeQuery } from "./schedule-query";
 import { scheduleCacheKeys, sessionScheduleFamilies } from "./schedule-cache";
@@ -45,6 +47,7 @@ import {
   previewScheduleCancel,
   replacementSessionIntent,
   scheduleApplyIntent,
+  type ScheduleIntent,
   type ScheduleReview,
 } from "./schedule-command";
 import {
@@ -54,6 +57,7 @@ import {
   type ScheduleOffsetRequest,
 } from "./schedule-time";
 import { useScheduleCommand } from "./use-schedule-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { ScheduleRoster } from "./schedule-roster";
 import { ScheduleReplacements } from "./schedule-replacements";
 
@@ -125,7 +129,8 @@ export function ScheduleContent({
       ? undefined
       : candidateReview;
   const [draftPreviewAttempt, setDraftPreviewAttempt] = useState(0);
-  const [discard, setDiscard] = useState(false);
+  const [discard, setDiscard] = useState(false),
+    [completion, setCompletion] = useState<{ message: string; keepsPanel: boolean }>();
   const draftRows = Object.values(drafts);
   const firstDraft = draftRows[0];
   const [rosterLocked, setRosterLocked] = useState(false);
@@ -188,11 +193,22 @@ export function ScheduleContent({
     !workspace.isError && workspace.data?.selected?.id === scope.orgId
       ? workspace.data.centers.find((row) => row.id === scope.centerId && row.accessible)
       : undefined;
+  const canDecide = offersAction(workspace.data, scope.centerId, "center.manage"),
+    canPlan = offersAction(workspace.data, scope.centerId, "schedule.manage"),
+    canBook = offersAction(workspace.data, scope.centerId, "reservation.write");
+  const access: ScheduleAccess = canDecide ? "decide" : canPlan ? "operate" : "view";
   const sources = useQuery({
-    queryKey: ["schedule-sources", scope.accountId, scope.orgId, scope.centerId, center?.version],
+    queryKey: [
+      "schedule-sources",
+      scope.accountId,
+      scope.orgId,
+      scope.centerId,
+      center?.version,
+      ...(access === "decide" ? [] : [access]),
+    ],
     queryFn: async ({ queryKey, client, signal }) => {
       try {
-        const source = await readScheduleSources(scope, { client, signal }, center);
+        const source = await readScheduleSources(scope, { client, signal }, center, access);
         return { ...source, initialDate: await scheduleLocalDate(now, source.center.timezone) };
       } catch (failure) {
         if (accessLost(failure, queryKey)) command.abandon();
@@ -208,6 +224,7 @@ export function ScheduleContent({
     if (!source || initialOpened.current || (!initialSession && !initialCreate)) return;
     const controller = new AbortController();
     if (initialCreate && !initialSession) {
+      if (access === "view") return;
       void Promise.resolve().then(() => {
         if (controller.signal.aborted || lost.current) return;
         initialOpened.current = true;
@@ -223,6 +240,7 @@ export function ScheduleContent({
       { accountId: scope.accountId, orgId: scope.orgId, centerId: scope.centerId },
       initialSession!,
       controller.signal,
+      access,
     )
       .then(async (editor) => {
         const draft = await scheduleSessionDraft(
@@ -243,7 +261,9 @@ export function ScheduleContent({
         setMode(
           editor.session.state !== "planned" ||
             Date.parse(editor.session.starts_at) <= Date.now() ||
-            (!editor.resources && ["edit", "instructor"].includes(initialMode))
+            (!editor.resources && ["edit", "instructor"].includes(initialMode)) ||
+            (initialMode === "cancel" && access !== "decide") ||
+            (initialMode === "roster" && !canBook)
             ? "view"
             : initialMode,
         );
@@ -265,6 +285,8 @@ export function ScheduleContent({
     initialCreate,
     initialSession,
     initialMode,
+    access,
+    canBook,
     sources.data,
     scope.accountId,
     scope.orgId,
@@ -272,10 +294,15 @@ export function ScheduleContent({
     accessLost,
     t,
   ]);
-  const calendarOptions = scheduleRangeQuery(scope, range, {
-    ...(room ? { roomId: room } : {}),
-    ...(instructor ? { instructorId: instructor } : {}),
-  });
+  const calendarOptions = scheduleRangeQuery(
+    scope,
+    range,
+    {
+      ...(room ? { roomId: room } : {}),
+      ...(instructor ? { instructorId: instructor } : {}),
+    },
+    access === "view",
+  );
   const calendar = useQuery({
     ...calendarOptions,
     enabled: Boolean(sources.data && range),
@@ -284,7 +311,7 @@ export function ScheduleContent({
     queryKey: [...scheduleCacheKeys.draftSeries(scope), firstDraft?.id],
     queryFn: ({ client, signal }) =>
       readScheduleHasFutureSessions(scope, firstDraft!.id, { client, signal }),
-    enabled: Boolean(changesOpen && firstDraft),
+    enabled: Boolean(changesOpen && firstDraft && canDecide),
     retry: false,
   });
   const scopeToPreview = hasFuture.data ? changeScope : "single";
@@ -314,8 +341,50 @@ export function ScheduleContent({
       ? counts.reduce((sum, count) => sum + count, 0)
       : undefined;
   }
+  function completionMessage(intent: ScheduleIntent): string {
+    const { center, resources } = sources.data!;
+    const dated = (value: string, options: Intl.DateTimeFormatOptions) =>
+      new Intl.DateTimeFormat("tr-TR", {
+        ...options,
+        day: "numeric",
+        month: "short",
+        timeZone: center.timezone,
+      }).format(new Date(value));
+    switch (intent.operation) {
+      case "session_create_v1":
+        return t(($) => $.schedule.completed.created, {
+          date: dated(intent.request.interval.starts_at, { hour: "2-digit", minute: "2-digit" }),
+        });
+      case "program_apply_v1":
+        return t(($) => $.schedule.completed.series, {
+          count: intent.expectedSessions.length,
+          name:
+            resources.classes.find((row) => row.id === createDraft.classId)?.name ??
+            t(($) => $.schedule.unknown),
+        });
+      case "session_cancel_apply_v1":
+        return t(($) => $.schedule.completed.cancelled);
+      case "replacement_session_create_v1":
+        return t(($) => $.schedule.completed.replacement);
+      case "session_change_apply_v1":
+        if (changesOpen || !selected)
+          return t(($) => $.schedule.completed.drafts, { count: intent.expectedSessions.length });
+        return sessionDraft?.scope === "this_and_future"
+          ? t(($) => $.schedule.completed.future)
+          : t(($) => $.schedule.completed.single, { date: dated(selected.session.starts_at, {}) });
+    }
+  }
   const command = useScheduleCommand({
-    onAccessLost: accessLost,
+    onAccessLost: (failure) => {
+      // The server refuses a staff member's capacity or a manager's open offer with the same code
+      // as a removed permission. Keep the form and re-read the own permissions instead.
+      if (access === "operate" && failure instanceof BackendError && failure.code === "FORBIDDEN") {
+        setError(t(($) => $.schedule.errors.operatorLimit));
+        void workspace.refetch();
+        return false;
+      }
+      return accessLost(failure);
+    },
     onRefresh: async (intent) => {
       await invalidateCachedFamilies(queries, [
         ...sessionScheduleFamilies(scope),
@@ -335,8 +404,6 @@ export function ScheduleContent({
       ]);
       const result = await calendar.refetch();
       if (result.error) throw result.error;
-      if (intent.operation === "session_create_v1" || intent.operation === "program_apply_v1")
-        setCreateOpen(false);
       const temporal = await getTemporal();
       const completed = new Set(intent.expectedSessions.map((x) => x.id));
       const remaining = { ...drafts };
@@ -365,36 +432,24 @@ export function ScheduleContent({
       setDrafts(remaining);
       if (!Object.keys(remaining).length) setChangesOpen(false);
       setChangeScope("single");
-      const sourceTimezone = sources.data!.center.timezone;
-      if (selected && completed.has(selected.session.id)) {
-        const next =
-          intent.operation === "session_cancel_apply_v1"
-            ? {
-                ...selected,
-                session: await readScheduleSession(scope, selected.session.id, false, undefined, {
-                  include_series: true,
-                }),
-              }
-            : await readScheduleEditor(scope, selected.session.id);
-        if (mounted.current) {
-          setSelected(next);
-          if (intent.operation !== "session_cancel_apply_v1") {
-            const baseline = await scheduleSessionDraft(
-              next.session,
-              next.resources,
-              sourceTimezone,
-            );
-            if (!mounted.current) return;
-            setSessionDraft(baseline);
-            setInitialDraft(baseline);
-            setMode("view");
-          }
-        }
+      // Telafi istenen iptalde panel, telafi seansının oluşturulması için açık kalır.
+      const awaitsReplacement =
+        intent.operation === "session_cancel_apply_v1" && Boolean(sessionDraft?.replacement);
+      if (awaitsReplacement && selected && completed.has(selected.session.id)) {
+        const session = await readScheduleSession(scope, selected.session.id, false, undefined, {
+          include_series: true,
+        });
+        if (mounted.current) setSelected({ ...selected, session });
       }
-      if (intent.operation === "replacement_session_create_v1") setSelected(undefined);
+      if (!mounted.current) return;
+      setCompletion({ message: completionMessage(intent), keepsPanel: awaitsReplacement });
       setReview(undefined);
       setError(undefined);
     },
+  });
+  useCompletion(command.state === "saved" ? completion?.message : undefined, () => {
+    setCreateOpen(false);
+    if (!completion?.keepsPanel) setSelected(undefined);
   });
   const { abandon } = command;
   useEffect(() => {
@@ -423,6 +478,11 @@ export function ScheduleContent({
     [],
   );
   function handle(failure: unknown) {
+    if (access === "operate" && failure instanceof BackendError && failure.code === "FORBIDDEN") {
+      setError(t(($) => $.schedule.errors.operatorLimit));
+      void workspace.refetch();
+      return;
+    }
     if (accessLost(failure)) {
       command.abandon();
       return;
@@ -483,7 +543,7 @@ export function ScheduleContent({
       return;
     }
     await perform(async () => {
-      const editor = await readScheduleEditor(scope, entry.item.id);
+      const editor = await readScheduleEditor(scope, entry.item.id, undefined, access);
       const draft = await scheduleSessionDraft(
         editor.session,
         editor.resources,
@@ -501,7 +561,12 @@ export function ScheduleContent({
   async function submitCreate() {
     await perform(async () => {
       if (!createSource) return;
-      const fresh = await readScheduleSources(scope);
+      const fresh = await readScheduleSources(
+        scope,
+        undefined,
+        access === "decide" ? undefined : center,
+        access,
+      );
       const same =
         fresh.center.timezone === createSource.center.timezone &&
         fresh.resources.classes.find((x) => x.id === createDraft.classId)?.version ===
@@ -529,7 +594,7 @@ export function ScheduleContent({
       const fresh =
         mode === "cancel"
           ? { session: await readScheduleSession(scope, selected.session.id), resources: null }
-          : await readScheduleEditor(scope, selected.session.id);
+          : await readScheduleEditor(scope, selected.session.id, undefined, access);
       if (
         fresh.session.version !== selected.session.version ||
         Date.parse(fresh.session.starts_at) <= Date.now()
@@ -544,10 +609,7 @@ export function ScheduleContent({
         if (mode === "instructor") {
           if (
             !sources.data.instructors.some(
-              (x) =>
-                x.active &&
-                x.accountAccessGranted === true &&
-                x.person.id === sessionDraft.instructorId,
+              (x) => x.assignable && x.person.id === sessionDraft.instructorId,
             )
           )
             throw new Error("SCHEDULE_INVALID");
@@ -576,7 +638,7 @@ export function ScheduleContent({
               { kind: "room", id: sessionDraft.roomId },
             ];
           }
-          if (sessionDraft.capacity !== initialDraft.capacity) {
+          if (canDecide && sessionDraft.capacity !== initialDraft.capacity) {
             const total = Number(sessionDraft.capacity);
             if (!/^\d+$/.test(sessionDraft.capacity) || !Number.isSafeInteger(total))
               throw new Error("SCHEDULE_INVALID");
@@ -584,7 +646,7 @@ export function ScheduleContent({
           }
         } else throw new Error("SCHEDULE_INVALID");
         next = await previewScheduleChange(scope, fresh.session, patch, {
-          scope: sessionDraft.scope,
+          scope: canDecide ? sessionDraft.scope : "single",
           reason: sessionDraft.reason,
           notifyMembers: sessionDraft.notify,
         });
@@ -694,15 +756,13 @@ export function ScheduleContent({
       ? t(($) => $.schedule.writeUnknown)
       : command.state === "saved-unread"
         ? t(($) => $.schedule.savedUnread)
-        : command.state === "saved"
-          ? t(($) => $.schedule.saved)
-          : command.state === "stale"
-            ? t(($) => $.schedule.stale)
-            : command.state === "rejected"
-              ? t(($) => $.schedule.rejected)
-              : command.state === "pending"
-                ? t(($) => $.schedule.receiptPending)
-                : notice;
+        : command.state === "stale"
+          ? t(($) => $.schedule.stale)
+          : command.state === "rejected"
+            ? t(($) => $.schedule.rejected)
+            : command.state === "pending"
+              ? t(($) => $.schedule.receiptPending)
+              : notice;
   const source = sources.data;
   if (!source || sources.isError)
     return (
@@ -745,9 +805,7 @@ export function ScheduleContent({
       source.resources.rooms.some((r) => r.id === x.id && r.active),
     ),
     activeTeachers = teachers.filter((x) =>
-      source.instructors.some(
-        (r) => r.person.id === x.id && r.active && r.accountAccessGranted === true,
-      ),
+      source.instructors.some((r) => r.person.id === x.id && r.assignable),
     );
   const ready = calendar.isSuccess && !calendar.isFetching;
   const format = (value: string) =>
@@ -795,6 +853,7 @@ export function ScheduleContent({
   const canApply = Boolean(
     review && !review.preview.blockers.length && command.state === "ready" && !locked,
   );
+  const applying = Boolean(review) && command.busy && !busy;
   // A missing edit projection must not hide resources already read for
   // this exact calendar/session version. They remain read-only context.
   const selectedCalendarEntry = calendar.data?.entries.find(
@@ -823,6 +882,9 @@ export function ScheduleContent({
         past,
         upcoming,
         Boolean(selected.resources),
+        selectedCalendarEntry?.type === "session"
+          ? selectedCalendarEntry.session.instructor_labels
+          : undefined,
       )
     : undefined;
   if (panel && review)
@@ -883,8 +945,9 @@ export function ScheduleContent({
         onRange={onRange}
         onRoom={(id) => guarded(() => setRoom(id))}
         onInstructor={(id) => guarded(() => setInstructor(id))}
+        offersAdd={canPlan}
         onAdd={
-          ready
+          ready && canPlan
             ? () =>
                 guarded(() => {
                   resetReview();
@@ -898,25 +961,34 @@ export function ScheduleContent({
           void openSession(id);
         }}
         onDraftMoveRejected={() => setError(t(($) => $.schedule.invalidMove))}
-        onDraftChange={(change) => {
-          const entry = calendar.data?.entries.find(
-            (x) => x.type === "session" && `session:${x.item.id}` === change.id,
-          );
-          if (!entry || entry.type !== "session" || entry.session.state !== "planned" || locked)
-            return;
-          resetReview();
-          setDrafts((old) => ({
-            ...old,
-            [entry.item.id]: {
-              ...change,
-              id: entry.item.id,
-              title: entry.item.title,
-              room: events.find((event) => event.id === change.id)?.room ?? null,
-              originalStart: entry.item.starts_at,
-              originalEnd: entry.item.ends_at,
-            },
-          }));
-        }}
+        onDraftChange={
+          !canPlan
+            ? undefined
+            : (change) => {
+                const entry = calendar.data?.entries.find(
+                  (x) => x.type === "session" && `session:${x.item.id}` === change.id,
+                );
+                if (
+                  !entry ||
+                  entry.type !== "session" ||
+                  entry.session.state !== "planned" ||
+                  locked
+                )
+                  return;
+                resetReview();
+                setDrafts((old) => ({
+                  ...old,
+                  [entry.item.id]: {
+                    ...change,
+                    id: entry.item.id,
+                    title: entry.item.title,
+                    room: events.find((event) => event.id === change.id)?.room ?? null,
+                    originalStart: entry.item.starts_at,
+                    originalEnd: entry.item.ends_at,
+                  },
+                }));
+              }
+        }
         onUndo={() => {
           afterDiscard.current = undefined;
           setDiscard(true);
@@ -933,6 +1005,7 @@ export function ScheduleContent({
         }}
       />
       <ScheduleCreateSheet
+        canRepeat={canDecide}
         recoveryActions={recovery}
         open={createOpen}
         scope={scope}
@@ -947,6 +1020,8 @@ export function ScheduleContent({
         offsetRequests={createDraft.mode === "weekly" ? offsetRequests : undefined}
         preview={previewRows}
         locked={locked}
+        submitting={busy}
+        applying={applying}
         notice={message}
         error={previewError}
         onClose={() => {
@@ -968,7 +1043,7 @@ export function ScheduleContent({
           void submitCreate();
         }}
         onApply={
-          createDraft.mode === "weekly" && canApply
+          createDraft.mode === "weekly" && (canApply || applying)
             ? () => {
                 void apply();
               }
@@ -1006,6 +1081,8 @@ export function ScheduleContent({
           instructors={activeTeachers}
           offsetChoices={offsetRequests[0]?.choices}
           locked={locked}
+          submitting={busy}
+          applying={applying}
           notice={
             [
               mode === "instructor" && selected.session.instructor_required !== undefined
@@ -1015,7 +1092,11 @@ export function ScheduleContent({
                 ? t(($) => $.schedule.sessionStates.cancelled)
                 : null,
               message ??
-                (!readOnly && !selected.resources && mode !== "cancel" && mode !== "roster"
+                (canPlan &&
+                !readOnly &&
+                !selected.resources &&
+                mode !== "cancel" &&
+                mode !== "roster"
                   ? t(($) => $.schedule.editorUnavailable)
                   : null),
             ]
@@ -1023,12 +1104,33 @@ export function ScheduleContent({
               .join(" · ") || undefined
           }
           error={previewError}
-          canFuture={selected.session.series?.kind !== "single"}
+          canFuture={canDecide && selected.session.series?.kind !== "single"}
+          canOperate={canPlan && (canDecide || selected.session.state === "planned")}
+          canDecide={canDecide}
+          canBook={canBook}
+          onPlanReplacement={
+            !canDecide && canPlan && !readOnly && selected.session.state === "cancelled"
+              ? () => {
+                  if (locked) return;
+                  resetReview();
+                  setSessionDraft({
+                    ...sessionDraft,
+                    replacement: true,
+                    replacementRoomId:
+                      activeRooms.find(({ id }) => id === sessionDraft.roomId)?.id ??
+                      activeRooms[0]?.id ??
+                      "",
+                  });
+                  setMode("cancel");
+                }
+              : undefined
+          }
           canEdit={Boolean(selected.resources)}
           pendingMove={pendingMove}
           canRoster={canRoster}
           historyContent={
             selected.session.state === "cancelled" &&
+            canPlan &&
             sources.data && (
               <ScheduleReplacements
                 scope={scope}
@@ -1060,7 +1162,12 @@ export function ScheduleContent({
                     scheduleCacheKeys.instructorSession(scope),
                   ]);
                   await calendar.refetch({ throwOnError: true });
-                  const fresh = await readScheduleEditor(scope, selected.session.id);
+                  const fresh = await readScheduleEditor(
+                    scope,
+                    selected.session.id,
+                    undefined,
+                    access,
+                  );
                   if (mounted.current) setSelected(fresh);
                 }}
               />
@@ -1079,7 +1186,9 @@ export function ScheduleContent({
               (value !== "view" &&
                 (readOnly || Date.parse(selected.session.starts_at) <= Date.now())) ||
               (value === "instructor" && pendingMove) ||
-              (value === "roster" && !canRoster) ||
+              (value === "roster" && (!canRoster || !canBook)) ||
+              (value === "cancel" && !canDecide) ||
+              (["edit", "instructor"].includes(value) && !canPlan) ||
               (!selected.resources && ["edit", "instructor"].includes(value))
             )
               return;
@@ -1106,7 +1215,7 @@ export function ScheduleContent({
               : undefined
           }
           onApply={
-            !readOnly && canApply
+            !readOnly && (canApply || applying)
               ? () => {
                   void apply();
                 }
@@ -1143,6 +1252,7 @@ export function ScheduleContent({
               : undefined)
           }
           locked={locked}
+          pending={command.busy}
           preparing={Boolean(
             draftReason && ((!review && !error) || memberReads.some((read) => read.isPending)),
           )}
@@ -1176,7 +1286,7 @@ export function ScheduleContent({
             ) {
               resetReview();
               setDraftPreviewAttempt((attempt) => attempt + 1);
-            } else if (canApply || command.state === "saved") {
+            } else if (canApply) {
               await apply();
             }
           }}

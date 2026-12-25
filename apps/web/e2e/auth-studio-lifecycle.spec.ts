@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { scanAccessibility } from "./accessibility.js";
@@ -41,23 +42,21 @@ for (const code of ["FORBIDDEN", "NOT_FOUND"] as const) {
     await expect(
       dialog.getByRole("button", { name: "Kalıcı kuralı kapat", exact: true }),
     ).toBeDisabled();
-    await activate(retry);
-    await expect(
-      dialog.getByText("İşlem kaydedildi; güncel bilgiler yüklendi.", { exact: true }),
-    ).toBeVisible();
-    expect(state.writes.filter(({ payload }) => payload.action === "retire")).toHaveLength(1);
-    expect(state.rules[0]?.active).toBe(false);
-
     const viewport = page.viewportSize()!;
     try {
       await page.setViewportSize({ width: 320, height: 480 });
       await expect(async () => assertLayoutFit(await readLayoutFit(page))).toPass({
         timeout: 5_000,
       });
-      await expect(dialog.getByRole("button", { name: "Vazgeç", exact: true })).toBeEnabled();
+      await expect(dialog.getByRole("button", { name: "Vazgeç", exact: true })).toBeDisabled();
     } finally {
       await page.setViewportSize(viewport);
     }
+
+    await activate(retry);
+    await expectCompletion(page, "Uygunluk kuralı kapatıldı", dialog);
+    expect(state.writes.filter(({ payload }) => payload.action === "retire")).toHaveLength(1);
+    expect(state.rules[0]?.active).toBe(false);
   });
 }
 
@@ -93,9 +92,7 @@ test("Studio lifecycle: explicit last-rule retirement, same-key recovery, versio
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Vazgeç", exact: true })).toBeDisabled();
   await activate(dialog.getByRole("button", { name: /Aynı isteği/ }));
-  await expect(
-    dialog.getByText("İşlem kaydedildi; güncel bilgiler yüklendi.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Uygunluk kuralı kapatıldı", dialog);
   const retireWrites = state.writes.filter((write) => write.payload.action === "retire");
   expect(retireWrites).toHaveLength(2);
   expect(retireWrites[0]?.key).toBe(retireWrites[1]?.key);
@@ -103,7 +100,6 @@ test("Studio lifecycle: explicit last-rule retirement, same-key recovery, versio
   expect(state.rules[0]?.active).toBe(false);
   expect(state.rules[0]?.rule).toEqual(originalRule);
   expect((await scanAccessibility(page, "studio-retired-rule-result")).violations).toEqual([]);
-  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(page.getByRole("button", { name: "Kalıcı kuralı kapat", exact: true })).toHaveCount(
     0,
   );
@@ -127,16 +123,13 @@ test("Studio lifecycle: explicit last-rule retirement, same-key recovery, versio
     [],
   );
   await activate(dialog.getByRole("button", { name: "Kapanışı iptal et", exact: true }));
-  await expect(
-    dialog.getByText("İşlem kaydedildi; güncel bilgiler yüklendi.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Kapanış kaldırıldı", dialog);
   const cancelWrites = state.writes.filter((write) => write.payload.action === "cancel");
   expect(cancelWrites).toHaveLength(1);
   expect(cancelWrites[0]?.payload.expected_version).toBe(7);
   expect(state.centerVersion).toBe(8);
   expect(state.closures[0]?.state).toBe("cancelled");
   expect(state.closures[0]?.interval).toEqual(originalClosure);
-  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(
     page
       .getByRole("grid", { name: "Kapanışlar ve izinler", exact: true })

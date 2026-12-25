@@ -1,6 +1,6 @@
 // Existing registry shard: native Auth -> Edge -> service-only RPC.
 import test,{resources} from './p07-diagnostics.mjs';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
-import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';import {timedFetch} from './request-diagnostics.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';
+import {authUser,fixturePlatform,must,call,context,becomeOrganizationManager} from './api-client.mjs';import {timedFetch} from './request-diagnostics.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';
 test('P07 account profile and manual cross-center alias merge',async t=>{
  const guard=resources(t);
  const {platform,plan}=await fixturePlatform(),owner=await authUser('p07-a2-owner'),second=await authUser('p07-a2-manager'),member=await authUser('p07-a2-member');
@@ -66,6 +66,8 @@ test('P07 account profile and manual cross-center alias merge',async t=>{
   const existingReservation=(await mut('reservation_create_v1',{person_id:source,session_id:firstSession,source_sale_id:sold,mode:'flexible'})).primary_id;
   const foreignOrg=(await must(platform,'organization_create_v1',{verified_account_id:secondAccount.id,name:'P07 foreign scope',initial_plan_id:plan},key())).primary_id;
   const foreignPerson=(await rows('select owner_person_id from core.organizations where id=$1',[foreignOrg]))[0].owner_person_id;
+  // The merge starts from a manager of the first center only, so the second center must approve.
+  await becomeOrganizationManager(db,org,(await rows('select owner_person_id from core.organizations where id=$1',[org]))[0].owner_person_id);
   const preview=()=>must(owner,'person_merge_preview_v1',scope({source_id:source,target_id:target}));let p;
   await t.test('same-org only, management scopes, root versions and required center approval',async()=>{
    const a=await must(owner,'management_state_get_v1',scope({operation:'person_merge_preview_v1',selector:{operation:'person_merge_preview_v1',key:{source_id:source,target_id:target}}}));assert.equal(a.items[0].versions.length,2);
@@ -106,6 +108,8 @@ test('P07 account profile and manual cross-center alias merge',async t=>{
   });
   await t.test('other-center CM approval is live and version-bound; late audit error is atomic',async()=>{
    const approve=()=>must(second,'person_merge_approve_v1',scope({center_id:c2,approval_center_id:c2,preview:{id:p.id,token:p.token}}),key());await approve();
+   // XREQ-098: the approving center's record names the person that will be merged away.
+   const sourceName=(await rows('select display_name from core.people where id=$1',[source]))[0].display_name,approvedDiff=(await rows("select private.audit_event_details(org_id,id,null,true)->'diff' d from core.audit_events where org_id=$1 and action='person_merge_approve_v1' order by created_at desc,id desc limit 1",[org]))[0].d;assert.equal(approvedDiff.changes.find(x=>x.field==='merged_person').new_value,sourceName);
    await db.query('update core.role_assignments set version=version+1 where id=$1',[assignment]);await fail('person_merge_apply_v1',{preview:{id:p.id,token:p.token}},'APPROVAL_REQUIRED');await approve();
    trigger='p07_merge_'+key().replaceAll('-','');await db.query(`create function private.${trigger}() returns trigger language plpgsql as $$begin if new.org_id='${org}'::uuid and new.action='person_merge_apply_v1' then raise exception using errcode='23514',message='synthetic merge audit failure';end if;return new;end$$`);await db.query(`create trigger ${trigger} before insert on core.audit_events for each row execute function private.${trigger}()`);
    const link=(await rows('select id,version,person_id from core.account_links where org_id=$1 and account_id=$2',[org,memberAccount.id]))[0];await fail('person_merge_apply_v1',{preview:{id:p.id,token:p.token}},'INTEGRITY_VIOLATION');assert.deepEqual((await rows('select id,version,person_id from core.account_links where id=$1',[link.id]))[0],link);assert.equal((await rows('select state from core.previews where id=$1',[p.id]))[0].state,'current');

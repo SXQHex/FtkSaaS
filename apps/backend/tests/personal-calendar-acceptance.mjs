@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {once} from 'node:events';import {startCalendarProxy} from '../transports/calendar-proxy.mjs';
-import {authUser,fixturePlatform,must,call,context} from './api-client.mjs';
+import {authUser,fixturePlatform,must,call,context,asOrganizationManager} from './api-client.mjs';
 import {connect} from '../scripts/db.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';
 test('ST-03 personal calendar real HTTP GET, native Auth, live SQL scope and credential lifecycle',{timeout:300000},async t=>{
  const fixture=JSON.parse(fs.readFileSync('.dev/calendar-fixture.json','utf8')),{env}=context();
@@ -20,7 +20,7 @@ test('ST-03 personal calendar real HTTP GET, native Auth, live SQL scope and cre
   const pay=await api('saas_payment_submit_v1',{amount_minor:'1000',currency:'TRY',reference:'SYNTHETIC CALENDAR',occurred_at:new Date().toISOString()});await api('saas_payment_verify_v1',{payment_id:pay.primary_id,accepted:true},platform);
   center=(await api('center_create_v1',{name:'Calendar center',timezone:'UTC'})).primary_id;person=(await rows('select owner_person_id from core.organizations where id=$1',[org]))[0].owner_person_id;await api('center_manager_assign_v1',{person_id:person});
   discipline=(await must(owner,'discipline_save_v1',{org_id:org,name:'Yoga',state:'active'},key())).primary_id;await api('center_discipline_set_v1',{discipline_id:discipline,state:'active'});room=(await api('room_save_v1',{name:'Calendar room',capacity:10})).primary_id;await api('role_assign_v1',{person_id:person,role:'instructor',scope:{center_id:center}});
-  for(const resource of [{kind:'room',id:room},{kind:'person',id:person}])await api('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'23:59:59',valid_from:'2020-01-01'}});
+  for(const resource of [{kind:'room',id:room},{kind:'person',id:person}])await api('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
   const start=new Date();start.setUTCDate(start.getUTCDate()+1);start.setUTCHours(10,0,0,0);const end=new Date(+start+3600000);session=(await api('session_create_v1',{discipline_id:discipline,format:'group',interval:{starts_at:start.toISOString(),ends_at:end.toISOString()},resources:[{kind:'room',id:room}],assignments:[{person_id:person,duty:'instructor'}],capacity:{total:10}})).primary_id;
   studentPerson=(await api('person_create_v1',{display_name:'Private calendar student',contacts:[]})).primary_id;await api('student_activate_v1',{person_id:studentPerson});await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,member.id,studentPerson]);
   // Synthetic read-boundary records, as in the sharing fixture. Business reservation
@@ -83,8 +83,10 @@ test('ST-03 personal calendar real HTTP GET, native Auth, live SQL scope and cre
    const renewed=await must(owner,'calendar_link_rotate_v1',rotate,key());assert.equal((await feed(credential)).status,404);
    await db.query("update core.role_assignments set state='inactive' where org_id=$1 and person_id=$2 and scope_center_id=$3 and role='center_manager'",[org,person,center]);
    try{
-    assert.equal((await feed(renewed)).status,404);
-    await denied(owner,'calendar_link_rotate_v1',{...rotate,expected_version:renewed.link.version},'NOT_FOUND');
+    await asOrganizationManager(db,org,person,async()=>{
+     assert.equal((await feed(renewed)).status,404);
+     await denied(owner,'calendar_link_rotate_v1',{...rotate,expected_version:renewed.link.version},'NOT_FOUND');
+    });
     await must(owner,'calendar_link_revoke_v1',{link_id:renewed.link.id,expected_version:renewed.link.version},key());
    }finally{await db.query("update core.role_assignments set state='active' where org_id=$1 and person_id=$2 and scope_center_id=$3 and role='center_manager'",[org,person,center]);}
   });

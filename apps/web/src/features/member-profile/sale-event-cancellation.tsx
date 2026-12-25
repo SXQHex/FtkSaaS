@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { v7 as uuidv7 } from "uuid";
 import type { ManagementStateView } from "@ftksaas/api-contracts";
 import { scopedBackend, type ClientScope } from "../../lib/scoped-backend";
+import { useCompletion } from "@/lib/completion-notice";
+import { PendingButton } from "@/components/completion-notice";
 import { useMemberCommand } from "./use-member-command";
 import { Item, ItemContent, ItemTitle, ItemDescription } from "@ftksaas/ui/components/item";
 import { Field, FieldLabel, FieldError } from "@ftksaas/ui/components/field";
@@ -84,6 +86,7 @@ export function SaleEventCancellation({
   onLockChange,
   onAccessLost,
   onRefresh,
+  onClose,
 }: {
   scope: ClientScope;
   row: ManagementStateView;
@@ -94,6 +97,7 @@ export function SaleEventCancellation({
     target: Awaited<ReturnType<typeof readEventCancelResult>>,
     assertCurrent: () => void,
   ) => Promise<void>;
+  onClose: () => void;
 }) {
   const { t } = useTranslation(),
     [reason, setReason] = useState(""),
@@ -110,6 +114,11 @@ export function SaleEventCancellation({
     onRefresh,
   });
   const locked = busy || command.locked;
+  const commandState = command.state;
+  useCompletion(
+    commandState === "saved" ? t(($) => $.memberProfile.lifecycle.eventCancelled) : undefined,
+    onClose,
+  );
   useEffect(() => {
     onLockChange(locked);
     return () => onLockChange(false);
@@ -193,8 +202,9 @@ export function SaleEventCancellation({
         >
           {t(($) => $.memberProfile.lifecycle.eventConfirm)}
         </Checkbox>
-        <Button
+        <PendingButton
           variant="outline"
+          pending={busy || command.busy}
           isDisabled={
             disabled || locked || !accepted || command.state === "saved" || command.unavailable
           }
@@ -203,10 +213,10 @@ export function SaleEventCancellation({
           }}
         >
           {t(($) => $.memberProfile.lifecycle.eventCancellation)}
-        </Button>
+        </PendingButton>
         {error && <p role="alert">{t(($) => $.memberProfile.lifecycle.sourceError)}</p>}
-        {command.state !== "ready" && (
-          <p role="status">{t(($) => $.memberProfile.lifecycle.states[command.state])}</p>
+        {commandState !== "ready" && commandState !== "writing" && commandState !== "saved" && (
+          <p role="status">{t(($) => $.memberProfile.lifecycle.states[commandState])}</p>
         )}
         {["unknown", "pending", "saved-unread"].includes(command.state) && (
           <Button

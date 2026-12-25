@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 test('P06 strict CSV mapping, contacts, existing UUID references, typed row errors and private-byte checks',async()=>{
- const {build}=await import('esbuild');const built=await build({entryPoints:['supabase/functions/backend-v1/import-file.ts'],bundle:true,platform:'browser',format:'esm',write:false});const {parseImportCsv,importStorage}=await import('data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].text).toString('base64'));
+ const {build}=await import('esbuild');const built=await build({entryPoints:['supabase/functions/backend-v1/import-file.ts'],bundle:true,platform:'browser',format:'esm',write:false});const {parseImportCsv,importStorage,importFailureReason}=await import('data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].text).toString('base64'));
  const mapping={columns:[{source_column:'id',target:'source_key'},{source_column:'name',target:'display_name'},{source_column:'email1',target:'email'},{source_column:'email2',target:'email'},{source_column:'ref',target:'person_ref'}]};
  const csv='\uFEFFid,name,email1,email2,ref\r\na,"Doe, ""A""\r\nB",a@example.invalid,b@example.invalid,12345678-1234-4234-8234-123456789abc\r\n';const rows=parseImportCsv(csv,mapping,10);assert.equal(rows.length,1);assert.equal(rows[0].error_code,null);assert.equal(rows[0].payload.display_name,'Doe, "A"\r\nB');assert.equal(rows[0].payload.contacts.length,2);assert.match(rows[0].payload.person_ref,/-4234-/);
  const semicolon='id;name;email1;email2;ref\r\na;"Doe; ""A"", B\r\nC";a@example.invalid;b@example.invalid;12345678-1234-4234-8234-123456789abc\r\n';
@@ -14,4 +14,21 @@ test('P06 strict CSV mapping, contacts, existing UUID references, typed row erro
  const object='12345678-1234-7234-8234-123456789abc/12345678-1234-7234-8234-123456789abc',bytes=new TextEncoder().encode('id,name\na,A\n');const checksum=Buffer.from(await crypto.subtle.digest('SHA-256',bytes)).toString('hex');
  const storage=importStorage('http://private-kong.invalid','synthetic-key',async(url,options)=>{if(options.method==='POST'){assert.equal(JSON.parse(options.body).upsert,false);return Response.json({url:'/object/upload/sign/ftksaas-imports/'+object+'?token=synthetic'});}return new Response(bytes,{headers:{'content-type':'text/csv; charset=utf-8'}});});
  assert((await storage.upload(object)).startsWith('/storage/v1/object/upload/sign/ftksaas-imports/'));assert.equal(await storage.read({object_key:object,bytes:bytes.length,checksum,max_rows:10}),'id,name\na,A\n');await assert.rejects(storage.read({object_key:object,bytes:1,checksum,max_rows:10}),/VALIDATION_FAILED/);await assert.rejects(storage.read({object_key:object,bytes:bytes.length,checksum:'0'.repeat(64),max_rows:10}),/VALIDATION_FAILED/);
+ const reason=fn=>{try{fn();}catch(error){assert.match(error.message,/VALIDATION_FAILED/);return importFailureReason(error);}assert.fail('expected a rejected file');};
+ const two={columns:mapping.columns.slice(0,2)};
+ for(const text of ['id,name\na,"unterminated','id,id\na,b','id,name\na,"closed"junk','id,name'])assert.equal(reason(()=>parseImportCsv(text,two,10)),'file_format');
+ assert.equal(reason(()=>parseImportCsv('id,name\na,b\0',two,10)),'file_unreadable');
+ assert.equal(reason(()=>parseImportCsv('id,name\na,b\nc,d\n',two,1)),'row_limit');
+ assert.equal(reason(()=>parseImportCsv('id,other\na,b\n',two,10)),'mapping_mismatch');
+ assert.equal(reason(()=>parseImportCsv(semicolon,{...mapping,delimiter:'|'},10)),'mapping_mismatch');
+ assert.equal(importFailureReason(Error('unknown')),'file_unreadable');
+ const failing=async(response,meta={object_key:object,bytes:bytes.length,checksum,max_rows:10})=>{try{await importStorage('http://private-kong.invalid','synthetic-key',response).read(meta);}catch(error){assert.match(error.message,/VALIDATION_FAILED/);return importFailureReason(error);}assert.fail('expected a rejected read');};
+ assert.equal(await failing(async()=>new Response('busy',{status:503})),'storage_unavailable');
+ assert.equal(await failing(async()=>new Response('slow',{status:429})),'storage_unavailable');
+ assert.equal(await failing(async()=>{throw new TypeError('network');}),'storage_unavailable');
+ assert.equal(await failing(async()=>new Response('missing',{status:404})),'file_unreadable');
+ assert.equal(await failing(async()=>new Response(bytes,{headers:{'content-type':'application/pdf'}})),'file_unreadable');
+ assert.equal(await failing(async()=>new Response(bytes,{headers:{'content-type':'text/csv'}}),{object_key:object,bytes:bytes.length,checksum:'0'.repeat(64),max_rows:10}),'file_unreadable');
+ const latin=new Uint8Array([0x69,0x64,0x0a,0xff]),latinSum=Buffer.from(await crypto.subtle.digest('SHA-256',latin)).toString('hex');
+ assert.equal(await failing(async()=>new Response(latin,{headers:{'content-type':'text/csv'}}),{object_key:object,bytes:latin.length,checksum:latinSum,max_rows:10}),'file_unreadable');
 });

@@ -47,11 +47,6 @@ export function SettingsTeamView({
           {t(($) => $.settings.teamPermissions)}
         </TabsTrigger>
       </TabsList>
-      {team.notice && (
-        <p className="team-toast" role="status">
-          {team.notice}
-        </p>
-      )}
       <TabsContent id="people">
         <div className="team-card" data-tmp="people">
           <div className="team-card-header team-people-header">
@@ -170,14 +165,14 @@ export function SettingsTeamView({
                   return (
                     <tr key={permission}>
                       <th scope="row">{label}</th>
-                      {matrix.people.map(({ id, name, manager, canAdjust, cells }) => {
+                      {matrix.people.map(({ id, name, manager, adjustable, cells }) => {
                         const cell = cells[permission];
                         // Discount is an explicit grant even for a center manager.
                         const inherited = manager && permission !== "sale.discount";
                         const granted = inherited || (cell?.enabled ?? cell?.effective ?? false);
                         return (
                           <td key={id}>
-                            {canAdjust && cell?.writable ? (
+                            {cell && adjustable(permission) ? (
                               <Switch
                                 aria-label={`${name ?? t(($) => $.settings.unknown)}: ${label}`}
                                 isSelected={matrix.selected(

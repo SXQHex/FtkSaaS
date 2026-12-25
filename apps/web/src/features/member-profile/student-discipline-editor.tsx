@@ -22,6 +22,8 @@ import { RadioGroup, RadioGroupItem } from "@ftksaas/ui/components/radio-group";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { SettingsReviewDialog } from "../settings/settings-review-dialog";
+import { useCompletion } from "@/lib/completion-notice";
+import { PendingButton } from "@/components/completion-notice";
 import { useMemberCommand } from "./use-member-command";
 import {
   prepareStudentDiscipline,
@@ -106,8 +108,14 @@ export function StudentDisciplineEditor({
     }
   }
   const commandState = command.state;
+  useCompletion(
+    commandState === "saved" ? t(($) => $.studentDiscipline.saved) : undefined,
+    onClose,
+  );
   const notice =
-    commandState === "ready" ? undefined : t(($) => $.studentDiscipline.states[commandState]);
+    commandState === "ready" || commandState === "writing" || commandState === "saved"
+      ? undefined
+      : t(($) => $.studentDiscipline.states[commandState]);
   const stateLabel = (value: StudentDisciplineState) =>
     value === "active" ? t(($) => $.people.states.active) : t(($) => $.people.states.inactive);
   const recovery = (
@@ -245,9 +253,14 @@ export function StudentDisciplineEditor({
           <Button variant="outline" isDisabled={locked} onPress={onClose}>
             {t(($) => $.memberProfile.close)}
           </Button>
-          <Button type="submit" form={id} isDisabled={locked || !sourceAvailable || !!review}>
+          <PendingButton
+            type="submit"
+            form={id}
+            pending={preparing}
+            isDisabled={locked || !sourceAvailable || !!review}
+          >
             {t(($) => $.studentDiscipline.review)}
-          </Button>
+          </PendingButton>
         </SheetFooter>
       </Sheet>
       {review && (
@@ -277,7 +290,8 @@ export function StudentDisciplineEditor({
           accepted={accepted}
           locked={locked}
           onAccepted={command.state === "ready" ? setAccepted : undefined}
-          onClose={command.state === "saved" ? onClose : resetReview}
+          pending={command.busy}
+          onClose={resetReview}
           onApply={
             accepted && command.state === "ready"
               ? () => {

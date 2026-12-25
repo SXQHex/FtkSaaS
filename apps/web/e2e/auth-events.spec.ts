@@ -1,8 +1,8 @@
+import { expectCompletion } from "./completion.js";
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { mockEvents, openEvent, product, reviewEvent } from "./events-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
-const saved = "İşlem kaydedildi; güncel kayıt okundu.";
 test("event list reads all dates and sends native search and status filters", async ({ page }) => {
   const state = await mockEvents(page);
   await expect(page.getByRole("row", { name: /Tango atölyesi/ })).toBeVisible();
@@ -52,12 +52,10 @@ test("event edit requires review and confirms the exact draft without publishing
   await expect(dialog.getByRole("button", { name: "Taslak kaydet", exact: true })).toBeDisabled();
   await reviewEvent(page);
   await activate(dialog.getByRole("button", { name: "Taslak kaydet", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Etkinlik güncellendi", dialog);
   expect(state.effects).toBe(1);
   expect(state.writes[0]).toMatchObject({ expected_version: 1, name: "Yeni atölye" });
   expect(state.events[0]!.state).toBe("draft");
-  await expect(dialog.getByLabel("Başlık", { exact: true })).toBeDisabled();
-  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(page.getByRole("heading", { name: "Yeni atölye", exact: true })).toBeVisible();
   await activate(page.getByRole("main").getByRole("link", { name: "Etkinlikler", exact: true }));
   await expect(page.getByRole("row", { name: /Yeni atölye/ })).toBeVisible();
@@ -86,7 +84,7 @@ test("unknown event reply freezes the form and recovers the receipt with one wri
   await attemptOutsideDismissal(dialog);
   await expect(dialog).toBeVisible();
   await activate(dialog.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Etkinlik güncellendi", dialog);
   expect(state.writes).toHaveLength(1);
   expect(state.effects).toBe(1);
 });
@@ -98,7 +96,7 @@ test("acknowledged event result failure only rereads the native result", async (
   await activate(dialog.getByRole("button", { name: "Taslak kaydet", exact: true }));
   await expect(dialog.getByText(/güncel sonuç henüz okunamadı/)).toBeVisible();
   await activate(dialog.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Etkinlik güncellendi", dialog);
   expect(state.writes).toHaveLength(1);
 });
 test("stale event preflight reloads the current version before a new reviewed write", async ({
@@ -120,7 +118,7 @@ test("stale event preflight reloads the current version before a new reviewed wr
   await dialog.getByLabel("Başlık", { exact: true }).fill("Güncel sürüm");
   await reviewEvent(page);
   await activate(dialog.getByRole("button", { name: "Taslak kaydet", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Etkinlik güncellendi", dialog);
   expect(state.writes[0]!.expected_version).toBe(2);
 });
 test("forbidden event directory stays unread and does not claim an empty program", async ({
@@ -212,7 +210,7 @@ test("new package practice draft uses an external unlimited venue and never cons
   await dialog.getByLabel("Adres", { exact: true }).fill("Açık adres");
   await reviewEvent(page);
   await activate(dialog.getByRole("button", { name: "Taslak kaydet", exact: true }));
-  await expect(dialog.getByText(saved, { exact: true })).toBeVisible();
+  await expectCompletion(page, "Taslak kaydedildi", dialog);
   expect(state.writes[0]).toMatchObject({
     ...defaults,
     discipline_ids: [],
@@ -289,4 +287,54 @@ test("limited event reader retains native filters without requesting manager sum
   await activate(page.getByRole("radio", { name: "Yayında", exact: true }));
   await expect.poll(() => state.reads.at(-1)!.status).toBe("published");
   expect(state.reads.at(-1)!).not.toHaveProperty("include_summary");
+});
+
+test("staff with event management save a draft without terms and leave the decision to the manager", async ({
+  page,
+}) => {
+  const state = await mockEvents(page, "normal", { staff: ["schedule.read", "event.manage"] });
+  const dialog = await openEvent(page);
+  await expect(
+    dialog.getByText(
+      "Ücreti, iptal koşullarını ve görev ücretlerini yönetici belirler. Etkinlik, yönetici koşulları kaydedince yayımlanabilir.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(dialog.locator("#event-fee")).toHaveCount(0);
+  await expect(dialog.locator("#event-currency")).toHaveCount(0);
+  await dialog.getByLabel("Başlık", { exact: true }).fill("Personel taslağı");
+  await reviewEvent(page);
+  await activate(dialog.getByRole("button", { name: "Taslak kaydet", exact: true }));
+  await expectCompletion(page, "Etkinlik güncellendi", dialog);
+  expect(state.writes).toHaveLength(1);
+  expect(state.writes[0]).not.toHaveProperty("terms");
+  for (const row of state.writes[0]!.assignments) {
+    expect(row).not.toHaveProperty("fee_minor");
+    expect(row).not.toHaveProperty("currency");
+  }
+  await expect(
+    page.getByText("Koşulları yönetici belirleyecek", { exact: true }).first(),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Yayınla", exact: true })).toHaveCount(0);
+});
+
+test("a manager opens a pending draft with blank terms and cannot publish it yet", async ({
+  page,
+}) => {
+  const state = await mockEvents(page);
+  Object.assign(state.events[0]!, {
+    terms_pending: true,
+    terms: { ...state.events[0]!.terms, fee_minor: "0" },
+    assignment_terms: undefined,
+  });
+  await page.reload();
+  await expect(page.getByRole("row", { name: /Tango atölyesi/ })).toContainText(
+    "Koşulları yönetici belirleyecek",
+  );
+  await activate(page.getByRole("row", { name: /Tango atölyesi/ }));
+  await expect(page.getByRole("button", { name: "Yayınla", exact: true })).toBeDisabled();
+  await activate(page.getByRole("button", { name: "Düzenle", exact: true }));
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator("#event-fee")).toHaveValue("");
+  expect(state.writes).toHaveLength(0);
 });

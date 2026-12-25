@@ -9,6 +9,7 @@ import type { LessonRequestView } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
 import { ScheduleTimeError } from "../schedule/schedule-time";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { invalidateAndReadFirstPage } from "../../lib/cache-invalidation";
 import { overviewWorkKey } from "../overview/overview-work";
 import { memberPrivateLessonKeys } from "./member-private-lessons-query";
@@ -70,8 +71,7 @@ export function MemberPrivateLessonsContent({
   const [preparing, setPreparing] = useState(false),
     [error, setError] = useState<string>(),
     [errors, setErrors] = useState<Partial<Record<keyof OwnRequestDraft, string>>>({}),
-    [offsets, setOffsets] = useState<{ id: string; label: string }[]>([]),
-    [saved, setSaved] = useState<LessonRequestView>();
+    [offsets, setOffsets] = useState<{ id: string; label: string }[]>([]);
   const retryButton = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   const [initialDraft, setInitialDraft] = useState(blank);
@@ -135,7 +135,6 @@ export function MemberPrivateLessonsContent({
         readFirstPage: () => readOwnRequests(scope, personId, undefined, requestId),
       });
       setCursors([undefined]);
-      setSaved(result);
     },
   });
   const locked = preparing || command.locked;
@@ -220,6 +219,13 @@ export function MemberPrivateLessonsContent({
       else retryButton.current?.focus();
     });
   }
+  const commandState = command.state;
+  useCompletion(
+    commandState === "saved" && target
+      ? t(($) => $.memberPrivateLessons.completed[target.mode])
+      : undefined,
+    close,
+  );
   async function submit(draft: OwnRequestDraft) {
     if (!target || locked || command.state !== "ready") return;
     setPreparing(true);
@@ -415,14 +421,6 @@ export function MemberPrivateLessonsContent({
                 </AlertDescription>
               </Alert>
             )}
-            {saved && !target && (
-              <Alert>
-                <AlertDescription>
-                  {t(($) => $.memberPrivateLessons.saved)} ·{" "}
-                  {date.format(new Date(saved.requested_start))} · {nativeState(saved)}
-                </AlertDescription>
-              </Alert>
-            )}
             <Button
               ref={retryButton}
               variant="outline"
@@ -454,6 +452,7 @@ export function MemberPrivateLessonsContent({
           offsets={offsets}
           errors={errors}
           locked={locked}
+          pending={preparing || command.busy}
           readOnly={command.state === "saved"}
           timezone={timezone}
           onClose={close}
@@ -478,14 +477,11 @@ export function MemberPrivateLessonsContent({
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
-              {command.state !== "ready" && (
-                <p role="status">
-                  {command.state === "saved"
-                    ? t(($) => $.memberPrivateLessons.saved)
-                    : t(($) => $.lessonRequests.commandStates[command.state])}
-                </p>
-              )}
-              {command.state === "saved" && saved && <p>{nativeState(saved)}</p>}
+              {commandState !== "ready" &&
+                commandState !== "writing" &&
+                commandState !== "saved" && (
+                  <p role="status">{t(($) => $.lessonRequests.commandStates[commandState])}</p>
+                )}
             </>
           }
           recovery={

@@ -16,6 +16,7 @@ import {
 } from "./sale-refund";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { Button } from "@ftksaas/ui/components/button";
+import { useCompletion } from "@/lib/completion-notice";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { formatMinorAmount } from "../../lib/money";
 export function SaleRefundEditor({
@@ -44,16 +45,12 @@ export function SaleRefundEditor({
     [preparing, setPreparing] = useState(false),
     [accepted, setAccepted] = useState(false),
     [error, setError] = useState<string>(),
-    [invalid, setInvalid] = useState(false),
-    [result, setResult] = useState<SaleRefundResult>();
+    [invalid, setInvalid] = useState(false);
   const command = useMemberCommand({
     write: writeSaleRefund,
     readReceipt: readSaleRefundReceipt,
     readResult: readSaleRefundResult,
-    onRefresh: async (value, assertCurrent) => {
-      await onRefresh(value, assertCurrent);
-      if (mounted.current) setResult(value);
-    },
+    onRefresh,
     onAccessLost,
   });
   const locked = preparing || command.locked;
@@ -94,21 +91,20 @@ export function SaleRefundEditor({
       if (mounted.current) setPreparing(false);
     }
   }
-  const status = command.state,
-    message =
-      status === "saved"
-        ? t(($) => $.finance.saleRefundSaved)
-        : status === "saved-unread"
-          ? t(($) => $.finance.saleRefundUnread)
-          : status === "unknown"
-            ? t(($) => $.finance.unknownWrite)
-            : status === "pending"
-              ? t(($) => $.finance.pending)
-              : status === "stale"
-                ? t(($) => $.finance.previewStale)
-                : status === "rejected"
-                  ? t(($) => $.finance.conditionsRejected)
-                  : undefined;
+  const status = command.state;
+  useCompletion(status === "saved" ? t(($) => $.finance.saleRefundSaved) : undefined, onClose);
+  const message =
+    status === "saved-unread"
+      ? t(($) => $.finance.saleRefundUnread)
+      : status === "unknown"
+        ? t(($) => $.finance.unknownWrite)
+        : status === "pending"
+          ? t(($) => $.finance.pending)
+          : status === "stale"
+            ? t(($) => $.finance.previewStale)
+            : status === "rejected"
+              ? t(($) => $.finance.conditionsRejected)
+              : undefined;
   return (
     <FinanceActionSheet
       open
@@ -127,6 +123,7 @@ export function SaleRefundEditor({
       stage={review ? "review" : "edit"}
       accepted={accepted}
       pending={locked}
+      busy={preparing || command.busy}
       readOnly={!sourceAvailable || status === "saved" || command.unavailable}
       pinnedSelection
       errors={invalid ? { reason: t(($) => $.finance.reasonRequired) } : {}}
@@ -148,7 +145,6 @@ export function SaleRefundEditor({
           setReview(undefined);
           setAccepted(false);
           setError(undefined);
-          setResult(undefined);
         }
       }}
       onAccepted={setAccepted}
@@ -191,20 +187,6 @@ export function SaleRefundEditor({
             <Alert>
               <AlertDescription>{message}</AlertDescription>
             </Alert>
-          )}
-          {result && (
-            <p>
-              {t(($) => $.finance.openDebt)}:{" "}
-              {formatMinorAmount(
-                result.finance.debts
-                  .reduce((sum, row) => sum + BigInt(row.remaining_minor), 0n)
-                  .toString(),
-                source.currency,
-              )}{" "}
-              · {t(($) => $.finance.memberCredit)}:{" "}
-              {formatMinorAmount(result.finance.credit_available_minor, source.currency)}
-              {!result.rights && ` · ${t(($) => $.finance.saleRefundRightsRestricted)}`}
-            </p>
           )}
           {["unknown", "pending", "saved-unread"].includes(status) && (
             <div className="flex flex-wrap gap-2">

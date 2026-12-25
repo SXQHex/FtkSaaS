@@ -230,3 +230,54 @@ it("changes the assignee only when explicitly enabled and verifies the native re
     detail: { values: { assigned_to: id(99) } },
   });
 });
+
+it("claims an unassigned lead for the staff member and never takes another person's lead", async () => {
+  const claimant = id(8);
+  const open = { ...before, values: { ...before.values, assigned_to: null } };
+  detail.mockResolvedValue(open);
+  const claimed = await leadSaveIntent(
+    scope,
+    before.personId,
+    leadDraft(open),
+    { ...catalog, stages: [...catalog.stages] },
+    open,
+    false,
+    claimant,
+  );
+  await writeLeadIntent(claimed);
+  expect(call).toHaveBeenLastCalledWith(
+    "lead_save_v1",
+    expect.objectContaining({ assigned_to: claimant, expected_version: 2 }),
+  );
+  detail.mockResolvedValue(before);
+  const kept = await leadSaveIntent(
+    scope,
+    before.personId,
+    leadDraft(before),
+    { ...catalog, stages: [...catalog.stages] },
+    before,
+    false,
+    claimant,
+  );
+  await writeLeadIntent(kept);
+  expect(call).toHaveBeenLastCalledWith(
+    "lead_save_v1",
+    expect.objectContaining({ assigned_to: id(6) }),
+  );
+});
+it("refuses the second claim once a colleague has taken the lead", async () => {
+  const open = { ...before, values: { ...before.values, assigned_to: null } };
+  detail.mockResolvedValue({ ...before, version: 3 });
+  await expect(
+    leadSaveIntent(
+      scope,
+      before.personId,
+      leadDraft(open),
+      { ...catalog, stages: [...catalog.stages] },
+      open,
+      false,
+      id(8),
+    ),
+  ).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
+  expect(call).not.toHaveBeenCalled();
+});

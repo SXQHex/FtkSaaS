@@ -1,5 +1,6 @@
 import type { ReactNode, RefObject } from "react";
 import { useTranslation } from "react-i18next";
+import { PendingButton } from "@/components/completion-notice";
 import { XIcon } from "lucide-react";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
@@ -30,6 +31,7 @@ export function PeopleEntrySheet({
   onEmail,
   onSubmit,
   busy = false,
+  pending = false,
   personCreated = false,
   invitationNotice,
   onSendInvitation,
@@ -49,6 +51,7 @@ export function PeopleEntrySheet({
   onEmail: (value: string) => void;
   onSubmit?: () => void;
   busy?: boolean;
+  pending?: boolean;
   personCreated?: boolean;
   invitationNotice?: string;
   onSendInvitation?: () => void;
@@ -178,17 +181,23 @@ export function PeopleEntrySheet({
           {t(($) => $.people.cancel)}
         </Button>
         {personCreated ? (
-          <Button
+          <PendingButton
             id="people-send-invitation"
+            pending={pending}
             isDisabled={busy || locked || !onSendInvitation}
             onPress={onSendInvitation}
           >
             {t(($) => $.people.sendInvitation)}
-          </Button>
+          </PendingButton>
         ) : (
-          <Button type="submit" form="people-entry" isDisabled={busy || locked || !onSubmit}>
+          <PendingButton
+            pending={pending}
+            type="submit"
+            form="people-entry"
+            isDisabled={busy || locked || !onSubmit}
+          >
             {t(($) => $.people.createPerson)}
-          </Button>
+          </PendingButton>
         )}
       </SheetFooter>
     </Sheet>

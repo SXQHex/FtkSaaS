@@ -12,6 +12,7 @@ import { Field, FieldLabel, FieldDescription } from "@ftksaas/ui/components/fiel
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 export function ApplicationReviewSheet({
   name,
   received,
@@ -25,6 +26,7 @@ export function ApplicationReviewSheet({
   reviewed,
   onReviewed,
   disabled = false,
+  pending = false,
   readOnly = false,
   recovery,
   onClose,
@@ -42,6 +44,8 @@ export function ApplicationReviewSheet({
   reviewed: boolean;
   onReviewed: (value: boolean) => void;
   disabled?: boolean;
+  /** Hazırlık veya yazma sürerken basılan düğmede bekleme işareti gösterilir. */
+  pending?: boolean;
   readOnly?: boolean;
   recovery?: ReactNode;
   onClose: () => void;
@@ -148,13 +152,14 @@ export function ApplicationReviewSheet({
           {t(($) => $.leads.close)}
         </Button>
         {!readOnly && (
-          <Button
+          <PendingButton
+            pending={pending}
             isDisabled={disabled || !reviewed || !onSubmit}
             type="submit"
             form="application-review-form"
           >
             {t(($) => $.leads.save)}
-          </Button>
+          </PendingButton>
         )}
       </SheetFooter>
     </Sheet>

@@ -96,6 +96,7 @@ export function LeadsView({
   onSelect,
   onStage,
   onAdd,
+  offersAdd = true,
   search,
   onSearch,
   owner,
@@ -124,6 +125,8 @@ export function LeadsView({
   onSelect: (id: string) => void;
   onStage?: (id: string, stage: string) => void;
   onAdd?: () => void;
+  /** False hides the button from someone who may not add, instead of disabling it. */
+  offersAdd?: boolean;
   search: string;
   onSearch?: (value: string) => void;
   owner: string;
@@ -197,14 +200,16 @@ export function LeadsView({
             {t(($) => $.leads.description)}
           </p>
         </div>
-        <Button
-          className="has-data-[icon=inline-start]:pl-4"
-          onPress={onAdd}
-          isDisabled={disabled || !onAdd}
-        >
-          <PlusIcon data-icon="inline-start" />
-          {t(($) => $.leads.add)}
-        </Button>
+        {offersAdd && (
+          <Button
+            className="has-data-[icon=inline-start]:pl-4"
+            onPress={onAdd}
+            isDisabled={disabled || !onAdd}
+          >
+            <PlusIcon data-icon="inline-start" />
+            {t(($) => $.leads.add)}
+          </Button>
+        )}
       </header>
       <div className="mb-4 grid grid-cols-2 gap-3 min-[901px]:grid-cols-4">
         {stats.map(({ key, value }) => (

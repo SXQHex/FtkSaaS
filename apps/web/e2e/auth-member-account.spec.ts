@@ -1,3 +1,4 @@
+import { expectCompletion } from "./completion.js";
 import { restoreAuthState } from "./auth-fixture.js";
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
@@ -32,7 +33,7 @@ test("member account places five sections and saves native email reminder prefer
     expected_version: expect.any(Number),
   });
   expect(changed).toEqual({ display_name: "Sentetik yeni görünen ad", unverified_phone: null });
-  await expect(profile.getByText("Değişiklikler kaydedildi.", { exact: true })).toBeVisible();
+  await expectCompletion(page, "Bilgilerin kaydedildi");
   await expect(page.getByRole("switch", { name: "Stüdyo duyuruları", exact: true })).toBeDisabled();
   await expect(
     page.getByRole("switch", { name: "Zorunlu bildirimler", exact: true }),
@@ -43,9 +44,7 @@ test("member account places five sections and saves native email reminder prefer
   const email = page.getByRole("switch", { name: "E-posta ile hatırlatmalar", exact: true });
   await expect(email).not.toBeChecked();
   await activate(page.locator("label").filter({ hasText: /^E-posta ile hatırlatmalar$/ }));
-  await expect(
-    page.getByText("Tercih kaydedildi ve güncel durumu okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Tercih kaydedildi");
   await expect(email).toBeChecked();
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]!.operation).toBe("notification_preferences_set_v1");
@@ -138,9 +137,7 @@ test("member calendar creates rotates and revokes with explicit review and versi
   );
   await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
   dialog = await confirmCalendar(page, "Bağlantıyı iptal et");
-  await expect(dialog.getByText(/İşlem tamamlandı ve güncel durum okundu/)).toBeVisible();
-  await expect(dialog.getByLabel("Kişisel takvim bağlantısı", { exact: true })).toHaveCount(0);
-  await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
+  await expectCompletion(page, "Takvim bağlantısı iptal edildi", dialog);
   expect(state.links[0]!.state).toBe("revoked");
   expect(state.writes).toHaveLength(3);
   expect(state.writes[2]!.request.expected_version).toBe(2);
@@ -288,9 +285,8 @@ test("manager creates, rotates and revokes the studio calendar in the selected c
   await expect(rotate.getByLabel("Kişisel takvim bağlantısı")).toHaveValue(/studio-v2/);
   await activate(rotate.getByRole("button", { name: "Kapat", exact: true }));
   const revoke = await confirmCalendar(page, "Bağlantıyı iptal et");
-  await expect(revoke.getByRole("button", { name: "Kapat", exact: true })).toBeVisible();
-  await expect(revoke.getByLabel("Kişisel takvim bağlantısı")).toHaveCount(0);
-  await activate(revoke.getByRole("button", { name: "Kapat", exact: true }));
+  await expectCompletion(page, "Takvim bağlantısı iptal edildi", revoke);
+  await expect(page.getByLabel("Kişisel takvim bağlantısı")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Bağlantıyı yenile", exact: true })).toHaveCount(0);
 });
 test("unknown calendar uses the same key and freezes navigation without exposing credential in URL or storage", async ({
@@ -341,9 +337,7 @@ test("unknown preference recovers receipt with one writer", async ({ page }) => 
   await expect(page.getByText(/Kaydetme sonucu bilinmiyor/)).toBeVisible();
   await expect(page.getByLabel("Görünen ad", { exact: true })).toBeDisabled();
   await activate(page.getByRole("button", { name: "İşlem durumunu oku", exact: true }));
-  await expect(
-    page.getByText("Tercih kaydedildi ve güncel durumu okundu.", { exact: true }),
-  ).toBeVisible();
+  await expectCompletion(page, "Tercih kaydedildi");
   expect(state.writes).toHaveLength(1);
   await expect(
     page.getByRole("switch", { name: "Uygulama içi hatırlatmalar", exact: true }),

@@ -14,8 +14,8 @@ test('XREQ-079 previews staff access loss and hands over live CRM work atomicall
  const permission=async (permission,enabled)=>api('permission_set_v1',{person_id:staffPerson,permission,enabled,
   expected_version:Number((await db.query('select version from core.people where id=$1',[staffPerson])).rows[0].version)});
  const assignment=await grant();
- await permission('crm.daily',true);
- await permission('invite.student',false);
+ assert.equal((await api('role_revoke_preview_v1',{assignment_id:assignment.primary_id,expected_version:assignment.version})).staff_impact.lost_permissions.length,12);
+ for(const read of ['person.read','schedule.read','product.read'])await permission(read,false);
  const target=await person('Synthetic CRM candidate');
  const other=await person('Synthetic ineligible recipient');
  const lead=await api('lead_save_v1',{person_id:target,source:'phone',interest:'Synthetic callback',assigned_to:staffPerson});
@@ -33,7 +33,7 @@ test('XREQ-079 previews staff access loss and hands over live CRM work atomicall
  await denied('role_revoke_preview_v1',command,'FORBIDDEN',key(),staff);
  const original=await preview();
  assert.deepEqual(original.sessions,[]);
- assert.deepEqual(original.staff_impact.lost_permissions,['crm.daily']);
+ assert.deepEqual(original.staff_impact.lost_permissions,['crm.daily','crm.read']);
  assert.equal(original.staff_impact.handover_required,true);
  assert.deepEqual(original.staff_impact.open_leads.map(x=>x.lead_id),[lead.primary_id]);
  assert.deepEqual(original.staff_impact.open_leads[0].followups.map(x=>x.activity_id),[activity.primary_id]);

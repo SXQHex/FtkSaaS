@@ -11,6 +11,7 @@ import {
 } from "@ftksaas/ui/components/alert-dialog";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 import { StateView } from "../states/state-view";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { PlanLimitMessage } from "../states/plan-limit-state";
@@ -171,11 +172,15 @@ export function AutomationRunDialog({
           {t(($) => $.automation.cancel)}
         </AlertDialogCancel>
         {!blocked && (
-          <Button isDisabled={busy || previewState !== "ready"} onPress={run.confirm}>
+          <PendingButton
+            pending={run.command.busy}
+            isDisabled={busy || previewState !== "ready"}
+            onPress={run.confirm}
+          >
             {previewState === "ready" && preview
               ? t(($) => $.automation.run.confirm, { count: preview.counts.eligible })
               : t(($) => $.automation.run.empty)}
-          </Button>
+          </PendingButton>
         )}
       </AlertDialogFooter>
     </AlertDialog>

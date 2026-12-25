@@ -19,6 +19,7 @@ import {
 } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "./completion-notice";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 type TeamSheetRole = {
   key: string;
@@ -41,6 +42,7 @@ export function TeamSheet({
   rolesUnread,
   effects,
   locked = false,
+  pending = false,
   dirty = false,
   canCheckResult = false,
   invite = false,
@@ -62,6 +64,8 @@ export function TeamSheet({
   rolesUnread: boolean;
   effects: string[];
   locked?: boolean;
+  /** Hazırlık veya yazma sürerken basılan düğmede bekleme işareti gösterilir. */
+  pending?: boolean;
   dirty?: boolean;
   canCheckResult?: boolean;
   invite?: boolean;
@@ -207,14 +211,15 @@ export function TeamSheet({
         <Button type="button" variant="outline" isDisabled={locked} onPress={onClose}>
           {t(($) => $.settings.discard)}
         </Button>
-        <Button
+        <PendingButton
+          pending={pending}
           type={invite ? "button" : "submit"}
           form={invite ? undefined : `${id}-form`}
           onPress={invite ? onReview : undefined}
           isDisabled={!canSubmit}
         >
           {submitLabel}
-        </Button>
+        </PendingButton>
       </SheetFooter>
     </Sheet>
   );

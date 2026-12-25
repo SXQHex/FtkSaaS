@@ -12,6 +12,7 @@ import { Field, FieldGroup, FieldLabel, FieldError } from "@ftksaas/ui/component
 import { Input } from "@ftksaas/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { Button } from "@ftksaas/ui/components/button";
+import { PendingButton } from "../../components/completion-notice";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { XIcon } from "lucide-react";
 import type { SegmentDraft, SegmentConditionKind } from "./automation-draft";
@@ -38,6 +39,7 @@ export function SegmentSheet({
   supported,
   validConditions,
   locked = false,
+  pending = false,
   readOnly = false,
 }: {
   draft: SegmentDraft;
@@ -54,6 +56,8 @@ export function SegmentSheet({
   supported: SegmentConditionKind[];
   validConditions: boolean;
   locked?: boolean;
+  /** Hazırlık veya yazma sürerken basılan düğmede bekleme işareti gösterilir. */
+  pending?: boolean;
   readOnly?: boolean;
 }) {
   const { t } = useTranslation(),
@@ -283,13 +287,14 @@ export function SegmentSheet({
         <Button variant="outline-subtle" type="button" isDisabled={locked} onPress={onClose}>
           {t(($) => $.automation.cancel)}
         </Button>
-        <Button
+        <PendingButton
           type="submit"
           form={formId}
+          pending={pending}
           isDisabled={locked || readOnly || !draft.name.trim() || !validConditions}
         >
           {t(($) => $.automation.save)}
-        </Button>
+        </PendingButton>
       </SheetFooter>
     </Sheet>
   );

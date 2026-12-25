@@ -38,7 +38,7 @@ export async function configure({org,origin,from,transactional=false,webhookSecr
  await api('/database/query',{query:sql});
  await api('/secrets',[{name:'FTK_INVITATION_TICK_SECRET',value:signingKey},...(webhookSecret?[{name:'FTK_RESEND_WEBHOOK_SECRET',value:webhookSecret}]:[])]);
  await api('/database/query',{query:fs.readFileSync(new URL('./invitation-cron-install.sql',import.meta.url),'utf8')});
- const rows=await api('/database/query',{query:"select c.enabled,(select count(*)::int from private.invitation_sender_config where enabled) enabled_tenants,(select count(*)::int from cron.job where jobname='ftksaas-invitations' and username='ftk_ops_invitation' and active) scheduler_count from private.invitation_dispatch_config c where singleton"});
+ const rows=await api('/database/query',{query:"select c.enabled,(select count(*)::int from private.invitation_sender_config where enabled) enabled_tenants,(select count(*)::int from cron.job where jobname='ftksaas-eposta' and username='ftk_ops_invitation' and active) scheduler_count from private.invitation_dispatch_config c where singleton"});
  if(rows.length!==1||rows[0].enabled!==true||rows[0].scheduler_count!==1)throw Error('INVITATION_CONFIGURATION_READBACK_FAILED');
  return {project,mode:'applied',enabled_tenants:rows[0].enabled_tenants,scheduler_count:1};
 }

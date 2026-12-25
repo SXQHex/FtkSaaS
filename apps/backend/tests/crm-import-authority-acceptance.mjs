@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {becomeOrganizationManager} from './api-client.mjs';
 import assert from 'node:assert/strict';
 import {importFixture} from './crm-import-fixture.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
@@ -36,7 +37,8 @@ test('import directory pages only owned jobs in the requested center and recheck
 });
 
 test('CRM selection, dependency changes, live role loss and late failure reject without partially importing selected rows',{timeout:300000},async t=>{
- const f=await importFixture(t),{db,org,center,owner,api,preview,apply,work,count,denied}=f;
+ const f=await importFixture(t),{db,org,center,owner,api,preview,apply,count,denied}=f;
+ let beforeWork=async()=>{};const work=async()=>{await beforeWork();return f.work();};
  const p=await preview(Array.from({length:26},(_,i)=>({source_key:'atomic-'+(i+1)})));
  for(const selection of [[],[1,1],[27]])await denied('import_apply_v1',{preview:{id:p.preview.id,token:p.preview.token},selected_row_numbers:selection},'VALIDATION_FAILED');
  assert.equal(await count(),0);
@@ -52,5 +54,7 @@ test('CRM selection, dependency changes, live role loss and late failure reject 
  const feature=await preview([{source_key:'feature-revoked'}]);await apply(feature,[1]);await db.query("update core.saas_plan_versions set features=array_remove(features,'F21') where id=$1",[f.plan]);const blockedFeature=await work();assert(blockedFeature.some(r=>!r.ok&&r.error.code==='PLAN_FEATURE_UNAVAILABLE'));assert.equal(await count(),0);
  await db.query("update core.outbox_jobs set state='failed',attempts=3,lease_until=null,next_attempt_at=null where id=$1",[feature.job]);await db.query("update core.saas_plan_versions set features=array_append(features,'F21') where id=$1",[f.plan]);
  const revoked=await preview([{source_key:'revoked'}]);await apply(revoked,[1]);const person=(await db.query('select owner_person_id from core.organizations where id=$1',[org])).rows[0].owner_person_id;
+ // The Owner manages every center, so authority loss also needs an ownership change.
+ beforeWork=()=>becomeOrganizationManager(db,org,person);
  await api('center_manager_revoke_v1',{person_id:person,expected_version:1,reason:'Synthetic CRM import authority revoke'});const blocked=await work();assert(blocked.some(r=>!r.ok));assert.equal(await count(),0);assert(owner&&center);
 });

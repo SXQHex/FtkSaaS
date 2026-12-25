@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { scheduleBackendError } from "../schedule/schedule-presentation";
 import {
@@ -73,6 +74,10 @@ export function SettingsIdentityEditor({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
+  useCompletion(
+    command.state === "saved" ? t(($) => $.settings.completed.changes) : undefined,
+    onClose,
+  );
   const value = name ?? available?.name ?? "",
     title = t(($) =>
       level === "organization" ? $.settings.fields["ay-ad"] : $.settings.fields["ay-sube"],
@@ -105,6 +110,7 @@ export function SettingsIdentityEditor({
       readable={!!available}
       ready={command.state === "ready"}
       locked={locked}
+      pending={preparing || command.busy}
       reviewing={reviewing}
       accepted={accepted}
       onAccepted={setAccepted}

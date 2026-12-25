@@ -3,7 +3,7 @@ import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
 import type { SessionView } from "@ftksaas/api-contracts";
-import { mockStudio, studioIds as I } from "./studio-fixture.js";
+import { mockStudio, selfScope, studioIds as I } from "./studio-fixture.js";
 import { closeWorkspaceNavigation, openWorkspaceNavigation, origin } from "./auth-fixture.js";
 const uid = (n: number) => `019a7b00-0000-7000-8000-${String(n).padStart(12, "0")}`;
 async function fixture(
@@ -58,6 +58,7 @@ async function fixture(
             state: "active",
             access_mode: "normal",
             version: 1,
+            ...(mode === "no-instructor" ? selfScope("owner") : {}),
             self_context: {
               person_id: I.self,
               subscriber_number: null,
@@ -75,23 +76,6 @@ async function fixture(
         next_cursor: null,
         as_of: "2026-11-16T12:00:00Z",
       });
-    if (operation === "roles_list_v1")
-      return mode === "no-instructor"
-        ? send({
-            items: [
-              {
-                id: I.role,
-                person_id: I.self,
-                role: "owner",
-                scope_center_id: null,
-                state: "active",
-                version: 1,
-              },
-            ],
-            next_cursor: null,
-            as_of: "2026-11-16T12:00:00Z",
-          })
-        : denied();
     if (operation === "calendar_get_v1") {
       if (calendarDenied) return denied();
       await calendarReady;

@@ -1,4 +1,5 @@
 import { PanelOutlet } from "./panel-outlet";
+import { CompletionNotice } from "./completion-notice";
 import { preloadLinkedRoute } from "./route-code-preload";
 import {
   Dialog,
@@ -130,6 +131,7 @@ export function RootLayout() {
             className={pendingLocation ? "contents invisible" : "contents"}
             inert={!!pendingLocation}
           />
+          <CompletionNotice hidden={privateAuthPending} />
         </div>
         {holdingPrivatePage && !privatePresentationHidden && <RoutePendingPage />}
         <ModalOverlay

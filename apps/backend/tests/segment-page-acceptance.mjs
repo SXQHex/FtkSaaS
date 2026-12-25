@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {segmentFixture} from './crm-lifecycle-fixture.mjs';import {newUuidV7 as id} from '../scripts/uuid.mjs';
+import {asOrganizationManager} from './api-client.mjs';
 import * as validators from '../supabase/functions/backend-v1/validators.js';
 
 // XREQ-089 items 10-12 / WF16: segment list row summary, package/debt/reservation/kind
@@ -73,8 +74,10 @@ test('XREQ-089 segment list rows carry live match count and using automations',a
  assert.equal((await listRow(f,orgSegment,orgScope,{execution_center_id:center})).current.values.list_summary.matched_count,null);
  // Without the center manager role the explicit center is refused and the implicit count stays empty.
  await db.query("update core.role_assignments set state='inactive' where org_id=$1 and role='center_manager' and scope_center_id=$2",[org,center]);
- await refused(f,{scope:orgScope,execution_center_id:center},'FORBIDDEN');
- assert.equal((await listRow(f,orgSegment,orgScope)).current.values.list_summary.matched_count,null);
+ await asOrganizationManager(db,org,f.ownerPerson,async()=>{
+  await refused(f,{scope:orgScope,execution_center_id:center},'FORBIDDEN');
+  assert.equal((await listRow(f,orgSegment,orgScope)).current.values.list_summary.matched_count,null);
+ });
 });
 
 test('XREQ-089 package days, open debt, upcoming reservation and entitlement kind conditions',async t=>{
@@ -172,6 +175,8 @@ test('XREQ-089 unsaved definition preview counts and lists matches without writi
  const orgPreview=await preview(f,draft,center,{kind:'organization'});assert.equal(orgPreview.segment_summary.matched_count,1);
  await assert.rejects(db.query("select private.automation_insight_directory($1,$2,$3,$4,null)",[{operation:'segment_save_v1',selector:{operation:'segment_save_v1',key:{scope:configScope,discovery:'preview',execution_center_id:center,definition:{all:[{field:'has_open_debt',operator:'eq',value:1}]}}},page:{}},org,center,f.ownerPerson]),/VALIDATION_FAILED/);
  await db.query("update core.role_assignments set state='inactive' where org_id=$1 and role='center_manager' and scope_center_id=$2",[org,center]);
- await refused(f,{scope:{kind:'organization'},discovery:'preview',execution_center_id:center,definition:draft},'FORBIDDEN');
+ await asOrganizationManager(db,org,f.ownerPerson,async()=>{
+  await refused(f,{scope:{kind:'organization'},discovery:'preview',execution_center_id:center,definition:draft},'FORBIDDEN');
+ });
  assert.deepEqual(await counts(),start);
 });

@@ -18,6 +18,8 @@ import { PrivateSessionRevision } from "../auth/private-session-revision";
 import { SettingsReviewDialog } from "../settings/settings-review-dialog";
 import { readPerson } from "../people/people";
 import { writablePersonField } from "../studio/instructor-identity";
+import { useCompletion } from "@/lib/completion-notice";
+import { PendingButton } from "@/components/completion-notice";
 import { useMemberCommand } from "./use-member-command";
 import {
   personEditDraft,
@@ -82,6 +84,7 @@ export function PersonEditor(props: Props) {
   });
   const { onLockChange } = props;
   const commandState = command.state;
+  useCompletion(commandState === "saved" ? t(($) => $.personEdit.saved) : undefined, props.onClose);
   const locked = preparing || command.locked;
   const currentReview = prepared?.revision === sessionRevision;
   const review = currentReview || command.state !== "ready" ? prepared?.value : undefined;
@@ -243,9 +246,9 @@ export function PersonEditor(props: Props) {
             {t(($) => $.memberProfile.close)}
           </Button>
           {person ? (
-            <Button type="submit" form={id} isDisabled={disabled}>
+            <PendingButton type="submit" form={id} pending={preparing} isDisabled={disabled}>
               {t(($) => $.personEdit.review)}
-            </Button>
+            </PendingButton>
           ) : (
             query.isError && (
               <Button isDisabled={command.busy} onPress={() => void query.refetch()}>
@@ -284,17 +287,14 @@ export function PersonEditor(props: Props) {
           onAccepted={
             person && currentReview && command.state === "ready" ? setAccepted : undefined
           }
-          onClose={
-            command.state === "saved"
-              ? props.onClose
-              : () => {
-                  if (!locked) {
-                    setPrepared(undefined);
-                    setAccepted(false);
-                    command.reset();
-                  }
-                }
-          }
+          pending={command.busy}
+          onClose={() => {
+            if (!locked) {
+              setPrepared(undefined);
+              setAccepted(false);
+              command.reset();
+            }
+          }}
           onApply={
             person && currentReview && accepted && command.state === "ready"
               ? () => {
@@ -304,7 +304,9 @@ export function PersonEditor(props: Props) {
           }
           applyLabel={t(($) => $.personEdit.apply)}
           notice={
-            commandState === "ready" ? undefined : t(($) => $.personEdit.states[commandState])
+            commandState === "ready" || commandState === "writing" || commandState === "saved"
+              ? undefined
+              : t(($) => $.personEdit.states[commandState])
           }
           recoveryActions={
             <>

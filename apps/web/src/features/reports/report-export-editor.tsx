@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { ReportFilters, ReportKind } from "@ftksaas/api-contracts";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { useCompletion } from "@/lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { ReportExportSheet, type ExportReportKind } from "./report-sheets";
 import {
@@ -53,6 +54,7 @@ export function ReportExportEditor({
     onLockChange(command.locked);
     return () => onLockChange(false);
   }, [command.locked, onLockChange]);
+  useCompletion(command.state === "saved" ? t(($) => $.reports.exportStarted) : undefined, onClose);
   const names: Partial<Record<ExportReportKind, ReportKind>> = {
     summary: "sales",
     collections: "collections_debts",
@@ -131,6 +133,7 @@ export function ReportExportEditor({
       onStart={start}
       onClose={onClose}
       locked={command.locked}
+      pending={command.busy}
       canStart={
         Boolean(retry || (kind && names[kind])) &&
         reviewed &&

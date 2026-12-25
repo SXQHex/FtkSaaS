@@ -100,7 +100,6 @@ export function useDisciplineCommand({
         acknowledged.current = true;
       }
       if (!mounted.current || terminal.current) return;
-      setState("saved-unread");
       await reread();
     } catch (error) {
       failed(error);

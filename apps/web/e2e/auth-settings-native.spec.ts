@@ -1,4 +1,6 @@
+import { expectCompletion } from "./completion.js";
 import { authBuildAsset } from "./static-assets.js";
+import type { Locator } from "@playwright/test";
 import { activate, hasTouchInput, submitWithDevice } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { scanAccessibility } from "./accessibility.js";
@@ -26,6 +28,13 @@ async function confirm(page: import("@playwright/test").Page) {
   );
   return dialog;
 }
+/** Rol kutuları roller okunana kadar kapalıdır; tuş vuruşu açılmasını kendisi beklemez. */
+async function toggleRole(editor: Locator, name: string) {
+  const role = editor.getByRole("checkbox", { name, exact: true });
+  await expect(role).toBeEnabled();
+  await activate(role, "Space");
+}
+
 test("a pending subscription owner can reach the first payment form through the Plan link", async ({
   page,
 }) => {
@@ -128,10 +137,8 @@ test("public settings explicitly bind the selected form and published consent so
   await activate(editor.getByRole("button", { name: "Onay kaynağını ekle", exact: true }));
   await activate(editor.getByRole("button", { name: "Yayın önizlemesine geç", exact: true }));
   const review = await confirm(page);
-  await expect.poll(() => f.writes.length).toBe(1);
-  await expect(
-    review.getByRole("button", { name: "Onaylanan değişiklikleri uygula", exact: true }),
-  ).toBeDisabled();
+  await expectCompletion(page, common.settings.completed.changes, review);
+  expect(f.writes).toHaveLength(1);
   expect(f.writes[0]!.r).toMatchObject({
     scope: "center",
     expected_version: 1,
@@ -150,7 +157,6 @@ test("public settings explicitly bind the selected form and published consent so
       },
     },
   });
-  await activate(review.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(
     page.getByRole("switch", { name: "Ziyaretçi profili görünür", exact: true }),
   ).toBeChecked();
@@ -268,7 +274,7 @@ test("organization publication address uses versioned settings and closes old ad
   await slug.fill("yeni-adres");
   await activate(reviewButton);
   const review = await confirm(page);
-  await expect(review.getByRole("status")).toHaveText(common.events.commandStates.saved);
+  await expectCompletion(page, common.settings.completed.changes, review);
   expect(f.writes[0]?.r).toMatchObject({
     scope: "organization",
     expected_version: 1,
@@ -281,7 +287,6 @@ test("organization publication address uses versioned settings and closes old ad
     expect(request).not.toHaveProperty("interval");
     expect(request).not.toHaveProperty("include_disciplines");
   }
-  await activate(review.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(address).toHaveValue(`${origin}/public/yeni-adres/calendar`);
   await activate(page.getByRole("button", { name: "Yayın ayarlarını düzenle", exact: true }));
   await activate(
@@ -290,13 +295,12 @@ test("organization publication address uses versioned settings and closes old ad
   );
   await activate(reviewButton);
   await confirm(page);
-  await expect(review.getByRole("status")).toHaveText(common.events.commandStates.saved);
+  await expectCompletion(page, common.settings.completed.changes, review);
   expect(f.writes[1]?.r).toMatchObject({
     scope: "organization",
     expected_version: 2,
     patch: { public_page: { slug: "yeni-adres", enabled: false } },
   });
-  await activate(review.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(
     page.getByRole("switch", { name: "Ziyaretçi sayfası yayında", exact: true }),
   ).not.toBeChecked();
@@ -323,10 +327,7 @@ test("policy editing publishes a native protected change after review and keeps 
     .fill("Sentetik politika değişikliği");
   await activate(editor.getByRole("button", { name: "Yayın önizlemesine geç", exact: true }));
   const review = await confirm(page);
-  await expect.poll(() => f.writes.some((row) => row.op === "policy_publish_v1")).toBe(true);
-  await expect(
-    review.getByRole("button", { name: "Onaylanan değişiklikleri uygula", exact: true }),
-  ).toBeDisabled();
+  await expectCompletion(page, common.settings.completed.changes, review);
   const write = f.writes.find((row) => row.op === "policy_publish_v1")!.r;
   expect(write).toMatchObject({
     value: { kind: "window", closes_minutes_before: 120 },
@@ -350,14 +351,13 @@ test("program duration changes only the reviewed center setting and survives a f
   );
   expect(f.writes).toHaveLength(0);
   const review = await confirm(page);
-  await expect(review.getByRole("status")).toContainText("güncel kayıt okundu");
+  await expectCompletion(page, common.settings.completed.changes, review);
   expect(f.writes).toHaveLength(1);
   expect(f.writes[0]).toMatchObject({
     op: "settings_update_v1",
     r: { scope: "center", org_id: I.org, center_id: I.center, expected_version: 1 },
   });
   expect(f.writes[0]?.r.patch).toEqual({ program_duration_minutes: 75 });
-  await activate(review.getByRole("button", { name: "Vazgeç", exact: true }));
   await page.reload();
   await expect(duration).toHaveValue("75");
   await page
@@ -391,7 +391,7 @@ test("V07.1 reviews organization billing fields and reloads the saved values wit
   await expect(page.getByRole("dialog")).toContainText("Örnek Atölye");
   expect(f.writes).toHaveLength(0);
   const review = await confirm(page);
-  await expect(review.getByRole("status")).toContainText("güncel kayıt okundu");
+  await expectCompletion(page, common.settings.completed.changes, review);
   expect(f.writes).toHaveLength(1);
   expect(f.writes[0]).toMatchObject({
     op: "settings_update_v1",
@@ -403,7 +403,6 @@ test("V07.1 reviews organization billing fields and reloads the saved values wit
     billing_address: "Örnek Sokak\nAnkara",
     billing_email: null,
   });
-  await activate(review.getByRole("button", { name: "Vazgeç", exact: true }));
   await page.reload();
   await scope.selectOption("organization");
   await expect(name).toHaveValue("Örnek Atölye");
@@ -434,7 +433,7 @@ test("E42 saves an automation preparation and restores the organization source w
   const review = page.getByRole("dialog");
   expect(f.writes).toHaveLength(0);
   await confirm(page);
-  await expect(review.getByRole("status")).toContainText("güncel kayıt okundu");
+  await expectCompletion(page, common.settings.completed.changes, review);
   expect(f.writes[0]?.r.patch).toEqual({
     automation_templates: [
       {
@@ -451,7 +450,6 @@ test("E42 saves an automation preparation and restores the organization source w
       },
     ],
   });
-  await activate(review.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(form.getByRole("option", { name: "Paket takibi", exact: true })).toHaveCount(1);
   await activate(form.getByRole("button", { name: "Organizasyon kaynağını kullan", exact: true }));
   await expect(
@@ -459,7 +457,7 @@ test("E42 saves an automation preparation and restores the organization source w
   ).toBeVisible();
   expect(f.writes).toHaveLength(1);
   await confirm(page);
-  await expect(review.getByRole("status")).toContainText("güncel kayıt okundu");
+  await expectCompletion(page, common.settings.completed.changes, review);
   expect(f.writes[1]).toMatchObject({
     op: "settings_update_v1",
     r: {
@@ -470,7 +468,6 @@ test("E42 saves an automation preparation and restores the organization source w
       inherit_fields: ["automation_templates"],
     },
   });
-  await activate(review.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(form.getByRole("option", { name: "Organizasyon takibi", exact: true })).toHaveCount(
     1,
   );
@@ -500,7 +497,7 @@ test("E42 edits event capacity, payment and cancellation defaults without creati
   const review = page.getByRole("dialog");
   await expect(review.getByText(/Atölye koşulları.*15000 TRY/)).toBeVisible();
   await confirm(page);
-  await expect(review.getByRole("status")).toContainText("güncel kayıt okundu");
+  await expectCompletion(page, common.settings.completed.changes, review);
   expect(f.writes).toHaveLength(1);
   expect(f.writes[0]).toMatchObject({
     op: "settings_update_v1",
@@ -530,7 +527,6 @@ test("E42 edits event capacity, payment and cancellation defaults without creati
       },
     ],
   });
-  await activate(review.getByRole("button", { name: "Vazgeç", exact: true }));
   await form
     .getByLabel("Hazırlık şablonu", { exact: true })
     .selectOption({ label: "Atölye koşulları" });
@@ -556,7 +552,7 @@ test("E42 saves a weekly program template with exact clock and category capacity
   const review = page.getByRole("dialog");
   await expect(review.getByText(/Cmt, Paz · 10:20:30 · 75 dk/)).toBeVisible();
   await confirm(page);
-  await expect(review.getByRole("status")).toContainText("güncel kayıt okundu");
+  await expectCompletion(page, common.settings.completed.changes, review);
   expect(f.writes[0]?.r).toMatchObject({
     scope: "center",
     center_id: I.center,
@@ -576,7 +572,6 @@ test("E42 saves a weekly program template with exact clock and category capacity
       },
     ],
   });
-  await activate(review.getByRole("button", { name: "Vazgeç", exact: true }));
   await form.getByLabel("Hazırlık şablonu", { exact: true }).selectOption({ label: "Hafta sonu" });
   await expect(form.getByLabel("Kadın kontenjanı", { exact: true })).toHaveValue("6");
 });
@@ -596,7 +591,7 @@ test("E42 manages a center payment template and an organization CRM template wit
   ).toBeVisible();
   expect(f.writes).toHaveLength(0);
   await confirm(page);
-  await expect(review.getByRole("status")).toContainText("güncel kayıt okundu");
+  await expectCompletion(page, common.settings.completed.changes, review);
   expect(f.writes[0]?.r).toMatchObject({
     scope: "center",
     center_id: I.center,
@@ -611,7 +606,6 @@ test("E42 manages a center payment template and an organization CRM template wit
       },
     ],
   });
-  await activate(review.getByRole("button", { name: "Vazgeç", exact: true }));
   await collection.getByLabel("Hazırlık şablonu").selectOption("cash");
   await expect(collection.getByLabel("Ödeme yöntemi")).toHaveValue("bank_transfer");
   await activate(collection.getByRole("button", { name: "Kaldırmayı incele", exact: true }));
@@ -627,7 +621,7 @@ test("E42 manages a center payment template and an organization CRM template wit
   await activate(crm.getByRole("button", { name: "Şablonu incele", exact: true }));
   expect(f.writes).toHaveLength(1);
   await confirm(page);
-  await expect(review.getByRole("status")).toContainText("güncel kayıt okundu");
+  await expectCompletion(page, common.settings.completed.changes, review);
   expect(f.writes[1]?.r).toMatchObject({
     scope: "organization",
     expected_version: 1,
@@ -642,7 +636,6 @@ test("E42 manages a center payment template and an organization CRM template wit
     },
   });
   expect(f.writes[1]?.r).not.toHaveProperty("center_id");
-  await activate(review.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(crm.getByRole("option", { name: "Telefon başvurusu", exact: true })).toHaveCount(1);
   await crm
     .getByLabel("Hazırlık şablonu", { exact: true })
@@ -650,13 +643,12 @@ test("E42 manages a center payment template and an organization CRM template wit
   await activate(crm.getByRole("button", { name: "Kaldırmayı incele", exact: true }));
   expect(f.writes).toHaveLength(2);
   await confirm(page);
-  await expect(review.getByRole("status")).toContainText("güncel kayıt okundu");
+  await expectCompletion(page, common.settings.completed.changes, review);
   expect(f.writes[2]?.r).toMatchObject({
     scope: "organization",
     expected_version: 2,
     patch: { crm_templates: [] },
   });
-  await activate(review.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(crm.getByRole("option", { name: "Telefon başvurusu", exact: true })).toHaveCount(0);
 });
 
@@ -682,7 +674,7 @@ test("downgrade preserves the selected scope and period, then a stale Pro editor
     editor.getByRole("checkbox", { name: "Sentetik öğrenci", exact: true }),
   ).not.toBeChecked();
   await activate(editor.getByRole("button", { name: "Teklifi incele", exact: true }));
-  const review = await confirm(page);
+  const review = page.getByRole("dialog");
   await expect(review.getByText("Geçerlilik tarihi", { exact: true })).toBeVisible();
   await expect(review.getByText("1.01.2099 03:00", { exact: true })).toBeVisible();
   await expect(
@@ -693,13 +685,11 @@ test("downgrade preserves the selected scope and period, then a stale Pro editor
       },
     ),
   ).toBeVisible();
+  await confirm(page);
   await expect
     .poll(() => f.writes.some((row) => row.op === "subscription_downgrade_request_v1"))
     .toBe(true);
-  await expect(review.getByRole("status")).toContainText("güncel kayıt okundu");
-  await expect(
-    review.getByRole("button", { name: "Onaylanan değişiklikleri uygula", exact: true }),
-  ).toBeDisabled();
+  await expectCompletion(page, common.settings.completed.downgrade, review);
   const write = f.writes.find((row) => row.op === "subscription_downgrade_request_v1")!.r;
   expect(write).toMatchObject({
     target_plan_id: uid(101),
@@ -713,7 +703,6 @@ test("downgrade preserves the selected scope and period, then a stale Pro editor
     },
   });
   expect(f.state.pending).toBe(true);
-  await activate(review.getByRole("button", { name: "Vazgeç", exact: true }));
   const base = `${origin}/o/${I.org}/c/${I.center}`;
   await expect(page.getByText("Pro", { exact: true }).first()).toBeVisible();
   await page.goto(`${base}/studio`);
@@ -795,7 +784,7 @@ for (const target of [
     await expect(dialog.getByText("1.01.2099 03:00", { exact: true })).toBeVisible();
     expect(f.writes).toHaveLength(0);
     const review = await confirm(page);
-    await expect(review.getByRole("status")).toContainText("güncel kayıt okundu");
+    await expectCompletion(page, common.settings.completed.downgrade, review);
     const writes = f.writes.filter(({ op }) => op === "subscription_downgrade_request_v1");
     expect(writes).toHaveLength(1);
     expect(writes[0]?.r).toMatchObject({
@@ -830,17 +819,22 @@ test("team matrix saves native permission cells and recovers a lost response wit
   await expect(panel.getByRole("columnheader", { name: "Canlı M. yöneticisi" })).toBeVisible();
   await expect(panel.getByRole("columnheader", { name: /Stüdyo/ })).toHaveCount(0);
   await expect(panel.getByRole("rowheader")).toHaveText([
+    "Kişileri görüntüleme",
     "Kişi yönetimi",
     "Öğrencilik etkinleştirme",
     "Hesap daveti",
+    "Programı görüntüleme",
+    "Tek dersleri yönetme",
     "Rezervasyon işlemleri",
-    "Yoklama taslağı",
-    "Satış",
-    "Tahsilat",
-    "Satış indirimi",
-    "Kapasite istisnası",
     "Özel ders talebi oluşturma",
     "Özel ders talebi değerlendirme",
+    "Yoklama taslağı",
+    "Etkinlik hazırlama",
+    "Paketleri görüntüleme",
+    "Satış",
+    "Satış indirimi",
+    "Tahsilat",
+    "Adayları görüntüleme",
     "Aday ve CRM işlemleri",
   ]);
   const reservation = panel.getByRole("switch", {
@@ -852,31 +846,42 @@ test("team matrix saves native permission cells and recovers a lost response wit
     exact: true,
   });
   const discount = panel.getByRole("switch", {
-    name: "İkinci personel: Satış indirimi",
+    name: "Canlı yönetici: Satış indirimi",
+    exact: true,
+  });
+  const scheduleRead = panel.getByRole("switch", {
+    name: "Sentetik personel: Programı görüntüleme",
     exact: true,
   });
   const save = panel.getByRole("button", { name: common.settings.save, exact: true });
   const discard = panel.getByRole("button", { name: common.settings.discard, exact: true });
   await expect(save).toBeDisabled();
   await expect(discard).toBeDisabled();
+  // A manager row carries one choice, the discount; staff rows never offer it.
   await expect(
-    panel.getByRole("switch", { name: /^(Canlı yönetici|Sentetik hesap):/ }),
+    panel.getByRole("switch", { name: /^(Canlı yönetici|Sentetik hesap): (?!Satış indirimi)/ }),
   ).toHaveCount(0);
+  await expect(panel.getByRole("switch", { name: /personel: Satış indirimi$/ })).toHaveCount(0);
+  await expect(panel.getByText("Kapasite istisnası", { exact: true })).toHaveCount(0);
   await expect(
     panel
       .getByRole("row", { name: /^Kişi yönetimi/ })
       .getByRole("cell", { name: "Açık", exact: true }),
   ).toHaveCount(2);
-  const discountRow = panel.getByRole("row", { name: /^Satış indirimi/ });
-  await expect(discountRow.getByRole("cell", { name: "Açık", exact: true })).toHaveCount(1);
-  await expect(discountRow.getByRole("cell", { name: "Kapalı", exact: true })).toHaveCount(1);
+  await expect(
+    panel.getByRole("switch", { name: "Sentetik hesap: Satış indirimi", exact: true }),
+  ).toBeChecked();
+  await expect(discount).not.toBeChecked();
   await expect(
     panel.getByRole("switch", { name: "Sentetik personel: Kişi yönetimi", exact: true }),
   ).toBeChecked();
   await activate(reservation, "Space");
   await expect(reservation).toBeChecked();
+  // The write shows the read it needs as open before anything is saved.
+  await expect(scheduleRead).toBeChecked();
   await activate(discard);
   await expect(reservation).not.toBeChecked();
+  await expect(scheduleRead).not.toBeChecked();
   expect(requestsFor(f.writes, "permission_set_v1")).toHaveLength(0);
   const permissionReads = () =>
     requestsFor(f.requests, "management_state_get_v1").filter(
@@ -933,7 +938,7 @@ test("team matrix saves native permission cells and recovers a lost response wit
     },
     { person_id: I.instructor, permission: "attendance.draft", expected_version: 4, enabled: true },
     { person_id: I.instructor, permission: "attendance.draft", expected_version: 4, enabled: true },
-    { person_id: uid(132), permission: "sale.discount", expected_version: 3, enabled: true },
+    { person_id: uid(130), permission: "sale.discount", expected_version: 3, enabled: true },
   ]);
   expect(writes.map(({ org_id, center_id }) => ({ org_id, center_id }))).toEqual(
     Array.from({ length: 4 }, () => ({ org_id: I.org, center_id: I.center })),
@@ -960,6 +965,42 @@ test("team matrix saves native permission cells and recovers a lost response wit
     ...centerPages,
   ]);
 });
+test("closing a read closes its writes on screen and after the server's own readback", async ({
+  page,
+}) => {
+  const f = await mockSettingsCompletion(page, {
+    billingOwner: true,
+    startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`,
+  });
+  await activate(page.getByRole("tab", { name: "İzinler", exact: true }));
+  const panel = page.getByRole("tabpanel", { name: "İzinler", exact: true });
+  const permission = (name: string) =>
+    panel.getByRole("switch", { name: `Sentetik personel: ${name}`, exact: true });
+  const save = panel.getByRole("button", { name: common.settings.save, exact: true });
+  await activate(permission("Rezervasyon işlemleri"), "Space");
+  await activate(permission("Yoklama taslağı"), "Space");
+  await activate(save);
+  await expect(panel.getByRole("status")).toHaveText(common.settings.teamNative.permissionsSaved);
+  await expect(permission("Programı görüntüleme")).toBeChecked();
+
+  await activate(permission("Programı görüntüleme"), "Space");
+  await expect(permission("Rezervasyon işlemleri")).not.toBeChecked();
+  await expect(permission("Yoklama taslağı")).not.toBeChecked();
+  await activate(save);
+  await expect(panel.getByRole("status")).toHaveText(common.settings.teamNative.permissionsSaved);
+  for (const name of ["Programı görüntüleme", "Rezervasyon işlemleri", "Yoklama taslağı"])
+    await expect(permission(name)).not.toBeChecked();
+  await expect(permission("Kişileri görüntüleme")).toBeChecked();
+  const writes = requestsFor(f.writes, "permission_set_v1").map(({ r }) => [
+    r.permission,
+    r.enabled,
+  ]);
+  expect(writes).toEqual([
+    ["reservation.write", true],
+    ["attendance.draft", true],
+    ["schedule.read", false],
+  ]);
+});
 test("staff saves from the team drawer and native channel/template limits stay read-only on mobile", async ({
   page,
 }) => {
@@ -982,7 +1023,7 @@ test("staff saves from the team drawer and native channel/template limits stay r
   );
   expect(await directory.evaluate((region) => region.scrollLeft)).toBeGreaterThan(0);
   const editor = page.getByRole("dialog");
-  await activate(editor.getByRole("checkbox", { name: "Personel", exact: true }), "Space");
+  await toggleRole(editor, "Personel");
   await activate(
     editor.getByRole("button", { name: common.settings.teamEditor.save, exact: true }),
   );
@@ -1030,7 +1071,7 @@ test("failed role detail readback stays unread and recovers with one acknowledge
       .getByRole("button", { name: common.settings.teamNative.edit, exact: true }),
   );
   const editor = page.getByRole("dialog");
-  await activate(editor.getByRole("checkbox", { name: "Personel", exact: true }), "Space");
+  await toggleRole(editor, "Personel");
   await activate(
     editor.getByRole("button", { name: common.settings.teamEditor.save, exact: true }),
   );
@@ -1071,7 +1112,7 @@ test("team role save retries the same command when transport fails before assign
   const row = page.getByRole("row").filter({ hasText: "Sentetik yönetici" });
   await activate(row.getByRole("button", { name: "Düzenle", exact: true }));
   const editor = page.getByRole("dialog", { name: "Rolleri düzenle", exact: true });
-  await activate(editor.getByRole("checkbox", { name: "Personel", exact: true }), "Space");
+  await toggleRole(editor, "Personel");
   const save = editor.getByRole("button", { name: "Kaydet", exact: true });
   await activate(save);
   await expect(editor.getByRole("alert")).toHaveText(common.events.commandStates.unknown);
@@ -1118,8 +1159,8 @@ test("the team directory shows reference roles and keeps multiple removals stage
   ).toHaveLength(0);
   await activate(row.getByRole("button", { name: "Düzenle", exact: true }));
   const editor = page.getByRole("dialog", { name: "Rolleri düzenle", exact: true });
-  await activate(editor.getByRole("checkbox", { name: "Merkez yöneticisi", exact: true }), "Space");
-  await activate(editor.getByRole("checkbox", { name: "Personel", exact: true }), "Space");
+  await toggleRole(editor, "Merkez yöneticisi");
+  await toggleRole(editor, "Personel");
   await activate(editor.getByRole("button", { name: "Önizlemeye geç", exact: true }));
   const preview = page.getByRole("dialog", { name: "Rol kaldırma önizlemesi", exact: true });
   await expect(preview.getByRole("button", { name: "Rolü kaldır", exact: true })).toBeDisabled();
@@ -1235,7 +1276,7 @@ test("owner who gives up center management rereads the owner directory under the
   await expect(owner.getByText("Merkez yöneticisi", { exact: true })).toBeVisible();
   await activate(owner.getByRole("button", { name: "Düzenle", exact: true }));
   const editor = page.getByRole("dialog", { name: "Rolleri düzenle", exact: true });
-  await activate(editor.getByRole("checkbox", { name: "Merkez yöneticisi", exact: true }), "Space");
+  await toggleRole(editor, "Merkez yöneticisi");
   await activate(editor.getByRole("button", { name: "Önizlemeye geç", exact: true }));
   const preview = page.getByRole("dialog", { name: "Rol kaldırma önizlemesi", exact: true });
   await activate(preview.getByRole("button", { name: "Rolü kaldır", exact: true }));
@@ -1272,7 +1313,7 @@ for (const staffRemoval of ["handover-unavailable", "forbidden"] as const) {
     const row = page.getByRole("row").filter({ hasText: "Sentetik personel" });
     await activate(row.getByRole("button", { name: "Düzenle", exact: true }));
     const editor = page.getByRole("dialog", { name: "Rolleri düzenle", exact: true });
-    await activate(editor.getByRole("checkbox", { name: "Personel", exact: true }), "Space");
+    await toggleRole(editor, "Personel");
     await activate(editor.getByRole("button", { name: "Önizlemeye geç", exact: true }));
     const preview = page.getByRole("dialog", { name: "Rol kaldırma önizlemesi", exact: true });
     const remove = preview.getByRole("button", { name: "Rolü kaldır", exact: true });
@@ -1342,9 +1383,7 @@ for (const staffRemoval of ["handover-stale", "empty"] as const) {
       await activate(remove);
       if (staffRemoval === "empty") {
         await directoryRead;
-        await expect(
-          page.locator(".settings-team-sheet").getByText("Kaydet", { exact: true }),
-        ).toHaveCount(1);
+        await expect(page.locator(".settings-team-sheet").getByText(/^Kaydet\b/)).toHaveCount(1);
         // A cache refresh during the confirmed write must not reread the now-inactive preview.
         await page.evaluate(
           `import(${JSON.stringify(authBuildAsset("src/lib/query-client.ts"))}).then(({ queryClient }) => queryClient.invalidateQueries({ queryKey: ['settings-team-role-removal'] }))`,
@@ -1505,7 +1544,9 @@ test("the team invitation creates a person and queues one email independently of
   await expect(drawer.getByRole("alert")).toContainText(common.people.jobUnread);
   await activate(send);
   await expect(drawer).toHaveCount(0);
-  await expect(team.getByRole("status")).toContainText(common.studio.invitationJobStates.pending);
+  await expect(
+    page.getByRole("status").getByText(common.studio.invitationJobStates.pending, { exact: true }),
+  ).toBeVisible();
   const create = requestsFor(f.requests, "person_create_v1");
   expect(create.map(({ r }) => r)).toEqual([
     expect.objectContaining({

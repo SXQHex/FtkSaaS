@@ -45,6 +45,7 @@ export function EventsView({
   summary,
   eventCount,
   onAdd,
+  offersAdd = true,
   onOpen,
   summaryUnavailable,
   unresolvedPayments,
@@ -68,6 +69,8 @@ export function EventsView({
   };
   eventCount?: number;
   onAdd?: () => void;
+  /** False hides the button from someone who may not add, instead of disabling it. */
+  offersAdd?: boolean;
   onOpen: (id: string) => void;
   summaryUnavailable: boolean;
   unresolvedPayments: number;
@@ -89,14 +92,16 @@ export function EventsView({
             {t(($) => $.events.description)}
           </p>
         </div>
-        <Button
-          className="has-data-[icon=inline-start]:pl-4"
-          onPress={onAdd}
-          isDisabled={locked || !onAdd}
-        >
-          <PlusIcon data-icon="inline-start" />
-          {t(($) => $.events.add)}
-        </Button>
+        {offersAdd && (
+          <Button
+            className="has-data-[icon=inline-start]:pl-4"
+            onPress={onAdd}
+            isDisabled={locked || !onAdd}
+          >
+            <PlusIcon data-icon="inline-start" />
+            {t(($) => $.events.add)}
+          </Button>
+        )}
       </header>
       <div className="grid grid-cols-2 gap-3 min-[901px]:grid-cols-4">
         {(["published", "draft", "registrations", "unpaid"] as const).map((key) => (

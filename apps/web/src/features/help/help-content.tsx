@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "@tanstack/react-router";
 import { Link } from "react-aria-components";
+import { showCompletionNotice } from "../../lib/completion-notice";
 import type { NavigationKey } from "../workspace/navigation";
 import { filterHelpGroups, helpAnswerLinks } from "./help";
 import { HelpView, type HelpGroup } from "./help-view";
@@ -13,16 +14,12 @@ export function HelpContent({
   const { t } = useTranslation();
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [feedback, setFeedback] = useState("");
   const address = useRef<HTMLElement>(null);
-  const clearFeedback = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const lastFeedback = useRef("");
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
-      clearTimeout(clearFeedback.current);
     };
   }, []);
   const content = t(($) => $.help.groups, { returnObjects: true });
@@ -63,13 +60,7 @@ export function HelpContent({
         message = t(($) => $.help.copySelected);
       }
     }
-    if (!mounted.current) return;
-    clearTimeout(clearFeedback.current);
-    // A repeated message must still be announced from the existing live region.
-    if (message === lastFeedback.current) message += "\u00a0";
-    lastFeedback.current = message;
-    setFeedback(message);
-    clearFeedback.current = setTimeout(() => setFeedback(""), 4_000);
+    if (mounted.current) showCompletionNotice(message);
   }
   return (
     <HelpView
@@ -83,7 +74,6 @@ export function HelpContent({
       onCopy={() => {
         void copy();
       }}
-      feedback={feedback}
       statesHref={router.buildLocation({ to: "/help", search: { view: "states" } }).href}
     />
   );
