@@ -520,6 +520,7 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 <a id="plan-satisi-ve-sahip-yetkisi-kabulu"></a>
 
 - [ ] **XREQ-109 ve XREQ-110 · Sahibin merkez yetkisi ve plan satış durumu.** Ekip metinleri sahibin her merkezde yönetici yetkisi taşıdığını anlatır. Platform konsolundaki Plan satışı bölümü üç planı satışa açar ve kapatır. Sentetik veriyle kapatma, yanıt kaybından sonra aynı istekle kurtarma, kapalı planın yeni kuruluştan çıkması ve yeniden açma doğrulandı. Business'a özel ekranlar kullanıcı kararıyla kodda kalır. [WF17](../../../docs/workflows.md#wf17) · [Platform regresyonu](../e2e/auth-platform.spec.ts)
+  - [ ] Platform konsolu stüdyo panelinden ayrı bir kabuk kullanır. Bölüm menüsü canlı `platform_scope` yetkisine göre açılır, Geçiş yap bağlantısı çalışma alanı seçicisine döner. Erişim reddinde bölümler gizlenir, geçiş ve hesap eylemleri kalır. Masaüstü ve telefonda gerçek operatör hesabıyla doğrula. [WF17](../../../docs/workflows.md#wf17) · [Platform regresyonu](../e2e/auth-platform.spec.ts)
   - [ ] Geliştirme ortamında kapalı planın kuruluş ve abonelik seçeneklerinde görünmediğini, atamasız sahibin üye ekleme, ders açma, satış ve ayar değişikliği yapabildiğini doğrula. [XREQ-109](../../../docs/requests.md#xreq-109) · [XREQ-110](../../../docs/requests.md#xreq-110)
 
 <a id="xreq-078-istemci-uyumu"></a>

@@ -30,6 +30,7 @@ import { PlatformCreate } from "./platform-create";
 import { PlatformOperators } from "./platform-operators";
 import { PlatformPlanSales } from "./platform-plan-sales";
 import { PlatformReadError } from "./platform-read-error";
+import { PlatformShell, type PlatformSection } from "./platform-shell";
 import { PlatformActivityLog } from "./platform-activity";
 import { PlatformActivityContext, type PlatformActivityEntry } from "./platform-activity-context";
 
@@ -58,7 +59,7 @@ function PlatformPage({
 }: {
   account: AccountView;
   organizationId?: string;
-  section?: "payments" | "studio-requests" | "create" | "operators" | "plans";
+  section?: PlatformSection;
   paymentId?: string;
   studioRequestId?: string;
 }) {
@@ -103,60 +104,16 @@ function PlatformPage({
     };
   }, [title]);
   return (
-    <main className="mx-auto flex min-w-0 w-full max-w-6xl flex-col gap-5 px-4 py-6 md:px-8">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{title}</h1>
-        <LinkButton href="/account" variant="outline">
-          {t(($) => $.auth.account)}
-        </LinkButton>
-      </header>
-      {allowed && (
-        <nav aria-label={t(($) => $.platform.sections)} className="flex flex-wrap gap-2">
-          <LinkButton
-            href="/platform"
-            aria-current={!section ? "page" : undefined}
-            variant={!section ? "default" : "outline"}
-          >
-            {t(($) => $.platform.organizations)}
-          </LinkButton>
-          {canVerify && (
-            <LinkButton
-              href={paymentHref()}
-              aria-current={payments ? "page" : undefined}
-              variant={payments ? "default" : "outline"}
-            >
-              {t(($) => $.platform.billing.payments)}
-            </LinkButton>
-          )}
-          {canManageOperators && (
-            <LinkButton
-              href="/platform?section=operators"
-              aria-current={operators ? "page" : undefined}
-              variant={operators ? "default" : "outline"}
-            >
-              {t(($) => $.platform.operators.title)}
-            </LinkButton>
-          )}
-          {canManageOperators && (
-            <LinkButton
-              href="/platform?section=plans"
-              aria-current={plans ? "page" : undefined}
-              variant={plans ? "default" : "outline"}
-            >
-              {t(($) => $.platform.planSales.title)}
-            </LinkButton>
-          )}
-          {canReadQueue && (
-            <LinkButton
-              href="/platform?section=studio-requests"
-              aria-current={studioRequests ? "page" : undefined}
-              variant={studioRequests ? "default" : "outline"}
-            >
-              {t(($) => $.platform.studioRequests.title)}
-            </LinkButton>
-          )}
-        </nav>
-      )}
+    <PlatformShell
+      account={account}
+      section={section}
+      access={{
+        organizations: allowed,
+        payments: canVerify,
+        operators: canManageOperators,
+        studioRequests: canReadQueue,
+      }}
+    >
       <PlatformActivityContext value={{ record, clear }}>
         {unavailable ? (
           <Alert variant="destructive">
@@ -224,7 +181,7 @@ function PlatformPage({
         )}
         {!unavailable && <PlatformActivityLog actor={account.display_name} entries={entries} />}
       </PlatformActivityContext>
-    </main>
+    </PlatformShell>
   );
 }
 

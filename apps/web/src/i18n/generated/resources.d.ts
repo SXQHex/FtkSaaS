@@ -5502,6 +5502,7 @@ export default interface Resources {
       "loading": "Platform kayıtları okunuyor.",
       "missing": "Organizasyon bulunamadı.",
       "more": "Daha fazla organizasyon",
+      "navigationDescription": "Platform konsolu bölümleri ve hesap gezinmesi.",
       "noOwner": "Sahip kaydı yok",
       "noSubscription": "Abonelik kaydı yok",
       "operators": {
@@ -5568,6 +5569,7 @@ export default interface Resources {
       "suspend": "Askıya al",
       "suspendEffect": "Askı stüdyo işlemlerini ve ziyaretçi yayınını kapatır. Organizasyon ve abonelik kayıtları korunur.",
       "suspended": "Platform askısında",
+      "switchWorkspace": "Geçiş yap",
       "title": "Platform konsolu",
       "verifiedEmail": "Hesabın doğrulanmış e-posta adresi"
     },
