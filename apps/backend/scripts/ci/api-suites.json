@@ -686,7 +686,7 @@
         {
           "line": 414,
           "path": "apps/backend/tests/student-status-filter-acceptance.mjs",
-          "sha256": "828c1632f98636dd857c0504aa1d4711819aee09b1a9799720dd4fd36852b592"
+          "sha256": "253bce9a7157f214e0dcdbae090b229527f1af8394dfc9a63529c992a526bb6c"
         },
         {
           "line": 416,
@@ -1167,7 +1167,7 @@
         {
           "line": 162,
           "path": "apps/backend/tests/people-self-scale-acceptance.mjs",
-          "sha256": "034e743e40b37d8c8de37804c7e06c32332245ce6310d59abf8d5476f81eb4b8"
+          "sha256": "4f9099e638b9033e75fd3c5b9ad6b1a42363d50326af946b989b84ff0c8ce449"
         },
         {
           "line": 163,

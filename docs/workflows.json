@@ -374,8 +374,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "47b973902f87febec412b1255a97d34a1655dfe322f1523e39df902b743cb379",
-        "reason": "User-approved floor exceptions for the Cron history prune batch size test change"
+        "fingerprint": "77d4501d7e6e85eb0dfb78c3b5af6d400a20c7155823f3eb3edf442f9532c66b",
+        "reason": "Kişi listesi projeksiyonu ve sonraki ders tek geçişe alındı; yanıt, yetki ve rehber değişmedi, migration ve iki regresyon testi okundu"
       }
     },
     {
@@ -638,8 +638,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "c49e9f4573160acffda81895dfe9a8b02460a360369049dc7b60024a3206248d",
-        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
+        "fingerprint": "fd5ee6f7324b66c3ed49a3bcb45289d8adeafa296226e44c7acf6a8a0bca4ab2",
+        "reason": "Kişi listesi projeksiyonu ve sonraki ders tek geçişe alındı; yanıt, yetki ve rehber değişmedi, migration ve iki regresyon testi okundu"
       }
     },
     {
@@ -781,8 +781,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "7b90fb589f5d1af1cb627295690aab68b72d8dc43cbb24a8f637c7d16d1144cc",
-        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
+        "fingerprint": "cde89ee0161e75db83c003515ae163c17b0dbbfc9b2eb87b9e3cd10dc5b7b4ec",
+        "reason": "Kişi listesi projeksiyonu ve sonraki ders tek geçişe alındı; yanıt, yetki ve rehber değişmedi, migration ve iki regresyon testi okundu"
       }
     },
     {
@@ -896,6 +896,7 @@
         "apps/backend/supabase/migrations/20261125124000_selective_person_field_policy.sql",
         "apps/backend/supabase/migrations/20261125143626_people_page_operational_scope.sql",
         "apps/backend/supabase/migrations/20261126140500_batch_people_list_projection.sql",
+        "apps/backend/supabase/migrations/20261225140000_people_page_single_pass.sql",
         "apps/backend/supabase/migrations/20261125144852_management_account_directory_reads.sql",
         "apps/backend/supabase/migrations/20261126151242_reuse_person_detail_scope_and_family.sql",
         "apps/backend/database/pending-team-invitation-roles.sql",
@@ -940,8 +941,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "0d196abbcb0d84c597755328b479e3f257281c76d4d95cc5fb3a5a56518c4d92",
-        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
+        "fingerprint": "1dda5a0a8e355667cd2d8f810955c33d0a905d35a9ef410e8cd7454d097f6b44",
+        "reason": "Kişi listesi projeksiyonu ve sonraki ders tek geçişe alındı; yanıt, yetki ve rehber değişmedi, migration ve iki regresyon testi okundu"
       }
     },
     {
@@ -1096,8 +1097,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "441f6a11f19fa93ae9d666db4d387f13ede1c3a1e350c9a82cedaaee8c5f39c2",
-        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
+        "fingerprint": "de659554ca1b060543ae1f746c4bd9cd0c07f089eae96d725c26a6ef9d3daba8",
+        "reason": "Kişi listesi projeksiyonu ve sonraki ders tek geçişe alındı; yanıt, yetki ve rehber değişmedi, migration ve iki regresyon testi okundu"
       }
     },
     {
@@ -1240,8 +1241,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "030806db3604fcdec30da3025ebccbc96dad021886ccbdb126bfd06164ce4ce1",
-        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
+        "fingerprint": "563820387a9fbec5ed2ba5be27c8c2df72ce678da678512e7b8a9ff738044b9e",
+        "reason": "Kişi listesi projeksiyonu ve sonraki ders tek geçişe alındı; yanıt, yetki ve rehber değişmedi, migration ve iki regresyon testi okundu"
       }
     },
     {
@@ -1550,8 +1551,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "0f383db19bfe0e232d4e4485c7adda4d5cc8b3366691f27e477a51f6f12f6867",
-        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
+        "fingerprint": "e1964914608e7b7af9deb5f7728464e6adf2e891404084157fba1e8ff1a192c4",
+        "reason": "Kişi listesi projeksiyonu ve sonraki ders tek geçişe alındı; yanıt, yetki ve rehber değişmedi, migration ve iki regresyon testi okundu"
       }
     },
     {

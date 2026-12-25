@@ -41,6 +41,17 @@ test('XREQ-021 native self discovery remains isolated with 10000 unrelated peopl
  assert.deepEqual(foreign_family,[]);
  assert.deepEqual(page.map(item=>Object.hasOwn(item,'contacts')),visibility);
  assert(page[1].contacts.some(contact=>contact.value==='alias@example.invalid'));
+ // One page derives each contact's policy once, however many people it lists.
+ const listed=people.slice(0,20);
+ await db.query("insert into core.person_contacts(id,org_id,person_id,kind,value) select c,$1,p,'email','page-'||p||'@example.invalid' from unnest($2::uuid[],$3::uuid[]) t(c,p)",[org,listed.map(()=>id()),listed]);
+ await db.query('begin');
+ try{
+  await db.query("set local track_functions='all'");
+  const {rows:[{items}]}=await db.query('select private.people_page_projection($1,$2,$3,$4) items',[org,center,listed,listed.map(()=>true)]);
+  assert.deepEqual(items.map(item=>item.contacts.length),listed.map(()=>1));
+  const {rows:[{calls}]}=await db.query("select calls::int from pg_stat_xact_user_functions where schemaname='private' and funcname='person_contact_field_policy'");
+  assert.equal(calls,listed.length);
+ }finally{await db.query('rollback');}
  const again=await read(student);assert.deepEqual(again.items.map(p=>p.id),[person]);assert.deepEqual([...again.items[0].linked_person_ids].sort(),[person,...aliases].sort());
  const special=(await api('person_create_v1',{display_name:'Özgür %_\\ İzmir',contacts:[{kind:'email',value:'private-lookup@ftksaas.invalid'}]})).primary_id;
  await api('person_create_v1',{display_name:'Ozgur AB Izmit',contacts:[]});
