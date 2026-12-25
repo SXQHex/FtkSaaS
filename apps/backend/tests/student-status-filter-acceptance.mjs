@@ -145,6 +145,16 @@ test('Student status filters selected-center current membership before paginatio
   const summary=async(u=owner,b={})=>{const p=await read({query:'Synthetic status 5',include_member_summary:true,page:{limit:1},...b},u);assert.equal(p.items.length,1);return p.items[0].member_summary;};
   const counts=async()=>(await db.query('select (select count(*) from core.audit_events where org_id=$1) a,(select count(*) from core.operation_receipts where org_id=$1) r,(select count(*) from core.outbox_jobs where org_id=$1) o',[org])).rows;const before=await counts(),initial=await summary();assert.deepEqual(await counts(),before);assert.deepEqual(initial.rights,{status:'available',available_credits:'10',available_timed_packages:1});assert.deepEqual(initial.debt,{status:'available',by_currency:[{currency:'EUR',remaining_minor:'30'},{currency:'USD',remaining_minor:'9007199254741005'}]});assert.equal(initial.next_lesson.status,'available');assert.equal(initial.next_lesson.lesson.session_id,nearest.id);assert.equal(Date.parse(initial.next_lesson.lesson.starts_at),Date.parse(nearest.starts));
   assert(!(await read({query:'Synthetic status 5',page:{limit:1}})).items[0].member_summary);
+  // The next lesson authorizes only the member's own booked sessions of the center.
+  await db.query("insert into core.sessions(id,org_id,center_id,discipline_id,format,starts_at,ends_at,nominal,maximum,state,attendance_state) select x,$2,$3,$4,'group',now()+interval '1 hour',now()+interval '2 hours',10,10,'planned','open' from unnest($1::uuid[]) x",[Array.from({length:12},key),org,center,discipline]);
+  await db.query('begin');
+  try{
+   await db.query("set local track_functions='all'");
+   const {rows:[{lesson}]}=await db.query("select private.member_page_summary($1,$2,(select owner_person_id from core.organizations where id=$1),$3)->'next_lesson' lesson",[org,center,target]);
+   assert.equal(lesson.lesson.session_id,nearest.id);
+   const {rows:[{calls}]}=await db.query("select calls::int from pg_stat_xact_user_functions where schemaname='private' and funcname='session_readable'");
+   assert(calls<=2,'Unbooked sessions were authorized: '+calls);
+  }finally{await db.query('rollback');}
   const defaultPage=await read({query:null,student_status:'active'});assert(defaultPage.next_cursor);const mismatched=await call(owner,'people_list_v1',{org_id:org,center_id:center,query:null,student_status:'active',include_member_summary:true,page:{limit:1,cursor:defaultPage.next_cursor}});assert.equal(mismatched.result.ok,false);assert.equal(mismatched.result.error.code,'VALIDATION_FAILED');
   // The response remains cursor-page bounded when enrichment is requested.
   await db.query("insert into core.debts(id,org_id,center_id,person_id,amount_minor,currency,due_at,state) values($1,$2,$3,$4,5,'EUR',now(),'open')",[key(),org,center,people[0]]);
