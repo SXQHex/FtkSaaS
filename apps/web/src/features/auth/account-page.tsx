@@ -41,6 +41,7 @@ export function AccountPage() {
     select: ({ location }) =>
       "chooseWorkspace" in location.state && location.state.chooseWorkspace === true,
   });
+  const operator = account.platform_scope?.organizations === true;
   const appearance = useAccountAppearance(account.id);
   const appearanceActions = useRef<AppearanceActions>(null);
   const [appearanceDisabled, setAppearanceDisabled] = useState(true);
@@ -149,15 +150,16 @@ export function AccountPage() {
         const missingOrganization = Boolean(workspace && search.org && !organizationId);
         const needsScope = needsOrganization || needsCenter;
         const requestedScope = chooseWorkspace || Boolean(organizationChoice);
+        const operatorEntry = operator && chooseWorkspace && !organizationChoice;
         if (
           !search.personal &&
           !accountLocked &&
-          (missingOrganization || (needsScope && requestedScope))
+          (operatorEntry || missingOrganization || (needsScope && requestedScope))
         )
           return (
             <Navigate
               to="/account/workspace"
-              search={{ org: organizationId ?? search.org }}
+              search={{ org: operatorEntry ? undefined : (organizationId ?? search.org) }}
               replace
             />
           );
@@ -178,10 +180,10 @@ export function AccountPage() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                {needsScope && (
+                {(operator || needsScope) && (
                   <LinkButton
                     href={
-                      organizationId
+                      organizationId && !operator
                         ? `/account/workspace?org=${organizationId}`
                         : "/account/workspace"
                     }
@@ -191,7 +193,7 @@ export function AccountPage() {
                     {t(($) => $.workspace.entry.openPicker)}
                   </LinkButton>
                 )}
-                {account.platform_scope?.organizations === true && (
+                {operator && (
                   <LinkButton
                     href="/platform"
                     variant="outline"

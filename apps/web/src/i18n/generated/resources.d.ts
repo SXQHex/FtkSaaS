@@ -8330,6 +8330,10 @@ export default interface Resources {
         "organization": "Hangi stüdyoyla devam edeceksin?",
         "organizationHint": "Birden fazla stüdyoya erişimin var. İstediğin zaman çıkıp başkasına geçebilirsin.",
         "organizationLabel": "Stüdyo",
+        "platform": "Nereden devam edeceksin?",
+        "platformDetail": "Tüm organizasyonların yönetimi",
+        "platformHint": "Platform konsolunu veya bağlı olduğun bir stüdyoyu aç. Bu seçime Hesabım sayfasından dönebilirsin.",
+        "platformLabel": "Çalışma alanı",
         "unavailable": "Erişimin yok",
         "unavailableHint": "Bu hesap hiçbir stüdyoya bağlı değil ya da erişimin kaldırıldı. Stüdyodan yeni bir davet iste."
       },
