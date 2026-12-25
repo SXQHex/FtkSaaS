@@ -413,5 +413,6 @@
   "20261225090000_owner_center_authority.sql": "dc9b4e48893c6a3873a90f98e6767bf3b8f6c88c643c85720011507a352f87e7",
   "20261225100000_plan_sales.sql": "c08291f76ec89c6189e4249f0cd370c681704f11c0f8080ce13bf5fd27c1caf6",
   "20261225110000_cron_history_prune_orphan_jobs.sql": "8a226703a7a5d9f4acac4c13130fb7a1300f83b64b58d7b9501464a81e55b805",
-  "20261225120000_cron_history_prune_every_five_minutes.sql": "4fafe7f9c1b3181ad7bbc5a23e76daf1cf2ef8609519da8e31b493a5796a367a"
+  "20261225120000_cron_history_prune_every_five_minutes.sql": "4fafe7f9c1b3181ad7bbc5a23e76daf1cf2ef8609519da8e31b493a5796a367a",
+  "20261225130000_ops_idle_tick_single_transaction.sql": "eb966d7e7aa145d86afce87196e4ffa2fd4139da3dac0811f1b6b74bcf961ae3"
 }
