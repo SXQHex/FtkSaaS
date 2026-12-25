@@ -74,6 +74,17 @@ test('XREQ-104 one row per cancelled or changed lesson and event tells who was r
  const record=async(action,extra={})=>(await api('audit_list_v1',{page:{limit:200},...extra},manager)).items.filter(x=>x.action===action);
  const [audited]=await record('session_cancel_apply_v1');assert.equal(audited.operation_id,removal.operation_id);assert.equal(audited.id,item.audit_event_id);
  assert.deepEqual(audited.tracking_items,[{kind:'notification_dispatch',id:item.id}]);assert.deepEqual(audited.notification_dispatch,item.notification_dispatch);
+ // Only a command that told someone builds a summary, and row details reuse their plans.
+ await db.query('begin');
+ try{
+  await db.query("set local track_functions='all'");
+  const links=await rows("select e.operation_id,private.audit_tracking_link($1,$2,e.id,e.action,null,true,true)->'notification_dispatch' sent from core.audit_events e where e.org_id=$1",[org,center]);
+  const told=links.filter(x=>x.sent);assert(links.length>10);assert.deepEqual(told.map(x=>x.operation_id),[audited.operation_id]);
+  assert.equal((await rows("select calls::int from pg_stat_xact_user_functions where schemaname='private' and funcname='notification_dispatch_total'"))[0].calls,told.length);
+ }finally{await db.query('rollback');}
+ const settings=await rows("select p.proname,l.lanname,'plan_cache_mode=auto'=any(p.proconfig) reused from pg_proc p join pg_language l on l.oid=p.prolang where p.pronamespace='private'::regnamespace and p.proname=any($1) order by 1",[['audit_command_reason','audit_detail_changes','audit_listed_details','audit_recorded_reason','audit_request_reason','audit_subject_context','audit_subject_label','audit_subject_scope','audit_tracking_link']]);
+ assert.equal(settings.length,9);assert.deepEqual(settings.filter(x=>x.lanname!=='plpgsql'),[]);
+ assert.deepEqual(settings.filter(x=>!x.reused).map(x=>x.proname),['audit_command_reason','audit_request_reason'],'these two run inside audit_recorded_reason');
 
  const notices=async()=>(await rows('select count(*)::int n from core.notifications where org_id=$1 and subject_id=$2',[org,cancelled]))[0].n,before=await notices();
  // Only a center manager sends again, and only to those who were not reached.
