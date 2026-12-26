@@ -13,7 +13,7 @@ export const Route = createFileRoute("/auth/callback")({
     }
     if (destination === "/account")
       throw redirect({
-        to: "/account",
+        to: "/",
         replace: true,
         state: (current) => ({ ...current, chooseWorkspace: true }),
       });

@@ -141,6 +141,10 @@ async function setup(
   await page.getByLabel("E-posta", { exact: true }).fill("first-center@example.invalid");
   await page.getByLabel("Parola", { exact: true }).fill("Synthetic123");
   await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+  if (options.managesCenter) {
+    await expect(page).toHaveURL(`${origin}/o/${I.org}/c/${I.center}/overview`);
+    await page.goto(`${origin}/account`);
+  }
   await expect(page).toHaveURL(`${origin}/account`);
   return {
     writes,

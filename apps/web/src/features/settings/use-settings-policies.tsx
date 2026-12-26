@@ -41,7 +41,7 @@ export function useSettingsPolicies({
   useEffect(() => {
     if (query.error) onAccessLost(query.error);
   }, [query.error, onAccessLost]);
-  const source = enabled && !query.isError && !query.isFetching ? query.data : undefined;
+  const source = enabled && !query.isError ? query.data : undefined;
   function describe(value: PolicyValue): string {
     const effect = (value: "release" | "consume") => t(($) => $.settings.nativePolicies[value]);
     switch (value.kind) {
@@ -124,6 +124,7 @@ export function useSettingsPolicies({
               size="sm"
               isDisabled={
                 locked ||
+                query.isFetching ||
                 !writable ||
                 !onEdit ||
                 row.value.kind === "documents" ||

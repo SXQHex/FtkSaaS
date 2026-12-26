@@ -1,3 +1,4 @@
+import { returnToStalePage } from "./stale-return.js";
 import { expectCompletion } from "./completion.js";
 import { authBuildAsset } from "./static-assets.js";
 import {
@@ -625,6 +626,35 @@ test("calendar uses a single visible page and reads exact detail when opening a 
   await activate(session);
   await expect(page.getByRole("dialog")).toBeVisible();
   expect(state.reads).toEqual(["calendar_get_v1", "session_get_v1", "editor-policy-rejection"]);
+});
+
+test("returning to a stale calendar keeps its sessions visible until the new read settles", async ({
+  page,
+}) => {
+  const state = await scheduleFixture(page, { withSession: true });
+  const session = page.getByText("Sentetik program seansı", { exact: true });
+  await expect(session).toBeVisible();
+  const reads = state.reads.length;
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/functions/v1/backend-v1/calendar_get_v1", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  const refresh = page.waitForRequest("**/functions/v1/backend-v1/calendar_get_v1");
+  await returnToStalePage(page);
+  await refresh;
+  const calendar = page.locator('[data-slot="card-content"]').filter({ has: session });
+  await expect(calendar).toHaveAttribute("aria-busy", "true");
+  await expect(session).toBeVisible();
+  await expect(page.getByText("Program yükleniyor…", { exact: true })).toHaveCount(0);
+  release();
+  await expect(calendar).toHaveAttribute("aria-busy", "false");
+  await expect(session).toBeVisible();
+  expect(state.reads.length).toBeGreaterThan(reads);
+  expect(state.writes).toEqual([]);
 });
 
 test("upcoming session keeps target summary actions and supports keyboard draft moves", async ({
