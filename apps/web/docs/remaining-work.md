@@ -6,6 +6,126 @@
 
 **Kapanış kuralı:** Her `[ ]` ancak düzeltme + ilgili olumlu/olumsuz test + tam son kaynak ve zorunlu CI kanıtıyla `[x]` yapılır. Mock runtime/provider/hosted kabulünün yerine geçmez. `CONSTRAINTS.md`/CI politikası gevşetilemez. Başarılı önceki PR yeni davranış için otomatik kanıt değildir.
 
+<a id="sayfa-akicilik-kontrolu"></a>
+
+## Sayfa akıcılık kontrol listesi
+
+Bu liste her sayfaya aynı sırayla, tek tek uygulanır. Amaç hantallık hissini gidermektir. Görsel ve işlevsel kabul [ortak sayfa kabul kontrolünde](#ortak-sayfa-kabul-kontrolu), veri okuma kuralları [geliştirme rehberinde](development.md#minimum-sorgu-ile-doğruluk-kabulü) kalır.
+
+**Nasıl uygulanır**
+
+1. Sayfayı bütün sekmeleri, yan panelleri ve çekmeceleriyle aç. Kontrolleri her birinde yap.
+2. Düzeltmeden önce ölç: ilk görünür tepki, son verinin gelişi, istek sayısı ve içeriğin kaybolduğu süre.
+3. Kalan maddeleri düzelt, aynı koşulda yeniden ölç.
+4. Bütün maddeler geçince [sayfa sırasındaki](#sayfa-akicilik-sirasi) kutuyu işaretle, yanına PR bağlantısını ekle. Sayfada karşılığı olmayan maddeyi gerekçesiyle "yok" yaz.
+
+### İçerik kaybolmuyor
+
+- **A1 · Sekmeye dönüş.** Sayfada 35 saniye bekle, başka sekmeye geçip dön. Mevcut içerik bir an bile silinmez. Kodda `isFetching` içerik gizlemek veya yükleniyor görünümü seçmek için kullanılmaz.
+- **A2 · Filtre, arama, sayfa ve tarih değişimi.** Aynı kapsamda yeni sonuç gelene kadar eski satırlar soluk biçimde kalır. Tablo yüksekliği çökmez.
+- **A3 · Kaydetme sonrası.** Liste boşalmaz. Kaydırma konumu, seçili satır, filtre ve açık sekme korunur.
+- **A4 · Sayfaya geri dönüş.** Menüden daha önce açılmış sayfaya dönünce içerik 200 ms içinde görünür, yükleniyor görünümü çıkmaz. Tarayıcının geri ve ileri düğmelerindeki erişim denetimi bu maddenin dışındadır.
+
+### Her işlem hemen tepki veriyor
+
+- **B1 · Tıklama.** Her düğme, sekme, satır ve filtre 100 ms içinde görünür tepki verir. Kaydetme sürerken düğme bunu gösterir ve ikinci kez basılamaz.
+- **B2 · Kısa bekleme.** 400 ms'den kısa süren okumada yükleniyor görünümü yanıp sönmez.
+- **B3 · Yerleşim.** Yükleniyor görünümü gerçek içerikle aynı yeri kaplar. Veri gelince başlık, düğme ve satırlar kaymaz.
+- **B4 · Bağımsız bölümler.** Yavaş veya hatalı bir bölüm diğerlerini bekletmez. Hata yalnız kendi bölümünde ve yeniden dene düğmesiyle görünür.
+
+### Yalnız gereken istek gidiyor
+
+- **C1 · Tekrar.** Aynı işlem ve aynı parametreler tek açılışta bir kez istenir.
+- **C2 · Bekleme zinciri.** Bir istek, yalnız öncekinin sonucuna ihtiyacı varsa bekler. Çalışma alanı hazır olduktan sonra art arda en çok iki adım olur. Fazlası sayfa kaydında gerekçelenir.
+- **C3 · Açılmamış bölüm.** Açılmamış sekme, panel ve çekmece istek göndermez.
+- **C4 · Tazelik.** `staleTime: 0`, `refetchOnMount: "always"` ve süreli yenileme yalnız gerekçesi varsa kalır. Salon, eğitmen, paket ve disiplin gibi seyrek değişen listeler sayfalar arasında aynı sorguyu paylaşır.
+- **C5 · İptal.** Hızlı yazınca veya sayfadan çıkınca eski okuma iptal edilir. Geç gelen sonuç yenisinin üstüne yazmaz.
+- **C6 · Reddedilen istek.** Normal açılışta 4xx veya 5xx dönen istek olmaz.
+
+### Zayıf koşulda da akıcı
+
+- **D1 · Yoğun veri.** Gerçekçi en kalabalık veride yazma, kaydırma ve sürükleme takılmaz. Etkileşim sırasında 50 ms'yi aşan işlemci işi oluşmaz.
+- **D2 · Telefon ve yavaş ağ.** 390 px genişlik, Chrome "Slow 4G" ve 4 kat işlemci yavaşlatmasıyla A ve B maddeleri yeniden geçer. Süre sınırı yalnız B1 için aranır.
+
+### Güvenlik korunuyor
+
+- **E1 · Erişim kaybı.** Yetki reddi, çıkış, hesap değişimi ve merkez değişiminde eski içerik hemen gizlenir. A maddeleri bu kuralı gevşetmez.
+- **E2 · Eski veriyle işlem.** Yenileme sürerken başlatılan işlem kaynağı yeniden okur ya da yenileme bitene kadar kapalı kalır.
+
+### Kanıt
+
+- **F1 · Test.** A1 ve E1 için yanıtı bekletilen tarayıcı testi bulunur. Düzeltilen diğer maddeler, eski kodda düşen bir testle korunur.
+- **F2 · Ölçüm.** PR açıklamasında önceki ve sonraki dört ölçüm yan yana yazılır.
+
+<a id="sayfa-akicilik-sirasi"></a>
+
+### Sayfa sırası
+
+Kutu, yukarıdaki bütün maddeler sayfanın her görünümünde geçince işaretlenir.
+
+**Yönetim ve stüdyo**
+
+- [ ] Ders Programı · `schedule`
+- [ ] Üyeler · `people`
+- [ ] Genel Bakış · `overview`
+- [ ] Üye Profili · `people/$personId`
+- [ ] Seans Detayı · `sessions/$sessionId`
+- [ ] Adaylar · `leads`
+- [ ] Finans · `finance`
+- [ ] Hakediş · `earnings`
+- [ ] Paketler · `products`
+- [ ] Etkinlikler · `events`
+- [ ] Etkinlik Detayı · `events/$eventId`
+- [ ] Gelen kutusu · `/inbox`
+- [ ] Özel ders talepleri · `requests`
+- [ ] Otomasyon · `automation`
+- [ ] Davetler ve Hesap Bağlantıları · `access`
+- [ ] Kişileri birleştir · `people/merge`
+- [ ] Raporlar · `reports`
+- [ ] Stüdyo · `studio`
+- [ ] Merkezler · `centers`
+- [ ] Belgeler · `documents`
+- [ ] Denetim · `audit`
+- [ ] Ayarlar · `settings`
+- [ ] Hesabım · `/account`
+- [ ] Yardım · `/help`
+- [ ] Platform · `/platform`
+
+**Eğitmen**
+
+- [ ] Bugün · `/instructor/today`
+- [ ] Programım · `/instructor/schedule`
+- [ ] Seans yoklaması · `/instructor/sessions/$sessionId`
+- [ ] Hakedişim · `/instructor/earnings`
+
+**Üye**
+
+- [ ] Dersler · `/member/classes`
+- [ ] Rezervasyonlarım · `/member/reservations`
+- [ ] Haklarım · `/member/entitlements`
+- [ ] Özel ders · `/member/private-lessons`
+- [ ] Bildirimler · `/inbox?view=member`
+- [ ] Hesabım · `/member/account`
+
+**Giriş ve hesap**
+
+- [ ] Giriş · `/login`
+- [ ] Kayıt · `/signup`
+- [ ] E-posta doğrulama · `/verify-email`
+- [ ] Parola kurtarma · `/forgot-password`
+- [ ] Yeni parola · `/reset-password`
+- [ ] İki adımlı doğrulama · `/mfa`
+- [ ] Davet kabulü · `/invite`
+- [ ] Süresi dolan davet · `/invite/expired`
+- [ ] Stüdyo ve merkez seçimi · `/account/workspace`
+- [ ] Hesap silme sonucu · `/account/deletion`
+
+**Herkese açık**
+
+- [ ] Ders programı · `/public/$slug/calendar`
+- [ ] Başvuru · `/public/$slug/apply`
+- [ ] Yayında olmayan sayfa · `/public/$slug/unavailable`
+
 <a id="test-katmani-ayrimi"></a>
 
 ## Test katmanı ayrımı ve CI süresi
@@ -357,7 +477,7 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 
 - [ ] **[Stüdyo ve merkez seçimi](../design-reference/index.html#a-alan)** · `/account/workspace`.
   - [ ] Stüdyo seçimi, merkez seçimi ve Erişimin yok görünümlerini, seçeneklerin durumunu, Devam et/Geri/Merkezi aç eylemlerini ve girişe dönüşü karşılaştır.
-  - [ ] Korumalı rota yetkili organizasyonları ve merkezleri mevcut kapsam sorgusundan alır. Giriş sonrası birden çok seçenek varsa seçici açılır. Canlı `platform_scope.organizations` yetkisi olan operatör stüdyo sayısından bağımsız seçiciyi görür ve Platform konsolunu buradan açar. Seçici yalnız yönlendirir, yetkiyi backend her istekte denetler. Doğrudan Hesabım bağlantısında kişisel ayarlar erişilebilir kalır. Merkez seçimi sonrası aynı organizasyon yeniden okunur. Seçili merkez artık erişilebilir değilse başka bir merkeze otomatik geçilmez. Tek ve birden çok kapsam, eski bağlantı ve güncel rol/merkez geçişini doğrula. [WF02](../../../docs/workflows.md#wf02) · [Tarayıcı regresyonu](../e2e/auth-workspace.spec.ts) · [Operatör regresyonu](../e2e/auth-platform.spec.ts)
+  - [ ] Korumalı rota yetkili organizasyonları ve merkezleri mevcut kapsam sorgusundan alır. Uygulama açılışında ve giriş sonrasında tek açık merkez varsa rolün ilk sayfası açılır: yönetim için Genel Bakış, eğitmen için Bugün, üye için Dersler. Birden çok seçenek varsa seçici açılır ve seçilen merkez aynı sayfayla başlar. Stüdyosu olmayan, kurulumu süren veya aboneliği kapalı hesap Hesabım'da kalır. Canlı `platform_scope.organizations` yetkisi olan operatör stüdyo sayısından bağımsız seçiciyi görür ve Platform konsolunu buradan açar. Seçici yalnız yönlendirir, yetkiyi backend her istekte denetler. Doğrudan Hesabım bağlantısında kişisel ayarlar erişilebilir kalır. Merkez seçimi sonrası aynı organizasyon yeniden okunur. Seçili merkez artık erişilebilir değilse başka bir merkeze otomatik geçilmez. Tek ve birden çok kapsam, eski bağlantı ve güncel rol/merkez geçişini doğrula. [WF02](../../../docs/workflows.md#wf02) · [Tarayıcı regresyonu](../e2e/auth-workspace.spec.ts) · [Operatör regresyonu](../e2e/auth-platform.spec.ts)
 
 <a id="hesap-silme-sonucu-cizim-uyumu"></a>
 

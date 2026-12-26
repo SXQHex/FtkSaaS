@@ -546,6 +546,9 @@ export async function mockSessionDetail(
     await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
     await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
     await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+    // Sign-in opens the actor's own panel: a manager's overview or an instructor's today.
+    await expect(page).toHaveURL(/\/(overview|today)(\?|$)/);
+    await page.goto(`${appOrigin}/account`);
     await expect(page).toHaveURL(`${appOrigin}/account`);
     await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
   } else if (options.signIn !== false) {

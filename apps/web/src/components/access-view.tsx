@@ -246,7 +246,10 @@ export function AccessView({
             </TabsList>
           </div>
           <TabsContent id="invitations" className="min-w-0">
-            <CardContent className="flex min-w-0 flex-col gap-3 px-0 pt-3 pb-1 *:data-[slot=table-container]:px-(--card-spacing)">
+            <CardContent
+              className="flex min-w-0 flex-col gap-3 px-0 pt-3 pb-1 *:data-[slot=table-container]:px-(--card-spacing)"
+              aria-busy={invitationState === "loading" || invitationPaging?.busy}
+            >
               <ToggleGroup
                 variant="segmented"
                 size="segmented"
@@ -272,7 +275,6 @@ export function AccessView({
               </ToggleGroup>
               <Table
                 aria-label={t(($) => $.access.invitations)}
-                aria-busy={invitationState === "loading"}
                 scrollRegionLabel={t(($) => $.access.invitations)}
                 className="min-w-176 table-fixed leading-normal [&_td:not(:last-child)]:wrap-anywhere [&_td:not(:last-child)]:whitespace-normal [&_th]:leading-normal"
               >
@@ -420,7 +422,10 @@ export function AccessView({
             </CardFooter>
           </TabsContent>
           <TabsContent id="accounts" className="min-w-0">
-            <CardContent className="flex min-w-0 flex-col gap-3 px-0 pt-3 pb-1 *:data-[slot=table-container]:px-(--card-spacing)">
+            <CardContent
+              className="flex min-w-0 flex-col gap-3 px-0 pt-3 pb-1 *:data-[slot=table-container]:px-(--card-spacing)"
+              aria-busy={accountState === "loading" || accountPaging?.busy}
+            >
               <div className="mx-5 flex flex-wrap items-center gap-x-3 gap-y-2">
                 <InputGroup variant="outline-subtle" className="min-[901px]:max-w-56">
                   <InputGroupAddon className="ps-2.5">
@@ -459,7 +464,6 @@ export function AccessView({
               </div>
               <Table
                 aria-label={t(($) => $.access.accounts)}
-                aria-busy={accountState === "loading"}
                 scrollRegionLabel={t(($) => $.access.accounts)}
                 className="min-w-176 table-fixed leading-normal [&_td:not(:last-child)]:wrap-anywhere [&_td:not(:last-child)]:whitespace-normal [&_th]:leading-normal"
               >
