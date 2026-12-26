@@ -2091,6 +2091,7 @@ F, `audit_center_export_v1` yanıtı `{"job_id":"01a2…61","state":"queued"}` b
 
 **Frontend talebi · Stüdyo.** [Hedef çizim](../apps/web/design-reference/index.html#studyo) ile yayımlanmış işlemlerin ayrıldığı aşağıdaki noktalar için desteklenen okuma, yetki ve varsa yazma sırasını netleştirelim. Bu talep ürün kararı veya uygulama onayı içermez.
 
+- **Eğitmen daveti.** Davet sırasında seçilen dersleri yetki vermeden sunucuda saklayıp hesap bağlandıktan sonra farklı bir cihazdan da okuyabileceğimiz bir işlem var mı?
 - **Ders ve salon.** Ders türüne kalıcı süre, kontenjan ve varsayılan salon, salona kullanım türü ve ders–salon çiftine izin tanımlanabilir mi? Programdaki tek bir salon seçimi diğer salonları yasaklamaz. Merkezin ders ve eğitmen bağları, tek tek kişi sorgulamadan topluca okunabilir mi?
 - **Uygunluk ve kapanış.** Kaynak ve dönem değişikliğinden önce etkilenen seansları ve rezervasyon sayılarını doğrulayacak bir önizleme var mı? Tüm merkezi kapatma, seans iptali, hak iadesi ve bildirim seçeneklerinden hangileri destekleniyor? [Mevcut kapanış okumasında](workflows.md#wf03) gizli gerekçe korunur.
 - **Anlaşmalar.** Yönetici için haftalık tahmin ve eğitmenin belge kabul durumu hangi kaynaktan okunabilir? Sürüm, ders formatı ve katılım değiştiğinde geçerli tutarın dayanağı belirlenmeli. Tahmin kesinleşmiş hakedişe eklenmez.

@@ -17,12 +17,18 @@ test("Studio enrollment: unknown person creation resumes without duplicating the
   const dialog = page.getByRole("dialog");
   await dialog.locator("#new-instructor-name").fill("Yeni Fixture Eğitmen");
   await dialog.locator("#new-instructor-email").fill("new-instructor@example.invalid");
+  await activate(dialog.getByRole("checkbox", { name: /Başlangıç grubu/ }), "Space");
   state.nextWrite = "unknown";
-  await activate(dialog.getByRole("button", { name: "Kişiyi oluştur ve devam et", exact: true }));
+  await activate(dialog.getByRole("button", { name: "Daveti gönder", exact: true }));
   const retry = dialog.getByRole("button", { name: "Aynı isteği yeniden dene", exact: true });
   await expect(retry).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Vazgeç", exact: true })).toBeDisabled();
+  state.failedReads.add("person_get_v1");
   await activate(retry);
+  const reload = dialog.getByRole("button", { name: "Listeyi yeniden yükle", exact: true });
+  await expect(reload).toBeVisible();
+  state.failedReads.delete("person_get_v1");
+  await activate(reload);
   await expect(
     page.getByRole("dialog").getByText("Yeni Fixture Eğitmen", { exact: true }),
   ).toBeVisible();
@@ -56,7 +62,7 @@ test("Studio enrollment: queued invitation grants no access until link and expli
   await studioScheduleChoice(page, studioIds.instructor, false);
   await activate(page.getByRole("button", { name: "Eğitmen ekle", exact: true }));
   let dialog = page.getByRole("dialog");
-  await activate(dialog.getByRole("radio", { name: "Mevcut kişi", exact: true }));
+  await activate(dialog.getByRole("button", { name: "Mevcut kişi", exact: true }));
   await activate(dialog.getByRole("button", { name: "Kişi ara", exact: true }));
   await dialog.locator("#existing-instructor-person").selectOption(studioIds.instructor);
   await activate(dialog.getByRole("button", { name: "Kuruluma devam et", exact: true }));
@@ -80,4 +86,88 @@ test("Studio enrollment: queued invitation grants no access until link and expli
   await studioScheduleChoice(page, studioIds.instructor, true);
   expect(state.people[0]!.relationships).toContainEqual(foreign);
   expect(await page.evaluate("performance.timeOrigin")).toBe(lifetime);
+});
+
+test("Studio enrollment: a single invitation retains the chosen lesson for explicit approval", async ({
+  page,
+}) => {
+  const state = await mockStudio(page);
+  await openStudio(page);
+  await activate(page.getByRole("button", { name: "Eğitmen ekle", exact: true }));
+  const dialog = page.getByRole("dialog");
+  const send = dialog.getByRole("button", { name: "Daveti gönder", exact: true });
+  const lesson = dialog.getByRole("checkbox", { name: /Başlangıç grubu/ });
+  const name = dialog.locator("#new-instructor-name");
+  const email = dialog.locator("#new-instructor-email");
+  await expect(send).toBeDisabled();
+  await name.fill("   ");
+  await expect(name).toHaveAccessibleDescription("Ad gir.");
+  await name.fill("Yeni Fixture Eğitmen");
+  await email.fill("adres");
+  await expect(email).toHaveAccessibleDescription("Geçerli bir e-posta adresi gir.");
+  await email.fill("new-instructor@example.invalid");
+  await expect(email).toHaveAccessibleDescription("");
+  await activate(lesson, "Space");
+  await activate(lesson, "Space");
+  await expect(lesson).toHaveAccessibleDescription("En az bir ders seç.");
+  await expect(send).toBeDisabled();
+  expect(state.writes).toEqual([]);
+  await activate(lesson, "Space");
+  await expect(lesson).toHaveAccessibleDescription("");
+  await activate(send);
+  await expect(dialog).toHaveCount(0);
+  expect(state.effects).toEqual(["person_create_v1", "account_access_send_v1"]);
+  const person = state.people.find((person) => person.display_name === "Yeni Fixture Eğitmen")!;
+  expect(state.roles.some((role) => role.personId === person.id)).toBe(false);
+  state.accountLinked = true;
+  await page.reload();
+  await activate(page.getByRole("button", { name: "Kuruluma devam et", exact: true }));
+  await activate(dialog.getByRole("checkbox"), "Space");
+  await activate(dialog.getByRole("button", { name: "Eğitmen rolünü ver", exact: true }));
+  await expect(lesson).toBeChecked();
+  expect(state.effects).toEqual(["person_create_v1", "account_access_send_v1", "role_assign_v1"]);
+  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
+  await activate(page.getByRole("button", { name: /Yeni Fixture Eğitmen/ }));
+  await expect(lesson).toBeChecked();
+  const impact = dialog.locator('input[name="impactAccepted"]');
+  await expect(impact).not.toBeChecked();
+  await activate(impact, "Space");
+  await activate(dialog.getByRole("button", { name: "Kaydet", exact: true }));
+  await expect(dialog).toHaveCount(0);
+  expect(state.effects).toEqual([
+    "person_create_v1",
+    "account_access_send_v1",
+    "role_assign_v1",
+    "person_discipline_set_v1",
+    "class_assignment_set_v1",
+  ]);
+  expect(state.assignments).toContainEqual(
+    expect.objectContaining({ personId: person.id, classId: studioIds.lesson, active: true }),
+  );
+});
+
+test("Studio enrollment: an uncertain invitation retries only the same delivery", async ({
+  page,
+}) => {
+  const state = await mockStudio(page);
+  await openStudio(page);
+  await activate(page.getByRole("button", { name: "Eğitmen ekle", exact: true }));
+  const dialog = page.getByRole("dialog");
+  await dialog.locator("#new-instructor-name").fill("Yeni Fixture Eğitmen");
+  await dialog.locator("#new-instructor-email").fill("new-instructor@example.invalid");
+  await activate(dialog.getByRole("checkbox", { name: /Başlangıç grubu/ }), "Space");
+  state.unknownOperation = "account_access_send_v1";
+  await activate(dialog.getByRole("button", { name: "Daveti gönder", exact: true }));
+  const retry = dialog.getByRole("button", { name: "Aynı isteği yeniden dene", exact: true });
+  await expect(retry).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Kapat", exact: true }).last()).toBeDisabled();
+  await activate(retry);
+  await expect(dialog).toHaveCount(0);
+  expect(state.writes.map((write) => write.operation)).toEqual([
+    "person_create_v1",
+    "account_access_send_v1",
+    "account_access_send_v1",
+  ]);
+  expect(state.writes[1]!.key).toBe(state.writes[2]!.key);
+  expect(state.effects).toEqual(["person_create_v1", "account_access_send_v1"]);
 });

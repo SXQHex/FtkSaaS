@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { useBlocker } from "@tanstack/react-router";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useTranslation } from "react-i18next";
@@ -41,6 +41,7 @@ export function InstructorEnrollmentSheet({
   scope,
   personId,
   initialJob,
+  sendOnOpen,
   onJob,
   onReady,
   onChooseAnother,
@@ -50,6 +51,7 @@ export function InstructorEnrollmentSheet({
   scope: StudioScope;
   personId: string;
   initialJob?: JobRef;
+  sendOnOpen: boolean;
   onJob: (job: JobRef) => void;
   onReady: (personId: string, isCurrent: () => boolean) => Promise<void>;
   onChooseAnother: () => void;
@@ -73,7 +75,14 @@ export function InstructorEnrollmentSheet({
   const lock = useRef(false);
   const mounted = useRef(true);
   const formElement = useRef<HTMLFormElement>(null);
-  const preventClose = mutating || notice === "unknown" || notice === "saved-unread";
+  // Only the freshly submitted form may initiate a send. Resuming or retrying
+  // a read must never issue another invitation.
+  const inviteRequested = useRef(sendOnOpen && !initialJob);
+  const preventClose =
+    (sendOnOpen && notice === "loading") ||
+    mutating ||
+    notice === "unknown" ||
+    notice === "saved-unread";
   const canAct = !busy && notice === "ready" && Boolean(state);
   const { accountId, orgId, centerId } = scope;
   useLayoutEffect(() => {
@@ -82,13 +91,24 @@ export function InstructorEnrollmentSheet({
       mounted.current = false;
     };
   }, []);
+  const afterInitialRead = useEffectEvent((next: InstructorEnrollment) => {
+    setState(next);
+    const send = inviteRequested.current;
+    inviteRequested.current = false;
+    if (send && next.activeLink !== true && !next.pendingInvitations) {
+      void run(async () => {
+        setActing("invite");
+        pending.current = enrollmentIntent(next, "invite");
+        await perform();
+      });
+    } else setNotice("ready");
+  });
   useEffect(() => {
     const controller = new AbortController();
     void readInstructorEnrollment({ accountId, orgId, centerId }, personId, controller.signal)
       .then((next) => {
         if (!controller.signal.aborted && mounted.current) {
-          setState(next);
-          setNotice("ready");
+          afterInitialRead(next);
         }
       })
       .catch(() => {
@@ -201,7 +221,10 @@ export function InstructorEnrollmentSheet({
     }
     pending.current = undefined;
     receipt.current = undefined;
-    if (accepted) showCompletionNotice(t(($) => $.studio.completed.invitationQueued));
+    if (accepted) {
+      showCompletionNotice(t(($) => $.studio.completed.invitationQueued));
+      if (sendOnOpen) onClose();
+    }
     setNotice("ready");
   }
   async function perform() {
@@ -356,7 +379,7 @@ export function InstructorEnrollmentSheet({
                 </Badge>
               </li>
             </ol>
-            {state.activeLink !== true && (
+            {state.activeLink !== true && (!job || adverse || jobStatus?.state === "succeeded") && (
               <Alert>
                 <AlertDescription className="flex flex-col items-start gap-3">
                   {state.activeLink === null
@@ -475,7 +498,6 @@ export function InstructorEnrollmentSheet({
               {delivery && !adverse && (
                 <p>{t(($) => $.studio.invitationDeliveryStates[delivery])}</p>
               )}
-              <p>{t(($) => $.studio.invitationEvidenceHint)}</p>
               {jobError && <p>{t(($) => $.studio.invitationJobReadError)}</p>}
               <Button
                 className="h-auto min-h-8 max-w-full whitespace-normal"

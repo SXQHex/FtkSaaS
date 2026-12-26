@@ -32,6 +32,7 @@ import { readStudioSnapshot, type StudioSnapshot } from "./management-snapshot";
 import { refreshStudioRooms, studioRoomsQuery } from "./studio-rooms-query";
 import { studioViewData } from "./studio-data";
 import type { StudioScope } from "./studio";
+import { readInstructorProposals, saveInstructorProposals } from "./instructor-enrollment";
 import { NewInstructorPerson } from "./new-instructor-person";
 import { InstructorEnrollmentSheet } from "./instructor-enrollment-sheet";
 import type { JobRef } from "@ftksaas/api-contracts";
@@ -177,11 +178,29 @@ function StudioContent({
   const [editor, setEditor] = useState<{
     selection: StudioSheetSelection;
     snapshot: StudioSnapshot;
+    enrollment?: "invite" | "resume";
   }>();
-  const [pendingInstructor, setPendingInstructor] = useState<{ personId: string; job?: JobRef }>();
-  const selectEnrollmentPerson = useCallback((personId: string) => {
+  const proposalKey = [
+    "studio-instructor-classes",
+    scope.accountId,
+    scope.orgId,
+    scope.centerId,
+  ].join(":");
+  const [proposals, setProposals] = useState(() => readInstructorProposals(proposalKey));
+  const [pendingInstructor, setPendingInstructor] = useState<
+    { personId: string; job?: JobRef } | undefined
+  >(proposals[0]);
+  function updateProposal(personId: string, classIds?: string[]) {
+    const next = proposals.filter((draft) => draft.personId !== personId);
+    if (classIds) next.unshift({ personId, classIds });
+    setProposals(next);
+    saveInstructorProposals(proposalKey, next);
+  }
+  function selectEnrollmentPerson(personId: string, classIds?: string[]) {
+    if (classIds) updateProposal(personId, classIds);
     setPendingInstructor((current) => (current?.personId === personId ? current : { personId }));
-  }, []);
+    setEditor((current) => current && { ...current, enrollment: classIds ? "invite" : "resume" });
+  }
   const recordEnrollmentJob = useCallback((personId: string, job: JobRef) => {
     setPendingInstructor((current) =>
       current?.personId === personId ? { ...current, job } : current,
@@ -323,7 +342,12 @@ function StudioContent({
                 variant="outline"
                 isDisabled={!snapshot}
                 onPress={() => {
-                  if (snapshot) setEditor({ selection: { kind: "instructor" }, snapshot });
+                  if (snapshot)
+                    setEditor({
+                      selection: { kind: "instructor" },
+                      snapshot,
+                      enrollment: "resume",
+                    });
                 }}
               >
                 {t(($) => $.studio.continueEnrollment)}
@@ -381,10 +405,22 @@ function StudioContent({
           );
         }
         if (selection.kind === "instructor" && !selection.id) {
-          if (!pendingInstructor)
+          if (!pendingInstructor || !editor.enrollment)
             return (
               <NewInstructorPerson
                 scope={scope}
+                lessons={capturedData.classes
+                  .filter((lesson) => lesson.active)
+                  .map((lesson) => ({
+                    ...lesson,
+                    room:
+                      lesson.room ??
+                      (capturedData.rooms
+                        .filter((room) => weekly?.rooms.get(room.id)?.has(lesson.id))
+                        .map((room) => room.name)
+                        .join(", ") ||
+                        null),
+                  }))}
                 onSelected={selectEnrollmentPerson}
                 onClose={onClose}
                 onLockChange={publishLock}
@@ -396,6 +432,7 @@ function StudioContent({
               scope={scope}
               personId={pendingInstructor.personId}
               initialJob={pendingInstructor.job}
+              sendOnOpen={editor.enrollment === "invite"}
               onJob={(job) => recordEnrollmentJob(pendingInstructor.personId, job)}
               onChooseAnother={() => setPendingInstructor(undefined)}
               onClose={onClose}
@@ -404,7 +441,8 @@ function StudioContent({
                 const result = await refreshStudio();
                 if (!result.data) throw new Error("STUDIO_UNAVAILABLE");
                 if (!isCurrent()) return;
-                setPendingInstructor(undefined);
+                if (!proposals.some((draft) => draft.personId === personId))
+                  setPendingInstructor(proposals[0]);
                 setEditor({
                   selection: { kind: "instructor", id: personId },
                   snapshot: result.data,
@@ -420,6 +458,15 @@ function StudioContent({
               scope={scope}
               personId={selection.id}
               previewData={capturedData}
+              classIds={proposals.find((draft) => draft.personId === selection.id)?.classIds}
+              onSaved={(personId) => {
+                updateProposal(personId);
+                setPendingInstructor((current) =>
+                  current?.personId === personId
+                    ? proposals.find((draft) => draft.personId !== personId)
+                    : current,
+                );
+              }}
               onObserved={observeInstructor}
               onLockChange={publishLock}
               onClose={onClose}

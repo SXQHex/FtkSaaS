@@ -43,13 +43,22 @@ export async function loadInstructorEditor(
 export function instructorEditDraft(
   base: InstructorEditState,
   selectedEmail?: string,
+  proposedClasses?: string[],
 ): InstructorEditDraft {
   const emailContactIndex = instructorEmailIndex(base.person, selectedEmail);
   return {
     name: base.person.display_name,
     email: instructorEmailContact(base.person, emailContactIndex)?.value ?? "",
     emailContactIndex,
-    classIds: base.assignments?.filter((item) => item.active).map((item) => item.classId) ?? [],
+    classIds:
+      base.assignments
+        ?.filter(
+          (item) =>
+            item.active ||
+            (proposedClasses?.includes(item.classId) &&
+              base.classes.some((lesson) => lesson.id === item.classId && lesson.active)),
+        )
+        .map((item) => item.classId) ?? [],
     impactAccepted: false,
   };
 }

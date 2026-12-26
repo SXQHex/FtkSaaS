@@ -420,7 +420,7 @@ test("Studio flow: a verified active assignment cannot submit a duplicate grant"
   await openStudio(page);
   await activate(page.getByRole("button", { name: "Eğitmen ekle", exact: true }));
   let dialog = page.getByRole("dialog");
-  await activate(dialog.getByRole("radio", { name: "Mevcut kişi", exact: true }));
+  await activate(dialog.getByRole("button", { name: "Mevcut kişi", exact: true }));
   await activate(dialog.getByRole("button", { name: "Kişi ara", exact: true }));
   await dialog.locator("#existing-instructor-person").selectOption(studioIds.instructor);
   await activate(dialog.getByRole("button", { name: "Kuruluma devam et", exact: true }));

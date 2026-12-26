@@ -249,6 +249,7 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
     classReads: [] as { operation: string; key: Record<string, unknown> }[],
   };
   let serial = 100;
+  const invitations = new Map<string, string>();
   const receipts = new Map<
     string,
     { operation_id: string; primary_id: string; version: number; replayed: boolean; related: [] }
@@ -323,6 +324,7 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
         "class_save_v1",
         "person_update_v1",
         "person_create_v1",
+        "person_discipline_set_v1",
         "account_access_send_v1",
         "role_assign_v1",
         "class_assignment_set_v1",
@@ -678,8 +680,16 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
       return fail(route, "VERSION_CONFLICT");
     }
     if (op === "account_access_send_v1") {
+      const prior = invitations.get(key);
+      if (prior) return send(route, { job_id: prior, state: "pending" });
+      const jobId = uid(++serial);
+      invitations.set(key, jobId);
       state.effects.push(op);
-      return send(route, { job_id: uid(++serial), state: "pending" });
+      if (state.unknownOperation === op) {
+        state.unknownOperation = null;
+        return route.abort("failed");
+      }
+      return send(route, { job_id: jobId, state: "pending" });
     }
     let primary = uid(++serial),
       version = 1;
@@ -718,11 +728,40 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
       });
     } else if (op === "role_assign_v1") {
       const role = state.roles.find((role) => role.personId === r.person_id && role.active);
-      if (!role || role.accountAccessGranted === true || !state.accountLinked)
+      if (role?.accountAccessGranted === true || !state.accountLinked)
         return fail(route, "VERSION_CONFLICT");
-      role.accountAccessGranted = true;
-      primary = role.id;
-      version = ++role.version;
+      if (role) {
+        role.accountAccessGranted = true;
+        primary = role.id;
+        version = ++role.version;
+      } else {
+        const person = state.people.find((item) => item.id === r.person_id);
+        if (!person || r.role !== "instructor") return fail(route, "NOT_FOUND");
+        state.roles.push({
+          id: primary,
+          personId: person.id,
+          active: true,
+          version,
+          accountAccessGranted: true,
+        });
+        person.relationships?.push({ center_id: I.center, kind: "instructor", state: "active" });
+      }
+    } else if (op === "person_discipline_set_v1") {
+      const person = state.people.find((item) => item.id === r.person_id);
+      if (
+        !person ||
+        r.kind !== "instructor" ||
+        r.state !== "active" ||
+        r.discipline_id !== I.discipline
+      )
+        return fail(route, "NOT_FOUND");
+      person.discipline_relationships.push({
+        center_id: I.center,
+        discipline_id: I.discipline,
+        kind: "instructor",
+        state: "active",
+        version,
+      });
     } else if (op === "person_update_v1") {
       const person = state.people.find((person) => person.id === r.person_id)!;
       if (person.version !== r.expected_version) return fail(route, "VERSION_CONFLICT");

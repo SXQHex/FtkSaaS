@@ -5,22 +5,50 @@ import { studioBackend, studioPages, type StudioScope } from "./studio";
 import { readStudioInstructors } from "./studio-reads";
 import type { JobRef, ManagementSelector } from "@ftksaas/api-contracts";
 
-export const newInstructorSchema = (messages: { name: string; email: string }) =>
+export const newInstructorSchema = (messages: { name: string; email: string; classes: string }) =>
   z.object({
     name: z.string().trim().min(1, messages.name),
-    email: z.email(messages.email),
+    email: z.string().trim().pipe(z.email(messages.email)),
+    classIds: z.array(z.string()).min(1, messages.classes),
   });
+
+// The invitation API has no lesson field. Keep only proposed IDs in this tab,
+// never authority, contact details or a command that could be replayed.
+const proposals = z.array(z.object({ personId: z.uuid(), classIds: z.array(z.uuid()).min(1) }));
+
+export function readInstructorProposals(key: string) {
+  try {
+    return proposals.parse(JSON.parse(sessionStorage.getItem(key) ?? "[]"));
+  } catch {
+    return [];
+  }
+}
+
+export function saveInstructorProposals(key: string, drafts: z.input<typeof proposals>) {
+  try {
+    if (drafts.length) sessionStorage.setItem(key, JSON.stringify(drafts));
+    else sessionStorage.removeItem(key);
+  } catch {
+    // Private browsing may disallow storage. The open page still holds the draft.
+  }
+}
+
 export interface NewInstructorIntent {
   scope: StudioScope;
   name: string;
   email: string;
+  classIds: string[];
   key: string;
 }
 export function newInstructorIntent(
   scope: StudioScope,
-  draft: { name: string; email: string },
+  draft: { name: string; email: string; classIds: string[] },
 ): NewInstructorIntent {
-  const value = newInstructorSchema({ name: "NAME_REQUIRED", email: "EMAIL_INVALID" }).parse(draft);
+  const value = newInstructorSchema({
+    name: "NAME_REQUIRED",
+    email: "EMAIL_INVALID",
+    classes: "CLASS_REQUIRED",
+  }).parse(draft);
   return { ...value, scope: { ...scope }, key: uuidv7() };
 }
 export async function createInstructorPerson(intent: NewInstructorIntent) {

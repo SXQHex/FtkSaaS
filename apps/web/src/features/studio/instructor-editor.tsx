@@ -61,16 +61,20 @@ export function StudioInstructorEditor({
   scope,
   personId,
   previewData,
+  classIds,
   onRefresh,
   onObserved,
+  onSaved,
   onClose,
   onLockChange,
 }: {
   scope: StudioScope;
   personId: string;
   previewData: StudioViewData;
+  classIds?: string[];
   onRefresh: () => Promise<StudioSnapshot>;
   onObserved: (state: InstructorEditState) => void;
+  onSaved: (personId: string) => void;
   onClose: () => void;
   onLockChange: (locked: boolean) => void;
 }) {
@@ -143,6 +147,8 @@ export function StudioInstructorEditor({
   return (
     <InstructorEditForm
       initial={initial}
+      classIds={classIds}
+      onSaved={() => onSaved(personId)}
       scope={scope}
       onClose={onClose}
       onLockChange={onLockChange}
@@ -159,23 +165,29 @@ export function StudioInstructorEditor({
 
 function InstructorEditForm({
   initial,
+  classIds,
   scope,
   onRefresh,
   onRoleRefresh,
+  onSaved,
   onClose,
   onLockChange,
 }: {
   initial: InstructorEditState;
+  classIds?: string[];
   scope: StudioScope;
   onRefresh: () => Promise<InstructorEditState>;
   onRoleRefresh: () => Promise<StudioSnapshot>;
+  onSaved: () => void;
   onClose: () => void;
   onLockChange: (value: boolean) => void;
 }) {
   const { t } = useTranslation();
   const queries = useQueryClient();
   const [base, setBase] = useState(initial);
-  const [defaultValues, setDefaultValues] = useState(() => instructorEditDraft(initial));
+  const [defaultValues, setDefaultValues] = useState(() =>
+    instructorEditDraft(initial, undefined, classIds),
+  );
   const [notice, setNotice] = useState<Notice>("ready");
   const [busy, setBusy] = useState(false);
   const [completed, setCompleted] = useState(0);
@@ -296,6 +308,7 @@ function InstructorEditForm({
     setPlan([]);
     queue.current = undefined;
     accepted.current = false;
+    onSaved();
     setNotice("saved");
   }
   async function retryRead() {
@@ -712,7 +725,9 @@ function InstructorEditForm({
         </FieldGroup>
       </form>
       <SheetFooter className="flex-wrap">
-        <form.Subscribe selector={(state) => state.isDirty}>
+        <form.Subscribe
+          selector={(state) => state.isDirty || instructorClassesChanged(base, state.values)}
+        >
           {(dirty) =>
             target && (
               <InstructorRevoke
