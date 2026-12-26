@@ -376,7 +376,7 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "689c18ce30686230b882811c33b935cda25002dcf64e93b0bc4c8f63398007a1",
+        "fingerprint": "eb9d1ca5e9e9677b216e1d0acc2c986249134a3b5de9d3aaef809b9bbbbd9998",
         "reason": "Rezervasyon ve bildirim lane'leri 30 saniyeye çekildi; p01 tick bütçesi 10 saniye; kurulum ve kabul betikleri güncellendi"
       }
     },
@@ -1689,6 +1689,7 @@
         "apps/backend/tests/program-configuration-acceptance.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261226010000_document_directory_required_gates.sql",
         "apps/backend/supabase/migrations/20261209140000_automation_run_directory.sql",
         "apps/backend/supabase/migrations/20261209120000_segment_page_parity.sql",
         "apps/backend/supabase/migrations/20261209010000_automation_page_parity.sql",
@@ -1760,8 +1761,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "31cd2942537ca08fc47e206496a0150ff9e92efc34a54a45a2fb47e2844db1f7",
-        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
+        "fingerprint": "387619d9ca658e7c48b4fbd520517429520d9ca7b8d4f73d8c3efa7d720f9d62",
+        "reason": "Belge dizini yalnız belge kuralı bulunan aşamaların kayıtlarını denetler; yanıt, yetki ve rehber değişmedi, migration ve test okundu"
       }
     },
     {
@@ -2644,7 +2645,7 @@
         "apps/backend/supabase/migrations/20261225110000_cron_history_prune_orphan_jobs.sql",
         "apps/backend/supabase/migrations/20261225120000_cron_history_prune_every_five_minutes.sql",
         "apps/backend/supabase/migrations/20261225130000_ops_idle_tick_single_transaction.sql",
-        "apps/backend/supabase/migrations/20261226010000_ops_thirty_second_lanes.sql",
+        "apps/backend/supabase/migrations/20261226020000_ops_thirty_second_lanes.sql",
         "apps/backend/supabase/migrations/20261214130000_ops_tick_budget_and_intervals.sql",
         "apps/backend/scripts/p01-worker.mjs",
         "apps/backend/scripts/p05-worker.mjs",
@@ -2759,7 +2760,7 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "95575b6fcc0e1dcd9b48e0986218baab219784bea2774c833ac1c22d8b08cf3a",
+        "fingerprint": "06f0326bad18329a67ad7893edf5e657c2d6b253a1b20ce0532df3b6980c40db",
         "reason": "Rezervasyon ve bildirim lane'leri 30 saniyeye çekildi; p01 tick bütçesi 10 saniye; kurulum ve kabul betikleri güncellendi"
       }
     }
