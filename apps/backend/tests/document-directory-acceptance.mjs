@@ -17,6 +17,14 @@ test('W1-BE-31 native document directory counts people once and preserves renewe
  const selectedOld=await read({view:'acceptances',document_id:did,version_id:v1.primary_id,page:{}});assert.equal(selectedOld.summary.total_members,0);assert.equal(selectedOld.summary.acceptance_records,1);assert(selectedOld.items.every(x=>x.kind==='history'));
  const pendingPreview=await api('sale_preview_v1',{person_id:unrelated,product_version_id:product,start_date:f.day(0),end_date:f.day(30)});const previewBefore=await before();page=await read({view:'documents',page:{}});assert.equal(page.summary.total_members,2);assert.equal(page.summary.pending_members,1);assert.deepEqual(await before(),previewBefore);
  const previewFacts=await read({view:'acceptances',document_id:did,acceptance_filter:'pending',page:{}});assert(previewFacts.items.some(x=>x.person_id===unrelated&&x.context.purchase_preview_id===pendingPreview.id&&!x.accepted));
+ // Only gates with a requirement are resolved; an issued preview keeps its own requirements at any gate.
+ const resolved=async()=>(await db.query("select coalesce(sum(calls),0)::int calls from pg_stat_xact_user_functions where schemaname='private' and funcname='document_management_requirements'")).rows[0].calls;
+ const requirementRows=async()=>(await db.query('select x.context from core.organizations o join core.account_links l on l.org_id=o.id and l.person_id=o.owner_person_id cross join lateral private.document_requirement_rows(o.id,$2,l.person_id,l.account_id) x where o.id=$1',[org,center])).rows;
+ await db.query('begin');try{
+  await db.query("set local track_functions='all'");assert.equal((await requirementRows()).length,3);assert.equal(await resolved(),3);
+  await db.query('set local session_replication_role=replica');await db.query("update core.document_requirements set operation='attendance' where org_id=$1",[org]);
+  const kept=await requirementRows();assert.deepEqual(kept.map(x=>x.context.purchase_preview_id),[pendingPreview.id]);assert.equal(await resolved(),4);
+ }finally{await db.query('rollback');}
  await db.query("update private.preview_payloads set expires_at=now()-interval '1 second' where preview_id=$1",[pendingPreview.id]);page=await read({view:'documents',page:{}});assert.equal(page.summary.total_members,1);assert.equal(page.summary.pending_members,0);
  const versions=await read({view:'versions',document_id:did,page:{limit:1}});assert.equal(versions.items[0].version_id,v1.primary_id);assert(versions.next_cursor);assert.equal((await read({view:'versions',document_id:did,page:{limit:1,cursor:versions.next_cursor}})).items[0].version_id,v2.primary_id);
  assert.equal((await call(f.owner,'document_directory_get_v1',{org_id:org,center_id:center,view:'versions',document_id:did,query:'other',page:{cursor:versions.next_cursor}})).result.ok,false);

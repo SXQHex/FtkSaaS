@@ -376,8 +376,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "c2050dc3d1d465d529898232b3f8862b5b44356ebaf8920d9399d43c25e58433",
-        "reason": "Yalnız okuyan ekran işlemleri organizasyon satırında ortak kilit alır; yanıt, yetki ve yazma kilidi değişmedi, migration ve test okundu"
+        "fingerprint": "b16aef9223cf666461f8d7606494523f90d565d70c9c4d50f62f955bd82bd166",
+        "reason": "Belge dizini yalnız belge kuralı bulunan aşamaların kayıtlarını denetler; yanıt, yetki ve rehber değişmedi, migration ve test okundu"
       }
     },
     {
@@ -1689,6 +1689,7 @@
         "apps/backend/tests/program-configuration-acceptance.mjs"
       ],
       "sources": [
+        "apps/backend/supabase/migrations/20261226010000_document_directory_required_gates.sql",
         "apps/backend/supabase/migrations/20261209140000_automation_run_directory.sql",
         "apps/backend/supabase/migrations/20261209120000_segment_page_parity.sql",
         "apps/backend/supabase/migrations/20261209010000_automation_page_parity.sql",
@@ -1760,8 +1761,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "31cd2942537ca08fc47e206496a0150ff9e92efc34a54a45a2fb47e2844db1f7",
-        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
+        "fingerprint": "387619d9ca658e7c48b4fbd520517429520d9ca7b8d4f73d8c3efa7d720f9d62",
+        "reason": "Belge dizini yalnız belge kuralı bulunan aşamaların kayıtlarını denetler; yanıt, yetki ve rehber değişmedi, migration ve test okundu"
       }
     },
     {
