@@ -1,3 +1,4 @@
+import { returnToStalePage } from "./stale-return.js";
 import { activate, closeWithDevice, hasTouchInput } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { mockStudio, openStudio, studioIds as I } from "./studio-fixture.js";
@@ -346,4 +347,65 @@ test("Members: server status/cursor reset and exact scoped summaries, responsive
     false,
   );
   expect((await scanAccessibility(page, "members-summary-mobile-dark")).violations).toEqual([]);
+});
+
+test("Members: a stale return keeps the rows until the new read settles and hides them when denied", async ({
+  page,
+}) => {
+  const state = await mockStudio(page);
+  await openStudio(page);
+  let held: Promise<void> | undefined;
+  let name = "Eski üye adı";
+  let denied = false;
+  await page.route("**/functions/v1/backend-v1/people_list_v1", async (route) => {
+    const request = route.request().postDataJSON() as RequestPeopleList;
+    if (!request.include_member_summary) return route.fallback();
+    await held;
+    if (denied)
+      return route.fulfill({
+        status: 403,
+        json: { ok: false, error: { code: "FORBIDDEN", retryable: false, trace_id: I.org } },
+      });
+    return route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: {
+          items: [
+            {
+              id: I.instructor,
+              display_name: name,
+              relationships: [{ kind: "student", center_id: I.center, state: "active" }],
+            },
+          ],
+          next_cursor: null,
+          as_of: "2026-11-04T11:00:00Z",
+        } satisfies SuccessPeopleList["data"],
+      },
+    });
+  });
+  await page.goto(`${origin}/o/${I.org}/c/${I.center}/people`);
+  const grid = page.getByRole("grid", { name: "Üyeler", exact: true });
+  const region = page.locator('[data-slot="card-content"]').filter({ has: grid });
+  const previous = grid.getByRole("rowheader", { name: "Eski üye adı" });
+  const current = grid.getByRole("rowheader", { name: "Yeni üye adı" });
+  await expect(previous).toBeVisible();
+
+  let release!: () => void;
+  const first = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  held = first;
+  name = "Yeni üye adı";
+  await returnToStalePage(page);
+  await expect(region).toHaveAttribute("aria-busy", "true");
+  await expect(previous).toBeVisible();
+  release();
+  await expect(current).toBeVisible();
+  await expect(previous).toHaveCount(0);
+
+  denied = true;
+  await returnToStalePage(page);
+  await expect(current).toHaveCount(0);
+  expect(state.writes).toEqual([]);
 });

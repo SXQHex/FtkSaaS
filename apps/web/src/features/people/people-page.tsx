@@ -225,17 +225,14 @@ function PeopleContent({
     enabled: canReadCapacity,
   });
   const subscriptionData =
-    canReadCapacity && !subscription.isError && !subscription.isFetching
-      ? subscription.data?.subscription
-      : undefined;
+    canReadCapacity && !subscription.isError ? subscription.data?.subscription : undefined;
   const activeLimit = subscriptionData?.limits.entries.find(
     (entry) => entry.key === "active_students",
   );
   const activeUsage = subscriptionData?.usage.entries.find(
     (entry) => entry.key === "active_students",
   );
-  const canRenderRows =
-    !query.isError && !query.isPending && !query.isFetching && search.trim() === queryText;
+  const canRenderRows = query.isSuccess && search.trim() === queryText;
   const members = canRenderRows ? (query.data.items ?? []) : [];
   const selectedMember = members.find((member) => member.id === selectedId) ?? members[0];
   const selectedMemberId = selectedMember?.id ?? "";
@@ -426,6 +423,7 @@ function PeopleContent({
               ? "ready"
               : "loading"
         }
+        refreshing={query.isFetching}
         traceId={listError?.traceId}
         search={search}
         filter={filter}
@@ -481,7 +479,7 @@ function PeopleContent({
             </Card>
           ) : undefined
         }
-        mergeCount={!mergeCount.isError && !mergeCount.isFetching ? mergeCount.data : undefined}
+        mergeCount={!mergeCount.isError ? mergeCount.data : undefined}
         hasPrevious={index > 0}
         hasNext={Boolean(query.data?.next_cursor)}
         onPrevious={() => {
