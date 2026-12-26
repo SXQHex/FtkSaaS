@@ -1,7 +1,9 @@
 import type { AccountReadContext } from "../../lib/scoped-backend";
 import { v7 as uuidv7 } from "uuid";
 import { BackendError } from "../../lib/backend";
-import { getTemporal } from "../../lib/temporal";
+import { instructorPeriod } from "../instructor/instructor-read";
+import { i18n } from "../../i18n";
+import { firstWeekday } from "../../i18n/week";
 import type { SubscriptionView } from "@ftksaas/api-contracts";
 import { studioBackend, studioPages, type StudioResources, type StudioScope } from "./studio";
 import {
@@ -72,11 +74,11 @@ export async function readStudioSetup(
         settings.scope !== "center"
       )
         throw new Error("STUDIO_UNAVAILABLE");
-      const temporal = await getTemporal();
-      const today = temporal.Instant.from(settings.as_of)
-        .toZonedDateTimeISO(selected.timezone)
-        .toPlainDate()
-        .toString();
+      const { today, interval } = await instructorPeriod(
+        selected.timezone,
+        firstWeekday(i18n.language),
+        settings.as_of,
+      );
       return {
         setupStatus: selected.setup_status ?? null,
         name: selected.name,
@@ -84,6 +86,7 @@ export async function readStudioSetup(
         address: settings.values.address ?? null,
         addressWritable: catalog.fields.some((field) => field.key === "address" && field.writable),
         today,
+        week: interval,
       };
     }),
     readable(async () => {

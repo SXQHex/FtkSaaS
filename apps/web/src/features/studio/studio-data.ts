@@ -1,3 +1,4 @@
+import type { StudioWeek } from "./studio-week";
 import type { InstructorEditState } from "./instructor-edit";
 import type { TFunction } from "i18next";
 import type { StudioSnapshot } from "./management-snapshot";
@@ -9,6 +10,7 @@ export function studioViewData(
   snapshot: StudioSnapshot,
   t: TFunction,
   details: Record<string, InstructorEditState> = {},
+  weekly?: StudioWeek,
 ): StudioViewData {
   const { resources, setup } = snapshot;
   const base = `/o/${encodeURIComponent(setup.scope.orgId)}/c/${encodeURIComponent(setup.scope.centerId)}`;
@@ -22,6 +24,8 @@ export function studioViewData(
     ),
   );
   const people = new Map(snapshot.instructors.map((item) => [item.person.id, item.person]));
+  const classNames = new Map(resources.classes.map((item) => [item.id, item.name]));
+  const labels = (ids?: Set<string>) => [...(ids ?? [])].flatMap((id) => classNames.get(id) ?? []);
   const activePeople = new Set(
     snapshot.instructors.filter((item) => item.active).map((item) => item.person.id),
   );
@@ -65,11 +69,18 @@ export function studioViewData(
         email: person.contacts?.find((item) => item.kind === "email")?.value ?? null,
         active: activePeople.has(person.id),
         classIds,
-        classes: classIds.map((id) => resources.classes.find((lesson) => lesson.id === id)!.name),
-        weeklySessions: null,
+        classes: labels(new Set([...classIds, ...(weekly?.teaching.get(person.id) ?? [])])),
+        weeklySessions:
+          weekly && activePeople.has(person.id)
+            ? (weekly.instructors.get(person.id)?.size ?? 0)
+            : null,
       };
     }),
-    rooms: resources.rooms.map((item) => ({ ...item, usage: null, classes: [] })),
+    rooms: resources.rooms.map((item) => ({
+      ...item,
+      usage: null,
+      classes: labels(weekly?.rooms.get(item.id)),
+    })),
     roomLimit: plan?.roomLimit ?? null,
     roomsUnlimited: plan?.roomsUnlimited,
     classes: resources.classes.map((item) => {
@@ -87,8 +98,11 @@ export function studioViewData(
         room: program?.room_id
           ? (resources.rooms.find((room) => room.id === program.room_id)?.name ?? null)
           : null,
-        instructor: null,
-        weeklySessions: program?.weekdays.length ?? null,
+        instructor:
+          [...(weekly?.teachers.get(item.id) ?? [])]
+            .flatMap((id) => people.get(id)?.display_name ?? [])
+            .join(", ") || null,
+        weeklySessions: weekly ? (weekly.classes.get(item.id)?.size ?? 0) : null,
       };
     }),
     closures: snapshot.closures.map((item) => ({
@@ -136,6 +150,7 @@ export function studioViewData(
     setup: [
       {
         key: "details",
+        action: t(($) => $.studio.settings),
         label: t(($) => $.studio.setupLabels.details),
         description: center
           ? t(($) => $.studio.setupDetailsDescription)
@@ -181,6 +196,7 @@ export function studioViewData(
       },
       {
         key: "products",
+        action: t(($) => $.products.title),
         label: t(($) => $.studio.setupLabels.products),
         description:
           setup.products.state === "known"
@@ -192,6 +208,7 @@ export function studioViewData(
       },
       {
         key: "documents",
+        action: t(($) => $.studio.setupDocuments),
         label: t(($) => $.studio.setupLabels.documents),
         description:
           setup.documents === null
@@ -205,16 +222,20 @@ export function studioViewData(
       },
       {
         key: "program",
+        action: t(($) => $.studio.setupProgram),
         label: t(($) => $.studio.setupLabels.program),
         description: hasSeries
           ? t(($) => $.studio.setupSeriesKnown)
-          : t(($) => $.studio.setupSingleSessionUnknown),
-        complete: hasSeries ? true : null,
+          : weekly?.hasSession
+            ? t(($) => $.studio.setupSessionKnown)
+            : t(($) => $.studio.setupSingleSessionUnknown),
+        complete: hasSeries || weekly?.hasSession ? true : null,
         href: `${base}/schedule`,
         route: "/o/$orgId/c/$centerId/schedule",
       },
       {
         key: "invitation",
+        action: t(($) => $.access.invitations),
         label: t(($) => $.studio.setupLabels.invitation),
         description:
           setup.invitations === null

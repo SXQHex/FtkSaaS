@@ -1,3 +1,5 @@
+import { scheduleRangeQuery } from "../schedule/schedule-query";
+import { studioWeek } from "./studio-week";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
@@ -267,7 +269,14 @@ function StudioContent({
   }, [query.error, router]);
   // Failed live reads do not render cached private lists as current authority.
   const snapshot = query.isError ? undefined : query.data;
-  const mapped = snapshot ? studioViewData(snapshot, t, observedInstructors) : empty;
+  const week =
+    snapshot?.setup.center.state === "known" ? snapshot.setup.center.value.week : undefined;
+  const schedule = useQuery({
+    ...scheduleRangeQuery(scope, week),
+    enabled: Boolean(week),
+  });
+  const weekly = week && schedule.isSuccess ? studioWeek(week, schedule.data.entries) : undefined;
+  const mapped = snapshot ? studioViewData(snapshot, t, observedInstructors, weekly) : empty;
   const routes: readonly unknown[] = Object.values(router.routesById);
   const data = {
     ...mapped,
@@ -473,7 +482,9 @@ function StudioContent({
               scope={scope}
               selectedId={selection.id}
               personId={
-                editor.snapshot.agreements.find((item) => item.id === selection.id)?.person_id
+                selection.id
+                  ? editor.snapshot.agreements.find((item) => item.id === selection.id)?.person_id
+                  : selection.personId
               }
               data={capturedData}
               onClose={onClose}

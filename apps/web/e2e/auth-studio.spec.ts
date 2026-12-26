@@ -1,7 +1,7 @@
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { reviewStudioAccessibility } from "./studio-accessibility-review.js";
-import { mockStudio, openStudio } from "./studio-fixture.js";
+import { mockStudio, openStudio, studioIds } from "./studio-fixture.js";
 import { writeFile } from "node:fs/promises";
 
 const tabs = ["Eğitmenler", "Dersler ve salonlar", "Uygunluk", "Kapanışlar", "Anlaşmalar"];
@@ -168,4 +168,80 @@ test("an agreement plan denial preserves Starter studio resources and disables a
   await expect(
     page.getByRole("tabpanel").getByRole("link", { name: "Hakediş", exact: true }),
   ).toHaveCount(0);
+});
+
+test("Studio shows this center week's lessons and opens editors from the entire row", async ({
+  page,
+}) => {
+  const state = await mockStudio(page);
+  const lesson = {
+    id: "019a7b00-0000-7000-8000-000000000611",
+    type: "session" as const,
+    center_id: studioIds.center,
+    title: state.lessons[0]!.name,
+    starts_at: "2026-11-10T10:00:00Z",
+    ends_at: "2026-11-10T11:00:00Z",
+    resources: [{ kind: "room" as const, id: studioIds.room }],
+    capacity: {
+      total: 12,
+      held: 0,
+      remaining: 12,
+      category_held: null,
+      category_remaining: null,
+      room_capacity: 20,
+    },
+    session_summary: {
+      state: "planned" as const,
+      attendance_state: "open" as const,
+      version: 1,
+      format: "group" as const,
+      class_id: studioIds.lesson,
+      assignments: [{ person_id: studioIds.instructor, duty: "instructor" as const }],
+    },
+  };
+  state.calendar.push(
+    lesson,
+    {
+      ...lesson,
+      id: "019a7b00-0000-7000-8000-000000000612",
+      session_summary: { ...lesson.session_summary, state: "cancelled" },
+    },
+    {
+      ...lesson,
+      id: "019a7b00-0000-7000-8000-000000000613",
+      starts_at: "2026-11-08T20:30:00Z",
+      ends_at: "2026-11-08T21:30:00Z",
+    },
+  );
+  await openStudio(page);
+  const grid = (name: string) => page.getByRole("grid", { name, exact: true });
+  const teachers = grid("Eğitmenler");
+  await expect(teachers.getByText("Başlangıç grubu", { exact: true })).toBeVisible();
+  await expect(teachers.getByText("1", { exact: true })).toBeVisible();
+  await activate(page.getByRole("radio", { name: "Pasif", exact: true }));
+  await expect(page.getByText("0 eğitmen gösteriliyor, 1 aktif", { exact: true })).toBeVisible();
+  await activate(page.getByRole("tab", { name: "Dersler ve salonlar", exact: true }));
+  const classes = grid("Ders türleri");
+  await expect(classes.getByText("Örnek Eğitmen", { exact: true })).toBeVisible();
+  await expect(grid("Salonlar").getByText("Başlangıç grubu", { exact: true })).toBeVisible();
+  await activate(classes.getByText("1", { exact: true }));
+  await expect(page.getByRole("dialog").getByRole("textbox", { name: /Ders adı/ })).toHaveValue(
+    "Başlangıç grubu",
+  );
+  expect(state.writes).toHaveLength(0);
+});
+
+test("Studio prepares the first agreement from the active instructor's row without publishing", async ({
+  page,
+}) => {
+  const state = await mockStudio(page);
+  state.agreements = [];
+  await openStudio(page);
+  await activate(page.getByRole("tab", { name: "Anlaşmalar", exact: true }));
+  await activate(page.getByText("Anlaşma yok", { exact: true }));
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator("#agreement-person")).toHaveValue(studioIds.instructor);
+  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(dialog).toHaveCount(0);
+  expect(state.writes).toHaveLength(0);
 });

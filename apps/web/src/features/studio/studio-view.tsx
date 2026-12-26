@@ -92,6 +92,7 @@ export interface StudioViewData {
     description?: string;
     complete: boolean | null;
     href?: string;
+    action?: string;
     route?: string;
     available?: boolean;
     tab?: "resources" | "availability";
@@ -140,6 +141,23 @@ export function StudioView({
   const instructors = data.instructors.filter(
     (item) => filter === "all" || item.active === (filter === "active"),
   );
+  const covered = new Set(data.agreements.map((item) => item.instructorId));
+  const agreementRows = [
+    ...data.agreements.map((agreement) => ({
+      id: agreement.id,
+      instructor: agreement.instructor,
+      agreement,
+      selection: { kind: "agreement", id: agreement.id } as const,
+    })),
+    ...data.instructors
+      .filter((item) => item.active && !covered.has(item.id))
+      .map((item) => ({
+        id: "new-" + item.id,
+        instructor: item.name,
+        agreement: undefined,
+        selection: { kind: "agreement", personId: item.id } as const,
+      })),
+  ];
   const completed = data.setup.filter((item) => item.complete === true).length;
   const allComplete = data.setup.length > 0 && completed === data.setup.length;
   const unknown = data.setup.filter((item) => item.complete === null).length;
@@ -212,7 +230,12 @@ export function StudioView({
             </div>
             <span className="text-[0.8125rem] leading-normal text-muted-foreground tabular-nums">
               {data.setup.length ? `${completed} / ${data.setup.length}` : "—"}
-              {unknown > 0 && ` · ${t(($) => $.studio.setupUnknownCount, { count: unknown })}`}
+              {unknown > 0 && (
+                <span className="sr-only">
+                  {" "}
+                  · {t(($) => $.studio.setupUnknownCount, { count: unknown })}
+                </span>
+              )}
             </span>
             {allComplete && (
               <Button variant="ghost" size="sm" onPress={() => setSetupHidden(true)}>
@@ -273,7 +296,9 @@ export function StudioView({
                         );
                       }}
                     >
-                      {t(($) => $.studio.finishSetup)}
+                      {item.tab === "resources"
+                        ? t(($) => $.studio.setupAdd)
+                        : t(($) => $.studio.finishSetup)}
                     </Button>
                   )}
                   {item.complete !== true && item.href && (
@@ -283,7 +308,7 @@ export function StudioView({
                       size="sm"
                       isDisabled={interactionLocked || item.available === false}
                     >
-                      {t(($) => $.studio.finishSetup)}
+                      {item.action ?? t(($) => $.studio.finishSetup)}
                     </LinkButton>
                   )}
                   <span className="sr-only">
@@ -310,7 +335,7 @@ export function StudioView({
         className="min-w-0 gap-4"
       >
         <div
-          className="-m-1 min-w-0 overflow-x-auto p-1 focus-visible:outline-2 focus-visible:outline-ring"
+          className="min-w-0 overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
           tabIndex={interactionLocked ? 0 : undefined}
           role={interactionLocked ? "region" : undefined}
           aria-label={interactionLocked ? t(($) => $.studio.sections) : undefined}
@@ -318,7 +343,7 @@ export function StudioView({
           <TabsList
             aria-label={t(($) => $.studio.sections)}
             variant="segmented"
-            className="rounded-lg max-[640px]:[&_[role=tab]]:px-1.5!"
+            className="rounded-lg max-[640px]:[&_[role=tab]]:px-[5px]!"
           >
             <TabsTrigger id="instructors">{t(($) => $.studio.instructors)}</TabsTrigger>
             <TabsTrigger id="resources" data-studio-tab="resources">
@@ -363,6 +388,7 @@ export function StudioView({
                 {(item) => (
                   <TableRow
                     id={item.id}
+                    className={item.active ? undefined : "text-muted-foreground"}
                     onAction={() => setSelection({ kind: "instructor", id: item.id })}
                   >
                     <TableCell>
@@ -391,10 +417,14 @@ export function StudioView({
                       </Button>
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-wrap gap-1 pb-1">
+                      <div className="flex flex-wrap gap-x-1 pb-1">
                         {item.classes.length
-                          ? item.classes.map((name) => (
-                              <Badge key={name} variant="secondary">
+                          ? item.classes.map((name, index) => (
+                              <Badge
+                                key={name + index}
+                                variant="secondary"
+                                className="text-foreground"
+                              >
                                 {name}
                               </Badge>
                             ))
@@ -410,7 +440,7 @@ export function StudioView({
               </TableBody>
             </StudioList>
 
-            <CardFooter className="flex-wrap justify-between gap-x-3 gap-y-2 text-[0.8125rem] leading-normal text-muted-foreground">
+            <CardFooter className="pt-2.5! flex-wrap justify-between gap-x-3 gap-y-2 text-[0.8125rem] leading-normal text-muted-foreground">
               <span>
                 {state === "ready"
                   ? t(($) => $.studio.instructorCount, {
@@ -491,7 +521,7 @@ export function StudioView({
                 </TableBody>
               </StudioList>
 
-              <CardFooter className="text-[0.8125rem] leading-normal text-muted-foreground">
+              <CardFooter className="pt-2.5! text-[0.8125rem] leading-normal text-muted-foreground">
                 {t(($) => $.studio.editHint)}
               </CardFooter>
             </Card>
@@ -510,12 +540,8 @@ export function StudioView({
                           count: data.rooms.filter((item) => item.active).length,
                           limit: data.roomLimit,
                         })}
+                    {data.roomsUnlimited === true && <> · {t(($) => $.studio.roomsUnlimited)}</>}
                   </p>
-                  {data.roomsUnlimited === true && (
-                    <p className="text-xs text-muted-foreground">
-                      {t(($) => $.studio.roomsUnlimited)}
-                    </p>
-                  )}
                 </div>
                 <Button
                   isDisabled={state !== "ready" || interactionLocked}
@@ -573,14 +599,18 @@ export function StudioView({
                 </p>
               </CardHeader>
               <CardContent>
-                <Table aria-label={t(($) => $.studio.compatibility)}>
+                <Table
+                  aria-label={t(($) => $.studio.compatibility)}
+                  scrollRegionLabel={t(($) => $.studio.compatibility)}
+                  className="min-w-[34rem] leading-normal [&_th]:leading-normal [&_tr:hover]:bg-transparent"
+                >
                   <TableHeader>
                     <TableHead isRowHeader>{t(($) => $.studio.lesson)}</TableHead>
                     {data.rooms.map((room) => (
                       <TableHead key={room.id} className="w-[17%] text-center last:text-center">
                         <span className="grid gap-1">
                           <span>{room.name}</span>
-                          <span className="text-[0.625rem] font-normal">
+                          <span className="text-xs leading-normal font-normal">
                             {room.capacity === null
                               ? "—"
                               : t(($) => $.studio.peopleCount, { count: room.capacity })}
@@ -635,8 +665,8 @@ export function StudioView({
                   </TableBody>
                 </Table>
               </CardContent>
-              <CardFooter className="flex-wrap justify-between gap-3">
-                <span className="text-xs text-muted-foreground">
+              <CardFooter className="pt-2.5! flex-wrap justify-between gap-3">
+                <span className="text-[0.8125rem] leading-normal text-muted-foreground">
                   {Object.keys(compatibility).length
                     ? t(($) => $.studio.unsaved)
                     : t(($) => $.studio.unchanged)}
@@ -727,7 +757,7 @@ export function StudioView({
               </TableBody>
             </StudioList>
 
-            <CardFooter className="flex-wrap justify-between gap-x-3 gap-y-2 text-[0.8125rem] leading-normal text-muted-foreground">
+            <CardFooter className="pt-2.5! flex-wrap justify-between gap-x-3 gap-y-2 text-[0.8125rem] leading-normal text-muted-foreground">
               <span>
                 {state === "ready"
                   ? t(($) => $.studio.closureCount, {
@@ -742,7 +772,7 @@ export function StudioView({
         </TabsContent>
         <TabsContent id="agreements">
           <Card className="gap-0">
-            <CardHeader className="pb-3.5">
+            <CardHeader>
               <h2 className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">
                 {t(($) => $.studio.agreementsTitle)}
               </h2>
@@ -771,20 +801,17 @@ export function StudioView({
                   <TableHead>{t(($) => $.studio.version)}</TableHead>
                   <TableHead>{t(($) => $.studio.weeklyEstimate)}</TableHead>
                 </TableHeader>
-                <TableBody items={data.agreements} renderEmptyState={() => empty}>
+                <TableBody items={agreementRows} renderEmptyState={() => empty}>
                   {(item) => (
-                    <TableRow
-                      id={item.id}
-                      onAction={() => setSelection({ kind: "agreement", id: item.id })}
-                    >
+                    <TableRow id={item.id} onAction={() => setSelection(item.selection)}>
                       <TableCell>
                         <Button
                           variant="ghost"
                           size="xs"
                           className="h-auto min-h-0 justify-start border-0 p-0 text-left text-sm leading-normal font-normal whitespace-normal hover:bg-transparent"
-                          onPress={() => setSelection({ kind: "agreement", id: item.id })}
+                          onPress={() => setSelection(item.selection)}
                         >
-                          <span className="grid text-left leading-[1.3]">
+                          <span className="grid text-left leading-[1.3] whitespace-nowrap">
                             <span>{item.instructor}</span>
                             <span className="text-xs leading-[1.3] text-muted-foreground">
                               {item.instructor.trim().split(/\s+/).length > 1
@@ -794,20 +821,22 @@ export function StudioView({
                           </span>
                         </Button>
                       </TableCell>
-                      <TableCell>{item.model}</TableCell>
-                      <TableCell>{item.fee}</TableCell>
-                      <TableCell>{item.effective}</TableCell>
-                      <TableCell>v{item.version}</TableCell>
-                      <TableCell>{item.weeklyEstimate ?? "—"}</TableCell>
+                      <TableCell>
+                        {item.agreement?.model ?? t(($) => $.studio.agreementMissing)}
+                      </TableCell>
+                      <TableCell>{item.agreement?.fee ?? "—"}</TableCell>
+                      <TableCell>{item.agreement?.effective ?? "—"}</TableCell>
+                      <TableCell>{item.agreement ? "v" + item.agreement.version : "—"}</TableCell>
+                      <TableCell>{item.agreement?.weeklyEstimate ?? "—"}</TableCell>
                     </TableRow>
                   )}
                 </TableBody>
               </StudioList>
             )}
 
-            <CardFooter className="flex-wrap justify-between gap-3">
+            <CardFooter className="pt-2.5! flex-wrap justify-between gap-3">
               {!data.agreementsPlanBlocked && (
-                <span className="text-xs text-muted-foreground">
+                <span className="text-[0.8125rem] leading-normal text-muted-foreground">
                   {t(($) => $.studio.newVersionHint)}
                 </span>
               )}

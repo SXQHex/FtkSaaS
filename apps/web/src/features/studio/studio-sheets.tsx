@@ -43,6 +43,7 @@ interface ClosureControl {
 export type StudioSheetSelection = {
   kind: "instructor" | "class" | "room" | "closure" | "agreement";
   id?: string;
+  personId?: string;
 };
 
 export function StudioSheets({

@@ -347,7 +347,8 @@ export function StudioAgreementEditor({
     >
       <SheetHeader className="relative pr-16">
         <SheetTitle className="leading-[1.4] tracking-[-0.01em] break-words">
-          {data.instructors.find((item) => item.id === personId)?.name ??
+          {(personId &&
+            data.instructors.find((item) => item.id === (draft?.personId ?? personId))?.name) ??
             t(($) => $.studio.prepareAgreement)}
         </SheetTitle>
         <SheetDescription className="leading-normal">

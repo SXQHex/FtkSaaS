@@ -1,5 +1,5 @@
 import { activate } from "./device-input.js";
-import type { ResourceRef } from "@ftksaas/api-contracts";
+import type { CalendarItem, ResourceRef } from "@ftksaas/api-contracts";
 import { expect, type Page, type Route } from "@playwright/test";
 import type {
   OrganizationView,
@@ -230,6 +230,7 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
       resource: { kind: "person" | "room"; id: string };
       interval: { starts_at: string; ends_at: string };
     }[],
+    calendar: [] as CalendarItem[],
     agreements: [structuredClone(initialAgreement)],
     assignments: [] as {
       id: string;
@@ -305,6 +306,7 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
     }
     if (
       ![
+        "calendar_get_v1",
         "organizations_list_v1",
         "centers_list_v1",
         "roles_list_v1",
@@ -339,6 +341,11 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
       return route.fallback();
     if (op !== "organizations_list_v1") expect(r.org_id, `${op} organization`).toBe(I.org);
     if (r.center_id !== undefined) expect(r.center_id, `${op} center`).toBe(I.center);
+    if (op === "calendar_get_v1") {
+      expect(r.center_id).toBe(I.center);
+      expect(r.include_session_summary).toBe(true);
+      return send(route, list(state.calendar));
+    }
     if (op === "organizations_list_v1")
       return send(
         route,

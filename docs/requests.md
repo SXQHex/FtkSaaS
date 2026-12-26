@@ -107,6 +107,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-107 | Backend · Varsayılan personel izinleri | Frontend | [Ekipte okuma izinleri, aday üstlenme ve tahsilatta borç](#xreq-107) · [WF02](workflows.md#wf02) · [WF16](workflows.md#wf16) | Ekip ekranı dört okuma iznini gösterir ve bağlı değişiklikleri yeniden okur; CRM'de yazılabilir adaylar ayrılır; tahsilat yapan personel borcu görür | Backend [PR 688](https://github.com/SXQHex/FtkSaaS/pull/688) ile main'de · frontend adayı hazır, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-107) |
 | XREQ-109 | Backend · Sahibin merkez yetkisi | Frontend | [Sahibi her merkezde yönetici olarak gösterme](#xreq-109) · [WF02](workflows.md#wf02) · `organizations_list_v1` | Sahip, kendisini merkez yöneticisi atamadan merkezin bütün ekranlarını kullanır; organizasyon yöneticisi görünümü değişmez | Backend tamamlandı (PR 691) · frontend adayı hazır, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-109) |
 | XREQ-110 | Backend · Plan satış durumu | Frontend | [Planları satışa açma ve kapatma](#xreq-110) · [WF17](workflows.md#wf17) · `platform_plan_sale_set_v1` · `platform_directory_get_v1(view:plan_sales)` | Platform yetkilisi her planın satış durumunu görür ve değiştirir; kapalı plan yeni kuruluşta ve plan geçişinde sunulmaz | Backend adayı hazır · frontend adayı hazır, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-110) |
+| XREQ-111 | Frontend · Stüdyo | Backend | [Stüdyo kaynakları, kapanış etkisi ve anlaşma tahmini](#xreq-111) · [WF02](workflows.md#wf02) · [WF03](workflows.md#wf03) · [WF14](workflows.md#wf14) | Yetkili kullanıcının hangi değerleri okuyup değiştirebileceği ve sonuçları nasıl doğrulayacağı belirlenir | Değerlendirme bekliyor | [Açık sorular](#xreq-111) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -2083,3 +2084,13 @@ F, `audit_center_export_v1` yanıtı `{"job_id":"01a2…61","state":"queued"}` b
 - **Seçenekler.** Kuruluş, yükseltme ve düşürme listeleri yalnız sunucunun döndürdüğü planları gösterir. Kapalı planı kullanan müşteriye uyarı çıkmaz.
 - **Denetim.** İşlem listesi ve Türkçe etiket eklendi.
 - **Kabul.** Sentetik veriyle doğrulandı. Gerçek ortam kabulü açık.
+
+<a id="xreq-111"></a>
+
+## XREQ-111
+
+**Frontend talebi · Stüdyo.** [Hedef çizim](../apps/web/design-reference/index.html#studyo) ile yayımlanmış işlemlerin ayrıldığı aşağıdaki noktalar için desteklenen okuma, yetki ve varsa yazma sırasını netleştirelim. Bu talep ürün kararı veya uygulama onayı içermez.
+
+- **Ders ve salon.** Ders türüne kalıcı süre, kontenjan ve varsayılan salon, salona kullanım türü ve ders–salon çiftine izin tanımlanabilir mi? Programdaki tek bir salon seçimi diğer salonları yasaklamaz. Merkezin ders ve eğitmen bağları, tek tek kişi sorgulamadan topluca okunabilir mi?
+- **Uygunluk ve kapanış.** Kaynak ve dönem değişikliğinden önce etkilenen seansları ve rezervasyon sayılarını doğrulayacak bir önizleme var mı? Tüm merkezi kapatma, seans iptali, hak iadesi ve bildirim seçeneklerinden hangileri destekleniyor? [Mevcut kapanış okumasında](workflows.md#wf03) gizli gerekçe korunur.
+- **Anlaşmalar.** Yönetici için haftalık tahmin ve eğitmenin belge kabul durumu hangi kaynaktan okunabilir? Sürüm, ders formatı ve katılım değiştiğinde geçerli tutarın dayanağı belirlenmeli. Tahmin kesinleşmiş hakedişe eklenmez.

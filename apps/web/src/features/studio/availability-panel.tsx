@@ -230,10 +230,10 @@ export function AvailabilityPanel({
                             <Input
                               type="time"
                               step="1"
-                              required={draft.enabled}
+                              required
                               id={`availability-${day}-${interval.id}-from`}
                               value={interval.from}
-                              disabled={!enabled || !draft.enabled}
+                              disabled={!enabled}
                               onChange={(event) =>
                                 changeDay(index, {
                                   ...draft,
@@ -262,10 +262,10 @@ export function AvailabilityPanel({
                                   : undefined
                               }
                               aria-describedby={onSave ? "availability-time-help" : undefined}
-                              required={draft.enabled}
+                              required
                               id={`availability-${day}-${interval.id}-to`}
                               value={interval.to}
-                              disabled={!enabled || !draft.enabled}
+                              disabled={!enabled}
                               onChange={(event) =>
                                 changeDay(index, {
                                   ...draft,
@@ -284,7 +284,7 @@ export function AvailabilityPanel({
                             aria-label={t(($) => $.studio.removeInterval, {
                               day: t(($) => $.studio.days[day]),
                             })}
-                            isDisabled={!enabled || !draft.enabled}
+                            isDisabled={!enabled}
                             onPress={() =>
                               changeDay(index, {
                                 ...draft,
@@ -360,7 +360,7 @@ export function AvailabilityPanel({
             </p>
           </div>
         </CardContent>
-        <CardFooter className="flex-wrap justify-between gap-3">
+        <CardFooter className="pt-2.5! flex-wrap justify-between gap-3">
           <span className="text-[0.8125rem] leading-normal text-muted-foreground">
             {dirty ? t(($) => $.studio.unsaved) : t(($) => $.studio.unchanged)}
           </span>

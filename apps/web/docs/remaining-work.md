@@ -224,7 +224,8 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 <a id="studyo-kabulu"></a>
 
 - [ ] **[Stüdyo](../design-reference/index.html#studyo)** · `studio`. [Sekmeler ve form regresyonu](../e2e/auth-studio.spec.ts)
-  - [ ] Kurulum kartı, Eğitmenler, Dersler ve salonlar, Uygunluk, Kapanışlar, Anlaşmalar sekmelerini karşılaştır. Eğitmen eylemleri, ders türü satırları, salon ve ders uyumu, uygunluk ızgarası, kapanış ve anlaşma verilerini ayrı ölç.
+  - [x] **Yerel karşılaştırma.** Kurulum kartı ve beş sekme ile eğitmen, ders türü, salon ve kapanış için ekleme ve ayrıntı panelleri, ayrıca anlaşma sürümü paneli 1440×930 ve 390×930 boyutlarında açık ve koyu temada karşılaştırıldı. [Haftalık sayılar](../src/features/studio/studio-week.ts) merkez saatinde o hafta başlayan seanslardan gelir. İptal, etkinlik ve önceki haftadan taşan seans sayılmaz. Seans görevi ders yetkisi vermez.
+  - [ ] **Görsel onay.** Eğitmen eklerken kişi seçimi, hesap daveti ve rol ataması ayrıdır. Disiplin, uygunluk dönemi ve ücret sözleşmesi alanları korunur. [Stüdyo verisi ve işlem sınırları](../../../docs/requests.md#xreq-111) için karar bekleniyor. Kullanıcı onayından sonra görsel kilitleri oluştur.
   - [ ] Ders/salon düzenleme, haftalık uygunluk ve kapanışın etkilenen seans önizlemesi, anlaşma yürürlük tarihi ve yeni sürüm onayı için yetki ve güncel sonucu doğrula. [WF02](../../../docs/workflows.md#wf02) · [WF03](../../../docs/workflows.md#wf03) · [WF14](../../../docs/workflows.md#wf14)
 
 - [ ] **[Merkezler](../design-reference/index.html#merkezler)** · `centers`. [Merkez, hesaplaşma ve rapor regresyonu](../e2e/auth-business-centers.spec.ts)
