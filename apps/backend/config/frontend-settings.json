@@ -1,5 +1,5 @@
 {
-  "version": 25,
+  "version": 26,
   "fields": [
     {
       "scope": "user",
@@ -632,7 +632,7 @@
         "minimum": 1,
         "maximum": 2147483647
       },
-      "default": 60,
+      "default": 50,
       "group": "O18",
       "consumer": "new_center_copy"
     },
@@ -644,7 +644,7 @@
         "minimum": 1,
         "maximum": 2147483647
       },
-      "default": 60,
+      "default": 50,
       "group": "M06",
       "consumer": "schedule_build_program"
     },
@@ -2585,6 +2585,24 @@
                         },
                         {
                           "type": "null"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "leader": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "follower": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "leader",
+                            "follower"
+                          ],
+                          "additionalProperties": false
                         }
                       ]
                     }
@@ -2684,6 +2702,24 @@
                         },
                         {
                           "type": "null"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "leader": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "follower": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "leader",
+                            "follower"
+                          ],
+                          "additionalProperties": false
                         }
                       ]
                     }

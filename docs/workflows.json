@@ -377,8 +377,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "310add4239de6c46d58cb4664775690e9c5398d9ac4d60cb3878b1b606c79cb7",
-        "reason": "Denetim listesi konuların merkezini tablo başına tek sorguyla okur, satır başına çağrılan yardımcılar yeniden derlenmez; yanıt, yetki ve rehber değişmedi, migration ve test okundu"
+        "fingerprint": "c278307d45d9b6c7bb9de48a884f765d76d3e7ce6523207729ad2e1f29d2701f",
+        "reason": "Yeni işlem yok. Ek seçiciler kapalı istek şemasında, mevcut kimlik, sürüm ve hata zarfı korunuyor."
       }
     },
     {
@@ -464,7 +464,8 @@
         "apps/backend/supabase/migrations/20261125133000_reduce_account_projection_reads.sql",
         "apps/backend/supabase/migrations/20261129013329_extract_operation_organization_authority.sql",
         "apps/backend/supabase/migrations/20261222020000_account_session_location.sql",
-        "apps/backend/transports/session-location-gateway.mjs"
+        "apps/backend/transports/session-location-gateway.mjs",
+        "apps/backend/supabase/migrations/20261226124021_optional_person_details.sql"
       ],
       "operations": [
         "account_get_v1",
@@ -477,8 +478,8 @@
         "account_signup_check_v1"
       ],
       "review": {
-        "fingerprint": "a7d3505e0abcbdd147262cae5c8e340790a379ab9d18d937a20a04166c97f9cb",
-        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
+        "fingerprint": "18b0dacf97d9dd26cd0e7f36e396b9b053c328171f937f5c06c063f009600c06",
+        "reason": "Hesap sahibi isteğe bağlı cinsiyet bilgisini profil yazma ve hesap okumasında yönetir."
       }
     },
     {
@@ -613,7 +614,9 @@
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261224090000_staff_default_permission_matrix.sql",
         "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql",
-        "apps/backend/supabase/migrations/20261225090000_owner_center_authority.sql"
+        "apps/backend/supabase/migrations/20261225090000_owner_center_authority.sql",
+        "apps/backend/supabase/migrations/20261226123558_studio_session_defaults.sql",
+        "apps/backend/supabase/migrations/20261226124343_studio_availability.sql"
       ],
       "operations": [
         "organizations_list_v1",
@@ -641,8 +644,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "4a2260ff03604a5f5cb949b4d2f82de54440f3cdae77fc4287dc30400848c5a0",
-        "reason": "Öğrenci durumu testine ortak kilit denetimi eklendi; akış, yanıt, yetki ve rehber değişmedi, test okundu"
+        "fingerprint": "45a44a920ea4d88f5b2681beec7f5ebe663157529dac67e6cdb3833d2e319721",
+        "reason": "Haftalık öneri, yönetici tatili, eğitmen izni, kapsam önizlemesi ve hak iadesi sınırları açıklandı."
       }
     },
     {
@@ -761,7 +764,10 @@
         "apps/backend/supabase/migrations/20261204193605_session_change_notification_preference.sql",
         "apps/backend/supabase/migrations/20261220011735_instructor_finance_and_offers.sql",
         "apps/backend/supabase/migrations/20261221133000_calendar_unlimited_event_capacity.sql",
-        "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql"
+        "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql",
+        "apps/backend/supabase/migrations/20261226123558_studio_session_defaults.sql",
+        "apps/backend/supabase/migrations/20261226124343_studio_availability.sql",
+        "apps/backend/supabase/migrations/20261226124703_invitation_class_defaults.sql"
       ],
       "operations": [
         "availability_save_v1",
@@ -784,8 +790,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "cd0aad0e9169a905e02d6c3fb2e53155aee0b0b7621fafcc4d10ed37e080111f",
-        "reason": "Öğrenci durumu testine ortak kilit denetimi eklendi; akış, yanıt, yetki ve rehber değişmedi, test okundu"
+        "fingerprint": "12c520e479b2b27253b6e27d023c6db6dd3ef3758b9d932898f7332331581224",
+        "reason": "Ders varsayılanları, eşli kontenjan, yalnız salon değişimi ve mevcut görevlerin korunması incelendi."
       }
     },
     {
@@ -923,7 +929,9 @@
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261202181730_member_list_rights_display.sql",
         "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
-        "apps/backend/supabase/migrations/20261224070000_account_link_usage_dates.sql"
+        "apps/backend/supabase/migrations/20261224070000_account_link_usage_dates.sql",
+        "apps/backend/supabase/migrations/20261226124021_optional_person_details.sql",
+        "apps/backend/supabase/migrations/20261226124703_invitation_class_defaults.sql"
       ],
       "operations": [
         "account_access_send_v1",
@@ -944,8 +952,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "ee85f506e4468cae6c4aa97953e49d5e728c4a6f4c830824897c955872f552b9",
-        "reason": "Öğrenci durumu testine ortak kilit denetimi eklendi; akış, yanıt, yetki ve rehber değişmedi, test okundu"
+        "fingerprint": "08165c1b49efd92b03edb3dfe35ea288bf86e93d20826fedd20696b96424dfb7",
+        "reason": "Merkezde yetkili kişi sayfası, üye tercihi ve doğrulanmış davette sınıf seçimi eklendi."
       }
     },
     {
@@ -1100,8 +1108,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "1feea3aebcd513af9c0e2435fe2b05954d7413f2017c4915a2d8e820e110d128",
-        "reason": "Öğrenci durumu testine ortak kilit denetimi eklendi; akış, yanıt, yetki ve rehber değişmedi, test okundu"
+        "fingerprint": "775b4f4e5fc8e08086b33d22e1fd9622dfa16f887ecd37c9fe138ba4bc89cb18",
+        "reason": "Satışa sabitlenmiş belge gereksinimleri korunur. Yeni yayın sayımı WF11 içindedir, hak kullanım akışı aynı."
       }
     },
     {
@@ -1229,7 +1237,9 @@
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261202062637_waitlist_management_outcomes.sql",
         "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
-        "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql"
+        "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql",
+        "apps/backend/supabase/migrations/20261226123558_studio_session_defaults.sql",
+        "apps/backend/supabase/migrations/20261226124343_studio_availability.sql"
       ],
       "operations": [
         "lesson_request_create_v1",
@@ -1244,8 +1254,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "43556141b28836bac5746c8a76e680383c1f3f114c2572abd7b85c5991e127c1",
-        "reason": "Öğrenci durumu testine ortak kilit denetimi eklendi; akış, yanıt, yetki ve rehber değişmedi, test okundu"
+        "fingerprint": "2bc6de954f123b6674e5231fdb1b5ff49dbd1fad3c2579193a936069af241f93",
+        "reason": "Kategoriler genişledi. Merkez tatili ile salon kısıtı rezervasyonu etkiler, eğitmen saati tercihi etkilemez."
       }
     },
     {
@@ -1531,6 +1541,7 @@
         "apps/backend/supabase/migrations/20261118213000_studio_calendar_import_results_report_retry.sql",
         "apps/backend/database/public-page-event-applications.sql",
         "apps/backend/database/settings-catalog-v25.sql",
+        "apps/backend/database/settings-catalog-v26.sql",
         "apps/backend/supabase/migrations/20261118214100_public_page_event_applications.sql",
         "apps/backend/supabase/migrations/20261118214000_settings_catalog_v25.sql",
         "apps/backend/supabase/migrations/20261124013100_exact_public_finance_and_setup_reads.sql",
@@ -1554,8 +1565,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "4021e25c0e335066b7c4634e642e468082a7ac649cce28b5629fa5eb25d8387a",
-        "reason": "Öğrenci durumu testine ortak kilit denetimi eklendi; akış, yanıt, yetki ve rehber değişmedi, test okundu"
+        "fingerprint": "798fcbe8cdbba9747d1ec63783e380ca55998747a129bb4005fb0dafcbbd1aeb",
+        "reason": "Ortak takvim kapasitesi türü yeni kontenjan çiftini destekler. Yayın izinleri ve anonim veri kapsamı değişmedi."
       }
     },
     {
@@ -1745,7 +1756,8 @@
         "apps/backend/supabase/migrations/20261130193413_attach_in_app_delivery_context_on_enqueue.sql",
         "apps/backend/supabase/migrations/20261130194813_allow_independent_worker_jobs_to_progress.sql",
         "apps/backend/supabase/migrations/20261201000340_index_pinned_document_versions.sql",
-        "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql"
+        "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql",
+        "apps/backend/supabase/migrations/20261226174525_document_directory_studio.sql"
       ],
       "operations": [
         "notifications_list_v1",
@@ -1762,8 +1774,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "387619d9ca658e7c48b4fbd520517429520d9ca7b8d4f73d8c3efa7d720f9d62",
-        "reason": "Belge dizini yalnız belge kuralı bulunan aşamaların kayıtlarını denetler; yanıt, yetki ve rehber değişmedi, migration ve test okundu"
+        "fingerprint": "677154ea99855af6eedf6ac50be4f56b483dc20cbc402e1d8ceff21bb8fe680c",
+        "reason": "Merkez kabul listesi, sürümler, sayfalı katalog ve yayın üye sayımı WF11 ile eşlendi."
       }
     },
     {
@@ -1894,7 +1906,8 @@
         "apps/backend/supabase/migrations/20261130202359_typed_setting_scope_and_entry_positions.sql",
         "apps/backend/supabase/migrations/20261201000551_build_bounded_csv_once.sql",
         "apps/backend/supabase/migrations/20261201000930_compress_new_report_and_media_payloads.sql",
-        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql"
+        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
+        "apps/backend/supabase/migrations/20261226123558_studio_session_defaults.sql"
       ],
       "operations": [
         "notification_preferences_set_v1",
@@ -1909,8 +1922,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "60fe0d76ca8800485241844cb8be4524e85e0f08d5353393063758a0485e8dfa",
-        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
+        "fingerprint": "b5aa49961a425ebe4135f9b88e025cb587038384b78d8d7bb7f5a711a281bbe4",
+        "reason": "Ayar kataloğu v26 başlangıç ve sıfırlama süresi 50 dakika. Eşli şablonlar ve mevcut kopyalar incelendi."
       }
     },
     {
@@ -2060,7 +2073,8 @@
         "apps/backend/supabase/migrations/20261130214813_scope_attendance_closure_revision_facts.sql",
         "apps/backend/supabase/migrations/20261130220108_batch_earning_chains_and_settlement_lookups.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
-        "apps/backend/supabase/migrations/20261220011735_instructor_finance_and_offers.sql"
+        "apps/backend/supabase/migrations/20261220011735_instructor_finance_and_offers.sql",
+        "apps/backend/supabase/migrations/20261226174802_weekly_agreement_signal.sql"
       ],
       "operations": [
         "instructor_agreement_publish_v1",
@@ -2078,8 +2092,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "3c86b1284a106d65d848c9dcdadef9862df12bdc9c01bf3ad1d36fa893fd5188",
-        "reason": "Denetim listesi konuların merkezini tablo başına tek sorguyla okur, satır başına çağrılan yardımcılar yeniden derlenmez; yanıt, yetki ve rehber değişmedi, migration ve test okundu"
+        "fingerprint": "173904fea898305d9280e226583c18c7cf442fb3ea23ddbdb033ce046beec97e",
+        "reason": "Belge kabulü ve haftalık tahmin yalnız okuma yapar. Salon değişimi eğitmen onayını korur."
       }
     },
     {
@@ -2436,7 +2450,8 @@
         "apps/backend/supabase/migrations/20261201000340_index_pinned_document_versions.sql",
         "apps/backend/supabase/migrations/20261201001158_seek_receipts_by_operation_identity.sql",
         "apps/backend/supabase/migrations/20261201002612_accelerate_exact_erasure_reference_checks.sql",
-        "apps/backend/supabase/migrations/20261225100000_plan_sales.sql"
+        "apps/backend/supabase/migrations/20261225100000_plan_sales.sql",
+        "apps/backend/supabase/migrations/20261226124021_optional_person_details.sql"
       ],
       "operations": [
         "account_delete_preview_v1",
@@ -2464,8 +2479,8 @@
         "platform_plan_sale_set_v1"
       ],
       "review": {
-        "fingerprint": "6c58498cfd4266ddc15d4adb03b078e714ad94104cc65658e603e0bf551cd71d",
-        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
+        "fingerprint": "86e69b0ce1a7e2b25c712670956f5f59869e73b74b543b78d0f933a47e6e088a",
+        "reason": "İşletme silme işleminde kalan sahip kaydındaki doğum tarihi ve cinsiyet de temizlenir."
       }
     },
     {
@@ -2545,7 +2560,9 @@
         "apps/backend/supabase/migrations/20261130164729_batch_visible_session_and_event_occupancy.sql",
         "apps/backend/supabase/migrations/20261130230640_maintain_confirmed_session_counts.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
-        "apps/backend/supabase/migrations/20261202062637_waitlist_management_outcomes.sql"
+        "apps/backend/supabase/migrations/20261202062637_waitlist_management_outcomes.sql",
+        "apps/backend/supabase/migrations/20261226123558_studio_session_defaults.sql",
+        "apps/backend/supabase/migrations/20261226124343_studio_availability.sql"
       ],
       "operations": [
         "waitlist_join_v1",
@@ -2554,8 +2571,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "9c434b4535e22620a2a070f2364adcd1ee6a984d05836a1fbbdc5e6a6d366bdf",
-        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
+        "fingerprint": "0803fdf387fe0cc4f22be67a2882407e4b72466c5d257c982621c0096fadfe72",
+        "reason": "Bekleme kaydı seçilen rolü taşır. Hak kontrolü ve kesin rezervasyona geçiş zamanı korunuyor."
       }
     },
     {
