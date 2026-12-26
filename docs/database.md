@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `52bfa526b721bd5cc3e6a0b129aefdf263de1b3cef07bb5e5d15f34e25856e46`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `da1265d6d9b11d9905dc36437e3e8732865151ae9ab91a8e943d25af57086565`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 421. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 422. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -429,3 +429,4 @@ Sıralı migration: 421. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261225160000_share_remaining_screen_reads.sql](../apps/backend/supabase/migrations/20261225160000_share_remaining_screen_reads.sql) | `7d175ca920737e12cc2efc34cd2acffd177c8e56197e1fc61bca3e9c407657b2` |
 | [20261226010000_document_directory_required_gates.sql](../apps/backend/supabase/migrations/20261226010000_document_directory_required_gates.sql) | `b5924dbbd6171dd240ecfd4f9de0445f38726bb3dddd656711670346198df4aa` |
 | [20261226020000_ops_thirty_second_lanes.sql](../apps/backend/supabase/migrations/20261226020000_ops_thirty_second_lanes.sql) | `09cdc3104f561d910f98c786e05c05d88862298a75704272dabd38407fb02fc4` |
+| [20261226030000_audit_subject_scopes_by_table.sql](../apps/backend/supabase/migrations/20261226030000_audit_subject_scopes_by_table.sql) | `52d5d2b760d0f6fb3133371748f3fdf1aaae607c8ba80f92dd8533da62905402` |

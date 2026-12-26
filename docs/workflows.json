@@ -361,7 +361,8 @@
         "apps/backend/supabase/migrations/20261223052000_data_exports.sql",
         "apps/backend/supabase/migrations/20261223053000_long_running_work.sql",
         "apps/backend/supabase/migrations/20261225150000_audit_row_detail_plans.sql",
-        "apps/backend/supabase/migrations/20261225160000_share_remaining_screen_reads.sql"
+        "apps/backend/supabase/migrations/20261225160000_share_remaining_screen_reads.sql",
+        "apps/backend/supabase/migrations/20261226030000_audit_subject_scopes_by_table.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -376,8 +377,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "eb9d1ca5e9e9677b216e1d0acc2c986249134a3b5de9d3aaef809b9bbbbd9998",
-        "reason": "Rezervasyon ve bildirim lane'leri 30 saniyeye çekildi; p01 tick bütçesi 10 saniye; kurulum ve kabul betikleri güncellendi"
+        "fingerprint": "310add4239de6c46d58cb4664775690e9c5398d9ac4d60cb3878b1b606c79cb7",
+        "reason": "Denetim listesi konuların merkezini tablo başına tek sorguyla okur, satır başına çağrılan yardımcılar yeniden derlenmez; yanıt, yetki ve rehber değişmedi, migration ve test okundu"
       }
     },
     {
@@ -1427,8 +1428,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "af7065365e72d2853a4c08642925c415cf14d82af64f38c34d8e5fc94bd43d4d",
-        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
+        "fingerprint": "c2abfbee19c3bef2c8ed2535e75fc81a86ab7ff1769f6a4b8d8f7c1f538f4e0d",
+        "reason": "Denetim listesi konuların merkezini tablo başına tek sorguyla okur, satır başına çağrılan yardımcılar yeniden derlenmez; yanıt, yetki ve rehber değişmedi, migration ve test okundu"
       }
     },
     {
@@ -1657,8 +1658,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "18708f244eda4018712caedf887d3f4343e205b9352e97a8e52eb93463ef6d73",
-        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
+        "fingerprint": "f2ce76f8950979897d3d5a7b571cf9e67c7001b4342ef98faedf7864bcfa73cc",
+        "reason": "Denetim listesi konuların merkezini tablo başına tek sorguyla okur, satır başına çağrılan yardımcılar yeniden derlenmez; yanıt, yetki ve rehber değişmedi, migration ve test okundu"
       }
     },
     {
@@ -2077,8 +2078,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "a1e5f415c57dfb892a719b43378b90fe28f6d828ab2e08e6950ba1b001a7c0e8",
-        "reason": "Eğitmen kazancı testindeki sabit 2027 tarihleri çalışma gününe göre hesaplanır yapıldı; ürün davranışı, API sırası ve rehber metni değişmedi."
+        "fingerprint": "3c86b1284a106d65d848c9dcdadef9862df12bdc9c01bf3ad1d36fa893fd5188",
+        "reason": "Denetim listesi konuların merkezini tablo başına tek sorguyla okur, satır başına çağrılan yardımcılar yeniden derlenmez; yanıt, yetki ve rehber değişmedi, migration ve test okundu"
       }
     },
     {

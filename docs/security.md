@@ -1,6 +1,6 @@
 # Güvenlik kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `52bfa526b721bd5cc3e6a0b129aefdf263de1b3cef07bb5e5d15f34e25856e46`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `da1265d6d9b11d9905dc36437e3e8732865151ae9ab91a8e943d25af57086565`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 İnsan istemci native Auth ile JWT doğrulanan Edge yolunu, düz merkez listesi ise [istemci protokolündeki](client-integration.md) Data API yolunu kullanır. Canlı oturum/MFA/tenant/rol/plan denetlenir. İstemci erişimi core/private ve service-only RPC dışında kalır. Worker ve public credential transport ayrı yetki yollarıdır. [Teknik sözleşme](contracts/02-FtkSaaS-teknik-sozlesme.md) ve [iş akışları](workflows.md#wf00) normatif ayrıntıyı taşır.
 
@@ -613,6 +613,7 @@ Aşağıdaki liste güvenlik DDL içeren kaynak dosyalarıdır; son policy/grant
 | [20261225140000_people_page_single_pass.sql](../apps/backend/supabase/migrations/20261225140000_people_page_single_pass.sql) | `0952ae6b036779b2b07dc4bd891e7a4a88eccd12607402293d3fb580c3e2e3f9` |
 | [20261225150000_audit_row_detail_plans.sql](../apps/backend/supabase/migrations/20261225150000_audit_row_detail_plans.sql) | `2356c1d991e2942c6b9384a5f3f59a83580454e66712a13d7b47241c48d19211` |
 | [20261226020000_ops_thirty_second_lanes.sql](../apps/backend/supabase/migrations/20261226020000_ops_thirty_second_lanes.sql) | `09cdc3104f561d910f98c786e05c05d88862298a75704272dabd38407fb02fc4` |
+| [20261226030000_audit_subject_scopes_by_table.sql](../apps/backend/supabase/migrations/20261226030000_audit_subject_scopes_by_table.sql) | `52d5d2b760d0f6fb3133371748f3fdf1aaae607c8ba80f92dd8533da62905402` |
 | [member-profile-lifecycle.sql](../apps/backend/tests/fixtures/member-profile-lifecycle.sql) | `50068e452081b97145e70ef3811e40cbd62b42dae8c0fb9f155151935ac51217` |
 | [product-class-management-acceptance.sql](../apps/backend/tests/fixtures/product-class-management-acceptance.sql) | `4b56786abaea1b795abf3060365e4c3a1bd5cd06b4aefe9698f376c35009adf2` |
 | [sale-discount-acceptance.sql](../apps/backend/tests/fixtures/sale-discount-acceptance.sql) | `aa10a2d25d56b1f6dd2d0540f0b4ca93746932b5bed1a14294280190bf0d0d8c` |

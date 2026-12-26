@@ -1003,6 +1003,21 @@ test('XREQ-098 every recorded operation tells its old and new values, its amount
  await grant('report.read');const limited=await audit({},staff);assert(limited.some(x=>x.id===resized.id));assert(limited.some(x=>x.id===moved.id));
  for(const row of limited){assert.equal(row.amount,null);assert(!(row.diff?.changes??[]).some(x=>x.field!=='price_minor'&&/minor$|bps$|payment_method/.test(x.field)),row.action);}
  await grant('finance.read');assert.deepEqual((await byOperation(paid.operation_id,staff)).amount,payment.amount);
+ // The list asks once per table; each subject keeps the answer it gets alone, for its own and another center.
+ const elsewhere=(await must(f.owner,'center_create_v1',{org_id:org,name:'Synthetic scope center',timezone:'UTC'},key())).primary_id;
+ const scopes=(await db.query(`with subjects as (select subject_table t,subject_id i from core.audit_events where org_id=$1
+   union select c.relname,x.i from pg_class c join pg_namespace n on n.oid=c.relnamespace and n.nspname='core',(select gen_random_uuid() i) x where c.relkind='r'),
+  many as (select c.center,g.t,x.subject_id i,x.relation,x.gate from (select t,array_agg(i) ids from subjects group by t) g cross join unnest($2::uuid[]) c(center) cross join lateral private.audit_subject_scopes($1,c.center,g.t,g.ids) x),
+  alone as (select c.center,s.t,s.i,x.relation,x.gate from subjects s cross join unnest($2::uuid[]) c(center) cross join lateral private.audit_subject_scope($1,c.center,s.t,s.i) x)
+  select (select count(*)::int from ((table many except all table alone) union all (table alone except all table many)) d) different,
+   (select count(distinct t)::int from many where relation='center') tables,(select array_agg(distinct relation order by relation) from many) relations`,[org,[center,elsewhere]])).rows[0];
+ assert.equal(scopes.different,0);assert(scopes.tables>10);assert.deepEqual(scopes.relations,['center','missing','organization','shared']);
+ await db.query('begin');try{
+  await db.query("set local track_functions='all'");
+  const seen=(await db.query("select count(distinct x.subject_id)::int subjects,count(distinct x.subject_table)::int tables from core.organizations o cross join lateral private.audit_visible_events(o.id,$2,o.owner_person_id,array(select e.id from core.audit_events e where e.org_id=o.id),false) x where o.id=$1",[org,center])).rows[0];
+  const calls=Object.fromEntries((await db.query("select funcname,calls::int from pg_stat_xact_user_functions where schemaname='private' and funcname=any(array['audit_subject_scope','audit_subject_scopes'])")).rows.map(x=>[x.funcname,x.calls]));
+  assert(seen.subjects>30);assert(calls.audit_subject_scopes<=seen.tables+3);assert(calls.audit_subject_scope<seen.subjects/2,JSON.stringify([seen,calls]));
+ }finally{await db.query('rollback');}
 });
 test('XREQ-098 previews tell what they would change in every state and each card lists the rows it counts',async t=>{
  const {preparationFixture}=await import('./starter-preparation-fixture.mjs');
