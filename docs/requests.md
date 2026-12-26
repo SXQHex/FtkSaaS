@@ -108,6 +108,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-109 | Backend · Sahibin merkez yetkisi | Frontend | [Sahibi her merkezde yönetici olarak gösterme](#xreq-109) · [WF02](workflows.md#wf02) · `organizations_list_v1` | Sahip, kendisini merkez yöneticisi atamadan merkezin bütün ekranlarını kullanır; organizasyon yöneticisi görünümü değişmez | Backend tamamlandı (PR 691) · frontend adayı hazır, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-109) |
 | XREQ-110 | Backend · Plan satış durumu | Frontend | [Planları satışa açma ve kapatma](#xreq-110) · [WF17](workflows.md#wf17) · `platform_plan_sale_set_v1` · `platform_directory_get_v1(view:plan_sales)` | Platform yetkilisi her planın satış durumunu görür ve değiştirir; kapalı plan yeni kuruluşta ve plan geçişinde sunulmaz | Backend adayı hazır · frontend adayı hazır, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-110) |
 | XREQ-111 | Frontend · Stüdyo | Backend | [Stüdyo kaynakları, kapanış etkisi ve anlaşma tahmini](#xreq-111) · [WF02](workflows.md#wf02) · [WF03](workflows.md#wf03) · [WF14](workflows.md#wf14) | Yetkili kullanıcının hangi değerleri okuyup değiştirebileceği ve sonuçları nasıl doğrulayacağı belirlenir | Değerlendirme bekliyor | [Açık sorular](#xreq-111) |
+| XREQ-112 | Frontend · Stüdyo | Backend | [Eğitmen davetinde ders atama](#xreq-112) · [WF04](workflows.md#wf04) · [WF03](workflows.md#wf03) | Yetkili yönetici dersleri davetle kaydeder. Eğitmen daveti kabul ettiğinde dersler otomatik atanır | Backend değerlendirmesi bekliyor | [Kapsam ve kabul](#xreq-112) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -2091,7 +2092,22 @@ F, `audit_center_export_v1` yanıtı `{"job_id":"01a2…61","state":"queued"}` b
 
 **Frontend talebi · Stüdyo.** [Hedef çizim](../apps/web/design-reference/index.html#studyo) ile yayımlanmış işlemlerin ayrıldığı aşağıdaki noktalar için desteklenen okuma, yetki ve varsa yazma sırasını netleştirelim. Bu talep ürün kararı veya uygulama onayı içermez.
 
-- **Eğitmen daveti.** Davet sırasında seçilen dersleri yetki vermeden sunucuda saklayıp hesap bağlandıktan sonra farklı bir cihazdan da okuyabileceğimiz bir işlem var mı?
+- **Eğitmen daveti.** [XREQ-112](#xreq-112) kapsamında ayrı takip edilir.
 - **Ders ve salon.** Ders türüne kalıcı süre, kontenjan ve varsayılan salon, salona kullanım türü ve ders–salon çiftine izin tanımlanabilir mi? Programdaki tek bir salon seçimi diğer salonları yasaklamaz. Merkezin ders ve eğitmen bağları, tek tek kişi sorgulamadan topluca okunabilir mi?
 - **Uygunluk ve kapanış.** Kaynak ve dönem değişikliğinden önce etkilenen seansları ve rezervasyon sayılarını doğrulayacak bir önizleme var mı? Tüm merkezi kapatma, seans iptali, hak iadesi ve bildirim seçeneklerinden hangileri destekleniyor? [Mevcut kapanış okumasında](workflows.md#wf03) gizli gerekçe korunur.
 - **Anlaşmalar.** Yönetici için haftalık tahmin ve eğitmenin belge kabul durumu hangi kaynaktan okunabilir? Sürüm, ders formatı ve katılım değiştiğinde geçerli tutarın dayanağı belirlenmeli. Tahmin kesinleşmiş hakedişe eklenmez.
+
+<a id="xreq-112"></a>
+
+## XREQ-112
+
+**Frontend talebi · Eğitmen davetinde ders atama.** Yetkili yönetici, **Eğitmen ekle** ekranında dersleri seçip daveti gönderir. Seçimler davete bağlı olarak sunucuda saklanır. Eğitmen daveti doğrulanmış hesabıyla kabul ettiğinde eğitmen rolü ve seçilen ders atamaları etkinleşir. Yönetici yeniden seçim, onay veya kayıt yapmaz.
+
+**Mevcut durum.** [WF04](workflows.md#wf04) bekleyen ekip rollerini davet kabulünde etkinleştirir. Davet isteği ders listesi taşımaz. Ders atamaları [WF03](workflows.md#wf03) kapsamındaki ayrı işlemlerle yapılır.
+
+**Kabul ölçütleri**
+
+- Davet başka cihazda veya yeni oturumda açıldığında ilk seçimler sunucuda korunur. Kabulden önce ders atamaları etkin değildir.
+- Geçerli davet kabul edildiğinde aynı merkezin seçilen dersleri eğitmene atanır. Yeniden deneme ikinci bir atama oluşturmaz.
+- İptal edilmiş, süresi geçmiş veya yenisiyle değiştirilmiş davet eski seçimleri uygulamaz.
+- Davet gönderme, rol ve ders atama yetkileri ile plan ve merkez sınırları korunur. Dersler kabulden önce değişirse uygulanamayan seçimin ve davetin durumu backend değerlendirmesinde netleştirilir.
