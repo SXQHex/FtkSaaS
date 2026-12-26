@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `473a4d07f9721a35d10eaffd6d3e076e7cd3a8f90fe78410990d8047e210a7dc`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `fec2aa0f7e254621d6f9ed23e22565b73e965c9a6c1ba0bb82280c3169735b23`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 419. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 420. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -427,3 +427,4 @@ Sıralı migration: 419. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261225140000_people_page_single_pass.sql](../apps/backend/supabase/migrations/20261225140000_people_page_single_pass.sql) | `0952ae6b036779b2b07dc4bd891e7a4a88eccd12607402293d3fb580c3e2e3f9` |
 | [20261225150000_audit_row_detail_plans.sql](../apps/backend/supabase/migrations/20261225150000_audit_row_detail_plans.sql) | `2356c1d991e2942c6b9384a5f3f59a83580454e66712a13d7b47241c48d19211` |
 | [20261225160000_share_remaining_screen_reads.sql](../apps/backend/supabase/migrations/20261225160000_share_remaining_screen_reads.sql) | `7d175ca920737e12cc2efc34cd2acffd177c8e56197e1fc61bca3e9c407657b2` |
+| [20261226010000_ops_thirty_second_lanes.sql](../apps/backend/supabase/migrations/20261226010000_ops_thirty_second_lanes.sql) | `09cdc3104f561d910f98c786e05c05d88862298a75704272dabd38407fb02fc4` |
