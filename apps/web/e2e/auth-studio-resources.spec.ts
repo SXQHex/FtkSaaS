@@ -229,7 +229,13 @@ test("Studio availability: Monday is all day by default and optional hours fit o
   page,
 }) => {
   const state = await mockStudio(page);
-  state.rules.length = 0;
+  state.rules[0]!.rule = {
+    weekdays: [1],
+    local_start: "00:00:00",
+    local_end: "24:00:00",
+    valid_from: "2026-11-14",
+    valid_until: null,
+  };
   await openStudio(page);
   await page.setViewportSize({ width: 320, height: 900 });
   await selectStudioAvailabilityResource(page, studioIds.instructor);
@@ -237,24 +243,14 @@ test("Studio availability: Monday is all day by default and optional hours fit o
     page.locator("#availability-period, #availability-valid-from, #availability-valid-until"),
   ).toHaveCount(0);
   const monday = page.getByRole("switch", { name: "Pazartesi", exact: true });
-  await activate(monday, "Space");
+  await expect(monday).toBeChecked();
   const mondayRow = page.locator("#availability-monday").locator("..");
   await expect(mondayRow.getByText("Tüm gün · 00:00–24:00", { exact: true })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Pazartesi Başlangıç", exact: true })).toHaveCount(
     0,
   );
-  await activate(page.getByRole("button", { name: "Kaydet", exact: true }));
-  await expectCompletion(page, "Uygunluk kaydedildi");
-  expect(state.writes.at(-1)?.payload).toMatchObject({
-    resource: { kind: "person", id: studioIds.instructor },
-    rule: {
-      weekdays: [1],
-      local_start: "00:00:00",
-      local_end: "24:00:00",
-      valid_from: "2026-11-14",
-      valid_until: null,
-    },
-  });
+  const save = page.getByRole("button", { name: "Kaydet", exact: true });
+  await expect(save).toBeDisabled();
   const menu = page.getByRole("button", { name: "Dönem işlemleri", exact: true });
   const retire = page.getByRole("button", { name: "Kalıcı kuralı kapat", exact: true });
   await expect(retire).toBeEnabled();
@@ -264,7 +260,7 @@ test("Studio availability: Monday is all day by default and optional hours fit o
     .getByRole("form", { name: "Haftalık uygunluk", exact: true })
     .boundingBox();
   expect(retireBox!.x + retireBox!.width).toBeLessThanOrEqual(formBox!.x + formBox!.width);
-  const add = page.getByRole("button", { name: "Saat aralığı ekle", exact: true });
+  const add = mondayRow.getByRole("button", { name: "Saat aralığı ekle", exact: true });
   await activate(add);
   const start = page.getByRole("textbox", { name: "Pazartesi Başlangıç", exact: true });
   const end = page.getByRole("textbox", { name: "Pazartesi Bitiş", exact: true });
@@ -288,8 +284,18 @@ test("Studio availability: Monday is all day by default and optional hours fit o
   expect(firstColumn!.width).toBe(secondColumn!.width);
   await start.nth(1).fill("13:00:00");
   await end.nth(1).fill("18:00:00");
-  await activate(page.getByRole("button", { name: "Kaydet", exact: true }));
+  await activate(save);
   await expectCompletion(page, "Uygunluk kaydedildi");
+  expect(state.writes).toHaveLength(2);
+  for (const [index, [local_start, local_end]] of [
+    ["09:15:30", "12:00:00"],
+    ["13:00:00", "18:00:00"],
+  ].entries()) {
+    expect(state.writes[index]?.payload).toMatchObject({
+      resource: { kind: "person", id: studioIds.instructor },
+      rule: { weekdays: [1], local_start, local_end, valid_from: "2026-11-14", valid_until: null },
+    });
+  }
   await expect
     .poll(() =>
       state.rules

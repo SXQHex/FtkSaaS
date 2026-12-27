@@ -149,6 +149,20 @@ test("production artifact reads the center calendar in its own timezone after a 
   await page.setViewportSize({ width: 320, height: 950 });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.name));
+  async function readAppearance() {
+    await Promise.all(
+      ["settings_catalog_get_v1", "settings_get_v1"].map(async (operation) => {
+        const response = await page.waitForResponse(
+          (response) =>
+            response.url() === `${authOrigin}/functions/v1/backend-v1/${operation}` &&
+            response.request().method() === "POST" &&
+            response.request().postDataJSON().scope === "user" &&
+            response.ok(),
+        );
+        expect(await response.finished()).toBeNull();
+      }),
+    );
+  }
   const [workspaceRead, state] = await Promise.all([
     page.waitForResponse(
       (response) =>
@@ -162,6 +176,7 @@ test("production artifact reads the center calendar in its own timezone after a 
       allowEditor: true,
       origins: { app: artifact.origin, auth: authOrigin },
     }),
+    readAppearance(),
   ]);
   expect(await workspaceRead.finished()).toBeNull();
   await page.clock.setFixedTime(new Date("2026-11-16T12:00:00Z"));
@@ -177,19 +192,8 @@ test("production artifact reads the center calendar in its own timezone after a 
     }),
   );
   const path = `${artifact.origin}/o/${I.org}/c/${I.center}/overview`;
-  const appearanceReads = ["settings_catalog_get_v1", "settings_get_v1"].map((operation) =>
-    page.waitForResponse(
-      (response) =>
-        response.url() === `${authOrigin}/functions/v1/backend-v1/${operation}` &&
-        response.request().method() === "POST" &&
-        response.request().postDataJSON().scope === "user" &&
-        response.ok(),
-    ),
-  );
-  const result = await page.goto(path);
+  const [result] = await Promise.all([page.goto(path), readAppearance()]);
   expect(result?.status()).toBe(200);
-  for (const response of await Promise.all(appearanceReads))
-    expect(await response.finished()).toBeNull();
   const next = page.getByRole("region", { name: "Sıradaki ders", exact: true });
   await expect(next).toContainText("Sentetik seans");
   await expect(next).toContainText("16:00");

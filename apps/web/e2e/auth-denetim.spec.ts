@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect } from "./test.js";
-import { activate, closeWithDevice } from "./device-input.js";
+import { activate, closeWithDevice, hasTouchInput } from "./device-input.js";
 import { auditNow, mockAuditTarget } from "./audit-fixture.js";
 import { lockShots } from "./lock-shot.js";
 import { completionUrl } from "./pro-completion-fixture.js";
@@ -45,6 +45,11 @@ async function closeDetail(page: Page) {
   const detail = page.getByRole("dialog");
   await closeWithDevice(detail.getByRole("button", { name: "Kapat", exact: true }).first());
   await expect(detail).toBeHidden();
+  if (hasTouchInput(page)) {
+    // Return the record list to its starting position after the tap scrolled to the row.
+    await page.evaluate("window.scrollTo(0, 0)");
+    await page.getByRole("radio", { name: "Tümü", exact: true }).tap({ trial: true });
+  }
 }
 
 lockShots("denetim-kayitlar", { dark: true, open: records });

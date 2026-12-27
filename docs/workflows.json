@@ -377,8 +377,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "0050c2e738fcb3d0b0dd4c6677a0cc4c9a39599372127aa059027fe0cf0049c7",
-        "reason": "PR #709 Playwright biçim beklentileri ve test bütünlüğü için 30 günlük, dosya ve parmak iziyle sınırlı kayıtlar."
+        "fingerprint": "c1a1d9fcbd6f53d7da3f16c2edd77c0b55ffc3ed4adc9d9d323696fe4d2936c1",
+        "reason": "PR #709 için personel ücret denetimi ve Playwright tarih/süre assertion değişikliklerinin dar parmak izi kayıtları incelendi."
       }
     },
     {
@@ -644,8 +644,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "5dd7735e1e6af27180aba3aa7a6f1fbac232d2d03131a9df14400a8ef119587f",
-        "reason": "Tatil iptalinde doğrulanan kapsam, hak iadesi ve bildirim tercihi korunur. Kimlikler iptal sırasında üretilir."
+        "fingerprint": "8fe50a11f92ecd54dcfe041dbb5e578a9b15206d0f5135974ed3b7dde3ba3276",
+        "reason": "Personel olay okumasında izinli etkinlik ücreti ve yasak eğitmen ücreti yanıt alanlarında doğrulanır."
       }
     },
     {

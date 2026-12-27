@@ -46,6 +46,8 @@ export function useSettingsTeam({
   const queries = useQueryClient();
   const [editor, setEditor] = useState<{ person: PersonView; owner: boolean }>();
   const [inviting, setInviting] = useState(false);
+  const [awaitingCenterAuthority, setAwaitingCenterAuthority] = useState(false);
+  if (awaitingCenterAuthority && !canReadCenter) setAwaitingCenterAuthority(false);
   const directory = useQuery({
     queryKey: [
       "settings-team-directory",
@@ -55,7 +57,7 @@ export function useSettingsTeam({
       canReadOrganization,
       canManageManagers,
     ],
-    enabled: visible && (canReadOrganization || canReadCenter),
+    enabled: visible && !awaitingCenterAuthority && (canReadOrganization || canReadCenter),
     queryFn: async (context) => {
       async function readRole(role: DirectoryRole) {
         const rows: Awaited<ReturnType<typeof readTeamPage>>["records"] = [];
@@ -198,8 +200,9 @@ export function useSettingsTeam({
   permissionPeople.sort(
     (a, b) => Number(b.owner) - Number(a.owner) || Number(b.manager) - Number(a.manager),
   );
-  const canCreate = !denied && canReadCenter;
+  const canCreate = !denied && canReadCenter && !awaitingCenterAuthority;
   async function refresh(centerAuthorityChanged = false) {
+    if (centerAuthorityChanged) setAwaitingCenterAuthority(true);
     await invalidateCachedFamilies(queries, [["settings-team-directory", scope], permissionKey]);
     // A self-removal publishes the new authority after the command's verified
     // readback settles. The authority refresh can clear private Query state.

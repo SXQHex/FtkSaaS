@@ -169,7 +169,7 @@ test("instructor agendas read the active language week and keep yesterday outsid
     .getByText("Sentetik seans", { exact: true });
   await expect(prior).toBeVisible();
   await page.goBack();
-  await expect(page.getByText("Monday, November 16", { exact: true })).toBeVisible();
+  await expect(page.getByText("Monday, Nov 16, 2026", { exact: true })).toBeVisible();
   await expect(page.getByText("Bugün seansın yok.", { exact: true }).last()).toBeVisible();
   await expect(page.getByRole("button", { name: /Sentetik seans/ })).toHaveCount(0);
   expect(state.writes).toHaveLength(0);
