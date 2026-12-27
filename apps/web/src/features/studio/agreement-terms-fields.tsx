@@ -1,3 +1,4 @@
+import { formatMajorAmountInput } from "../../lib/money";
 import { useRef } from "react";
 import { v7 as uuidv7 } from "uuid";
 import { useTranslation } from "react-i18next";
@@ -22,12 +23,14 @@ function TermsInput({
   value,
   onChange,
   percent = false,
+  currency = "",
 }: {
   id: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
   percent?: boolean;
+  currency?: string;
 }) {
   return (
     <Field className="gap-1.5">
@@ -37,9 +40,14 @@ function TermsInput({
         name={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        inputMode={percent ? "decimal" : "numeric"}
+        inputMode="decimal"
+        onBlur={() => {
+          if (percent) return;
+          const formatted = formatMajorAmountInput(value, currency);
+          if (formatted !== value) onChange(formatted);
+        }}
         required
-        pattern={percent ? "[0-9]{1,3}([.,][0-9]{1,2})?" : "(0|[1-9][0-9]{0,18})"}
+        pattern={percent ? "[0-9]{1,3}([.,][0-9]{1,2})?" : undefined}
       />
     </Field>
   );
@@ -48,11 +56,13 @@ function BasisFields({
   id,
   value,
   unit,
+  currency,
   onChange,
 }: {
   id: string;
   value: string;
   unit: string;
+  currency: string;
   onChange: (value: string, unit: string) => void;
 }) {
   const { t } = useTranslation();
@@ -78,6 +88,7 @@ function BasisFields({
           id={`${id}-unit`}
           label={t(($) => $.studio.fixedBasisMinor)}
           value={unit}
+          currency={currency}
           onChange={(next) => onChange(value, next)}
         />
       )}
@@ -86,12 +97,14 @@ function BasisFields({
 }
 function ComponentFields({
   rows,
+  currency,
   onChange,
   disabled,
   packageOnly = false,
   prefix,
 }: {
   rows: PayComponentDraft[];
+  currency: string;
   onChange: (rows: PayComponentDraft[]) => void;
   disabled: boolean;
   packageOnly?: boolean;
@@ -139,6 +152,7 @@ function ComponentFields({
                   percent
                 />
                 <BasisFields
+                  currency={currency}
                   id={`${prefix}-${row.key}`}
                   value={row.basis}
                   unit={row.unit}
@@ -150,6 +164,7 @@ function ComponentFields({
                 id={`${prefix}-${row.key}-amount`}
                 label={t(($) => $.studio.feeMinor)}
                 value={row.amount}
+                currency={currency}
                 onChange={(amount) => change(row.key, { amount })}
               />
             ))}
@@ -269,9 +284,13 @@ export function AgreementTermsFields({
           <FieldLabel htmlFor="agreement-minimum">{t(($) => $.studio.minimumMinor)}</FieldLabel>
           <Input
             id="agreement-minimum"
-            inputMode="numeric"
+            inputMode="decimal"
             disabled={disabled}
             value={value.minimum ?? ""}
+            onBlur={() => {
+              const formatted = formatMajorAmountInput(value.minimum ?? "", value.currency);
+              if (formatted !== value.minimum) change({ minimum: formatted });
+            }}
             onChange={(event) => change({ minimum: event.target.value })}
             aria-describedby="agreement-minimum-hint"
           />
@@ -302,6 +321,7 @@ export function AgreementTermsFields({
       <FieldSet className="gap-3">
         <FieldLegend variant="label">{t(($) => $.studio.payComponents)}</FieldLegend>
         <ComponentFields
+          currency={value.currency}
           prefix="agreement-general"
           rows={value.components}
           onChange={(components) => change({ components })}
@@ -331,6 +351,7 @@ export function AgreementTermsFields({
             id="agreement-room-amount"
             label={t(($) => $.studio.feeMinor)}
             value={value.roomAmount}
+            currency={value.currency}
             onChange={(roomAmount) => change({ roomAmount })}
           />
         )}
@@ -344,6 +365,7 @@ export function AgreementTermsFields({
               percent
             />
             <BasisFields
+              currency={value.currency}
               id="agreement-room"
               value={value.roomBasis}
               unit={value.roomUnit}
@@ -414,6 +436,7 @@ export function AgreementTermsFields({
               </NativeSelect>
             </Field>
             <ComponentFields
+              currency={value.currency}
               prefix={`package-${override.key}`}
               rows={override.components}
               disabled={disabled}

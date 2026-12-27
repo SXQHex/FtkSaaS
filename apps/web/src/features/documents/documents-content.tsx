@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   useInfiniteQuery,
@@ -94,6 +95,7 @@ export function DocumentsContent({
   onLockChange: (locked: boolean) => void;
   preservePending?: boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const router = useRouter();
   const queries = useQueryClient();
@@ -298,15 +300,7 @@ export function DocumentsContent({
 
   const dayMonth = (value: string) => {
     const date = new Date(value);
-    const year = (day: Date) =>
-      new Intl.DateTimeFormat("en", { timeZone: timezone, year: "numeric" }).format(day);
-    return new Intl.DateTimeFormat("tr-TR", {
-      timeZone: timezone,
-      day: "numeric",
-      month: "short",
-      // Başka bir yılın günü bu yılınki gibi okunmasın.
-      ...(year(date) === year(new Date()) ? {} : { year: "numeric" }),
-    }).format(date);
+    return displayDateTime("tr-TR", { dateStyle: "medium", timeZone: timezone }).format(date);
   };
   const summary = ready ? center.data?.pages[0]?.summary : undefined;
   const beyondCenter = documents.filter((row) => row.level === "organization");

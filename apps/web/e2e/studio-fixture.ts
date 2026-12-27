@@ -11,6 +11,7 @@ import type {
   ManagementStateView,
   PersonView,
   PersonPatch,
+  ProgramSpec,
   InstructorRevocationPreview,
   ContactView,
 } from "@ftksaas/api-contracts";
@@ -175,10 +176,20 @@ type Write = { operation: string; key: string; payload: Record<string, unknown> 
 export async function mockStudio(page: Page, origins?: Parameters<typeof mockNative>[2]) {
   const native = await mockNative(page, false, origins);
   const state = {
+    disciplineDefaults: {
+      version: discipline.presentation!.center!.version,
+      paired: false,
+      duration: null as number | null,
+      roomId: null as string | null,
+    },
     native,
     self: selfScope("owner"),
     setupStatus: undefined as CenterSetupStatus | undefined,
     accountLinked: false,
+    instructorInvites: new Map<
+      string,
+      { id: string; requested: string[]; applied: string[] | null }
+    >(),
     rooms: [
       { id: I.room, name: "Ana salon", capacity: 20 as number | null, active: true, version: 2 },
     ],
@@ -193,6 +204,7 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
         version: 4,
       },
     ],
+    programs: [] as { classId: string; active: boolean; schedule?: ProgramSpec }[],
     people: [structuredClone(originalPerson)],
     roles: [
       {
@@ -226,8 +238,8 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
     }[],
     closures: [] as {
       id: string;
-      state: "active" | "cancelled";
-      resource: { kind: "person" | "room"; id: string };
+      state: "active" | "cancelled" | "pending" | "rejected";
+      resource: { kind: "center" | "person" | "room"; id: string };
       interval: { starts_at: string; ends_at: string };
     }[],
     calendar: [] as CalendarItem[],
@@ -346,7 +358,18 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
     if (op === "calendar_get_v1") {
       expect(r.center_id).toBe(I.center);
       expect(r.include_session_summary).toBe(true);
-      return send(route, list(state.calendar));
+      if (state.failedReads.has(op)) return fail(route, "TEMPORARY_FAILURE", true);
+      const interval = r.interval as { starts_at: string; ends_at: string };
+      return send(
+        route,
+        list(
+          state.calendar.filter(
+            (row) =>
+              Date.parse(row.starts_at) < Date.parse(interval.ends_at) &&
+              Date.parse(row.ends_at) > Date.parse(interval.starts_at),
+          ),
+        ),
+      );
     }
     if (op === "organizations_list_v1")
       return send(
@@ -449,7 +472,54 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
         limits: { entries: [{ key: "rooms", unlimited: true }] },
         usage: { entries: [{ key: "rooms", value: state.rooms.length }] },
       });
-    if (op === "disciplines_list_v1") return send(route, list([discipline]));
+    if (op === "disciplines_list_v1") {
+      const defaults = state.disciplineDefaults;
+      const activeRooms = state.rooms.filter((room) => room.active);
+      return send(
+        route,
+        list([
+          {
+            ...discipline,
+            presentation: {
+              ...discipline.presentation!,
+              center: { ...discipline.presentation!.center!, version: defaults.version },
+            },
+            ...(r.include_studio === true && {
+              studio: {
+                version: defaults.version,
+                state: "active",
+                paired: defaults.paired,
+                duration_minutes: defaults.duration,
+                default_room_id: defaults.roomId,
+                suggested_duration_minutes: defaults.duration ?? 50,
+                suggested_room_id:
+                  defaults.roomId ?? (activeRooms.length === 1 ? activeRooms[0]!.id : null),
+                instructors: state.assignments
+                  .filter(
+                    (assignment) =>
+                      assignment.active &&
+                      state.roles.some(
+                        (role) => role.active && role.personId === assignment.personId,
+                      ),
+                  )
+                  .filter((assignment) =>
+                    state.lessons.some(
+                      (lesson) =>
+                        lesson.active &&
+                        lesson.id === assignment.classId &&
+                        lesson.disciplineId === discipline.id,
+                    ),
+                  )
+                  .map((assignment) => ({
+                    person_id: assignment.personId,
+                    class_id: assignment.classId,
+                  })),
+              },
+            }),
+          },
+        ]),
+      );
+    }
     if (op === "products_list_v1") return send(route, list([]));
     state.reads.push(op);
     if (state.failedReads.has(op)) return fail(route, "TEMPORARY_FAILURE", true);
@@ -548,7 +618,37 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
               })),
           ),
         );
-      if (r.operation === "account_access_revoke_v1") return send(route, list([]));
+      if (r.operation === "account_access_revoke_v1") {
+        const person = String(k.person_id);
+        const invite = state.instructorInvites.get(person);
+        return send(
+          route,
+          list(
+            invite
+              ? [
+                  {
+                    ...item("invitations", invite.id, 1, true, {
+                      operation: "account_access_revoke_v1",
+                      values: { invitation_id: invite.id, center_id: I.center, person_id: person },
+                    }),
+                    state: invite.applied ? "accepted" : "pending",
+                    ...(k.include_pending_team_roles
+                      ? {
+                          instructor_classes: {
+                            requested: invite.requested,
+                            applied: invite.applied,
+                            skipped: invite.applied
+                              ? invite.requested.filter((id) => !invite.applied!.includes(id))
+                              : null,
+                          },
+                        }
+                      : {}),
+                  },
+                ]
+              : [],
+          ),
+        );
+      }
       if (r.operation === "account_link_remove_v1")
         return send(
           route,
@@ -563,7 +663,30 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
               : [],
           ),
         );
-      if (r.operation === "program_preview_v1") return send(route, list([]));
+      if (r.operation === "program_preview_v1")
+        return send(
+          route,
+          list(
+            state.programs.flatMap(({ classId, active, schedule }, index) => {
+              if (
+                k.class_id !== classId &&
+                !(Array.isArray(k.class_ids) && k.class_ids.includes(classId))
+              )
+                return [];
+              const programId = uid(2500 + index);
+              const current = item("program_versions", programId, 1, active, {
+                operation: "program_preview_v1",
+                values: {
+                  class_id: classId,
+                  program_id: programId,
+                  timezone: "Europe/Istanbul",
+                  ...(schedule ? { schedule } : {}),
+                },
+              });
+              return [current];
+            }),
+          ),
+        );
       if (r.operation === "availability_save_v1") {
         const resources = (
           Array.isArray(k.resources) ? k.resources : [k.resource]
@@ -591,6 +714,19 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
         );
       }
       if (r.operation === "availability_exception_save_v1") {
+        if (k.impact_interval) {
+          return send(route, {
+            ...list([]),
+            availability_impact: {
+              sessions: [],
+              total: 2,
+              reservations: 3,
+              pending_offers: 0,
+              center_version: state.centerVersion,
+              proof: `studio-impact-${state.centerVersion}`,
+            },
+          });
+        }
         const resources = (
           Array.isArray(k.resources) ? k.resources : [k.resource]
         ) as ResourceRef[];
@@ -684,6 +820,12 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
       if (prior) return send(route, { job_id: prior, state: "pending" });
       const jobId = uid(++serial);
       invitations.set(key, jobId);
+      if (Array.isArray(r.instructor_class_ids))
+        state.instructorInvites.set(String(r.person_id), {
+          id: uid(++serial),
+          requested: r.instructor_class_ids.map(String),
+          applied: null,
+        });
       state.effects.push(op);
       if (state.unknownOperation === op) {
         state.unknownOperation = null;
@@ -855,7 +997,19 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
       }
     } else if (op === "availability_exception_save_v1") {
       if (r.expected_version !== state.centerVersion) return fail(route, "VERSION_CONFLICT");
-      if (r.action === "cancel") {
+      if (
+        r.session_action === "cancel" &&
+        r.impact_proof !== `studio-impact-${state.centerVersion}`
+      )
+        return fail(route, "PREVIEW_STALE");
+      if (r.action === "approve" || r.action === "reject") {
+        const closure = state.closures.find((item) => item.id === r.exception_id);
+        if (!closure || closure.state !== "pending") return fail(route, "INVALID_STATE_TRANSITION");
+        expect(r.resource).toEqual(closure.resource);
+        expect(r.interval).toBeUndefined();
+        closure.state = r.action === "approve" ? "active" : "rejected";
+        primary = closure.id;
+      } else if (r.action === "cancel") {
         const closure = state.closures.find((item) => item.id === r.exception_id);
         if (!closure || closure.state !== "active") return fail(route, "VERSION_CONFLICT");
         expect(r.resource).toEqual(closure.resource);
@@ -867,7 +1021,7 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
         state.closures.push({
           id: primary,
           state: "active",
-          resource: r.resource as { kind: "person" | "room"; id: string },
+          resource: r.resource as (typeof state.closures)[number]["resource"],
           interval: r.interval as { starts_at: string; ends_at: string },
         });
       state.centerVersion++;
@@ -883,13 +1037,18 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
       )
         return fail(route, "VERSION_CONFLICT");
       version = predecessor ? predecessor.version + 1 : 1;
+      const valid = r.valid as AgreementVersionView["valid"];
+      const storedInstant = (value: string) => new Date(value).toISOString().replace(".000Z", "Z");
       state.agreements.push({
         id: primary,
         person_id: String(r.person_id),
         center_id: I.center,
         discipline_id: String(r.discipline_id),
         format: r.format as AgreementVersionView["format"],
-        valid: r.valid as AgreementVersionView["valid"],
+        valid: {
+          starts_at: storedInstant(valid.starts_at),
+          ends_at: valid.ends_at ? storedInstant(valid.ends_at) : null,
+        },
         terms: r.terms as AgreementVersionView["terms"],
         supersedes_id: predecessor?.id ?? null,
         version,
@@ -912,7 +1071,40 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
     }
     return send(route, receipt);
   });
-  return state;
+  return Object.assign(state, {
+    acceptInstructorInvitation(personId: string) {
+      const invite = state.instructorInvites.get(personId);
+      if (!invite || invite.applied) throw new Error("Fixture instructor invitation missing");
+      state.accountLinked = true;
+      invite.applied = invite.requested.filter((id) =>
+        state.lessons.some((lesson) => lesson.id === id && lesson.active),
+      );
+      state.roles.push({
+        id: uid(++serial),
+        personId,
+        active: true,
+        version: 1,
+        accountAccessGranted: true,
+      });
+      for (const classId of invite.applied) {
+        const person = state.people.find((candidate) => candidate.id === personId);
+        const disciplineId = state.lessons.find((lesson) => lesson.id === classId)?.disciplineId;
+        if (
+          person &&
+          disciplineId &&
+          !person.discipline_relationships.some((row) => row.discipline_id === disciplineId)
+        )
+          person.discipline_relationships.push({
+            center_id: I.center,
+            discipline_id: disciplineId,
+            kind: "instructor",
+            state: "active",
+            version: 1,
+          });
+        state.assignments.push({ id: uid(++serial), classId, personId, active: true, version: 1 });
+      }
+    },
+  });
 }
 export async function openStudio(page: Page) {
   await restoreAuthState(page);

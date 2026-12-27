@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { invalidateLeadPages, leadsKeys } from "./leads-query";
 import { useLeadFollowupOutcomes } from "./use-lead-followup-outcomes";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
@@ -52,6 +53,7 @@ export function LeadsContent({
   onLockChange: (locked: boolean) => void;
   preservePending?: boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation(),
     router = useRouter(),
     navigate = useNavigate(),
@@ -291,7 +293,7 @@ export function LeadsContent({
   const work = current && !workSummary.isError ? workSummary.data : undefined;
   const activeTab = !advanced && tab === "board" ? "list" : tab;
 
-  const receivedDate = new Intl.DateTimeFormat("tr-TR", {
+  const receivedDate = displayDateTime("tr-TR", {
     day: "numeric",
     month: "short",
     hour: "2-digit",
@@ -308,10 +310,11 @@ export function LeadsContent({
         })
       : undefined;
   const currentDay = leadDay && data ? leadDay.format(new Date(data.as_of)) : undefined;
-  const dueDay = new Intl.DateTimeFormat("tr-TR", {
+  const dueDay = displayDateTime("tr-TR", {
     day: "numeric",
     month: "short",
     timeZone: timezone,
+    year: "numeric",
   });
   const dueWeekday = new Intl.DateTimeFormat("tr-TR", { weekday: "short", timeZone: timezone });
   const sourceName = (source: string) =>

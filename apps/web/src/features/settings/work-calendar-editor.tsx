@@ -1,3 +1,4 @@
+import { formatDisplayClock, formatDisplayDay } from "../../lib/display-date-time";
 import { ZodError } from "zod";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -138,8 +139,7 @@ export function WorkCalendarEditor({
       .map((day) => workCalendarDays[day - 1])
       .filter((day) => day !== undefined)
       .map((day) => t(($) => $.studio.days[day]));
-    const date = (value: string) => value.split("-").reverse().join(".");
-    return `${dayLabels.join(", ")}: ${row.local_start}–${row.local_end}; ${date(row.valid_from)} → ${row.valid_until ? date(row.valid_until) : t(($) => $.workCalendar.openEnded)}`;
+    return `${dayLabels.join(", ")}: ${formatDisplayClock(row.local_start)}–${formatDisplayClock(row.local_end)}; ${formatDisplayDay(row.valid_from)} → ${row.valid_until ? formatDisplayDay(row.valid_until) : t(($) => $.workCalendar.openEnded)}`;
   }
   function reload() {
     if (!locked) {

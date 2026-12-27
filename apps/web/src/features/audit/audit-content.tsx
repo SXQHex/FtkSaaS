@@ -1,3 +1,4 @@
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { saveDownload } from "../../lib/save-download";
 import { BackendError, isTemporaryFailure } from "../../lib/backend";
@@ -74,6 +75,7 @@ export function AuditContent({
   onLockChange: (value: boolean) => void;
   preservePending?: boolean;
 }) {
+  const displayTimeZone = useDisplayTimeZone();
   const { t } = useTranslation();
   const [tab, setTab] = useState<"records" | "operations">("records");
   const [filter, setFilter] = useState<AuditFilter>({
@@ -182,7 +184,7 @@ export function AuditContent({
         }
       : undefined,
   );
-  const text = auditText(t, timezone, anchor);
+  const text = auditText(t, displayTimeZone ?? timezone, anchor);
   const modules = auditModules
     .map((id) => ({ id, label: t(($) => $.audit.modules[id]) }))
     .sort((left, right) => left.label.localeCompare(right.label, "tr"));
@@ -601,7 +603,7 @@ export function AuditContent({
             details: isOrganizationRecord(detail)
               ? [...description.details, t(($) => $.audit.organizationRecord)]
               : description.details,
-            date: `${text.date(detail.created_at)} (${timezone})`,
+            date: text.date(detail.created_at),
             module: moduleLabel(description.module),
             result: detail.result,
             retention: retention(detail),

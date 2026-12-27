@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -38,6 +39,7 @@ export function InstructorEarningsContent({
   onLockChange: (value: boolean) => void;
   preservePending?: boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation(),
     router = useRouter();
   const { workspace, center, identity, self } = useInstructorScope(scope, preservePending);
@@ -192,7 +194,10 @@ export function InstructorEarningsContent({
       </>
     );
   const rows = !query.isError ? query.data?.items : undefined;
-  const date = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeZone: center.timezone });
+  const date = displayDateTime("tr-TR", {
+    dateStyle: "medium",
+    timeZone: center.timezone,
+  });
   const agreementRows = !agreements.isError ? agreements.data?.agreements : undefined;
   const agreement = agreementRows?.find((row) => row.id === agreementId) ?? agreementRows?.[0];
   const next = tab === "payments" ? payments.data?.next_cursor : query.data?.next_cursor;
@@ -493,6 +498,7 @@ function InstructorAgreementSummary({
   timezone: string;
   onOpenDocument: () => void;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const terms = useMemo(() => termsDraft(row.terms), [row.terms]);
   const fixed = row.terms.components.find(
@@ -507,7 +513,7 @@ function InstructorAgreementSummary({
         {" · "}
         {t(($) => $.instructorEarnings.agreementVersion, {
           version: row.version,
-          date: new Intl.DateTimeFormat("tr-TR", {
+          date: displayDateTime("tr-TR", {
             dateStyle: "medium",
             timeZone: timezone,
           }).format(new Date(row.valid.starts_at)),

@@ -491,7 +491,7 @@ const paymentTime = "2026-11-16T12:00:00Z";
 const initialPeriod = "2026-11-15T00:00:00Z";
 const paidPeriod = "2026-12-15T00:00:00Z";
 const initialGrace = "2026-11-22T12:00:00Z";
-const extendedGrace = "2026-11-25T13:30:00Z";
+const extendedGrace = "2026-11-25T21:30:00.000Z";
 const intendedGraceInput = "2026-11-25T13:30";
 
 async function billingFixture(page: import("@playwright/test").Page) {
@@ -607,10 +607,10 @@ async function billingFixture(page: import("@playwright/test").Page) {
       if (!operator) return deny();
       expect(request).toMatchObject({
         org_id: billingOrg,
-        until: extendedGrace,
+        until: "2026-11-25T13:30:00-08:00",
         reason: "Sentetik işlem gerekçesi",
       });
-      subscription.grace_until = request.until;
+      subscription.grace_until = new Date(request.until).toISOString();
       subscription.version++;
       return send({ ...nativeMutation(subscription.id), version: subscription.version });
     }
@@ -752,32 +752,41 @@ test("operator detects a changed payment before writing and refuses a decision a
   expect(f.writes).toEqual([]);
 });
 
-test("operator sees the live grace limit and only extends it after reviewing an absolute UTC deadline", async ({
-  page,
-}) => {
-  const f = await billingFixture(page);
-  await page.setViewportSize({ width: 320, height: 900 });
-  await signIn(page);
-  await page.goto(billingOrgUrl);
-  const form = page.getByRole("form", { name: billing.extend, exact: true });
-  const until = form.getByLabel(billing.newUntil, { exact: true });
-  const action = form.getByRole("button", { name: billing.extend, exact: true });
-  await until.fill("2026-11-22T12:00");
-  await activate(action);
-  await expect(until).toBeFocused();
-  await expect(until).toHaveAccessibleDescription(billing.untilError);
-  expect(f.writes).toEqual([]);
-  await until.fill(intendedGraceInput);
-  await form.getByLabel(text.reason, { exact: true }).fill("Sentetik işlem gerekçesi");
-  await activate(action);
-  const dialog = await applyBillingReview(page, billing.extend);
-  await expectCompletion(page, text.completed.grace, dialog);
-  await expect(page.getByText(/25 Kas 2026.*13:30 UTC/)).toBeVisible();
-  await expect(activityLog(page).getByRole("listitem")).toContainText(
-    activity.actions.graceExtended,
-  );
-  expect(f.subscription.grace_until).toBe(extendedGrace);
-  expect(f.writes).toHaveLength(1);
+test.describe("platform with automatic timezone", () => {
+  test.use({ timezoneId: "America/Los_Angeles" });
+  test("operator sees the live grace limit and only extends it after reviewing the local deadline", async ({
+    page,
+  }) => {
+    const f = await billingFixture(page);
+    await page.setViewportSize({ width: 320, height: 900 });
+    await signIn(page);
+    await page.goto(billingOrgUrl);
+    const form = page.getByRole("form", { name: billing.extend, exact: true });
+    const until = form.getByLabel(billing.newUntil, { exact: true });
+    const action = form.getByRole("button", { name: billing.extend, exact: true });
+    await until.fill("2026-11-22T04:00");
+    await activate(action);
+    await expect(until).toBeFocused();
+    await expect(until).toHaveAccessibleDescription(billing.untilError);
+    expect(f.writes).toEqual([]);
+    await until.fill(intendedGraceInput);
+    await form.getByLabel(text.reason, { exact: true }).fill("Sentetik işlem gerekçesi");
+    await activate(action);
+    await expect(page.getByRole("dialog", { name: billing.extend })).toContainText(
+      "25 Kas 2026 13:30",
+    );
+    const dialog = await applyBillingReview(page, billing.extend);
+    await expectCompletion(page, text.completed.grace, dialog);
+    const current = page.locator("dl").filter({ hasText: billing.currentIsFloor });
+    await expect(current.locator(`time[datetime="${extendedGrace}"]`)).toHaveText(
+      "25 Kas 2026 13:30",
+    );
+    await expect(activityLog(page).getByRole("listitem")).toContainText(
+      activity.actions.graceExtended,
+    );
+    expect(f.subscription.grace_until).toBe(extendedGrace);
+    expect(f.writes).toHaveLength(1);
+  });
 });
 
 test("platform creates a queued studio and a direct organization with a published initial plan", async ({

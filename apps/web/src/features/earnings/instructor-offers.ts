@@ -1,3 +1,4 @@
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import type {
@@ -13,7 +14,7 @@ import { getTemporal } from "../../lib/temporal";
 import { readScheduleRange, readScheduleSession } from "../schedule/schedule-read";
 
 export function sessionTime(timezone: string, s: { starts_at: string; ends_at: string }) {
-  const fmt = new Intl.DateTimeFormat("tr-TR", {
+  const fmt = createDisplayDateTimeFormat("tr-TR", {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: timezone,

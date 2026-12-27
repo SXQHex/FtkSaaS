@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -24,6 +25,7 @@ export function ScheduleReplacements({
   timezone: string;
   onAccessLost: (error: unknown) => boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const query = useQuery({
     queryKey: ["schedule-replacements", scope.accountId, scope.orgId, scope.centerId, sessionId],
@@ -33,7 +35,7 @@ export function ScheduleReplacements({
   useEffect(() => {
     if (query.error) onAccessLost(query.error);
   }, [query.error, onAccessLost]);
-  const date = new Intl.DateTimeFormat("tr-TR", {
+  const date = displayDateTime("tr-TR", {
     timeZone: timezone,
     dateStyle: "short",
     timeStyle: "short",

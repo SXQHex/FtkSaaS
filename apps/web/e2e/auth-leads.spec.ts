@@ -499,8 +499,7 @@ test("a new future followup rereads its native activity and due instant", async 
   await activate(dialog.getByRole("button", { name: "Takip veya not ekle", exact: true }));
   await dialog.getByLabel("Faaliyet türü", { exact: true }).selectOption("followup");
   const due = dialog.getByLabel("Ne zaman", { exact: true });
-  await expect(due).toHaveAttribute("aria-describedby", "lead-due-hint");
-  await expect(due).toHaveAccessibleDescription(/saat diliminde/i);
+  await expect(due).toHaveAttribute("type", "datetime-local");
   await due.fill("2026-11-21T16:00");
   await dialog.getByLabel("Not", { exact: true }).fill("Programı paylaş");
   await activate(

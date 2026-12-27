@@ -147,8 +147,8 @@ describe("scoped access directory", () => {
     const timezone = "America/New_York";
     expect(invitationDirectoryRows(source, scope.centerId, timezone)[0]).toMatchObject({
       sentAt,
-      sentDate: "7 Mar",
-      expiresDate: "8 Mar",
+      sentDate: "7 Mar 2026",
+      expiresDate: "8 Mar 2026",
       remainingDays: 1,
     });
     expect(

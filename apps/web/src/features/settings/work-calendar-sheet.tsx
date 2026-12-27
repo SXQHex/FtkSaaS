@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { workCalendarDays } from "./work-calendar";
 import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -46,6 +47,7 @@ export function WorkCalendarSheet({
   onReview: () => void;
   onClose: () => void;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation(),
     prefix = useId();
   const update = (
@@ -241,14 +243,14 @@ export function WorkCalendarSheet({
                 {value.closures.map((closure, i) => (
                   <li key={i} className="break-words">
                     {timezone &&
-                      new Intl.DateTimeFormat("tr-TR", {
+                      displayDateTime("tr-TR", {
                         timeZone: timezone,
                         dateStyle: "short",
                         timeStyle: "short",
                       }).format(new Date(closure.starts_at))}{" "}
                     —{" "}
                     {timezone &&
-                      new Intl.DateTimeFormat("tr-TR", {
+                      displayDateTime("tr-TR", {
                         timeZone: timezone,
                         dateStyle: "short",
                         timeStyle: "short",

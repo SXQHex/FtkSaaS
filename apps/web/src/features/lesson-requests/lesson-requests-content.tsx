@@ -1,3 +1,4 @@
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { offersAction } from "../workspace/workspace";
 import { invalidateAndReadFirstPage } from "../../lib/cache-invalidation";
@@ -34,6 +35,7 @@ export function LessonRequestsContent({
   preservePending?: boolean;
   requestId?: string;
 }) {
+  const displayTimeZone = useDisplayTimeZone();
   const { t } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient();
@@ -94,7 +96,7 @@ export function LessonRequestsContent({
     [onLockChange],
   );
   const unknown = t(($) => $.lessonRequests.unknown);
-  const format = center ? lessonRequestDateFormat(center.timezone) : undefined;
+  const format = center ? lessonRequestDateFormat(displayTimeZone ?? center.timezone) : undefined;
   const rows: RequestRow[] | null =
     !query.isError && query.data && format
       ? query.data.items.map(({ detail, person, instructor }) => {

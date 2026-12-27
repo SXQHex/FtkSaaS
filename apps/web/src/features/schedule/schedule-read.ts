@@ -51,7 +51,9 @@ export async function readScheduleSources(
 ) {
   const [center, resources, instructors] = await Promise.all([
     verifiedCenter ?? readClosureContext(scope, readContext).then((context) => context.center),
-    access === "view" ? noResources : readStudioResources(scope, readContext),
+    access === "view"
+      ? noResources
+      : readStudioResources(scope, readContext, undefined, access === "decide"),
     readScheduleInstructors(scope, access, readContext),
   ]);
   return { scope: { ...scope }, center, resources, instructors };
@@ -102,7 +104,7 @@ type ScheduleRangeSession = Pick<
   | "capacity"
   | "assignments"
   | "room_labels"
-> & { instructor_labels?: { person_id: string; name: string }[] };
+> & { discipline_id?: string | null; instructor_labels?: { person_id: string; name: string }[] };
 export type ScheduleReadItem =
   | { type: "session"; item: CalendarItem; session: ScheduleRangeSession }
   | { type: "event"; item: CalendarItem };

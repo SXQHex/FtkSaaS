@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@ftksaas/ui/components/button";
@@ -33,6 +34,7 @@ export function SettingsPeriodEditor({
   onLockChange: (value: boolean) => void;
   onAccessLost: (cause: unknown) => boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const [selected, setSelected] = useState<string | null>(null),
     [review, setReview] = useState<SettingsPeriodIntent>(),
@@ -73,7 +75,7 @@ export function SettingsPeriodEditor({
     .filter(Boolean)
     .join(" ");
   const date = (value: string) =>
-    new Intl.DateTimeFormat("tr-TR", {
+    displayDateTime("tr-TR", {
       dateStyle: "short",
       timeStyle: "short",
       timeZone: timezone,

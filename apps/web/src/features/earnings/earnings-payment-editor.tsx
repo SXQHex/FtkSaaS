@@ -314,7 +314,6 @@ export function EarningsPaymentEditor({
             ].join(" · ")
           : t(($) => $.earnings.payDescription)
       }
-      timeHint={t(($) => $.earnings.paymentInputHint, { timezone })}
       showMethod={!before?.payment}
       showReference={
         fields.method !== "" && fields.method !== "cash" && !before?.payment?.reference?.trim()

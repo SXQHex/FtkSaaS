@@ -55,7 +55,7 @@ function draft(): EventDraft {
     address: "Açık adres",
     nominal: "10",
     maximum: "16",
-    fee: "45000",
+    fee: "450",
     currency: "TRY",
     fullPayment: true,
     before: "release",

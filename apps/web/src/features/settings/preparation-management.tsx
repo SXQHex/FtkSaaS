@@ -1,3 +1,5 @@
+import { formatDisplayClock } from "../../lib/display-date-time";
+import { bookingCategories, categoryCount } from "../../lib/booking-categories";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@ftksaas/ui/components/button";
@@ -131,8 +133,8 @@ export function PreparationManagement({
             start: terms.local_start,
             duration: String(terms.duration_minutes),
             total: String(terms.capacity.total),
-            male: terms.capacity.categories ? String(terms.capacity.categories.male) : "",
-            female: terms.capacity.categories ? String(terms.capacity.categories.female) : "",
+            male: String(categoryCount(terms.capacity.categories, "male") ?? ""),
+            female: String(categoryCount(terms.capacity.categories, "female") ?? ""),
           }
         : emptyProgram,
     );
@@ -160,10 +162,15 @@ export function PreparationManagement({
       const days = terms.weekdays
         .map((day) => t(($) => $.schedule.weekdays[weekdays[day - 1]!]))
         .join(", ");
-      const counts = terms.capacity.categories
-        ? ` · ${t(($) => $.schedule.capacityCategories.male)} ${terms.capacity.categories.male} · ${t(($) => $.schedule.capacityCategories.female)} ${terms.capacity.categories.female}`
-        : "";
-      return `${row.name} · ${days} · ${terms.local_start} · ${terms.duration_minutes} dk · ${t(($) => $.schedule.capacity)} ${terms.capacity.total}${counts}`;
+      const counts = bookingCategories
+        .flatMap((category) => {
+          const count = categoryCount(terms.capacity.categories, category);
+          return count === undefined
+            ? []
+            : [` · ${t(($) => $.schedule.capacityCategories[category])} ${count}`];
+        })
+        .join("");
+      return `${row.name} · ${days} · ${formatDisplayClock(terms.local_start)} · ${terms.duration_minutes} dk · ${t(($) => $.schedule.capacity)} ${terms.capacity.total}${counts}`;
     }
     if ("terms" in terms) {
       const value = terms.terms;

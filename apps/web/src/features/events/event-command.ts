@@ -1,3 +1,4 @@
+import { majorAmountForInput, parseMajorAmount } from "../../lib/money";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import type {
@@ -9,7 +10,11 @@ import type {
 import { BackendError } from "../../lib/backend";
 import { scopedBackend, type ClientScope } from "../../lib/scoped-backend";
 import { getTemporal } from "../../lib/temporal";
-import { scheduleTimeChoices, ScheduleTimeError } from "../schedule/schedule-time";
+import {
+  scheduleOffsetDisplayChoices,
+  scheduleTimeChoices,
+  ScheduleTimeError,
+} from "../schedule/schedule-time";
 import { readEvent } from "./events-read";
 import { emptyEventDraft, type EventDraft } from "./event-draft";
 
@@ -26,7 +31,11 @@ const integer = (value: string) =>
     .nonnegative()
     .safe()
     .parse(Number(z.string().regex(/^\d+$/).parse(value)));
-const money = (value: string) => BigInt(z.string().regex(/^\d+$/).parse(value)).toString();
+function money(value: string, currency: string) {
+  const minor = parseMajorAmount(value, currency);
+  if (minor === undefined) throw new Error("EVENT_INVALID");
+  return minor;
+}
 const currency = (value: string) =>
   z
     .string()
@@ -52,7 +61,7 @@ export function eventTermsDraft(capacity: EventCapacity, terms: EventTerms) {
   return {
     kind,
     ...eventCapacityDraft(capacity),
-    fee: terms.fee_minor,
+    fee: majorAmountForInput(terms.fee_minor, terms.currency),
     currency: terms.currency,
     fullPayment: terms.full_payment_required,
     productIds: [...terms.allowed_product_version_ids],
@@ -62,7 +71,7 @@ export function eventTermsDraft(capacity: EventCapacity, terms: EventTerms) {
     after: terms.cancellation.after_cutoff,
     noShow: terms.cancellation.no_show,
     refund: terms.refund.method,
-    usedUnit: terms.refund.used_unit_minor ?? "",
+    usedUnit: majorAmountForInput(terms.refund.used_unit_minor ?? "", terms.currency),
   };
 }
 
@@ -111,7 +120,7 @@ export async function eventDraft(
     duties: duties.map((row) => ({
       personId: row.person_id,
       duty: row.duty,
-      fee: row.fee_minor,
+      fee: row.fee_minor ? majorAmountForInput(row.fee_minor, row.currency) : "",
       currency: row.currency,
     })),
     reviewed: false,
@@ -146,7 +155,7 @@ export async function eventWallInstant(
   const { local, offsets } = await scheduleTimeChoices(timezone, date, time);
   if (offsets.length && !offsets.includes(offset))
     throw new ScheduleTimeError("SCHEDULE_TIME_AMBIGUOUS", [
-      { date: label, choices: offsets.map((offset) => ({ id: offset, label: `UTC${offset}` })) },
+      { date: label, choices: scheduleOffsetDisplayChoices(offsets, time) },
     ]);
   return T.ZonedDateTime.from(
     {
@@ -168,7 +177,7 @@ export function eventTermsInput(
   existingUsage?: EventTerms["package_usage"],
 ): EventTerms {
   return {
-    fee_minor: money(draft.fee),
+    fee_minor: money(draft.fee, draft.currency),
     currency: currency(draft.currency),
     full_payment_required: draft.fullPayment,
     allowed_product_version_ids: unique(draft.productIds),
@@ -187,7 +196,9 @@ export function eventTermsInput(
       method: z
         .enum(["none", "credit_ratio", "used_at_unit_price", "time_ratio"])
         .parse(draft.refund),
-      ...(draft.refund === "used_at_unit_price" ? { used_unit_minor: money(draft.usedUnit) } : {}),
+      ...(draft.refund === "used_at_unit_price"
+        ? { used_unit_minor: money(draft.usedUnit, draft.currency) }
+        : {}),
     },
   };
 }
@@ -215,7 +226,7 @@ export async function eventSaveIntent(
   if (
     setsTerms &&
     draft.kind === "practice" &&
-    (!unique(draft.productIds).length || BigInt(money(draft.fee)) !== 0n)
+    (!unique(draft.productIds).length || BigInt(money(draft.fee, draft.currency)) !== 0n)
   )
     throw new Error("EVENT_INVALID");
   const capacity = eventCapacityInput(draft);
@@ -268,7 +279,9 @@ export async function eventSaveIntent(
     assignments: draft.duties.map((row) => ({
       person_id: z.uuid().parse(row.personId),
       duty: row.duty,
-      ...(setsTerms ? { fee_minor: money(row.fee), currency: currency(row.currency) } : {}),
+      ...(setsTerms
+        ? { fee_minor: money(row.fee, row.currency), currency: currency(row.currency) }
+        : {}),
     })),
   };
   if (

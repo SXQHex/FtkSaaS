@@ -8,6 +8,7 @@ import type {
   ManagementStateView,
   PersonView,
   ResourceRef,
+  StudioResource,
 } from "@ftksaas/api-contracts";
 
 export interface InstructorRecord {
@@ -24,9 +25,9 @@ export interface AvailabilityRecord {
 }
 export interface ClosureRecord {
   id: string;
-  resource: ResourceRef;
+  resource: StudioResource;
   interval: Interval;
-  state: "active" | "cancelled";
+  state: "active" | "pending" | "rejected" | "cancelled";
   // The API intentionally does not expose the saved reason. Do not substitute
   // a fabricated reason or treat an omitted value as an empty saved reason.
 }
@@ -170,15 +171,13 @@ function batches<T>(values: T[]) {
   );
 }
 
-function resourceKey({ kind, id }: ResourceRef) {
+function resourceKey({ kind, id }: StudioResource) {
   return kind + "/" + id;
 }
 
-function resourceSelector([resource, ...rest]: ResourceRef[]) {
+function resourceSelector<T extends StudioResource>([resource, ...rest]: T[]) {
   if (!resource) throw new Error("STUDIO_UNAVAILABLE");
-  return rest.length
-    ? { resources: [resource, ...rest] as [ResourceRef, ...ResourceRef[]] }
-    : { resource };
+  return rest.length ? { resources: [resource, ...rest] as [T, ...T[]] } : { resource };
 }
 
 export async function readStudioPrograms(
@@ -268,7 +267,7 @@ export async function readStudioAvailabilityByResource(
 
 export async function readStudioClosures(
   scope: StudioScope,
-  resource: ResourceRef | ResourceRef[],
+  resource: StudioResource | StudioResource[],
   readContext?: AccountReadContext,
 ): Promise<ClosureRecord[]> {
   const resources = Array.isArray(resource) ? resource : [resource];
@@ -284,7 +283,10 @@ export async function readStudioClosures(
       );
       for (const item of items) {
         if (
-          (item.state !== "active" && item.state !== "cancelled") ||
+          (item.state !== "active" &&
+            item.state !== "pending" &&
+            item.state !== "rejected" &&
+            item.state !== "cancelled") ||
           !item.exists ||
           item.entity?.type !== "availability_exceptions" ||
           item.current?.operation !== "availability_exception_save_v1" ||
@@ -310,6 +312,7 @@ export async function readStudioAgreements(
   personId: string | string[],
   readContext?: AccountReadContext,
   signal = readContext?.signal,
+  weekStart?: string,
 ) {
   const groups = batches(typeof personId === "string" ? [personId] : personId);
   if (!groups.length) return [];
@@ -324,6 +327,8 @@ export async function readStudioAgreements(
           org_id: scope.orgId,
           center_id: scope.centerId,
           ...(rest.length ? { person_ids: [first!, ...rest] } : { person_id: first! }),
+          ...(weekStart ? { week_start: weekStart } : {}),
+          include_acceptance: true,
           page: { limit: 50, ...(cursor ? { cursor } : {}) },
         }),
       );

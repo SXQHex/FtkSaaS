@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BackendError } from "../../lib/backend";
@@ -34,6 +35,7 @@ export function SettingsUpgradeEditor({
   onLockChange: (value: boolean) => void;
   onAccessLost: (cause: unknown) => boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const [selected, setSelected] = useState<string | null>(null),
     [result, setResult] = useState<UpgradeResult>(),
@@ -73,7 +75,7 @@ export function SettingsUpgradeEditor({
     return () => onLockChange(false);
   }, [locked, onLockChange]);
   const date = (value: string) =>
-    new Intl.DateTimeFormat("tr-TR", {
+    displayDateTime("tr-TR", {
       dateStyle: "short",
       timeStyle: "short",
       timeZone: timezone,

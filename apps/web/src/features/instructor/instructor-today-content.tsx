@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -32,6 +33,7 @@ export function InstructorTodayContent({
   onSchedule?: () => void;
   onOpen?: (id: string) => void;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t, i18n } = useTranslation(),
     router = useRouter();
   const locale = i18n.language;
@@ -148,14 +150,20 @@ export function InstructorTodayContent({
   const source =
     enabled && period.data && !period.isError && items ? { period: period.data, items } : undefined;
   const time = center
-    ? new Intl.DateTimeFormat(locale, {
+    ? displayDateTime(locale, {
         hour: "2-digit",
         minute: "2-digit",
         timeZone: center.timezone,
       })
     : undefined;
   const date = center
-    ? `${new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: center.timezone }).format(now)}, ${new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: center.timezone }).format(now)}`
+    ? displayDateTime(locale, {
+        weekday: "long",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: center.timezone,
+      }).format(now)
     : unknown;
   const month = center
     ? new Intl.DateTimeFormat(locale, { month: "long", timeZone: center.timezone }).format(
@@ -236,9 +244,6 @@ export function InstructorTodayContent({
   const availableEarnings = source && !earnings.isError ? earnings.data : undefined;
   const data: InstructorTodayData = {
     date,
-    timezone: center
-      ? t(($) => $.instructorToday.timezone, { timezone: center.timezone })
-      : unknown,
     attendanceHint: t(($) => $.instructorToday.attendanceHint),
     metrics: {
       today: {

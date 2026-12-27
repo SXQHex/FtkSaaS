@@ -1,3 +1,4 @@
+import { formatDisplayDay, formatDisplayClock } from "../../lib/display-date-time";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useBlocker } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -11,12 +12,17 @@ import {
   loadAvailability,
   saveAvailabilityStep,
   type AvailabilityBase,
+  type AvailabilityDates,
   type AvailabilityIntent,
 } from "./availability-edit";
 import type { StudioScope } from "./studio";
 import type { StudioInstructor, StudioRoom } from "./studio-view";
-import { Field, FieldLabel } from "@ftksaas/ui/components/field";
-import { NativeSelect } from "@ftksaas/ui/components/native-select";
+import {
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@ftksaas/ui/components/dropdown-menu";
+import { AvailabilityPeriodDialog } from "./availability-period-dialog";
 import { ResourceLifecycleController } from "./resource-lifecycle-controller";
 import { AvailabilityRetireMenu } from "./resource-lifecycle-dialog";
 import { Button } from "@ftksaas/ui/components/button";
@@ -31,6 +37,11 @@ const weekdayNames = [
   "saturday",
   "sunday",
 ] as const;
+
+function defaultPeriod(records: AvailabilityBase["records"]) {
+  const periods = new Set(records.map(availabilityPeriod));
+  return periods.size === 1 ? (periods.values().next().value ?? "") : periods.size ? "" : "new";
+}
 
 type Notice =
   | "ready"
@@ -51,9 +62,11 @@ export function StudioAvailabilityReader({
   onLockChange,
   onRefresh,
   timezone,
+  today,
 }: {
   scope: StudioScope;
   timezone?: string;
+  today?: string;
   instructors: StudioInstructor[];
   rooms: StudioRoom[];
   onLockChange: (value: boolean) => void;
@@ -63,6 +76,8 @@ export function StudioAvailabilityReader({
   const [retiringId, setRetiringId] = useState<string>();
   const [resourceKey, setResourceKey] = useState("");
   const [periodId, setPeriodId] = useState("");
+  const [periodDialogOpen, setPeriodDialogOpen] = useState(false);
+  const [newPeriod, setNewPeriod] = useState<AvailabilityDates>();
   const [base, setBase] = useState<AvailabilityBase>();
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState<Notice>("ready");
@@ -100,11 +115,34 @@ export function StudioAvailabilityReader({
       : undefined;
   const periods = [...new Set(rows?.map(availabilityPeriod) ?? [])];
   const original = rows?.filter((item) => availabilityPeriod(item) === periodId) ?? [];
-  const valuesKnown = Boolean(rows && (periodId === "new" || original.length));
+  const defaultDates = { validFrom: today ?? "", validUntil: "" };
+  const dates = periodId === "new" ? (newPeriod ?? defaultDates) : undefined;
+  const valuesKnown = Boolean(rows && (dates?.validFrom || original.length));
+  const periodActionsDisabled =
+    dirty ||
+    busy ||
+    preventLeave ||
+    !["ready", "saved", "invalid", "remove-unsupported"].includes(notice);
+  const formatPeriod = (from: string, until?: string | null) =>
+    formatDisplayDay(from) +
+    " – " +
+    (until ? formatDisplayDay(until) : t(($) => $.studio.noEndDate));
+  const periodLabel = original[0]
+    ? formatPeriod(original[0].rule.valid_from, original[0].rule.valid_until)
+    : dates?.validFrom
+      ? formatPeriod(dates.validFrom, dates.validUntil)
+      : "";
   const editable = Boolean(
     valuesKnown && !busy && ["ready", "saved", "invalid", "remove-unsupported"].includes(notice),
   );
-  const initialByInstructor = valuesKnown ? { [resourceKey]: availabilityDraft(original) } : {};
+  const initialByInstructor = valuesKnown
+    ? {
+        [resourceKey]: {
+          ...availabilityDraft(original, selected?.resource.kind === "person"),
+          ...dates,
+        },
+      }
+    : {};
   useLayoutEffect(() => {
     mounted.current = true;
     return () => {
@@ -130,6 +168,7 @@ export function StudioAvailabilityReader({
     setRetiringId(undefined);
     setResourceKey(id);
     setPeriodId("");
+    setNewPeriod(undefined);
     setBase(undefined);
     setProgress({ done: 0, total: 0 });
     pending.current = undefined;
@@ -145,7 +184,7 @@ export function StudioAvailabilityReader({
       const result = await loadAvailability(scope, choice!.resource);
       if (!mounted.current || current !== generation.current) return;
       setBase(result);
-      setPeriodId(result.records.length ? "" : "new");
+      setPeriodId(defaultPeriod(result.records));
       setRevision((value) => value + 1);
       setNotice("ready");
     } catch {
@@ -168,9 +207,7 @@ export function StudioAvailabilityReader({
     setPeriodId(
       next.records.some((item) => availabilityPeriod(item) === wanted)
         ? wanted
-        : next.records.length
-          ? ""
-          : "new",
+        : defaultPeriod(next.records),
     );
     setRevision((value) => value + 1);
     pending.current = undefined;
@@ -276,10 +313,10 @@ export function StudioAvailabilityReader({
                   : notice === "saved-unread"
                     ? t(($) => $.studio.availabilitySavedUnread)
                     : !rows?.length
-                      ? t(($) => $.studio.noAvailabilityRules)
-                      : !periodId
-                        ? t(($) => $.studio.chooseAvailabilityPeriod)
-                        : t(($) => $.studio.availabilityWriteHint);
+                      ? selected?.resource.kind === "person"
+                        ? t(($) => $.studio.availabilityAllDay)
+                        : t(($) => $.studio.noAvailabilityRules)
+                      : undefined;
   return (
     <>
       <AvailabilityPanel
@@ -300,77 +337,94 @@ export function StudioAvailabilityReader({
         onSave={(draft) => {
           void write(draft);
         }}
-        notice={message}
+        notice={
+          notice === "loading" ||
+          notice === "read-error" ||
+          (rows?.length === 0 && notice === "ready")
+            ? message
+            : undefined
+        }
         periodControl={
-          <div className="flex flex-wrap items-end gap-3 px-5 pb-3">
+          <>
             {base && (
-              <Field className="w-full gap-1.5 sm:max-w-sm">
-                <FieldLabel htmlFor="availability-period">
-                  {t(($) => $.studio.availabilityPeriod)}
-                </FieldLabel>
-                <NativeSelect
-                  id="availability-period"
-                  className="w-full"
-                  value={periodId}
-                  disabled={
-                    dirty ||
-                    busy ||
-                    preventLeave ||
-                    !["ready", "saved", "invalid", "remove-unsupported"].includes(notice)
-                  }
-                  onChange={(event) => {
-                    setPeriodId(event.target.value);
-                    setNotice("ready");
-                  }}
+              <div className="flex items-center gap-2 px-5 pb-3">
+                <DropdownMenuTrigger>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="max-[560px]:px-1.5 max-[560px]:text-xs"
+                    isDisabled={periodActionsDisabled}
+                  >
+                    {t(($) => $.studio.availabilityPeriodActions)}
+                  </Button>
+                  <DropdownMenu aria-label={t(($) => $.studio.availabilityPeriodActions)}>
+                    {periods.map((period) => {
+                      const [from, until] = JSON.parse(period) as [string, string | null];
+                      return (
+                        <DropdownMenuItem
+                          key={period}
+                          id={period}
+                          onAction={() => {
+                            setPeriodId(period);
+                            setNotice("ready");
+                          }}
+                        >
+                          {formatPeriod(from, until)}
+                        </DropdownMenuItem>
+                      );
+                    })}
+                    <DropdownMenuItem id="new" onAction={() => setPeriodDialogOpen(true)}>
+                      {t(($) => $.studio.newAvailabilityPeriod)}
+                    </DropdownMenuItem>
+                  </DropdownMenu>
+                </DropdownMenuTrigger>
+                <span
+                  className="hidden text-xs text-muted-foreground sm:block"
+                  data-slot="availability-period-summary"
                 >
-                  <option value="">{t(($) => $.studio.chooseAvailabilityPeriod)}</option>
-                  {periods.map((period) => {
-                    const [from, until] = JSON.parse(period) as [string, string | null];
-                    return (
-                      <option key={period} value={period}>
-                        {from} – {until ?? t(($) => $.studio.noEndDate)}
-                      </option>
-                    );
-                  })}
-                  <option value="new">{t(($) => $.studio.newAvailabilityPeriod)}</option>
-                </NativeSelect>
-              </Field>
+                  {periodLabel}
+                </span>
+                {original.length > 0 && (
+                  <AvailabilityRetireMenu
+                    disabled={!editable || dirty || preventLeave}
+                    records={original.map((item) => ({
+                      id: item.id,
+                      label: `${item.rule.weekdays.map((day) => (weekdayNames[day - 1] ? t(($) => $.studio.days[weekdayNames[day - 1]!]) : t(($) => $.studio.unavailableResource))).join(", ")} · ${formatDisplayClock(item.rule.local_start)}–${formatDisplayClock(item.rule.local_end)}`,
+                    }))}
+                    onSelect={setRetiringId}
+                  />
+                )}
+              </div>
             )}
-            {original.length > 0 && (
-              <AvailabilityRetireMenu
-                disabled={!editable || dirty || preventLeave}
-                records={original.map((item) => ({
-                  id: item.id,
-                  label: `${item.rule.weekdays.map((day) => (weekdayNames[day - 1] ? t(($) => $.studio.days[weekdayNames[day - 1]!]) : t(($) => $.studio.unavailableResource))).join(", ")} · ${item.rule.local_start}–${item.rule.local_end}`,
-                }))}
-                onSelect={setRetiringId}
-              />
+            {["read-error", "rejected", "conflict", "saved-unread", "unknown"].includes(notice) && (
+              <div className="px-5 pb-3">
+                {["read-error", "rejected", "conflict", "saved-unread"].includes(notice) && (
+                  <Button
+                    variant="outline"
+                    isDisabled={busy}
+                    onPress={() => {
+                      void reload();
+                    }}
+                  >
+                    {notice === "conflict" || notice === "rejected"
+                      ? t(($) => $.studio.loadLatest)
+                      : t(($) => $.studio.retryRead)}
+                  </Button>
+                )}
+                {notice === "unknown" && (
+                  <Button
+                    variant="outline"
+                    isDisabled={busy}
+                    onPress={() => {
+                      void write();
+                    }}
+                  >
+                    {t(($) => $.studio.retrySameRequest)}
+                  </Button>
+                )}
+              </div>
             )}
-            {["read-error", "rejected", "conflict", "saved-unread"].includes(notice) && (
-              <Button
-                variant="outline"
-                isDisabled={busy}
-                onPress={() => {
-                  void reload();
-                }}
-              >
-                {notice === "conflict" || notice === "rejected"
-                  ? t(($) => $.studio.loadLatest)
-                  : t(($) => $.studio.retryRead)}
-              </Button>
-            )}
-            {notice === "unknown" && (
-              <Button
-                variant="outline"
-                isDisabled={busy}
-                onPress={() => {
-                  void write();
-                }}
-              >
-                {t(($) => $.studio.retrySameRequest)}
-              </Button>
-            )}
-          </div>
+          </>
         }
         footerContent={
           <div
@@ -397,6 +451,20 @@ export function StudioAvailabilityReader({
           </div>
         }
       />
+      {periodDialogOpen && (
+        <AvailabilityPeriodDialog
+          initial={newPeriod ?? defaultDates}
+          onClose={() => setPeriodDialogOpen(false)}
+          onApply={(dates) => {
+            const period = JSON.stringify([dates.validFrom, dates.validUntil || null]);
+            setNewPeriod(dates);
+            setPeriodId(periods.includes(period) ? period : "new");
+            setRevision((value) => value + 1);
+            setNotice("ready");
+            setPeriodDialogOpen(false);
+          }}
+        />
+      )}
       {retiringId && base && selected && (
         <ResourceLifecycleController
           key={`${scope.accountId}:${resourceKey}:${retiringId}`}

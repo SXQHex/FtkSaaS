@@ -1,11 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useBlocker } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  instructorEmailContact,
-  instructorEmailPolicy,
-  writablePersonField,
-} from "./instructor-identity";
+import { writablePersonField } from "./instructor-identity";
 import { useTranslation } from "react-i18next";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { XIcon } from "lucide-react";
@@ -48,7 +44,6 @@ import {
   FieldLegend,
 } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
-import { NativeSelect } from "@ftksaas/ui/components/native-select";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Switch } from "@ftksaas/ui/components/switch";
 import { Item, ItemGroup, ItemMedia, ItemContent, ItemTitle } from "@ftksaas/ui/components/item";
@@ -60,7 +55,9 @@ type Notice = "ready" | "saved" | "unknown" | "conflict" | "rejected" | "saved-u
 export function StudioInstructorEditor({
   scope,
   personId,
+  timezone,
   previewData,
+  weeklySessions,
   classIds,
   onRefresh,
   onObserved,
@@ -70,7 +67,9 @@ export function StudioInstructorEditor({
 }: {
   scope: StudioScope;
   personId: string;
+  timezone?: string;
   previewData: StudioViewData;
+  weeklySessions?: number | null;
   classIds?: string[];
   onRefresh: () => Promise<StudioSnapshot>;
   onObserved: (state: InstructorEditState) => void;
@@ -146,7 +145,9 @@ export function StudioInstructorEditor({
     );
   return (
     <InstructorEditForm
+      timezone={timezone}
       initial={initial}
+      weeklySessions={weeklySessions}
       classIds={classIds}
       onSaved={() => onSaved(personId)}
       scope={scope}
@@ -165,8 +166,10 @@ export function StudioInstructorEditor({
 
 function InstructorEditForm({
   initial,
+  weeklySessions,
   classIds,
   scope,
+  timezone,
   onRefresh,
   onRoleRefresh,
   onSaved,
@@ -174,8 +177,10 @@ function InstructorEditForm({
   onLockChange,
 }: {
   initial: InstructorEditState;
+  weeklySessions?: number | null;
   classIds?: string[];
   scope: StudioScope;
+  timezone?: string;
   onRefresh: () => Promise<InstructorEditState>;
   onRoleRefresh: () => Promise<StudioSnapshot>;
   onSaved: () => void;
@@ -185,9 +190,7 @@ function InstructorEditForm({
   const { t } = useTranslation();
   const queries = useQueryClient();
   const [base, setBase] = useState(initial);
-  const [defaultValues, setDefaultValues] = useState(() =>
-    instructorEditDraft(initial, undefined, classIds),
-  );
+  const [defaultValues, setDefaultValues] = useState(() => instructorEditDraft(initial, classIds));
   const [notice, setNotice] = useState<Notice>("ready");
   const [busy, setBusy] = useState(false);
   const [completed, setCompleted] = useState(0);
@@ -235,7 +238,6 @@ function InstructorEditForm({
     validators: {
       onDynamic: instructorEditSchema(base, {
         name: t(($) => $.studio.nameRequired),
-        email: t(($) => $.studio.instructorEmailInvalid),
         impact: t(($) => $.studio.instructorImpactRequired),
       }),
     },
@@ -270,8 +272,7 @@ function InstructorEditForm({
   useCompletion(notice === "saved" ? t(($) => $.studio.completed.instructor) : undefined, onClose);
 
   function resetDraft(values: InstructorEditDraft) {
-    // reset(values) also updates TanStack's defaults. Keep the React options in
-    // sync so its next update cannot restore a previously selected contact.
+    // Keep the React options in sync with TanStack Form after readback.
     setDefaultValues(values);
     form.reset(values);
   }
@@ -300,11 +301,10 @@ function InstructorEditForm({
     }
   }
   async function reread() {
-    const selectedEmail = form.state.values.email;
     const next = await onRefresh();
     if (!mounted.current) return;
     setBase(next);
-    resetDraft(instructorEditDraft(next, selectedEmail));
+    resetDraft(instructorEditDraft(next));
     setPlan([]);
     queue.current = undefined;
     accepted.current = false;
@@ -397,9 +397,11 @@ function InstructorEditForm({
         <SheetTitle className="leading-[1.4] tracking-[-0.01em] break-words">
           {base.person.display_name}
         </SheetTitle>
-        <SheetDescription className="leading-normal">
-          {t(($) => $.studio.sheetDescription)}
-        </SheetDescription>
+        {weeklySessions != null && (
+          <SheetDescription className="leading-normal">
+            {t(($) => $.studio.instructorWeeklySessions, { count: weeklySessions })}
+          </SheetDescription>
+        )}
         <SheetClose
           className="absolute top-4 right-5"
           variant="ghost"
@@ -423,18 +425,16 @@ function InstructorEditForm({
         }}
       >
         <FieldGroup className="gap-4">
-          <p className="text-xs text-muted-foreground">{t(($) => $.studio.requiredFields)}</p>
           <form.Field name="name">
             {(field) => (
               <Field
                 className="gap-1"
                 data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
               >
-                <FieldLabel htmlFor="instructor-name">
-                  {t(($) => $.studio.fullName)} <span aria-hidden="true">*</span>
-                </FieldLabel>
+                <FieldLabel htmlFor="instructor-name">{t(($) => $.studio.fullName)}</FieldLabel>
                 <Input
                   id="instructor-name"
+                  className="border-[color:var(--control-outline-border)]"
                   readOnly={!writablePersonField(base.person.field_policy?.display_name)}
                   name="name"
                   autoComplete="name"
@@ -448,110 +448,32 @@ function InstructorEditForm({
                   aria-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
                   aria-describedby={
                     field.state.meta.isTouched && !field.state.meta.isValid
-                      ? "instructor-name-error instructor-name-source"
-                      : "instructor-name-source"
+                      ? "instructor-name-error"
+                      : undefined
                   }
                 />
-                <FieldDescription id="instructor-name-source" variant="hint">
-                  {t(
-                    ($) =>
-                      $.studio.personFieldSource[
-                        base.person.field_policy?.display_name.source ?? "unknown"
-                      ],
-                  )}
-                </FieldDescription>
                 {field.state.meta.isTouched && !field.state.meta.isValid && (
                   <FieldError id="instructor-name-error" errors={field.state.meta.errors} />
                 )}
               </Field>
             )}
           </form.Field>
-          <form.Field name="emailContactIndex">
-            {(field) => (
-              <Field className="gap-1">
-                <FieldLabel htmlFor="instructor-email-choice">
-                  {t(($) => $.studio.chooseContactEmail)}
-                </FieldLabel>
-                <NativeSelect
-                  id="instructor-email-choice"
-                  name="emailContactIndex"
-                  className="w-full"
-                  value={field.state.value === null ? "new" : String(field.state.value)}
-                  disabled={disabled || !base.person.contacts}
-                  onChange={(event) => {
-                    const index = event.target.value === "new" ? null : Number(event.target.value);
-                    field.handleChange(index);
-                    form.setFieldValue(
-                      "email",
-                      instructorEmailContact(base.person, index)?.value ?? "",
-                    );
-                  }}
-                >
-                  {base.person.contacts?.map(
-                    (contact, index) =>
-                      contact.kind === "email" && (
-                        <option key={index} value={String(index)}>
-                          {contact.value}
-                        </option>
-                      ),
-                  )}
-                  <option value="new">{t(($) => $.studio.newLocalContactEmail)}</option>
-                </NativeSelect>
-              </Field>
-            )}
-          </form.Field>
-          <form.Subscribe selector={(state) => state.values.emailContactIndex}>
-            {(contactIndex) => (
-              <form.Field name="email">
-                {(field) => (
-                  <Field
-                    className="gap-1"
-                    data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
-                  >
-                    <FieldLabel htmlFor="instructor-email">{t(($) => $.studio.email)}</FieldLabel>
-                    <Input
-                      id="instructor-email"
-                      name="email"
-                      type="email"
-                      readOnly={
-                        !writablePersonField(instructorEmailPolicy(base.person, contactIndex))
-                      }
-                      autoComplete="email"
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      disabled={disabled || !base.person.contacts}
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(event) => {
-                        field.handleChange(event.target.value);
-                      }}
-                      aria-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
-                      aria-describedby={
-                        field.state.meta.isTouched && !field.state.meta.isValid
-                          ? "instructor-email-error instructor-email-hint"
-                          : "instructor-email-hint"
-                      }
-                    />
-                    <FieldDescription id="instructor-email-hint" variant="hint">
-                      {t(
-                        ($) =>
-                          $.studio.personFieldSource[
-                            instructorEmailPolicy(base.person, contactIndex)?.source ?? "unknown"
-                          ],
-                      )}{" "}
-                      {base.person.contacts
-                        ? t(($) => $.studio.instructorContactHint)
-                        : t(($) => $.studio.instructorContactUnavailable)}
-                    </FieldDescription>
-                    {field.state.meta.isTouched && !field.state.meta.isValid && (
-                      <FieldError id="instructor-email-error" errors={field.state.meta.errors} />
-                    )}
-                  </Field>
-                )}
-              </form.Field>
-            )}
-          </form.Subscribe>
+          <Field className="gap-1">
+            <div className="flex flex-wrap items-center justify-between gap-x-2">
+              <FieldLabel htmlFor="instructor-email">{t(($) => $.studio.email)}</FieldLabel>
+              <span id="instructor-email-hint" className="text-xs text-muted-foreground">
+                {t(($) => $.studio.instructorEmailReadOnly)}
+              </span>
+            </div>
+            <Input
+              id="instructor-email"
+              className="border-[color:var(--control-outline-border)] bg-transparent"
+              type="email"
+              readOnly
+              aria-describedby="instructor-email-hint"
+              value={base.person.contacts?.find((contact) => contact.kind === "email")?.value ?? ""}
+            />
+          </Field>
           <form.Field name="classIds">
             {(field) => (
               <FieldSet className="gap-3">
@@ -599,9 +521,6 @@ function InstructorEditForm({
                       ))}
                   </ItemGroup>
                 )}
-                <FieldDescription variant="hint">
-                  {t(($) => $.studio.instructorAssignmentHint)}
-                </FieldDescription>
               </FieldSet>
             )}
           </form.Field>
@@ -644,7 +563,7 @@ function InstructorEditForm({
             <div className="flex-1">
               <FieldLabel id="instructor-active-label">{t(($) => $.studio.active)}</FieldLabel>
               <FieldDescription variant="hint">
-                {t(($) => $.studio.instructorRoleSeparate)}
+                {t(($) => $.studio.instructorActiveDescription)}
               </FieldDescription>
             </div>
             <Switch aria-labelledby="instructor-active-label" isSelected={active} isDisabled />
@@ -733,6 +652,7 @@ function InstructorEditForm({
               <InstructorRevoke
                 scope={scope}
                 target={target}
+                timezone={timezone}
                 disabled={disabled || dirty}
                 onRefresh={onRoleRefresh}
                 onComplete={onClose}
@@ -743,17 +663,6 @@ function InstructorEditForm({
         </form.Subscribe>
         <Button variant="outline" isDisabled={preventClose} onPress={onClose}>
           {t(($) => $.studio.cancel)}
-        </Button>
-        <Button
-          variant="outline"
-          isDisabled={disabled}
-          onPress={() => {
-            resetDraft(instructorEditDraft(base));
-            setCompleted(0);
-            setNotice("ready");
-          }}
-        >
-          {t(($) => $.studio.undo)}
         </Button>
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(submitting) => (

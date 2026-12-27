@@ -1,3 +1,4 @@
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import { useContext, useId, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -33,21 +34,31 @@ import {
   type BillingIntent,
 } from "./platform-payment";
 
-const occurredFormat = new Intl.DateTimeFormat("tr-TR", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Europe/Istanbul",
-});
-const periodFormat = new Intl.DateTimeFormat("tr-TR", {
-  dateStyle: "medium",
-  timeZone: "Europe/Istanbul",
-});
-function quotePeriod(period: { starts_at: string; ends_at: string }) {
-  return periodFormat.formatRange(new Date(period.starts_at), new Date(period.ends_at));
+function paymentDateTime(timeZone: string) {
+  return createDisplayDateTimeFormat("tr-TR", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone,
+  });
+}
+function quotePeriod(period: { starts_at: string; ends_at: string }, timeZone: string) {
+  return createDisplayDateTimeFormat("tr-TR", { dateStyle: "medium", timeZone }).formatRange(
+    new Date(period.starts_at),
+    new Date(period.ends_at),
+  );
 }
 
-export function PlatformPayments({ accountId, orgId }: { accountId: string; orgId?: string }) {
+export function PlatformPayments({
+  accountId,
+  orgId,
+  timezone,
+}: {
+  accountId: string;
+  orgId?: string;
+  timezone: string;
+}) {
   const { t } = useTranslation();
+  const occurredFormat = paymentDateTime(timezone);
   const filterId = useId();
   const [state, setState] = useState<(typeof paymentState.options)[number]>();
   const query = useInfiniteQuery({
@@ -125,7 +136,7 @@ export function PlatformPayments({ accountId, orgId }: { accountId: string; orgI
                     </TableCell>
                     <TableCell>
                       {row.quote_period
-                        ? quotePeriod(row.quote_period)
+                        ? quotePeriod(row.quote_period, timezone)
                         : t(($) => $.platform.billing.noQuotePeriod)}
                     </TableCell>
                     <TableCell>
@@ -187,14 +198,17 @@ export function PlatformPaymentDetail({
   accountId,
   orgId,
   paymentId,
+  timezone,
   onDenied,
 }: {
   accountId: string;
   orgId: string;
   paymentId: string;
+  timezone: string;
   onDenied: () => void;
 }) {
   const { t } = useTranslation();
+  const occurredFormat = paymentDateTime(timezone);
   const queries = useQueryClient();
   const sessionRevision = useContext(PrivateSessionRevision);
   const reasonId = useId();
@@ -277,7 +291,7 @@ export function PlatformPaymentDetail({
                 <dt>{t(($) => $.platform.billing.quotePeriod)}</dt>
                 <dd>
                   {row.quote_period
-                    ? quotePeriod(row.quote_period)
+                    ? quotePeriod(row.quote_period, timezone)
                     : t(($) => $.platform.billing.noQuotePeriod)}
                 </dd>
               </div>

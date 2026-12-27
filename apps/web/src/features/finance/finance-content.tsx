@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { cacheVerifiedReadback } from "../../lib/cache-invalidation";
 import { financeKeys, invalidateFinanceViews } from "./finance-query";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
@@ -72,6 +73,7 @@ export function FinanceContent({
   onCancelRejected: (rejected: boolean) => void;
   cancelAlert?: ReactNode;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient();
@@ -229,7 +231,7 @@ export function FinanceContent({
     setPageIndex(0);
   };
   const formatDate = (value: string) =>
-    new Intl.DateTimeFormat("tr-TR", {
+    displayDateTime("tr-TR", {
       dateStyle: "short",
       timeStyle: "short",
       timeZone: center?.timezone,
@@ -766,7 +768,6 @@ export function CollectionEditor({
               }),
             })
           : undefined,
-        timezoneHint: t(($) => $.finance.timezone, { timezone }),
         amountSymbol:
           new Intl.NumberFormat("tr-TR", {
             style: "currency",

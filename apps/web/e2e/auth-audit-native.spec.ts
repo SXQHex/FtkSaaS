@@ -494,7 +494,7 @@ test("audit names every subject from its own authorized source", async ({ page }
   await expect(detail).not.toContainText("Sürüm");
   await closeWithDevice(detail.getByRole("button", { name: "Kapat", exact: true }).first());
   await activate(page.getByRole("button", { name: "Daha fazla göster", exact: true }));
-  await expect(row("Seans değiştirildi")).toContainText("Bachata orta · 14 Eki 20:00");
+  await expect(row("Seans değiştirildi")).toContainText("Bachata orta · 14 Eki 2026 20:00");
   // Satır adları tek tek değil, aynı istekte toplanarak okunur.
   const gathered = requestsFor(f.requests, "page_reads_get_v1").map(({ r }) =>
     r.reads.map(({ operation }) => operation),
@@ -511,11 +511,11 @@ test("audit lists runs with operations and retries only the failed recipients", 
   await activate(page.getByRole("tab", { name: "İşlemler 3", exact: true }));
   const items = page.getByRole("tabpanel", { name: /^İşlemler/ }).getByRole("listitem");
   await expect(items).toHaveText([
-    /Seans değişikliği bildirimi: Salsa orta, 6 Kas 19:00OP-2041 · 2 üyeye e-posta ulaşmadı: Ada Örnek \(geçici ret\), Can Örnek \(geçersiz adres\)\. E-posta: 9 üyeye ulaştı, 1 üye kapatmış\./,
+    /Seans değişikliği bildirimi: Salsa orta, 6 Kas 2026 19:00OP-2041 · 2 üyeye e-posta ulaşmadı: Ada Örnek \(geçici ret\), Can Örnek \(geçersiz adres\)\. E-posta: 9 üyeye ulaştı, 1 üye kapatmış\./,
     /Toplu bildirim: Yeni dönem duyurusuOP-2040 · 4 alıcıya iletilemedi \(geçersiz adres\)\./,
     /Üye içe aktarma: uyeler-ornek\.csvOP-2038 · Dosya okunamadı, zaman aşımı\./,
     /Dışa aktarma: .*%55/,
-    /Dışa aktarma: Denetim kaydı \(son 30 gün\)OP-2036 · Dosya hazır\. Son indirme: 9 Kas 12:01\./,
+    /Dışa aktarma: Denetim kaydı \(son 30 gün\)OP-2036 · Dosya hazır\. Son indirme: 9 Kas 2026 12:01\./,
   ]);
   const run = items.nth(1);
   await expect(run).toContainText("Kısmen tamamlandı");
@@ -545,7 +545,7 @@ test("audit reads only the background work and links its records to it", async (
   const f = await mockAuditTarget(page, { moved: true });
   await page.goto(completionUrl("audit"));
   const record = page.getByRole("row").filter({ hasText: "Seans taşındı" });
-  await expect(record).toContainText("Salsa orta · 6 Kas 18:00 → 19:00");
+  await expect(record).toContainText("Salsa orta · 6 Kas 2026 18:00 → 19:00");
   await activate(record.getByRole("button"));
   const detail = page.getByRole("dialog");
   // Gerekçe kendi satırındadır; bildirimin sonucu ve ulaşmayan üyeler ayrıntıda yazar.
@@ -672,7 +672,7 @@ test("audit shows other people's work without offering to run it", async ({ page
   const items = page.getByRole("tabpanel", { name: /^İşlemler/ }).getByRole("listitem");
   await expect(items).toHaveCount(11);
   await expect(items.nth(5)).toContainText(
-    "Etkinlik iptali bildirimi: Tango Milonga Atölyesi, 12 Eki 20:00OP-3001 · Mehmet K. · 9 üyeye bildirim gitti. E-posta: 7 üyeye ulaştı, 2 üye kapatmış.",
+    "Etkinlik iptali bildirimi: Tango Milonga Atölyesi, 12 Eki 2026 20:00OP-3001 · Mehmet K. · 9 üyeye bildirim gitti. E-posta: 7 üyeye ulaştı, 2 üye kapatmış.",
   );
   await expect(items.nth(6)).toContainText(
     "OP-3002 · Mehmet K. · Dosya hazır, başlatan kişi indirebilir.",
@@ -683,7 +683,7 @@ test("audit shows other people's work without offering to run it", async ({ page
   await expect(items.nth(9)).not.toContainText("Eski Ad");
   // Üyenin silme işini yönetici izler; adı ikinci kez yazılmaz.
   await expect(items.nth(10)).toContainText(
-    "Hesap silme: Derya SönmezOP-3006 · Üye 6 Kas 10:00 zamanına kadar vazgeçebilir.",
+    "Hesap silme: Derya SönmezOP-3006 · Üye 6 Kas 2026 10:00 zamanına kadar vazgeçebilir.",
   );
   for (const index of [5, 6, 7, 8, 9, 10]) {
     await expect(items.nth(index).getByRole("button")).toHaveCount(0);
@@ -719,7 +719,7 @@ test("audit explains every kind of background work from its own row", async ({ p
       "Takıldı",
       "Otomatik denemeler sonuç vermedi. Platform desteğine 00AA00BB00CC kodunu ilet.",
     ],
-    ["OP-3204", "Hesap silme: Üye 4", "Tamamlandı", "Silme tamamlandı: 20 Eki 13:00."],
+    ["OP-3204", "Hesap silme: Üye 4", "Tamamlandı", "Silme tamamlandı: 20 Eki 2026 13:00."],
     ["OP-3205", "Hesap silme: Üye 5", "İptal edildi", "Üye vazgeçti, hesap silinmedi."],
     [
       "OP-3206",
@@ -737,7 +737,7 @@ test("audit explains every kind of background work from its own row", async ({ p
       "OP-3208",
       "Dışa aktarma: Organizasyon verisi",
       "Tamamlandı",
-      "Dosya hazır. Son indirme: 9 Kas 12:01.",
+      "Dosya hazır. Son indirme: 9 Kas 2026 12:01.",
     ],
     [
       "OP-3209",
@@ -747,13 +747,13 @@ test("audit explains every kind of background work from its own row", async ({ p
     ],
     [
       "OP-3210",
-      "Seans iptali bildirimi: Salsa orta, 6 Kas 19:00",
+      "Seans iptali bildirimi: Salsa orta, 6 Kas 2026 19:00",
       "Başarısız",
       "2 üyeye e-posta ulaşmadı: Ada Örnek (sağlayıcı yanıt vermedi), Can Örnek (sağlayıcı yanıt vermedi). Gerekçe: Eğitmen hasta",
     ],
     [
       "OP-3211",
-      "Seans değişikliği bildirimi: Salsa orta, 6 Kas 19:00",
+      "Seans değişikliği bildirimi: Salsa orta, 6 Kas 2026 19:00",
       "Çalışıyor",
       "8 üyeye bildirim gitti. E-posta: 5 üyeye ulaştı, 3 yanıt bekliyor.",
     ],
@@ -922,7 +922,7 @@ test("audit shows sign-ins and finished runs with the center records", async ({ 
   await mockAuditTarget(page);
   await page.goto(completionUrl("audit"));
   const rows = page.getByRole("row");
-  const phone = rows.filter({ hasText: "4 Kas 12:20" });
+  const phone = rows.filter({ hasText: "4 Kas 2026 12:20" });
   await expect(phone).toContainText("Ayşe Y.");
   await expect(phone).toContainText("Hesap");
   const run = rows.filter({ hasText: "Toplu bildirim gönderildi" });
@@ -1058,7 +1058,7 @@ test("audit shows attempts, old and new values, device and retention from the so
     page.getByRole("dialog").getByRole("button", { name: "Kapat", exact: true }).first(),
   );
   await expect(row("Ayar değişti")).toContainText("Üye hatırlatmaları");
-  await expect(row("Yoklama düzeltildi")).toContainText("Salsa orta, 3 Kas · Derya Sönmez");
+  await expect(row("Yoklama düzeltildi")).toContainText("Salsa orta, 3 Kas 2026 · Derya Sönmez");
   await expect(row("Hak düzeltildi")).toContainText("Onur Çelik · 8 derslik paket");
   await expect(row("Dondurma uygulandı")).toContainText("Nehir Gür · 5 gün");
   await read("Yoklama düzeltildi", [
@@ -1067,14 +1067,14 @@ test("audit shows attempts, old and new values, device and retention from the so
     "Bu kayıt değiştirilemez ve silinemez. Organizasyon silinene dek saklanır.",
   ]);
   await read("Hak düzeltildi", ["Kalan ders: 1 → 2", "GerekçeTelafi"]);
-  await read("Dondurma uygulandı", ["Başlangıç 5 Kas, bitiş 10 Kas"]);
+  await read("Dondurma uygulandı", ["Başlangıç 5 Kas 2026, bitiş 10 Kas 2026"]);
   await read("Hakediş ödemesi kaydı denendi", [
     "Bu işlem için yetkisi yok",
-    "İşlem zamanı: 4 Kas 11:10",
+    "İşlem zamanı: 4 Kas 2026 11:10",
     "90 gün saklanır.",
   ]);
   await activate(page.getByRole("button", { name: "Daha fazla göster", exact: true }));
-  await expect(row("Seans taşındı")).toContainText("Bachata orta · 14 Eki 19:00 → 20:00");
+  await expect(row("Seans taşındı")).toContainText("Bachata orta · 14 Eki 2026 19:00 → 20:00");
   await read("Paket sürümü yayınlandı", ["Fiyat ₺1.700 → ₺1.800 (yeni satışlar)"]);
   expect((await scanAccessibility(page, "audit-target-records")).violations).toEqual([]);
 

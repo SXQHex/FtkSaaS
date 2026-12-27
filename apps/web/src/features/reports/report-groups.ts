@@ -1,3 +1,4 @@
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import type {
   ReportRow,
   ReportTotal,
@@ -21,7 +22,7 @@ export function collectionRates(totals: FinanceDirectoryTotal[]) {
 }
 
 export function debtorRows(view: ReportView, t: TFunction, timezone: string) {
-  const paymentDate = new Intl.DateTimeFormat("tr-TR", {
+  const paymentDate = createDisplayDateTimeFormat("tr-TR", {
     day: "numeric",
     month: "short",
     year: "numeric",

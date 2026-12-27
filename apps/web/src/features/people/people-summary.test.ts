@@ -49,7 +49,7 @@ describe("member page summary presentation", () => {
     expect(rights).toMatchObject({
       available: "5",
       total: "8",
-      timedLabel: "Süreli, 30 Kas'e kadar",
+      timedLabel: "Süreli, 30 Kas 2026 tarihine kadar",
       timedExpired: false,
     });
     expect(

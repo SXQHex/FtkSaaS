@@ -1,3 +1,4 @@
+import { formatMajorAmountInput } from "../lib/money";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { XIcon } from "lucide-react";
@@ -102,7 +103,6 @@ export function FinanceActionSheet({
     amountSymbol: string;
     showMember: boolean;
     debtLabel?: string;
-    timezoneHint: string;
   };
   onClose: () => void;
   onDraft: (draft: FinanceDraft) => void;
@@ -277,7 +277,7 @@ export function FinanceActionSheet({
                           : undefined
                       }
                       required
-                      inputMode={collectionDisplay ? "decimal" : "numeric"}
+                      inputMode="decimal"
                       value={draft.amount}
                       disabled={pending || readOnly}
                       aria-invalid={invalid("amount")}
@@ -291,6 +291,9 @@ export function FinanceActionSheet({
                             : "finance-money-hint"
                       }
                       onChange={(event) => set("amount", event.target.value)}
+                      onBlur={() =>
+                        set("amount", formatMajorAmountInput(draft.amount, draft.currency))
+                      }
                     />
                     <FieldError id="finance-amount-error">{errors?.amount}</FieldError>
                   </Field>
@@ -382,21 +385,9 @@ export function FinanceActionSheet({
                     value={draft.occurredAt}
                     disabled={pending || readOnly}
                     aria-invalid={invalid("occurredAt")}
-                    aria-describedby={
-                      [
-                        collectionDisplay ? "finance-timezone-hint" : undefined,
-                        errors?.occurredAt ? "finance-occurred-error" : undefined,
-                      ]
-                        .filter(Boolean)
-                        .join(" ") || undefined
-                    }
+                    aria-describedby={errors?.occurredAt ? "finance-occurred-error" : undefined}
                     onChange={(event) => set("occurredAt", event.target.value)}
                   />
-                  {collectionDisplay && (
-                    <FieldDescription id="finance-timezone-hint">
-                      {collectionDisplay.timezoneHint}
-                    </FieldDescription>
-                  )}
                   <FieldError id="finance-occurred-error">{errors?.occurredAt}</FieldError>
                 </Field>
               )}

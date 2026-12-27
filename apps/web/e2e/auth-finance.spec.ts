@@ -560,12 +560,12 @@ test("an unknown collection keeps the frozen key after receipt validation failur
   expect(state.writes[0]!.amount_minor).toBe(state.writes[1]!.amount_minor);
 });
 
-async function fillCorrection(page: Page, amount = "10000") {
+async function fillCorrection(page: Page, amount = "100") {
   await activate(page.getByRole("button", { name: "Düzelt", exact: true }));
   const panel = page.getByRole("dialog");
   await expect(panel).toHaveAccessibleName("Tahsilatı düzelt");
-  await expect(panel.getByLabel("Düzeltme farkı (alt birim)", { exact: true })).toBeEnabled();
-  await panel.getByLabel("Düzeltme farkı (alt birim)", { exact: true }).fill(amount);
+  await expect(panel.getByLabel("Düzeltme farkı", { exact: true })).toBeEnabled();
+  await panel.getByLabel("Düzeltme farkı", { exact: true }).fill(amount);
   await panel.getByLabel("İşlem tarihi ve saati", { exact: true }).fill("2026-11-15T15:00");
   await panel.getByLabel("Gerekçe", { exact: true }).fill("Sentetik tahsilat farkı");
   return panel;
@@ -713,7 +713,7 @@ test("a full collection correction restores the same debt in the cached profile 
 }) => {
   const state = await setup(page, { withCollection: true, openProfileFirst: true });
   const documentStartedAt = await page.evaluate(() => performance.timeOrigin);
-  const panel = await fillCorrection(page, "40000");
+  const panel = await fillCorrection(page, "400");
   await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
   await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(panel.getByRole("button", { name: "Düzeltmeyi uygula", exact: true }));

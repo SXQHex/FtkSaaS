@@ -1,3 +1,4 @@
+import { formatMajorAmountInput } from "../../lib/money";
 import { useId, useEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -39,7 +40,6 @@ export function EarningsPaymentSheet({
   mode,
   draft,
   description,
-  timeHint,
   canSubmit,
   showMethod,
   showReference,
@@ -64,7 +64,6 @@ export function EarningsPaymentSheet({
   mode: "new" | "correct";
   draft: EarningsPaymentDraft;
   description: string;
-  timeHint: string;
   canSubmit: boolean;
   showMethod: boolean;
   showReference: boolean;
@@ -270,6 +269,9 @@ export function EarningsPaymentSheet({
                 className={mode === "correct" ? "max-w-32 tabular-nums" : "tabular-nums"}
                 value={draft.amount}
                 onChange={(event) => set("amount", event.target.value)}
+                onBlur={() => {
+                  if (currency) set("amount", formatMajorAmountInput(draft.amount, currency));
+                }}
                 disabled={disabled}
                 aria-invalid={!!errors?.amount}
                 aria-describedby={errors?.amount ? `${id}-amount-error` : undefined}
@@ -283,7 +285,6 @@ export function EarningsPaymentSheet({
                   id={`${id}-date`}
                   type="datetime-local"
                   className="min-w-0 tabular-nums"
-                  title={timeHint}
                   max={maxDate}
                   value={draft.date}
                   onChange={(event) => set("date", event.target.value)}

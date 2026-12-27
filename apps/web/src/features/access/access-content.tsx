@@ -1,3 +1,4 @@
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,6 +30,7 @@ export function AccessContent({
   scope: ClientScope;
   onLockChange: (value: boolean) => void;
 }) {
+  const displayTimeZone = useDisplayTimeZone();
   const navigate = useNavigate();
   const router = useRouter();
   const queries = useQueryClient();
@@ -54,6 +56,7 @@ export function AccessContent({
     ...accessKeys.invitations(scope),
     invitationFilter,
     timezone,
+    displayTimeZone,
     cursor,
   ];
   const accountKey = (cursor?: string) => [
@@ -64,7 +67,7 @@ export function AccessContent({
   ];
   const readInvitations = async (cursor?: string, context?: AccountReadContext) => {
     const page = await readInvitationDirectory(scope, invitationFilter, cursor, context);
-    return { page, rows: invitationDirectoryRows(page, scope.centerId, timezone) };
+    return { page, rows: invitationDirectoryRows(page, scope.centerId, timezone, displayTimeZone) };
   };
   const readAccounts = async (cursor?: string, context?: AccountReadContext) => {
     const page = await readAccountDirectory(scope, accountFilter, queryText, cursor, context);
@@ -174,7 +177,9 @@ export function AccessContent({
     <>
       <AccessView
         invitations={invitations.data?.rows ?? []}
-        accounts={accounts.data ? accountDirectoryRows(accounts.data.page, timezone) : []}
+        accounts={
+          accounts.data ? accountDirectoryRows(accounts.data.page, displayTimeZone ?? timezone) : []
+        }
         summary={directorySummary(
           invitationState === "ready" ? invitations.data?.page : undefined,
           accountState === "ready" ? accounts.data?.page : undefined,

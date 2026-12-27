@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { invalidateAndReadFirstPage } from "../../lib/cache-invalidation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -28,6 +29,7 @@ export function EventsContent({
   onLockChange: (value: boolean) => void;
   preservePending?: boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient();
@@ -123,16 +125,17 @@ export function EventsContent({
       eventRows?.map((row): EventRow => {
         const start = new Date(row.interval.starts_at),
           end = new Date(row.interval.ends_at);
-        const time = new Intl.DateTimeFormat("tr-TR", {
+        const time = displayDateTime("tr-TR", {
           hour: "2-digit",
           minute: "2-digit",
           hourCycle: "h23",
           timeZone: row.timezone,
         });
-        const day = new Intl.DateTimeFormat("tr-TR", {
+        const day = displayDateTime("tr-TR", {
           day: "numeric",
           month: "short",
           timeZone: row.timezone,
+          year: "numeric",
         });
         const weekday = new Intl.DateTimeFormat("tr-TR", {
           weekday: "short",
@@ -161,7 +164,7 @@ export function EventsContent({
           state: row.state,
         };
       }) ?? null,
-    [eventRows, t, usableRooms],
+    [displayDateTime, eventRows, t, usableRooms],
   );
   const lock = useCallback(
     (value: boolean) => {

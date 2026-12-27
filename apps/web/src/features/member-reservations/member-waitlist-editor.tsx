@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useForm, useStore } from "@tanstack/react-form";
 import { memberReservationKeys } from "./member-reservations-query";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -42,6 +43,7 @@ export function MemberWaitlistEditor({
   onLockChange: (value: boolean) => void;
   onAccessLost: (cause: unknown) => boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const form = useForm({
     defaultValues: { reviewed: false, saleId: "" },
@@ -152,7 +154,7 @@ export function MemberWaitlistEditor({
       {before.offer && (
         <p>
           {t(($) => $.memberClasses.offerExpires, {
-            time: new Intl.DateTimeFormat("tr-TR", {
+            time: displayDateTime("tr-TR", {
               dateStyle: "medium",
               timeStyle: "short",
               timeZone: before.session.timezone,

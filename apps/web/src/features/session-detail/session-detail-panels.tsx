@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useId, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { XIcon } from "lucide-react";
@@ -102,10 +103,11 @@ export function SessionBookingSheet({
   recovery?: ReactNode;
   peoplePagination?: ReactNode;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t, i18n } = useTranslation(),
     id = useId();
   const scheduled = timezone
-    ? new Intl.DateTimeFormat(i18n.language, {
+    ? displayDateTime(i18n.language, {
         weekday: "short",
         hour: "2-digit",
         minute: "2-digit",

@@ -1,3 +1,5 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
+import { formatDisplayDay } from "../../lib/display-date-time";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -67,6 +69,7 @@ export function SaleLifecycleEditor({
     assertCurrent: () => void,
   ) => Promise<void>;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation(),
     queries = useQueryClient();
   const [saleId, setSaleId] = useState(initialSaleId ?? ""),
@@ -220,7 +223,7 @@ export function SaleLifecycleEditor({
               {
                 id: "dates",
                 label: t(($) => $.memberProfile.saleDates),
-                value: `${review.preview.sale_lifecycle.start_date} – ${review.preview.sale_lifecycle.end_date}`,
+                value: `${formatDisplayDay(review.preview.sale_lifecycle.start_date)} – ${formatDisplayDay(review.preview.sale_lifecycle.end_date)}`,
               },
               {
                 id: "gap",
@@ -257,7 +260,7 @@ export function SaleLifecycleEditor({
         {
           id: "expires",
           label: t(($) => $.memberProfile.lifecycle.expires),
-          value: new Intl.DateTimeFormat("tr-TR", {
+          value: displayDateTime("tr-TR", {
             dateStyle: "short",
             timeStyle: "short",
             timeZone: review.source.timezone,
@@ -271,7 +274,9 @@ export function SaleLifecycleEditor({
       action={action}
       personLabel={personLabel}
       sourceLabel={
-        source ? `${source.start_date} – ${source.end_date} · ${source.sale_id.slice(-8)}` : ""
+        source
+          ? `${formatDisplayDay(source.start_date)} – ${formatDisplayDay(source.end_date)} · ${source.sale_id.slice(-8)}`
+          : ""
       }
       draft={draft}
       onDraft={(value) => {
@@ -310,7 +315,8 @@ export function SaleLifecycleEditor({
             <NativeSelectOption value="">{t(($) => $.memberProfile.choose)}</NativeSelectOption>
             {sources.map((row) => (
               <NativeSelectOption key={row.sale_id} value={row.sale_id}>
-                {row.start_date} – {row.end_date} · {row.sale_id.slice(-8)}
+                {formatDisplayDay(row.start_date)} – {formatDisplayDay(row.end_date)} ·{" "}
+                {row.sale_id.slice(-8)}
               </NativeSelectOption>
             ))}
           </NativeSelect>

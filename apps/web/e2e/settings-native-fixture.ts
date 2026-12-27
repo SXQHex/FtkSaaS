@@ -402,7 +402,7 @@ export async function mockSettingsCompletion(
     if (op === "settings_catalog_get_v1" && (r.scope === "organization" || r.scope === "center"))
       await send({
         scope: r.scope,
-        catalog_version: 25,
+        catalog_version: 26,
         fields: [
           "address",
           "collection_templates",

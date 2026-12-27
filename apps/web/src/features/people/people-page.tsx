@@ -1,3 +1,4 @@
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
 import { invalidateAccessDirectories } from "../access/access-query";
 import { peopleKeys } from "./people-query";
 import { cacheVerifiedReadback, invalidateAndReadFirstPage } from "../../lib/cache-invalidation";
@@ -155,6 +156,7 @@ function PeopleContent({
   scope: PeopleScope;
   onLockChange: (value: boolean) => void;
 }) {
+  const displayTimeZone = useDisplayTimeZone();
   const router = useRouter();
   const navigate = useNavigate();
   const queries = useQueryClient();
@@ -345,7 +347,9 @@ function PeopleContent({
     },
     [queries, scope, queryText, filter],
   );
-  const rows = members.map((person) => peopleRow(person, scope.centerId, t, center?.timezone));
+  const rows = members.map((person) =>
+    peopleRow(person, scope.centerId, t, displayTimeZone ?? center?.timezone),
+  );
   const params = { orgId: scope.orgId, centerId: scope.centerId };
   const profileLocation = (personId: string) => ({
     to: "/o/$orgId/c/$centerId/people/$personId" as const,

@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@ftksaas/ui/components/button";
@@ -21,6 +22,7 @@ import {
 
 export function SettingsPaymentEditor({
   before,
+  timezone: preferredTimezone,
   quote,
   onSaved,
   onClose,
@@ -28,17 +30,20 @@ export function SettingsPaymentEditor({
   onAccessLost,
 }: {
   before: SettingsSubscriptionSource;
+  timezone: string;
   quote?: SettingsUpgradeQuote;
   onSaved: (result: SettingsSubscriptionSource) => Promise<void>;
   onClose: () => void;
   onLockChange: (value: boolean) => void;
   onAccessLost: (cause: unknown) => boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
+  const [timezone] = useState(preferredTimezone);
   const [draft, setDraft] = useState<PaymentDraft>({
       amount: "",
       reference: "",
-      occurredAtUtc: "",
+      occurredAt: "",
     }),
     [review, setReview] = useState<SettingsPaymentIntent>(),
     [accepted, setAccepted] = useState(false),
@@ -87,7 +92,7 @@ export function SettingsPaymentEditor({
     setPreparing(true);
     setError(undefined);
     try {
-      const intent = await settingsPaymentIntent(before, draft, quote);
+      const intent = await settingsPaymentIntent(before, draft, timezone, quote);
       if (active.current) {
         command.reset();
         setAccepted(false);
@@ -98,7 +103,7 @@ export function SettingsPaymentEditor({
       if (cause instanceof Error && cause.message === "PAYMENT_AMOUNT") invalid("amount");
       else if (cause instanceof Error && cause.message === "PAYMENT_REFERENCE")
         invalid("reference");
-      else if (cause instanceof Error && cause.message === "PAYMENT_TIME") invalid("occurredAtUtc");
+      else if (cause instanceof Error && cause.message === "PAYMENT_TIME") invalid("occurredAt");
       else
         setError(
           cause instanceof BackendError
@@ -130,7 +135,11 @@ export function SettingsPaymentEditor({
           {
             id: "time",
             title: t(($) => $.settings.paymentEditor.time),
-            detail: review.occurred_at,
+            detail: displayDateTime("tr-TR", {
+              timeZone: timezone,
+              dateStyle: "medium",
+              timeStyle: "short",
+            }).format(new Date(review.occurred_at)),
           },
         ]}
         accepted={accepted}

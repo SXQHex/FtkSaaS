@@ -282,7 +282,7 @@ it("uses published closure details only and distinguishes unpaid, partial and pa
   expect(await map({})).toMatchObject({
     detail: "",
     state: "Bekliyor",
-    shortDate: "Pzt 16 Kas",
+    shortDate: "Pzt 16 Kas 2026",
     instructor: "Örnek E.",
     version: 3,
   });

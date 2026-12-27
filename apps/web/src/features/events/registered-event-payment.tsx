@@ -5,6 +5,8 @@ import type { EventView } from "@ftksaas/api-contracts";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
 import { readIntoCurrentQuery } from "../../lib/cache-invalidation";
+import { formatDisplayLocalMinute } from "../../lib/display-date-time";
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
 import { formatMinorAmount } from "../../lib/money";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { useCompletion } from "@/lib/completion-notice";
@@ -52,6 +54,7 @@ export function RegisteredEventPayment({
 }) {
   const { t } = useTranslation(),
     queries = useQueryClient();
+  const collectionTimeZone = useDisplayTimeZone() ?? before.timezone;
   const expected = before.registrations?.find((row) => row.id === registrationId);
   const [draft, setDraft] = useState({ ...emptyEventCollection }),
     [confirmation, setConfirmation] = useState(false),
@@ -130,7 +133,7 @@ export function RegisteredEventPayment({
         scope,
         before.id,
         row,
-        before.timezone,
+        collectionTimeZone,
         draft,
         true,
       );
@@ -193,6 +196,7 @@ export function RegisteredEventPayment({
               <EventPaymentPanel
                 facts={facts}
                 draft={draft}
+                currency={payment?.currency}
                 onDraft={(value) => {
                   if (!readOnly) setDraft(value);
                 }}
@@ -283,9 +287,7 @@ export function RegisteredEventPayment({
               </div>
               <div>
                 <dt>{t(($) => $.eventDetail.registration.collectedAt)}</dt>
-                <dd>
-                  {draft.occurredAt} · {before.timezone}
-                </dd>
+                <dd>{formatDisplayLocalMinute(draft.occurredAt)}</dd>
               </div>
               {draft.reference && (
                 <div>

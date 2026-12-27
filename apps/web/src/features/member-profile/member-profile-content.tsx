@@ -1,3 +1,5 @@
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { hasCenterPermission, hasWorkspaceManagementScope } from "../workspace/workspace";
 import { useCallback, useEffect, useState, useRef } from "react";
@@ -71,6 +73,8 @@ export function MemberProfileContent({
   onLockChange: (locked: boolean) => void;
   preservePending?: boolean;
 }) {
+  const displayTimeZone = useDisplayTimeZone();
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient();
@@ -376,116 +380,117 @@ export function MemberProfileContent({
     })) ?? null;
   const presentedRights =
     !rights.isError && rights.data
-      ? (entitlementRows(rights.data, catalog.isError ? [] : (catalog.data ?? []), t)?.map(
-          (row) => {
-            const source = rights.data.find((x) => x.sale_id === row.id)!;
-            const product = catalog.data?.find((x) => x.version_id === source.product_version_id);
-            const freezeReady =
-              sourceAvailable &&
-              !locked &&
-              !rights.isFetching &&
-              source.state === "active" &&
-              source.sale_state === "active" &&
-              source.version &&
-              source.freezes !== undefined;
-            const period = (value: string) =>
-              new Intl.DateTimeFormat("tr-TR", {
-                timeZone: source.timezone,
-                dateStyle: "medium",
-                timeStyle: "short",
-              }).format(new Date(value));
-            return {
-              ...row,
-              policyNote:
-                product?.terms.freeze.enabled === false
-                  ? t(($) => $.memberProfile.freezeNotInProduct)
-                  : undefined,
-              freezes: source.freezes?.map((freeze) => {
-                const future = Date.parse(freeze.starts_at) > Date.now(),
-                  open =
-                    ["scheduled", "active"].includes(freeze.state) &&
-                    Date.parse(freeze.actual_end ?? freeze.planned_end) > Date.now();
-                return {
-                  id: freeze.id,
-                  period: `${period(freeze.starts_at)} – ${period(freeze.actual_end ?? freeze.planned_end)}`,
-                  state: t(($) => $.memberProfile.freezeStates[freeze.state]),
-                  ...(open && canCorrectRights
-                    ? {
-                        action: {
-                          kind: future ? ("cancelFreeze" as const) : ("unfreeze" as const),
-                          label: t(($) =>
-                            future
-                              ? $.memberProfile.cancelFreeze
-                              : $.memberProfile.actions.unfreeze,
-                          ),
-                          disabled:
-                            !freezeReady ||
-                            !freeze.version ||
-                            (future && freeze.state !== "scheduled"),
-                          onPress: () =>
-                            setFreezeTarget({
-                              action: future ? "cancelFreeze" : "unfreeze",
-                              saleId: row.id,
-                              freezeId: freeze.id,
-                              label: row.name,
-                              timezone: source.timezone,
-                              endDate: "",
-                            }),
-                        },
-                      }
-                    : {}),
-                };
-              }),
-              actions: (canCorrectRights ? row.actions : []).map((action) =>
-                action.kind === "freeze"
+      ? (entitlementRows(
+          rights.data,
+          catalog.isError ? [] : (catalog.data ?? []),
+          t,
+          displayTimeZone,
+        )?.map((row) => {
+          const source = rights.data.find((x) => x.sale_id === row.id)!;
+          const product = catalog.data?.find((x) => x.version_id === source.product_version_id);
+          const freezeReady =
+            sourceAvailable &&
+            !locked &&
+            !rights.isFetching &&
+            source.state === "active" &&
+            source.sale_state === "active" &&
+            source.version &&
+            source.freezes !== undefined;
+          const period = (value: string) =>
+            displayDateTime("tr-TR", {
+              timeZone: source.timezone,
+              dateStyle: "medium",
+              timeStyle: "short",
+            }).format(new Date(value));
+          return {
+            ...row,
+            policyNote:
+              product?.terms.freeze.enabled === false
+                ? t(($) => $.memberProfile.freezeNotInProduct)
+                : undefined,
+            freezes: source.freezes?.map((freeze) => {
+              const future = Date.parse(freeze.starts_at) > Date.now(),
+                open =
+                  ["scheduled", "active"].includes(freeze.state) &&
+                  Date.parse(freeze.actual_end ?? freeze.planned_end) > Date.now();
+              return {
+                id: freeze.id,
+                period: `${period(freeze.starts_at)} – ${period(freeze.actual_end ?? freeze.planned_end)}`,
+                state: t(($) => $.memberProfile.freezeStates[freeze.state]),
+                ...(open && canCorrectRights
+                  ? {
+                      action: {
+                        kind: future ? ("cancelFreeze" as const) : ("unfreeze" as const),
+                        label: t(($) =>
+                          future ? $.memberProfile.cancelFreeze : $.memberProfile.actions.unfreeze,
+                        ),
+                        disabled:
+                          !freezeReady ||
+                          !freeze.version ||
+                          (future && freeze.state !== "scheduled"),
+                        onPress: () =>
+                          setFreezeTarget({
+                            action: future ? "cancelFreeze" : "unfreeze",
+                            saleId: row.id,
+                            freezeId: freeze.id,
+                            label: row.name,
+                            timezone: source.timezone,
+                            endDate: "",
+                          }),
+                      },
+                    }
+                  : {}),
+              };
+            }),
+            actions: (canCorrectRights ? row.actions : []).map((action) =>
+              action.kind === "freeze"
+                ? {
+                    ...action,
+                    disabled: !freezeReady || product?.terms.freeze.enabled === false,
+                    onPress: () =>
+                      setFreezeTarget({
+                        action: "freeze",
+                        saleId: row.id,
+                        label: row.name,
+                        timezone: source.timezone,
+                        endDate: "",
+                      }),
+                  }
+                : action.kind === "adjust" || action.kind === "extend"
                   ? {
                       ...action,
-                      disabled: !freezeReady || product?.terms.freeze.enabled === false,
+                      disabled:
+                        !sourceAvailable ||
+                        locked ||
+                        rights.isFetching ||
+                        source.state !== "active" ||
+                        source.sale_state !== "active" ||
+                        !source.account_id ||
+                        !source.version,
                       onPress: () =>
-                        setFreezeTarget({
-                          action: "freeze",
+                        setRightTarget({
+                          action: action.kind as "adjust" | "extend",
                           saleId: row.id,
                           label: row.name,
+                          endDate: source.end_date,
                           timezone: source.timezone,
-                          endDate: "",
                         }),
                     }
-                  : action.kind === "adjust" || action.kind === "extend"
+                  : action.kind === "terminate"
                     ? {
                         ...action,
                         disabled:
                           !sourceAvailable ||
                           locked ||
                           rights.isFetching ||
-                          source.state !== "active" ||
-                          source.sale_state !== "active" ||
-                          !source.account_id ||
-                          !source.version,
+                          source.sale_state !== "active",
                         onPress: () =>
-                          setRightTarget({
-                            action: action.kind as "adjust" | "extend",
-                            saleId: row.id,
-                            label: row.name,
-                            endDate: source.end_date,
-                            timezone: source.timezone,
-                          }),
+                          setLifecycle({ action: "terminate", saleId: source.sale_id }),
                       }
-                    : action.kind === "terminate"
-                      ? {
-                          ...action,
-                          disabled:
-                            !sourceAvailable ||
-                            locked ||
-                            rights.isFetching ||
-                            source.sale_state !== "active",
-                          onPress: () =>
-                            setLifecycle({ action: "terminate", saleId: source.sale_id }),
-                        }
-                      : action,
-              ),
-            };
-          },
-        ) ?? null)
+                    : action,
+            ),
+          };
+        }) ?? null)
       : null;
   const closedSales = new Set(
     rights.data?.filter((x) => x.state === "closed").map((x) => x.sale_id) ?? [],
@@ -520,7 +525,7 @@ export function MemberProfileContent({
     center && reservations.data && !reservations.isError
       ? memberReservationRows(
           reservations.data.items,
-          center.timezone,
+          displayTimeZone ?? center.timezone,
           disciplines.isError ? [] : (disciplines.data ?? []),
           t,
         ).map((row) => {
@@ -598,7 +603,7 @@ export function MemberProfileContent({
         }
         joined={
           p?.membership_started_at && center
-            ? new Intl.DateTimeFormat("tr-TR", {
+            ? displayDateTime("tr-TR", {
                 dateStyle: "medium",
                 timeZone: center.timezone,
               }).format(new Date(p.membership_started_at))
@@ -661,7 +666,7 @@ export function MemberProfileContent({
         metrics={
           p
             ? profileMetrics(p, t, {
-                timezone: center?.timezone,
+                timezone: displayTimeZone ?? center?.timezone,
                 finance: f,
                 currentRights: rights.isSuccess ? rights.data : undefined,
                 catalog: catalog.isSuccess ? catalog.data : undefined,
@@ -874,9 +879,9 @@ export function MemberProfileContent({
         }
         payments={
           paymentPage?.status === "available" && center
-            ? profilePaymentRows(paymentPage.items, center.timezone, t)
+            ? profilePaymentRows(paymentPage.items, displayTimeZone ?? center.timezone, t)
             : paymentPage === null && f && center
-              ? profilePaymentRows(f.movements.items, center.timezone, t)
+              ? profilePaymentRows(f.movements.items, displayTimeZone ?? center.timezone, t)
               : null
         }
         debt={

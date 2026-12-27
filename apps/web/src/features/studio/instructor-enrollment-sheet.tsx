@@ -24,7 +24,6 @@ import {
   Sheet,
   SheetHeader,
   SheetTitle,
-  SheetDescription,
   SheetClose,
   SheetFooter,
 } from "@ftksaas/ui/components/sheet";
@@ -35,13 +34,21 @@ import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Badge } from "@ftksaas/ui/components/badge";
 import { Skeleton } from "@ftksaas/ui/components/skeleton";
 
-type Notice = "loading" | "ready" | "read-error" | "rejected" | "unknown" | "saved-unread";
+type Notice =
+  | "loading"
+  | "ready"
+  | "read-error"
+  | "rejected"
+  | "unknown"
+  | "saved-unread"
+  | "availability-rejected";
 
 export function InstructorEnrollmentSheet({
   scope,
   personId,
   initialJob,
   sendOnOpen,
+  classIds,
   onJob,
   onReady,
   onChooseAnother,
@@ -52,8 +59,9 @@ export function InstructorEnrollmentSheet({
   personId: string;
   initialJob?: JobRef;
   sendOnOpen: boolean;
+  classIds?: string[];
   onJob: (job: JobRef) => void;
-  onReady: (personId: string, isCurrent: () => boolean) => Promise<void>;
+  onReady: (personId: string, isCurrent: () => boolean) => Promise<boolean>;
   onChooseAnother: () => void;
   onClose: () => void;
   onLockChange: (value: boolean) => void;
@@ -98,7 +106,7 @@ export function InstructorEnrollmentSheet({
     if (send && next.activeLink !== true && !next.pendingInvitations) {
       void run(async () => {
         setActing("invite");
-        pending.current = enrollmentIntent(next, "invite");
+        pending.current = enrollmentIntent(next, "invite", classIds);
         await perform();
       });
     } else setNotice("ready");
@@ -189,6 +197,15 @@ export function InstructorEnrollmentSheet({
       }
     }
   }
+  async function openInstructorEditor() {
+    if (await onReady(personId, () => mounted.current)) return true;
+    if (mounted.current) {
+      pending.current = undefined;
+      receipt.current = undefined;
+      setNotice("availability-rejected");
+    }
+    return false;
+  }
   async function finishRead() {
     const next = await readInstructorEnrollment(scope, personId);
     if (!mounted.current) return;
@@ -213,7 +230,7 @@ export function InstructorEnrollmentSheet({
         setNotice("ready");
         return;
       }
-      await onReady(personId, () => mounted.current);
+      if (!(await openInstructorEditor())) return;
       showCompletionNotice(
         t(($) => $.studio.completed.instructorGranted, { name: next.person.display_name }),
       );
@@ -258,7 +275,7 @@ export function InstructorEnrollmentSheet({
         setNotice("ready");
         return;
       }
-      pending.current = enrollmentIntent(fresh, kind);
+      pending.current = enrollmentIntent(fresh, kind, classIds);
       await perform();
     });
   }
@@ -295,13 +312,15 @@ export function InstructorEnrollmentSheet({
           ? t(($) => $.studio.resourceUnknown)
           : notice === "saved-unread"
             ? t(($) => $.studio.enrollmentSavedUnread)
-            : notice === "rejected"
-              ? failureCode === "ACCOUNT_LINK_REQUIRED"
-                ? t(($) => $.studio.invitationRequired)
-                : failureCode === "ACCOUNT_ALREADY_LINKED"
-                  ? t(($) => $.studio.enrollmentAlreadyLinked)
-                  : t(($) => $.studio.enrollmentRejected)
-              : undefined;
+            : notice === "availability-rejected"
+              ? t(($) => $.studio.defaultAvailabilityRejected)
+              : notice === "rejected"
+                ? failureCode === "ACCOUNT_LINK_REQUIRED"
+                  ? t(($) => $.studio.invitationRequired)
+                  : failureCode === "ACCOUNT_ALREADY_LINKED"
+                    ? t(($) => $.studio.enrollmentAlreadyLinked)
+                    : t(($) => $.studio.enrollmentRejected)
+                : undefined;
   const delivery = jobStatus?.email_delivery?.state;
   const adverseDelivery =
     delivery === "bounced" || delivery === "complained" || delivery === "failed";
@@ -321,9 +340,6 @@ export function InstructorEnrollmentSheet({
         <SheetTitle className="leading-[1.4] tracking-[-0.01em] break-words">
           {t(($) => $.studio.enrollmentTitle)}
         </SheetTitle>
-        <SheetDescription className="leading-normal">
-          {t(($) => $.studio.enrollmentDescription)}
-        </SheetDescription>
         <SheetClose
           className="absolute top-4 right-5"
           variant="ghost"
@@ -420,66 +436,82 @@ export function InstructorEnrollmentSheet({
                 {t(($) => $.studio.existingInstructorDutyHint)}
               </p>
             )}
-            {state.activeLink !== false && state.accountAccessGranted !== true && (
-              <form
-                id="instructor-role-grant"
-                ref={formElement}
-                aria-label={t(($) => $.studio.grantInstructorRole)}
-                noValidate
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void form.handleSubmit();
-                }}
-              >
-                <form.Field name="accepted">
-                  {(field) => (
-                    <Field data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}>
-                      <div className="flex items-start gap-3">
-                        <Checkbox
-                          id="instructor-grant"
-                          name="accepted"
-                          aria-labelledby="instructor-grant-label"
-                          isRequired
-                          isSelected={field.state.value}
-                          onChange={field.handleChange}
-                          onBlur={field.handleBlur}
-                          isDisabled={!canAct}
-                          isInvalid={field.state.meta.isTouched && !field.state.meta.isValid}
-                          aria-describedby={
-                            field.state.meta.isTouched && !field.state.meta.isValid
-                              ? "instructor-grant-error"
-                              : "instructor-grant-description"
-                          }
-                        >
-                          <span className="sr-only">{t(($) => $.studio.acceptInstructorRole)}</span>
-                        </Checkbox>
-                        <div>
-                          <FieldLabel id="instructor-grant-label" htmlFor="instructor-grant">
-                            {t(($) => $.studio.acceptInstructorRole)}
-                          </FieldLabel>
-                          <FieldDescription id="instructor-grant-description" variant="hint">
-                            {t(($) => $.studio.instructorRoleAccessDescription)}
-                          </FieldDescription>
+            {state.instructorClasses?.skipped?.length ? (
+              <Alert role="status">
+                <AlertDescription>
+                  {t(($) => $.studio.invitationClassesSkipped, {
+                    count: state.instructorClasses.skipped.length,
+                  })}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+            {state.activeLink !== false &&
+              !state.instructorClasses &&
+              state.accountAccessGranted !== true && (
+                <form
+                  id="instructor-role-grant"
+                  ref={formElement}
+                  aria-label={t(($) => $.studio.grantInstructorRole)}
+                  noValidate
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void form.handleSubmit();
+                  }}
+                >
+                  <form.Field name="accepted">
+                    {(field) => (
+                      <Field data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}>
+                        <div className="flex items-start gap-3">
+                          <Checkbox
+                            id="instructor-grant"
+                            name="accepted"
+                            aria-labelledby="instructor-grant-label"
+                            isRequired
+                            isSelected={field.state.value}
+                            onChange={field.handleChange}
+                            onBlur={field.handleBlur}
+                            isDisabled={!canAct}
+                            isInvalid={field.state.meta.isTouched && !field.state.meta.isValid}
+                            aria-describedby={
+                              field.state.meta.isTouched && !field.state.meta.isValid
+                                ? "instructor-grant-error"
+                                : "instructor-grant-description"
+                            }
+                          >
+                            <span className="sr-only">
+                              {t(($) => $.studio.acceptInstructorRole)}
+                            </span>
+                          </Checkbox>
+                          <div>
+                            <FieldLabel id="instructor-grant-label" htmlFor="instructor-grant">
+                              {t(($) => $.studio.acceptInstructorRole)}
+                            </FieldLabel>
+                            <FieldDescription id="instructor-grant-description" variant="hint">
+                              {t(($) => $.studio.instructorRoleAccessDescription)}
+                            </FieldDescription>
+                          </div>
                         </div>
-                      </div>
-                      {field.state.meta.isTouched && !field.state.meta.isValid && (
-                        <FieldError id="instructor-grant-error" errors={field.state.meta.errors} />
-                      )}
-                    </Field>
+                        {field.state.meta.isTouched && !field.state.meta.isValid && (
+                          <FieldError
+                            id="instructor-grant-error"
+                            errors={field.state.meta.errors}
+                          />
+                        )}
+                      </Field>
+                    )}
+                  </form.Field>
+                  {state.activeRole && (
+                    <PendingButton
+                      pending={acting === "grant"}
+                      className="mt-3 h-auto min-h-8 max-w-full whitespace-normal"
+                      type="submit"
+                      isDisabled={!canAct}
+                    >
+                      {t(($) => $.studio.applyLinkedInstructorRole)}
+                    </PendingButton>
                   )}
-                </form.Field>
-                {state.activeRole && (
-                  <PendingButton
-                    pending={acting === "grant"}
-                    className="mt-3 h-auto min-h-8 max-w-full whitespace-normal"
-                    type="submit"
-                    isDisabled={!canAct}
-                  >
-                    {t(($) => $.studio.applyLinkedInstructorRole)}
-                  </PendingButton>
-                )}
-              </form>
-            )}
+                </form>
+              )}
           </>
         )}
         {changedAfterWrite && (
@@ -576,17 +608,20 @@ export function InstructorEnrollmentSheet({
         {state?.activeRole ? (
           <Button
             className="h-auto min-h-8 max-w-full whitespace-normal"
-            isDisabled={!canAct}
+            isDisabled={!canAct && (busy || notice !== "availability-rejected")}
             onPress={() => {
               void run(async () => {
                 const fresh = await readInstructorEnrollment(scope, personId);
                 if (!mounted.current) return;
                 setState(fresh);
-                if (fresh.activeRole) await onReady(personId, () => mounted.current);
+                if (fresh.activeRole) await openInstructorEditor();
+                else setNotice("ready");
               });
             }}
           >
-            {t(($) => $.studio.editInstructorClasses)}
+            {notice === "availability-rejected"
+              ? t(($) => $.studio.retry)
+              : t(($) => $.studio.editInstructorClasses)}
           </Button>
         ) : (
           <PendingButton

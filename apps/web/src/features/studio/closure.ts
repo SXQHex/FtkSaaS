@@ -3,16 +3,18 @@ import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { getTemporal } from "../../lib/temporal";
 import { studioBackend, type StudioScope } from "./studio";
-import type { CenterView, Interval, ResourceRef } from "@ftksaas/api-contracts";
+import type { CenterView, Interval, StudioImpact, StudioResource } from "@ftksaas/api-contracts";
 
 export interface ClosureDraft {
-  kind: "room" | "person";
+  kind: "center" | "room" | "person";
   target: string;
   from: string;
   to: string;
   reason: string;
   startOffset: string;
   endOffset: string;
+  sessionAction?: "keep" | "cancel";
+  notifyMembers?: boolean;
 }
 export interface ClosureContext {
   scope: StudioScope;
@@ -22,9 +24,12 @@ export interface ClosureIntent {
   scope: StudioScope;
   key: string;
   version: number;
-  resource: ResourceRef;
+  resource: StudioResource;
   interval: Interval;
   reason: string;
+  sessionAction: "keep" | "cancel";
+  notifyMembers?: boolean;
+  impactProof?: string;
 }
 export class ClosureTimeError extends Error {
   startOffsets: string[];
@@ -61,20 +66,19 @@ export async function readClosureContext(
     throw new Error("STUDIO_UNAVAILABLE");
   return { scope: { ...scope }, center };
 }
-const schema = z.object({
-  kind: z.enum(["room", "person"]),
-  target: z.uuid(),
+const periodSchema = z.object({
+  kind: z.enum(["center", "room", "person"]),
+  target: z.string(),
   from: z.iso.date(),
   to: z.iso.date(),
-  reason: z.string().trim().min(1),
   startOffset: z.string(),
   endOffset: z.string(),
 });
-export async function closureIntent(
+export async function closurePeriod(
   context: ClosureContext,
-  draft: ClosureDraft,
-): Promise<ClosureIntent> {
-  const value = schema.parse(draft);
+  draft: Pick<ClosureDraft, "kind" | "target" | "from" | "to" | "startOffset" | "endOffset">,
+): Promise<{ resource: StudioResource; interval: Interval }> {
+  const value = periodSchema.parse(draft);
   const temporal = await getTemporal();
   const from = temporal.PlainDate.from(value.from);
   const inclusiveEnd = temporal.PlainDate.from(value.to);
@@ -114,15 +118,38 @@ export async function closureIntent(
   if (start.instant.epochNanoseconds >= end.instant.epochNanoseconds)
     throw new Error("CLOSURE_INVALID");
   return {
-    scope: { ...context.scope },
-    key: uuidv7(),
-    version: context.center.version,
-    resource: { kind: value.kind, id: value.target },
-    reason: value.reason,
+    resource: {
+      kind: value.kind,
+      id: value.kind === "center" ? context.center.id : z.uuid().parse(value.target),
+    },
     interval: {
       starts_at: start.instant.toInstant().toString(),
       ends_at: end.instant.toInstant().toString(),
     },
+  };
+}
+
+export async function closureIntent(
+  context: ClosureContext,
+  draft: ClosureDraft,
+  impact?: StudioImpact,
+): Promise<ClosureIntent> {
+  const period = await closurePeriod(context, draft);
+  const reason = z.string().trim().min(1).parse(draft.reason);
+  const sessionAction = draft.sessionAction ?? "keep";
+  if (sessionAction === "cancel" && !impact?.proof) throw new Error("CLOSURE_IMPACT_UNAVAILABLE");
+  return {
+    ...period,
+    scope: { ...context.scope },
+    key: uuidv7(),
+    version: impact?.center_version ?? context.center.version,
+    reason,
+    sessionAction,
+    ...(sessionAction === "cancel" &&
+      impact && {
+        impactProof: impact.proof,
+        notifyMembers: draft.notifyMembers,
+      }),
   };
 }
 export async function saveClosure(intent: ClosureIntent) {
@@ -137,7 +164,33 @@ export async function saveClosure(intent: ClosureIntent) {
     resource: intent.resource,
     interval: intent.interval,
     reason: intent.reason,
+    session_action: intent.sessionAction,
+    ...(intent.impactProof && { impact_proof: intent.impactProof }),
+    ...(intent.notifyMembers !== undefined && { notify_members: intent.notifyMembers }),
   });
   if (!result.primary_id) throw new Error("STUDIO_ACK_UNAVAILABLE");
   return result.primary_id;
+}
+
+export async function readClosureImpact(
+  scope: StudioScope,
+  resource: StudioResource,
+  interval: Interval,
+  signal?: AbortSignal,
+) {
+  const backend = await studioBackend(scope, signal);
+  const page = await backend.call("management_state_get_v1", {
+    client_api_version: 1,
+    request_id: uuidv7(),
+    org_id: scope.orgId,
+    center_id: scope.centerId,
+    operation: "availability_exception_save_v1",
+    selector: {
+      operation: "availability_exception_save_v1",
+      key: { resource, impact_interval: interval },
+    },
+    page: { limit: 1 },
+  });
+  if (!page.availability_impact) throw new Error("STUDIO_UNAVAILABLE");
+  return page.availability_impact;
 }

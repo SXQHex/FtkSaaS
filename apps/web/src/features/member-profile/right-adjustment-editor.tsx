@@ -1,3 +1,5 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
+import { formatDisplayDay } from "../../lib/display-date-time";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -49,6 +51,7 @@ export function RightAdjustmentEditor({
   onLockChange: (value: boolean) => void;
   onAccessLost: (error: unknown) => boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const [draft, setDraft] = useState<MemberDraft>(() => ({
       ...emptyMemberDraft(),
@@ -149,7 +152,7 @@ export function RightAdjustmentEditor({
                 id: "end",
                 label: t(($) => $.memberProfile.fields.endDate),
                 value: review.change.end_date,
-                detail: `${review.before.start_date} – ${review.before.end_date} · ${review.before.timezone}`,
+                detail: `${formatDisplayDay(review.before.start_date)} – ${formatDisplayDay(review.before.end_date)}`,
               },
             ]),
         { id: "reason", label: t(($) => $.memberProfile.reason), value: review.reason },
@@ -162,7 +165,7 @@ export function RightAdjustmentEditor({
         ...review.affected.map((x) => ({
           id: x.id,
           label: t(($) => $.memberProfile.negativeProtectedReservation),
-          value: new Intl.DateTimeFormat("tr-TR", {
+          value: displayDateTime("tr-TR", {
             timeZone: timezone,
             dateStyle: "medium",
             timeStyle: "short",

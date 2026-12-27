@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { invalidateMemberReservationViews } from "../member-reservations/member-reservations-query";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,6 +30,7 @@ export function MemberClassesContent({
   timezone: string;
   onLockChange: (locked: boolean) => void;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t, i18n } = useTranslation(),
     queries = useQueryClient(),
     router = useRouter();
@@ -85,8 +87,8 @@ export function MemberClassesContent({
     const epoch = Date.parse(row.starts_at);
     return epoch >= date.starts && epoch < date.ends;
   };
-  const time = new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone: timezone });
-  const dateTime = new Intl.DateTimeFormat(locale, {
+  const time = displayDateTime(locale, { timeStyle: "short", timeZone: timezone });
+  const dateTime = displayDateTime(locale, {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: timezone,

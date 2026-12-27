@@ -56,10 +56,12 @@ import { SettingsInvoiceHistory } from "./settings-invoice-history";
 
 export function SettingsContent({
   scope,
+  localTimezone,
   onLockChange,
   preservePending = false,
 }: {
   scope: ClientScope;
+  localTimezone?: string;
   onLockChange: (locked: boolean) => void;
   preservePending?: boolean;
 }) {
@@ -113,6 +115,7 @@ export function SettingsContent({
       organizationLabel={organization.name}
       centerLabel={center.name}
       timezone={center.timezone}
+      localTimezone={localTimezone}
       subscriptionSetup={subscriptionSetup}
       canSubscription={
         organizationCatalog?.fields.some(
@@ -136,6 +139,7 @@ function SettingsManagement({
   organizationLabel,
   centerLabel,
   timezone,
+  localTimezone,
   subscriptionSetup,
   canOrganization,
   owner,
@@ -151,6 +155,7 @@ function SettingsManagement({
   organizationLabel: string;
   centerLabel: string;
   timezone: string;
+  localTimezone?: string;
   subscriptionSetup: boolean;
   canOrganization: boolean;
   owner: boolean;
@@ -854,9 +859,10 @@ function SettingsManagement({
           onSaved={refreshSubscription}
         />
       )}
-      {payment && (
+      {payment && localTimezone && (
         <SettingsPaymentEditor
           before={payment.before}
+          timezone={localTimezone}
           quote={payment.quote}
           onClose={() => {
             if (!locked) setPayment(undefined);

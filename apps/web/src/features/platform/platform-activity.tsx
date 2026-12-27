@@ -1,3 +1,5 @@
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -10,12 +12,6 @@ import {
 
 import type { PlatformActivityEntry } from "./platform-activity-context";
 
-const verifiedTime = new Intl.DateTimeFormat("tr-TR", {
-  timeZone: "Europe/Istanbul",
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
 export function PlatformActivityLog({
   actor,
   entries,
@@ -23,6 +19,12 @@ export function PlatformActivityLog({
   actor: string;
   entries: PlatformActivityEntry[];
 }) {
+  const displayTimeZone = useDisplayTimeZone();
+  const verifiedTime = createDisplayDateTimeFormat("tr-TR", {
+    timeZone: displayTimeZone,
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
   const { t } = useTranslation();
   const titleId = useId();
   return (

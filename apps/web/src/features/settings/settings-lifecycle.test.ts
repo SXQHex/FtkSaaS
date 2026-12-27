@@ -268,7 +268,7 @@ it("renewal changes only the period-end flag and cannot confirm from an unchange
     subscription: { plan: "pro", cancel_at_period_end: true },
   });
 });
-it("manual payment keeps exact minor units and an explicit UTC time, and acknowledgement does not verify payment or upgrade the plan", async () => {
+it("manual payment keeps exact minor units and sends the selected local time with its offset, and acknowledgement does not verify payment or upgrade the plan", async () => {
   const subscription = initialSubscription();
   call.mockImplementation(async (op) =>
     op === "subscription_get_v1" ? subscription : { primary_id: id(10) },
@@ -277,23 +277,27 @@ it("manual payment keeps exact minor units and an explicit UTC time, and acknowl
     draft = {
       amount: "90071992547409,93",
       reference: "Sentetik transfer",
-      occurredAtUtc: "2026-11-17T12:34",
+      occurredAt: "2026-11-17T12:34",
     };
-  const intent = await settingsPaymentIntent(before, draft);
+  const intent = await settingsPaymentIntent(before, draft, "Europe/Istanbul");
   await writeSettingsPayment(intent);
   expect(call.mock.calls.at(-1)?.[1]).toMatchObject({
     amount_minor: "9007199254740993",
     currency: "TRY",
-    occurred_at: "2026-11-17T12:34:00Z",
+    occurred_at: "2026-11-17T12:34:00+03:00",
   });
   await expect(readSettingsPaymentResult(intent, id(10))).resolves.toMatchObject({
     subscription: { plan: "pro", state: "active" },
   });
-  await expect(settingsPaymentIntent(before, { ...draft, amount: "1,001" })).rejects.toThrow(
-    "PAYMENT_AMOUNT",
-  );
   await expect(
-    settingsPaymentIntent(before, { ...draft, occurredAtUtc: "2026-11-17T12:34+03:00" }),
+    settingsPaymentIntent(before, { ...draft, amount: "1,001" }, "Europe/Istanbul"),
+  ).rejects.toThrow("PAYMENT_AMOUNT");
+  await expect(
+    settingsPaymentIntent(
+      before,
+      { ...draft, occurredAt: "2026-11-17T12:34+03:00" },
+      "Europe/Istanbul",
+    ),
   ).rejects.toThrow("PAYMENT_TIME");
 });
 it("period requests retain current native terms, reject a changed offer and distinguish a scheduled request from the current plan", async () => {
@@ -379,7 +383,8 @@ it("upgrade quotes cannot invent financial terms after a lost result and expired
   await expect(
     settingsPaymentIntent(
       before,
-      { amount: "500", reference: "Sentetik teklif", occurredAtUtc: "2026-11-17T12:34" },
+      { amount: "500", reference: "Sentetik teklif", occurredAt: "2026-11-17T12:34" },
+      "Europe/Istanbul",
       { ...saved, quote: { ...saved.quote, expires_at: at } },
     ),
   ).rejects.toMatchObject({ code: "PREVIEW_STALE" });

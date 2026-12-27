@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat, useDisplayTimeZone } from "../../lib/display-time-zone";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -21,6 +22,8 @@ export function OverviewContent({
   onLockChange: (locked: boolean) => void;
   preservePending?: boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
+  const displayTimeZone = useDisplayTimeZone();
   const { t } = useTranslation(),
     navigate = useNavigate(),
     router = useRouter();
@@ -31,8 +34,9 @@ export function OverviewContent({
       ? workspace.data.centers.find((c) => c.id === scope.centerId && c.accessible)
       : undefined;
   const program = useQuery({
-    queryKey: [...scheduleCacheKeys.overview(scope), center?.timezone],
-    queryFn: (context) => readOverviewDay(scope, center!.timezone, undefined, context),
+    queryKey: [...scheduleCacheKeys.overview(scope), center?.timezone, displayTimeZone],
+    queryFn: (context) =>
+      readOverviewDay(scope, center!.timezone, undefined, context, displayTimeZone),
     enabled: !!center && hasCenterPermission(workspace.data, scope.centerId, "schedule.read"),
     retry: false,
     refetchInterval: 60_000,
@@ -93,7 +97,7 @@ export function OverviewContent({
       if (cause) accessLost(cause);
   }, [workspace.error, program.error, labels.error, members.error, accessLost]);
   const date = center
-      ? new Intl.DateTimeFormat("tr-TR", { timeStyle: "short", timeZone: center.timezone })
+      ? displayDateTime("tr-TR", { timeStyle: "short", timeZone: center.timezone })
       : undefined,
     unknown = t(($) => $.sessionDetail.unknown);
   const rows = entries?.map((row) => {

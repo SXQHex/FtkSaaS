@@ -9,6 +9,7 @@ import type {
   Preview,
   SessionPatch,
   SessionView,
+  SessionCapacity,
   Mutation,
 } from "@ftksaas/api-contracts";
 import type { ScheduleCreateDraft } from "./schedule-create-sheet";
@@ -16,8 +17,16 @@ import type { readScheduleSources } from "./schedule-read";
 import { readScheduleSession, readScheduleReplacements } from "./schedule-read";
 import { readOffers } from "../earnings/instructor-offers";
 import { programOffsetChoices, scheduleInterval } from "./schedule-time";
+import { partnerCapacitySchema } from "./schedule-capacity";
 
 type Sources = Awaited<ReturnType<typeof readScheduleSources>>;
+type PartnerLimits = { total: number; categories: { leader: number; follower: number } };
+function partnerLimits(capacity?: SessionCapacity): PartnerLimits | undefined {
+  const categories = capacity?.categories;
+  if (capacity && categories && "leader" in categories)
+    return { total: capacity.total, categories };
+}
+
 const common = (scope: ClientScope) => ({
   client_api_version: 1 as const,
   request_id: uuidv7(),
@@ -47,6 +56,7 @@ export type ScheduleIntent = {
     version?: number;
     interval?: Interval;
     assignments?: DutyInput[];
+    partnerCapacity?: PartnerLimits;
     state?: "planned" | "cancelled";
   }[];
 } & {
@@ -59,6 +69,7 @@ export interface ScheduleReview {
   sessionId?: string;
   sourceVersion?: number;
   notifyMembers?: boolean;
+  partnerCapacity?: PartnerLimits;
 }
 function createValues(sources: Sources, draft: ScheduleCreateDraft) {
   const lesson = sources.resources.classes.find((item) => item.id === draft.classId && item.active);
@@ -67,11 +78,22 @@ function createValues(sources: Sources, draft: ScheduleCreateDraft) {
     (item) => item.person.id === draft.instructorId && item.assignable,
   );
   if (!lesson || !room || !instructor) throw new Error("SCHEDULE_INVALID");
+  const capacity: SessionCapacity = { total: integer(draft.capacity) };
+  const categories = draft.capacityCategories;
+  const paired = sources.resources.disciplines.find((item) => item.id === lesson.disciplineId)
+    ?.studio?.paired;
+  if (paired) {
+    const result = partnerCapacitySchema.safeParse(categories);
+    if (!result.success) throw new Error("SCHEDULE_INVALID");
+    capacity.categories = result.data;
+  } else if (draft.mode === "weekly" && categories && "male" in categories) {
+    capacity.categories = { male: integer(categories.male), female: integer(categories.female) };
+  }
   return {
     lesson,
     room,
     assignments: [{ person_id: instructor.person.id, duty: "instructor" as const }],
-    capacity: { total: integer(draft.capacity) },
+    capacity,
   };
 }
 export async function singleSessionIntent(
@@ -137,17 +159,7 @@ export async function previewScheduleProgram(
       room_id: value.room.id,
       assignments: value.assignments,
       inherit_class_assignments: false,
-      capacity: {
-        ...value.capacity,
-        ...(draft.capacityCategories
-          ? {
-              categories: {
-                male: integer(draft.capacityCategories.male),
-                female: integer(draft.capacityCategories.female),
-              },
-            }
-          : {}),
-      },
+      capacity: value.capacity,
       ...(offsets.length ? { offset_choices: offsets } : {}),
     },
   });
@@ -157,7 +169,12 @@ export async function previewScheduleProgram(
     new Set(preview.sessions.map((item) => item.session_id)).size !== preview.sessions.length
   )
     throw new Error("SCHEDULE_PREVIEW_UNAVAILABLE");
-  return { scope: { ...sources.scope }, operation: "program_apply_v1", preview };
+  return {
+    scope: { ...sources.scope },
+    operation: "program_apply_v1",
+    preview,
+    partnerCapacity: partnerLimits(value.capacity),
+  };
 }
 export async function previewScheduleChange(
   scope: ClientScope,
@@ -255,6 +272,9 @@ export function scheduleApplyIntent(review: ScheduleReview): ScheduleIntent {
                     entry.entity.type === "sessions" && entry.entity.id === item.session_id,
                 )?.version),
           interval: structuredClone(item.interval),
+          ...(review.partnerCapacity
+            ? { partnerCapacity: structuredClone(review.partnerCapacity) }
+            : {}),
           ...(review.operation === "session_change_apply_v1"
             ? { assignments: structuredClone(item.assignments) }
             : {}),
@@ -405,7 +425,15 @@ export async function readScheduleResult(intent: ScheduleIntent, primaryId?: str
     intent.operation === "replacement_session_create_v1"
   ) {
     if (!primaryId) throw new Error("SCHEDULE_REREAD_UNAVAILABLE");
-    expected.push({ id: primaryId, interval: intent.request.interval, state: "planned" });
+    expected.push({
+      id: primaryId,
+      interval: intent.request.interval,
+      state: "planned",
+      partnerCapacity:
+        intent.operation === "session_create_v1"
+          ? partnerLimits(intent.request.capacity)
+          : undefined,
+    });
   }
   if (intent.operation === "replacement_session_create_v1") {
     const replacements = await readScheduleReplacements(intent.scope, intent.request.replaces_id);
@@ -421,9 +449,16 @@ export async function readScheduleResult(intent: ScheduleIntent, primaryId?: str
           (intent.operation === "session_create_v1" && session.instructor_required !== undefined
             ? intent.request.assignments
             : undefined);
+        const paired = item.partnerCapacity;
+        const current = paired ? partnerLimits(session.capacity) : undefined;
         if (
           session.state !== item.state ||
           (item.version !== undefined && session.version <= item.version) ||
+          (paired &&
+            (!current ||
+              current.total !== paired.total ||
+              current.categories.leader !== paired.categories.leader ||
+              current.categories.follower !== paired.categories.follower)) ||
           (assignments && !(await matchesDuties(session, assignments))) ||
           (item.interval &&
             (!temporal.Instant.from(session.starts_at).equals(

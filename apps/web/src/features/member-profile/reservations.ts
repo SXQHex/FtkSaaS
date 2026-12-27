@@ -1,3 +1,4 @@
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import type {
@@ -356,13 +357,14 @@ export function memberReservationRows(
   disciplines: { id: string; name: string }[],
   t: TFunction,
 ): ProfileReservation[] {
-  const date = new Intl.DateTimeFormat("tr-TR", {
+  const date = createDisplayDateTimeFormat("tr-TR", {
     weekday: "short",
     day: "numeric",
     month: "short",
     hour: "2-digit",
     minute: "2-digit",
     timeZone: timezone,
+    year: "numeric",
   });
   const startLabel = (start: string) => {
     const { weekday, day, month, hour, minute } = Object.fromEntries(

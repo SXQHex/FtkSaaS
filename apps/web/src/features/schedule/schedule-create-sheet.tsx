@@ -1,16 +1,17 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Text } from "react-aria-components";
-import {
-  Sheet,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-  SheetFooter,
-} from "@ftksaas/ui/components/sheet";
+import { z } from "zod";
+import { formatDisplayDay } from "../../lib/display-date-time";
+import { Sheet, SheetHeader, SheetTitle, SheetFooter } from "@ftksaas/ui/components/sheet";
 import { Button } from "@ftksaas/ui/components/button";
 import { PendingButton } from "../../components/completion-notice";
-import { Field, FieldGroup, FieldLabel, FieldDescription } from "@ftksaas/ui/components/field";
+import {
+  Field,
+  FieldGroup,
+  FieldLabel,
+  FieldDescription,
+  FieldError,
+} from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
@@ -25,6 +26,7 @@ import {
 import type { ScheduleChoice } from "./schedule-view";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { PreparationPicker } from "../settings/preparation-picker";
+import { partnerCapacitySchema, type ScheduleCapacityCategories } from "./schedule-capacity";
 
 export interface ScheduleCreateDraft {
   mode: "single" | "weekly";
@@ -32,7 +34,7 @@ export interface ScheduleCreateDraft {
   instructorId: string;
   roomId: string;
   capacity: string;
-  capacityCategories?: { male: string; female: string };
+  capacityCategories?: ScheduleCapacityCategories;
   date: string;
   time: string;
   duration: string;
@@ -60,7 +62,6 @@ const weekdays = [
 export function ScheduleCreateSheet({
   open,
   scope,
-  timezone,
   draft,
   classes,
   rooms,
@@ -82,9 +83,8 @@ export function ScheduleCreateSheet({
 }: {
   open: boolean;
   scope: ClientScope;
-  timezone: string;
   draft: ScheduleCreateDraft;
-  classes: ScheduleChoice[];
+  classes: (ScheduleChoice & { duration?: string; roomId?: string; paired?: boolean })[];
   rooms: ScheduleChoice[];
   instructors: ScheduleChoice[];
   offsetChoices?: ScheduleChoice[];
@@ -106,13 +106,54 @@ export function ScheduleCreateSheet({
   canRepeat?: boolean;
 }) {
   const { t } = useTranslation();
+  const [showPartnerErrors, setShowPartnerErrors] = useState(false);
+  const selectedClass = classes.find((lesson) => lesson.id === draft.classId);
+  const paired = canRepeat && selectedClass?.paired === true;
+  const categories = draft.capacityCategories;
+  const partnerDraft =
+    categories && "leader" in categories ? categories : { leader: "", follower: "" };
+  const legacyDraft =
+    !paired && draft.mode === "weekly" && categories && "male" in categories
+      ? categories
+      : undefined;
+  const parsedPartnerCapacity = paired ? partnerCapacitySchema.safeParse(partnerDraft) : undefined;
+  const partnerErrors =
+    showPartnerErrors && parsedPartnerCapacity?.success === false
+      ? z.flattenError(parsedPartnerCapacity.error).fieldErrors
+      : undefined;
   const set = <K extends keyof ScheduleCreateDraft>(key: K, value: ScheduleCreateDraft[K]) =>
     onDraft?.({ ...draft, [key]: value });
+  function close() {
+    if (locked) return;
+    setShowPartnerErrors(false);
+    onClose();
+  }
+  function selectClass(classId: string) {
+    const selected = classes.find((lesson) => lesson.id === classId);
+    const capacityCategories =
+      selected && categories && "leader" in categories !== Boolean(selected.paired)
+        ? undefined
+        : categories;
+    setShowPartnerErrors(false);
+    onDraft?.({
+      ...draft,
+      classId,
+      capacityCategories,
+      duration:
+        !draft.duration || draft.duration === selectedClass?.duration
+          ? (selected?.duration ?? "")
+          : draft.duration,
+      roomId:
+        !draft.roomId || draft.roomId === selectedClass?.roomId
+          ? (selected?.roomId ?? "")
+          : draft.roomId,
+    });
+  }
   return (
     <Sheet
       isOpen={open}
       onOpenChange={(value) => {
-        if (!value && !locked) onClose();
+        if (!value) close();
       }}
       isDismissable={!locked}
       isKeyboardDismissDisabled={locked}
@@ -124,9 +165,6 @@ export function ScheduleCreateSheet({
             ? t(($) => $.schedule.singleTitle)
             : t(($) => $.schedule.seriesTitle)}
         </SheetTitle>
-        <Text slot="description" elementType="div">
-          <SheetDescription>{t(($) => $.schedule.timezone, { timezone })}</SheetDescription>
-        </Text>
       </SheetHeader>
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
         <form
@@ -136,7 +174,17 @@ export function ScheduleCreateSheet({
           aria-busy={locked}
           onSubmit={(event) => {
             event.preventDefault();
-            if (!locked) onSubmit?.();
+            if (locked) return;
+            if (parsedPartnerCapacity?.success === false) {
+              setShowPartnerErrors(true);
+              const field = event.currentTarget.elements.namedItem(
+                String(parsedPartnerCapacity.error.issues[0]?.path[0]),
+              );
+              if (field instanceof HTMLInputElement) requestAnimationFrame(() => field.focus());
+              return;
+            }
+            setShowPartnerErrors(false);
+            onSubmit?.();
           }}
         >
           <FieldGroup className="gap-4">
@@ -174,15 +222,21 @@ export function ScheduleCreateSheet({
                   if (preparation.kind !== "program") return;
                   const defaults = preparation.defaults;
                   const categories = defaults.capacity.categories;
+                  setShowPartnerErrors(false);
                   onDraft?.({
                     ...draft,
                     time: defaults.local_start,
                     duration: String(defaults.duration_minutes),
                     weekdays: defaults.weekdays.map(String),
                     capacity: String(defaults.capacity.total),
-                    capacityCategories: categories
-                      ? { male: String(categories.male), female: String(categories.female) }
-                      : undefined,
+                    capacityCategories: !categories
+                      ? undefined
+                      : "leader" in categories
+                        ? {
+                            leader: String(categories.leader),
+                            follower: String(categories.follower),
+                          }
+                        : { male: String(categories.male), female: String(categories.female) },
                   });
                 }}
               />
@@ -198,7 +252,7 @@ export function ScheduleCreateSheet({
                   required
                   value={draft.classId}
                   disabled={locked || !onDraft}
-                  onChange={(event) => set("classId", event.target.value)}
+                  onChange={(event) => selectClass(event.target.value)}
                 >
                   <NativeSelectOption value="">{t(($) => $.schedule.choose)}</NativeSelectOption>
                   {classes.map((item) => (
@@ -272,7 +326,7 @@ export function ScheduleCreateSheet({
                   </NativeSelect>
                 </Field>
               )}
-              <Field>
+              <Field className={paired ? "col-span-full" : undefined}>
                 <FieldLabel htmlFor="schedule-create-capacity">
                   {t(($) => $.schedule.capacity)}
                 </FieldLabel>
@@ -293,7 +347,43 @@ export function ScheduleCreateSheet({
                   </FieldDescription>
                 )}
               </Field>
-              {draft.mode === "weekly" && draft.capacityCategories && (
+              {paired && (
+                <FieldGroup className="col-span-full grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
+                  {(["leader", "follower"] as const).map((category) => {
+                    const invalid = Boolean(partnerErrors?.[category]);
+                    const id = `schedule-create-capacity-${category}`;
+                    return (
+                      <Field key={category} data-invalid={invalid}>
+                        <FieldLabel htmlFor={id}>
+                          {t(($) => $.schedule.capacityCategories[category])}
+                        </FieldLabel>
+                        <Input
+                          id={id}
+                          name={category}
+                          inputMode="numeric"
+                          aria-required
+                          value={partnerDraft[category]}
+                          disabled={locked || !onDraft}
+                          aria-invalid={invalid}
+                          aria-describedby={invalid ? `${id}-error` : undefined}
+                          onChange={(event) =>
+                            set("capacityCategories", {
+                              ...partnerDraft,
+                              [category]: event.target.value,
+                            })
+                          }
+                        />
+                        {invalid && (
+                          <FieldError id={`${id}-error`}>
+                            {t(($) => $.schedule.categoryCapacityInvalid)}
+                          </FieldError>
+                        )}
+                      </Field>
+                    );
+                  })}
+                </FieldGroup>
+              )}
+              {legacyDraft && (
                 <>
                   {(["male", "female"] as const).map((category) => (
                     <Field key={category}>
@@ -305,15 +395,14 @@ export function ScheduleCreateSheet({
                         type="number"
                         min={0}
                         required
-                        value={draft.capacityCategories?.[category]}
+                        value={legacyDraft[category]}
                         disabled={locked || !onDraft}
-                        onChange={(event) => {
-                          if (draft.capacityCategories)
-                            set("capacityCategories", {
-                              ...draft.capacityCategories,
-                              [category]: event.target.value,
-                            });
-                        }}
+                        onChange={(event) =>
+                          set("capacityCategories", {
+                            ...legacyDraft,
+                            [category]: event.target.value,
+                          })
+                        }
                       />
                     </Field>
                   ))}
@@ -411,7 +500,7 @@ export function ScheduleCreateSheet({
             {offsetRequests.map((request) => (
               <Field key={request.date}>
                 <FieldLabel htmlFor={`schedule-offset-${request.date}`}>
-                  {t(($) => $.schedule.offsetForDate, { date: request.date })}
+                  {t(($) => $.schedule.offsetForDate, { date: formatDisplayDay(request.date) })}
                 </FieldLabel>
                 <NativeSelect
                   id={`schedule-offset-${request.date}`}
@@ -491,7 +580,7 @@ export function ScheduleCreateSheet({
         <p className="mt-4 text-xs text-muted-foreground">{t(($) => $.schedule.createNotice)}</p>
       </div>
       <SheetFooter className="flex-row flex-wrap justify-end">
-        <Button variant="outline" onPress={onClose} isDisabled={locked}>
+        <Button variant="outline" onPress={close} isDisabled={locked}>
           {t(($) => $.people.cancel)}
         </Button>
         <PendingButton

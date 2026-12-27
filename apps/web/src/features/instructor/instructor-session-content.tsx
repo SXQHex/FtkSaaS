@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { invalidateCachedFamilies } from "../../lib/cache-invalidation";
@@ -33,6 +34,7 @@ export function InstructorSessionContent({
   onLockChange: (value: boolean) => void;
   preservePending?: boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t, i18n } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient();
@@ -183,13 +185,14 @@ export function InstructorSessionContent({
       : undefined;
   const starts = new Date(source.session.starts_at);
   const ends = new Date(source.session.ends_at);
-  const date = new Intl.DateTimeFormat(i18n.language, {
+  const date = displayDateTime(i18n.language, {
     weekday: "long",
     day: "numeric",
     month: "short",
+    year: "numeric",
     timeZone: center?.timezone,
   });
-  const clock = new Intl.DateTimeFormat(i18n.language, {
+  const clock = displayDateTime(i18n.language, {
     timeStyle: "short",
     timeZone: center?.timezone,
   });
@@ -262,7 +265,6 @@ export function InstructorSessionContent({
               ),
             },
           ]}
-          timezone={t(($) => $.instructorToday.timezone, { timezone: center?.timezone ?? "" })}
           locked={locked}
           backLabel={backLabel}
           onBack={onBack}

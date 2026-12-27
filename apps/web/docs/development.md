@@ -133,3 +133,9 @@ Repo kökünden `corepack enable`, `pnpm install --frozen-lockfile` ve `pnpm dev
 Testler gerçek ürün davranışı için sentetik fixture, MSW ve Playwright kullanır. Playwright HTML/JSON/JUnit ve accessibility kanıtı uygulama rapor dizininde kalır. Hosted test sonuçlarını yerel senaryo sonuçlarından ayrı kaydet. Üretim release yöntemi [Cloudflare dağıtımı](../../../docs/ci-policy.md#cloudflare-dağıtımı) bölümündedir.
 
 Cloudflare sürüm yüklemesi ile sürümün okunabilir olması aynı anda tamamlanmayabilir. [Yayın istemcisi](../scripts/cloudflare-delivery.mjs), [Wrangler'ın kendi yaklaşımıyla](https://github.com/cloudflare/workers-sdk/blob/daa5389863bd20ab655cf68a5f7cd63afeb30904/packages/wrangler/src/containers/deploy.ts#L169) yalnız yeni oluşturulan sürümün HTTP 404 / sayısal `100146` yanıtını toplam beş GET ve arada 500 ms ile ele alır. Upload veya deployment POST'u tekrar edilmez; sürüm kimliği/commit etiketi doğrulanmadan trafik değişmez. API hata kaydı yalnız HTTP durumu ve sayısal kodları taşır; ham sağlayıcı yanıtı veya credential yazılmaz. Kaynak yeniden doğrulaması, aktif sürüm/trafik ve yayımlı dosya hash kontrolleri [mevcut yayın sözleşmesine](../../../docs/ci-policy.md#cloudflare-dağıtımı) bağlıdır.
+
+## Tarih, saat ve tutar görünümü
+
+Tam tarihler `23 Şub 2026`, saatler `17:26` biçiminde gösterilir. Zaman damgalarını Hesabım sayfasındaki saat dilimiyle göster. Otomatik seçim tarayıcının saat dilimini kullanır. Salt tarih ve yinelenen haftalık saat alanları kendi takvim değerleridir. Yerel saatin API'ye gönderiminde o tarihte geçerli saat farkını hesapla. Arayüz dili ve saat dilimi ayrı tercihlerdir.
+
+Para girişinde virgül küsurat ayırıcıdır. `180000` TRY, `180.000,00` TRY tutarıdır. Ana para birimi girişini [ortak tutar biçimleyicisi](../src/lib/money.ts) ile API'nin tam sayı alt birimine dönüştür. API'den gelen alt birim tutarını düzenleme alanına ana para biriminde koy.

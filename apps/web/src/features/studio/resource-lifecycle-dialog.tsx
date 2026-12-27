@@ -14,6 +14,7 @@ import { Field, FieldGroup, FieldLabel, FieldError } from "@ftksaas/ui/component
 import { Textarea } from "@ftksaas/ui/components/textarea";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
+import type { LeaveDecision } from "./resource-lifecycle";
 import {
   DropdownMenuTrigger,
   DropdownMenu,
@@ -33,7 +34,12 @@ export function AvailabilityRetireMenu({
   const { t } = useTranslation();
   return (
     <DropdownMenuTrigger>
-      <Button variant="outline" isDisabled={disabled || !records.length}>
+      <Button
+        variant="outline"
+        size="sm"
+        className="max-[560px]:px-1.5 max-[560px]:text-xs"
+        isDisabled={disabled || !records.length}
+      >
         {t(($) => $.studio.lifecycle.retire)}
       </Button>
       <DropdownMenu
@@ -61,6 +67,7 @@ export function AvailabilityRetireMenu({
 // composes explicit confirmation; no write or guessed lifecycle state lives here.
 export function ResourceLifecycleDialog({
   kind,
+  decision,
   facts,
   reason,
   onReason,
@@ -74,6 +81,7 @@ export function ResourceLifecycleDialog({
   recovery,
 }: {
   kind: "rule" | "closure";
+  decision?: LeaveDecision;
   facts: { label: string; value: string }[];
   reason: string;
   onReason: (value: string) => void;
@@ -88,9 +96,21 @@ export function ResourceLifecycleDialog({
 }) {
   const { t } = useTranslation();
   const title =
-    kind === "rule"
-      ? t(($) => $.studio.lifecycle.retire)
-      : t(($) => $.studio.lifecycle.cancelClosure);
+    decision === "approve"
+      ? t(($) => $.studio.lifecycle.approveLeave)
+      : decision === "reject"
+        ? t(($) => $.studio.lifecycle.rejectLeave)
+        : kind === "rule"
+          ? t(($) => $.studio.lifecycle.retire)
+          : t(($) => $.studio.lifecycle.cancelClosure);
+  const description =
+    decision === "reject"
+      ? undefined
+      : decision === "approve"
+        ? t(($) => $.studio.lifecycle.approveLeaveDescription)
+        : kind === "rule"
+          ? t(($) => $.studio.lifecycle.ruleDescription)
+          : t(($) => $.studio.lifecycle.closureDescription);
   return (
     <AlertDialog
       isOpen
@@ -103,13 +123,11 @@ export function ResourceLifecycleDialog({
     >
       <AlertDialogHeader>
         <AlertDialogTitle>{title}</AlertDialogTitle>
-        <Text slot="description" elementType="div">
-          <AlertDialogDescription>
-            {kind === "rule"
-              ? t(($) => $.studio.lifecycle.ruleDescription)
-              : t(($) => $.studio.lifecycle.closureDescription)}
-          </AlertDialogDescription>
-        </Text>
+        {description && (
+          <Text slot="description" elementType="div">
+            <AlertDialogDescription>{description}</AlertDialogDescription>
+          </Text>
+        )}
       </AlertDialogHeader>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
         {facts.map((fact) => (
@@ -164,7 +182,7 @@ export function ResourceLifecycleDialog({
           slot={null}
           type="submit"
           form="resource-lifecycle"
-          variant="destructive"
+          variant={decision === "approve" ? "default" : "destructive"}
           isDisabled={locked || !onConfirm}
         >
           {title}

@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useRef, useState } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -38,6 +39,7 @@ import { Skeleton } from "@ftksaas/ui/components/skeleton";
 type SessionRefresh = "first-page" | "visible-pages";
 
 export function SessionsPanel({ accountId }: { accountId: string }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const router = useRouter();
   const queries = useQueryClient();
@@ -234,7 +236,7 @@ export function SessionsPanel({ accountId }: { accountId: string }) {
                     </TableCell>
                     <TableCell>
                       <time dateTime={session.last_refreshed_at}>
-                        {new Intl.DateTimeFormat("tr-TR", {
+                        {displayDateTime("tr-TR", {
                           dateStyle: "medium",
                           timeStyle: "short",
                         }).format(new Date(session.last_refreshed_at))}

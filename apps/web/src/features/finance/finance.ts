@@ -1,3 +1,4 @@
+import { majorAmountForInput, parseMajorAmount } from "../../lib/money";
 import { readFinanceOperationReceipt } from "./finance-receipt";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
@@ -167,39 +168,19 @@ export interface CollectionIntent {
   request: Omit<RequestCollectionRecord, "request_id">;
 }
 
-function collectionCurrencyDigits(currency: string) {
-  return (
-    new Intl.NumberFormat("tr-TR", { style: "currency", currency }).resolvedOptions()
-      .maximumFractionDigits ?? 0
-  );
-}
-
-export function collectionAmountForInput(minor: string, currency: string) {
-  const digits = collectionCurrencyDigits(currency);
-  if (digits === 0) return minor;
-  const padded = minor.padStart(digits + 1, "0");
-  const whole = padded.slice(0, -digits);
-  const fraction = padded.slice(-digits).replace(/0+$/, "");
-  return fraction ? `${whole},${fraction}` : whole;
-}
+export const collectionAmountForInput = majorAmountForInput;
 
 export function collectionAmountInMinorUnits(amount: string, code: string) {
-  const digits = collectionCurrencyDigits(code);
-  const [, fraction = ""] = amount.trim().split(",");
-  const checked = z
+  return z
     .object({
-      amount: z
-        .string()
-        .trim()
-        .regex(/^[0-9]+(?:,[0-9]+)?$/)
-        .refine(() => fraction.length <= digits),
+      amount: z.string().transform((value, context) => {
+        const minor = parseMajorAmount(value, code);
+        if (minor !== undefined) return minor;
+        context.addIssue({ code: "custom", message: "FINANCE_AMOUNT_INVALID" });
+        return z.NEVER;
+      }),
     })
-    .parse({ amount });
-  const [whole] = checked.amount.split(",");
-  return (
-    BigInt(whole!) * 10n ** BigInt(digits) +
-    BigInt(fraction.padEnd(digits, "0") || "0")
-  ).toString();
+    .parse({ amount }).amount;
 }
 
 export async function collectionIntent(

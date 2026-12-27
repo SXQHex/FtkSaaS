@@ -1,3 +1,4 @@
+import { formatMajorAmountInput } from "../../lib/money";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Text } from "react-aria-components";
@@ -23,7 +24,7 @@ import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 export interface PaymentDraft {
   amount: string;
   reference: string;
-  occurredAtUtc: string;
+  occurredAt: string;
 }
 
 /** WF13 manual payment notification. No card capture or client-side payment verification. */
@@ -66,7 +67,7 @@ export function PaymentSheet({
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
     const key = (Object.keys(fieldErrors) as (keyof PaymentDraft)[])[0];
-    const name = key === "occurredAtUtc" ? "occurred_at_utc" : key;
+    const name = key === "occurredAt" ? "occurred_at" : key;
     if (name) {
       const element = form.current?.elements.namedItem(name);
       if (element instanceof HTMLInputElement) element.focus();
@@ -120,6 +121,10 @@ export function PaymentSheet({
               readOnly={disabled}
               aria-describedby={`${id}-amount-hint${fieldErrors.amount ? ` ${id}-amount-error` : ""}`}
               onChange={(event) => onDraft?.({ ...draft, amount: event.target.value })}
+              onBlur={() => {
+                if (currency)
+                  onDraft?.({ ...draft, amount: formatMajorAmountInput(draft.amount, currency) });
+              }}
             />
             <FieldDescription id={`${id}-amount-hint`}>
               {t(($) => $.settings.paymentEditor.amountHint)}
@@ -173,23 +178,19 @@ export function PaymentSheet({
             <Input
               id={`${id}-time`}
               className="user-invalid:border-destructive user-invalid:ring-destructive/20"
-              ref={(element) => element?.setCustomValidity(fieldErrors.occurredAtUtc ?? "")}
-              aria-invalid={!!fieldErrors.occurredAtUtc}
-              onInvalid={() => onInvalid?.("occurredAtUtc")}
-              name="occurred_at_utc"
+              ref={(element) => element?.setCustomValidity(fieldErrors.occurredAt ?? "")}
+              aria-invalid={!!fieldErrors.occurredAt}
+              onInvalid={() => onInvalid?.("occurredAt")}
+              name="occurred_at"
               type="datetime-local"
-              step="1"
               required
-              value={draft.occurredAtUtc}
+              value={draft.occurredAt}
               readOnly={disabled}
-              aria-describedby={`${id}-time-hint${fieldErrors.occurredAtUtc ? ` ${id}-time-error` : ""}`}
-              onChange={(event) => onDraft?.({ ...draft, occurredAtUtc: event.target.value })}
+              aria-describedby={fieldErrors.occurredAt ? `${id}-time-error` : undefined}
+              onChange={(event) => onDraft?.({ ...draft, occurredAt: event.target.value })}
             />
-            <FieldDescription id={`${id}-time-hint`}>
-              {t(($) => $.settings.paymentEditor.timeHint)}
-            </FieldDescription>
-            {fieldErrors.occurredAtUtc && (
-              <FieldError id={`${id}-time-error`}>{fieldErrors.occurredAtUtc}</FieldError>
+            {fieldErrors.occurredAt && (
+              <FieldError id={`${id}-time-error`}>{fieldErrors.occurredAt}</FieldError>
             )}
           </Field>
           {error && (

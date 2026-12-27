@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -60,6 +61,7 @@ export function MemberPrivateLessonsContent({
   onLockChange: (locked: boolean) => void;
   requestId?: string;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient();
@@ -147,23 +149,23 @@ export function MemberPrivateLessonsContent({
       if (failure) accessLost(failure);
   }, [list.error, disciplines.error, instructors.error, accessLost]);
   const requestWeekday = new Intl.DateTimeFormat("tr-TR", { weekday: "long", timeZone: timezone });
-  const requestDate = new Intl.DateTimeFormat("tr-TR", {
+  const requestDate = displayDateTime("tr-TR", {
     day: "numeric",
     month: "short",
     timeZone: timezone,
+    year: "numeric",
   });
-  const date = new Intl.DateTimeFormat("tr-TR", {
+  const date = displayDateTime("tr-TR", {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: timezone,
   });
-  const exactTime = new Intl.DateTimeFormat("tr-TR", {
+  const exactTime = displayDateTime("tr-TR", {
     hour: "2-digit",
     minute: "2-digit",
     timeZone: timezone,
-    timeZoneName: "shortOffset",
   });
-  const time = new Intl.DateTimeFormat("tr-TR", { timeStyle: "short", timeZone: timezone });
+  const time = displayDateTime("tr-TR", { timeStyle: "short", timeZone: timezone });
   const loading = list.isPending || Boolean(requestId && list.isFetching);
   const entries = !list.isError && !loading ? list.data?.items : undefined;
   const asOf = list.data?.asOf;
@@ -454,7 +456,6 @@ export function MemberPrivateLessonsContent({
           locked={locked}
           pending={preparing || command.busy}
           readOnly={command.state === "saved"}
-          timezone={timezone}
           onClose={close}
           onSubmit={
             command.state === "ready" &&

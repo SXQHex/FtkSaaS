@@ -111,7 +111,7 @@ async function setup(
   await expect(panel).toHaveAccessibleName("Nakit iade");
   await expect(panel.getByRole("radio")).toHaveCount(0);
   await expect(panel.getByLabel("İşlem referansı", { exact: true })).toHaveCount(0);
-  await panel.getByLabel("Tutar (para biriminin alt birimi)", { exact: true }).fill("10000");
+  await panel.getByLabel("Tutar", { exact: true }).fill("100");
   await panel.getByLabel("İşlem tarihi ve saati", { exact: true }).fill("2026-11-15T15:00");
   await panel.getByLabel("Gerekçe", { exact: true }).fill("Synthetic cash refund");
   return { writes, panel };
@@ -121,13 +121,13 @@ test("mobile cash refund reviews current credit, records one native refund and r
 }) => {
   await page.setViewportSize({ width: 320, height: 950 });
   const { writes, panel } = await setup(page);
-  await panel.getByLabel("Tutar (para biriminin alt birimi)", { exact: true }).fill("40000");
+  await panel.getByLabel("Tutar", { exact: true }).fill("400");
   await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
   await expect(
     panel.getByText("Üye alacağı iade tutarı için yetersiz.", { exact: true }),
   ).toBeVisible();
   expect(writes).toHaveLength(0);
-  await panel.getByLabel("Tutar (para biriminin alt birimi)", { exact: true }).fill("10000");
+  await panel.getByLabel("Tutar", { exact: true }).fill("100");
   expect((await scanAccessibility(page, "credit-refund-editor")).violations).toEqual([]);
   await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
   await expect(panel.getByRole("button", { name: "İadeyi kaydet", exact: true })).toBeDisabled();

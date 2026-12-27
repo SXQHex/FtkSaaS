@@ -69,7 +69,7 @@ describe("audit entry text", () => {
       { field: "freeze_days", old_value: null, new_value: 66 },
     ]);
     expect(freeze.subject).toBe("Sentetik üye · 66 gün");
-    expect(freeze.details).toEqual(["Başlangıç 5 Kas, bitiş 10 Oca 2027"]);
+    expect(freeze.details).toEqual(["Başlangıç 5 Kas 2026, bitiş 10 Oca 2027"]);
   });
 
   it("separates a first price, an unchanged price and a new price", () => {
@@ -112,7 +112,7 @@ describe("audit entry text", () => {
       { path: "occurred_at", value: "2026-11-04T08:10:00Z" },
     ]);
     expect(paid.subject).toBe("Sentetik üye · ₺1.800");
-    expect(paid.details).toEqual(["Bu işlem için yetkisi yok", "İşlem zamanı: 4 Kas 11:10"]);
+    expect(paid.details).toEqual(["Bu işlem için yetkisi yok", "İşlem zamanı: 4 Kas 2026 11:10"]);
     const nested = attempt([
       { path: "currency", value: "TRY" },
       { path: "lines.0.amount_minor", value: "5000" },
@@ -125,7 +125,7 @@ describe("audit entry text", () => {
       "Bu işlem için yetkisi yok",
       "Tutar: ₺50",
       "Tutar: ₺70,50",
-      "Başlangıç: 5 Kas",
+      "Başlangıç: 5 Kas 2026",
       "Kontenjan: 12",
     ]);
     const unknown = attempt([{ path: "offset_minor", value: "5000" }]);
@@ -160,7 +160,7 @@ describe("audit entry text", () => {
     expect(saved.subject).toBe("Tango atölyesi");
     expect(saved.details).toEqual([
       "Durum: Taslak → Yayında",
-      "Başlangıç: 6 Kas 18:00 → 6 Kas 19:00",
+      "Başlangıç: 6 Kas 2026 18:00 → 6 Kas 2026 19:00",
       "Kontenjan: 20 → 30",
       "Fiyat: ₺500 → ₺650",
       "Yayında: Hayır → Evet",
@@ -251,7 +251,7 @@ describe("audit entry text", () => {
       ],
     );
     expect(moved.action).toBe("Seans taşındı");
-    expect(moved.subject).toBe("Bachata orta · 14 Eki 19:00 → 20:00");
+    expect(moved.subject).toBe("Bachata orta · 14 Eki 2026 19:00 → 20:00");
     expect(moved.details).toEqual(["9 üyeye bildirim gitti"]);
   });
 

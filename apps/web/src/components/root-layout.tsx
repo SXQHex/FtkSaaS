@@ -11,8 +11,12 @@ import {
 import { UNSAFE_PortalProvider } from "react-aria/PortalProvider";
 import { useTranslation } from "react-i18next";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { Outlet, useRouter, useRouterState } from "@tanstack/react-router";
+import { DisplayTimeZone } from "../lib/display-time-zone";
+import { accountQuery } from "../features/auth/account-query";
+import { accountTimeZone } from "../features/account/appearance";
+import { useAccountAppearanceQuery } from "../features/account/use-account-appearance";
 import { useAuthSession } from "../features/auth/use-auth-session";
 import { calendarSessionReturn } from "../features/auth/calendar-session-return";
 import { PrivateSessionRevision } from "../features/auth/private-session-revision";
@@ -35,10 +39,18 @@ export function RootLayout() {
   const [sameActorHandoff, setSameActorHandoff] = useState(false);
   const [sessionRevision, setSessionRevision] = useState(0);
   const [portalContainer, setPortalContainer] = useState<HTMLDivElement | null>(null);
-  const { pathname, privatePagePath } = useRouterState({
+  const { pathname, privatePagePath, authUserId } = useRouterState({
     select: ({ location, matches }) => {
       const match = matches.at(-1);
+      const context: unknown = match?.context;
       return {
+        authUserId:
+          context &&
+          typeof context === "object" &&
+          "authUserId" in context &&
+          typeof context.authUserId === "string"
+            ? context.authUserId
+            : undefined,
         pathname: location.pathname,
         privatePagePath:
           match && !match.staticData.panel && !isUnscopedPath(match.pathname)
@@ -55,6 +67,15 @@ export function RootLayout() {
     if (pending) setSessionRevision((value) => value + 1);
   }, []);
   const authReady = useAuthSession(!anonymousProgram, onSessionHandoff);
+  const accountId = useQueries({
+    queries: ([false, true] as const).map((platform) => ({
+      ...accountQuery(authUserId ?? "", platform),
+      enabled: false,
+    })),
+    combine: (results) => results.find((result) => result.data)?.data?.id,
+  });
+  const appearance = useAccountAppearanceQuery(authReady && authUserId ? accountId : undefined);
+  const displayTimeZone = accountTimeZone(appearance.data);
   // These screens have no domain account Query; MFA/recovery still enforce
   // native session and assurance in their own Router beforeLoad guards.
   const unscopedRoute = isUnscopedPath(pathname);
@@ -117,9 +138,11 @@ export function RootLayout() {
                   <FormPreview />
                 ) : (
                   <PrivateSessionRevision value={sessionRevision}>
-                    <PanelOutlet pendingLocation={pendingLocation}>
-                      <Outlet />
-                    </PanelOutlet>
+                    <DisplayTimeZone value={displayTimeZone}>
+                      <PanelOutlet pendingLocation={pendingLocation}>
+                        <Outlet />
+                      </PanelOutlet>
+                    </DisplayTimeZone>
                   </PrivateSessionRevision>
                 )}
               </Suspense>

@@ -1,3 +1,4 @@
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import type { StudioWeek } from "./studio-week";
 import type { InstructorEditState } from "./instructor-edit";
 import type { TFunction } from "i18next";
@@ -9,6 +10,7 @@ import { formatMinorAmount as money } from "../../lib/money";
 export function studioViewData(
   snapshot: StudioSnapshot,
   t: TFunction,
+  localTimezone: string | undefined,
   details: Record<string, InstructorEditState> = {},
   weekly?: StudioWeek,
 ): StudioViewData {
@@ -24,13 +26,56 @@ export function studioViewData(
     ),
   );
   const people = new Map(snapshot.instructors.map((item) => [item.person.id, item.person]));
-  const classNames = new Map(resources.classes.map((item) => [item.id, item.name]));
+  const disciplines = new Map(resources.disciplines.map((item) => [item.id, item]));
+  const classesById = new Map(resources.classes.map((item) => [item.id, item]));
+  const classNames = new Map(
+    resources.classes.map((item) => {
+      const discipline = disciplines.get(item.disciplineId)?.name;
+      return [item.id, discipline ? `${item.name} · ${discipline}` : item.name];
+    }),
+  );
   const labels = (ids?: Set<string>) => [...(ids ?? [])].flatMap((id) => classNames.get(id) ?? []);
+  const currentClasses = resources.classes.filter((lesson) => lesson.active);
+  const bulkAssignmentsRead = currentClasses.every(
+    (lesson) => disciplines.get(lesson.disciplineId)?.studio,
+  );
+  const assignedClasses = new Map<string, Set<string>>();
+  const classInstructors = new Map<string, Set<string>>();
+  for (const discipline of resources.disciplines) {
+    for (const link of discipline.studio?.instructors ?? []) {
+      if (
+        !link.class_id ||
+        !classesById.get(link.class_id)?.active ||
+        classesById.get(link.class_id)?.disciplineId !== discipline.id
+      )
+        continue;
+      const classes = assignedClasses.get(link.person_id) ?? new Set<string>();
+      classes.add(link.class_id);
+      assignedClasses.set(link.person_id, classes);
+      const instructors = classInstructors.get(link.class_id) ?? new Set<string>();
+      instructors.add(link.person_id);
+      classInstructors.set(link.class_id, instructors);
+    }
+  }
   const activePeople = new Set(
     snapshot.instructors.filter((item) => item.active).map((item) => item.person.id),
   );
-  const utc = (value: string) =>
-    `${new Intl.DateTimeFormat("tr-TR", { timeZone: "UTC", dateStyle: "short", timeStyle: "short" }).format(new Date(value))} UTC`;
+  const dateTime = center
+    ? createDisplayDateTimeFormat("tr-TR", {
+        timeZone: localTimezone ?? center.timezone,
+        dateStyle: "medium",
+        timeStyle: "short",
+      })
+    : undefined;
+  const agreementDateTime = localTimezone
+    ? createDisplayDateTimeFormat("tr-TR", {
+        timeZone: localTimezone,
+        dateStyle: "medium",
+        timeStyle: "short",
+      })
+    : undefined;
+  const showInstant = (value: string) => dateTime?.format(new Date(value)) ?? "—";
+  const showAgreementInstant = (value: string) => agreementDateTime?.format(new Date(value)) ?? "—";
   const names = new Map([
     ...resources.rooms.map((item) => [item.id, item.name] as const),
     ...[...people.values()].map((item) => [item.id, item.display_name] as const),
@@ -39,7 +84,6 @@ export function studioViewData(
     instructors: [...people.values()].map((person) => {
       const detail = details[person.id];
       const currentRoles = snapshot.instructors.filter((role) => role.person.id === person.id);
-      const currentClasses = resources.classes.filter((lesson) => lesson.active);
       const known =
         detail &&
         detail.person.version === person.version &&
@@ -58,66 +102,124 @@ export function studioViewData(
             (current) => current.id === lesson.id && current.version === lesson.version,
           ),
         );
-      const classIds = known
-        ? (detail.assignments
-            ?.filter((assignment) => assignment.active)
-            .map((assignment) => assignment.classId) ?? [])
-        : [];
+      const individualAssignments = known ? detail.assignments : undefined;
+      const classIds =
+        !bulkAssignmentsRead && individualAssignments
+          ? individualAssignments
+              .filter((assignment) => assignment.active)
+              .map((assignment) => assignment.classId)
+          : [...(assignedClasses.get(person.id) ?? [])];
       return {
         id: person.id,
         name: person.display_name,
         email: person.contacts?.find((item) => item.kind === "email")?.value ?? null,
         active: activePeople.has(person.id),
         classIds,
+        classesRead: bulkAssignmentsRead || individualAssignments !== undefined,
         classes: labels(new Set([...classIds, ...(weekly?.teaching.get(person.id) ?? [])])),
-        weeklySessions:
-          weekly && activePeople.has(person.id)
-            ? (weekly.instructors.get(person.id)?.size ?? 0)
-            : null,
+        weeklySessions: weekly ? (weekly.instructors.get(person.id)?.size ?? 0) : null,
       };
     }),
     rooms: resources.rooms.map((item) => ({
       ...item,
-      usage: null,
       classes: labels(weekly?.rooms.get(item.id)),
     })),
     roomLimit: plan?.roomLimit ?? null,
     roomsUnlimited: plan?.roomsUnlimited,
     classes: resources.classes.map((item) => {
-      const programs = snapshot.programs
-        .find((entry) => entry.classId === item.id)
-        ?.items.filter((entry) => entry.state === "active");
-      const projection = programs?.length === 1 ? programs[0]?.current : undefined;
-      const program =
-        projection?.operation === "program_preview_v1" ? projection.values.schedule : undefined;
-      // Several active program windows do not define a single class default.
+      const programRows =
+        snapshot.programs
+          .find((entry) => entry.classId === item.id)
+          ?.items.filter((row) => row.state === "active") ?? [];
+      const schedules = programRows.flatMap((row) => {
+        const current = row.current;
+        return current?.operation === "program_preview_v1" && current.values.schedule
+          ? [current.values.schedule]
+          : [];
+      });
+      const discipline = disciplines.get(item.disciplineId);
+      const defaults = discipline?.studio;
+      const sessions = [...(weekly?.classes.get(item.id)?.values() ?? [])];
+      const durations = [
+        ...new Set(
+          schedules.flatMap(({ duration_minutes }) =>
+            duration_minutes === undefined ? [] : [duration_minutes],
+          ),
+        ),
+      ];
+      const capacities = [
+        ...new Set(schedules.flatMap(({ capacity }) => (capacity ? [capacity.total] : []))),
+      ];
+      const roomIds = new Set(schedules.map((program) => program.room_id));
+      if (!roomIds.size) {
+        for (const entry of sessions) {
+          for (const resource of entry.item.resources ?? []) {
+            if (resource.kind === "room") roomIds.add(resource.id);
+          }
+        }
+      }
+      const instructors = new Set([
+        ...(classInstructors.get(item.id) ?? []),
+        ...(weekly?.teachers.get(item.id) ?? []),
+      ]);
       return {
         ...item,
-        duration: program?.duration_minutes ?? null,
-        capacity: program?.capacity.total ?? null,
-        room: program?.room_id
-          ? (resources.rooms.find((room) => room.id === program.room_id)?.name ?? null)
-          : null,
-        instructor:
-          [...(weekly?.teachers.get(item.id) ?? [])]
-            .flatMap((id) => people.get(id)?.display_name ?? [])
+        discipline: discipline?.name ?? null,
+        hasProgram: programRows.length > 0 || sessions.length > 0,
+        instructorsRead: defaults !== undefined && weekly !== undefined,
+        durations: durations.length
+          ? durations.sort((a, b) => a - b)
+          : sessions.length
+            ? [
+                ...new Set(
+                  sessions.map(({ session }) =>
+                    Math.round(
+                      (Date.parse(session.ends_at) - Date.parse(session.starts_at)) / 60000,
+                    ),
+                  ),
+                ),
+              ].sort((a, b) => a - b)
+            : defaults
+              ? [defaults.duration_minutes ?? defaults.suggested_duration_minutes]
+              : [],
+        capacities: (capacities.length
+          ? capacities
+          : [...new Set(sessions.map(({ session }) => session.capacity.total))]
+        ).sort((a, b) => a - b),
+        room:
+          resources.rooms
+            .filter((room) =>
+              roomIds.size
+                ? roomIds.has(room.id)
+                : room.id === (defaults?.default_room_id ?? defaults?.suggested_room_id),
+            )
+            .map((room) => room.name)
             .join(", ") || null,
+        instructor:
+          [...instructors].flatMap((id) => people.get(id)?.display_name ?? []).join(", ") || null,
         weeklySessions: weekly ? (weekly.classes.get(item.id)?.size ?? 0) : null,
       };
     }),
     closures: snapshot.closures.map((item) => ({
       id: item.id,
-      period: `${utc(item.interval.starts_at)} – ${utc(item.interval.ends_at)}`,
-      scope: names.get(item.resource.id) ?? t(($) => $.studio.unavailableResource),
+      period: `${showInstant(item.interval.starts_at)} – ${showInstant(item.interval.ends_at)}`,
+      scope:
+        item.resource.kind === "center"
+          ? (center?.name ?? t(($) => $.studio.title))
+          : (names.get(item.resource.id) ?? t(($) => $.studio.unavailableResource)),
       reason: t(($) => $.studio.reasonNotShared),
       affectedSessions: null,
-      cancelled: item.state === "cancelled",
+      cancelled: item.state !== "active",
       status:
         item.state === "cancelled"
           ? t(($) => $.studio.lifecycle.cancelled)
-          : new Date(item.interval.ends_at).getTime() <= Date.now()
-            ? t(($) => $.studio.past)
-            : t(($) => $.studio.active),
+          : item.state === "pending"
+            ? t(($) => $.studio.pending)
+            : item.state === "rejected"
+              ? t(($) => $.studio.leaveRejected)
+              : new Date(item.interval.ends_at).getTime() <= Date.now()
+                ? t(($) => $.studio.past)
+                : t(($) => $.studio.active),
       past: new Date(item.interval.ends_at).getTime() <= Date.now(),
     })),
     agreementsPlanBlocked: snapshot.agreementsPlanBlocked,
@@ -138,14 +240,17 @@ export function studioViewData(
               : money(component.amount_minor, item.terms.currency),
         )
         .join(" + "),
-      effective: `${utc(item.valid.starts_at)} – ${item.valid.ends_at ? utc(item.valid.ends_at) : t(($) => $.studio.openEnded)}`,
+      effective: `${showAgreementInstant(item.valid.starts_at)} – ${item.valid.ends_at ? showAgreementInstant(item.valid.ends_at) : t(($) => $.studio.openEnded)}`,
       version: String(item.version),
-      weeklyEstimate: null,
+      documentStatus: item.document_status,
+      weeklyEstimate:
+        item.weekly_estimate?.total_minor == null
+          ? null
+          : money(item.weekly_estimate.total_minor, item.weekly_estimate.currency),
     })),
     disciplines: resources.disciplines
       .filter((item) => item.state === "active" && item.presentation?.center?.state === "active")
       .map(({ id, name }) => ({ id, name })),
-    compatibility: [],
     availability: {},
     setup: [
       {

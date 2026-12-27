@@ -21,10 +21,10 @@ it("converts the profile's currency input to exact native minor units", () => {
   expect(collectionAmountInMinorUnits("90071992547409,93", "TRY")).toBe("9007199254740993");
   expect(collectionAmountInMinorUnits("450", "JPY")).toBe("450");
   expect(() => collectionAmountInMinorUnits("450,5", "JPY")).toThrow();
-  expect(() => collectionAmountInMinorUnits("1.450,99", "TRY")).toThrow();
-  expect(collectionAmountForInput("45000", "TRY")).toBe("450");
+  expect(collectionAmountInMinorUnits("1.450,99", "TRY")).toBe("145099");
+  expect(collectionAmountForInput("45000", "TRY")).toBe("450,00");
   expect(collectionAmountForInput("5", "TRY")).toBe("0,05");
-  expect(collectionAmountForInput("9007199254740993", "TRY")).toBe("90071992547409,93");
+  expect(collectionAmountForInput("9007199254740993", "TRY")).toBe("90.071.992.547.409,93");
   expect(collectionAmountForInput("450", "JPY")).toBe("450");
 });
 const scope = {

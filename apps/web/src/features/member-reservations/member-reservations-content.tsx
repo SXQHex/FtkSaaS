@@ -1,3 +1,5 @@
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import {
   memberReservationKeys,
   invalidateMemberReservationViews,
@@ -38,6 +40,8 @@ export function MemberReservationsContent({
   timezone: string;
   onLockChange: (locked: boolean) => void;
 }) {
+  const displayTimeZone = useDisplayTimeZone();
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient();
@@ -150,9 +154,11 @@ export function MemberReservationsContent({
     : !past.isError && !loadingHistory
       ? past.data
       : undefined;
-  const date = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeZone: timezone });
-  const time = new Intl.DateTimeFormat("tr-TR", { timeStyle: "short", timeZone: timezone });
-  const historyRows = history ? memberReservationRows(history.items, timezone, [], t) : undefined;
+  const date = displayDateTime("tr-TR", { dateStyle: "medium", timeZone: timezone });
+  const time = displayDateTime("tr-TR", { timeStyle: "short", timeZone: timezone });
+  const historyRows = history
+    ? memberReservationRows(history.items, displayTimeZone ?? timezone, [], t)
+    : undefined;
   function pagination(kind: "upcoming" | "past") {
     if (sessionId && kind !== (history?.items.length ? "past" : "upcoming")) return;
     const usesPrimary = Boolean(sessionId || kind === "upcoming");
@@ -356,7 +362,7 @@ export function MemberReservationsContent({
           !offerPage || (!offerId && (waiting.isError || !waiting.data))
             ? null
             : [...offerPage.items, ...(offerId ? [] : (waiting.data?.items ?? []))].map((row) => {
-                const dateTime = new Intl.DateTimeFormat("tr-TR", {
+                const dateTime = displayDateTime("tr-TR", {
                   dateStyle: "medium",
                   timeStyle: "short",
                   timeZone: row.session.timezone,
@@ -375,7 +381,7 @@ export function MemberReservationsContent({
                     row.offer?.state === "active" &&
                     Date.parse(row.offer.expires_at) > Date.parse(offerPage.asOf),
                   title: row.session.title,
-                  time: new Intl.DateTimeFormat("tr-TR", {
+                  time: displayDateTime("tr-TR", {
                     timeStyle: "short",
                     timeZone: row.session.timezone,
                   }).format(new Date(row.session.interval.starts_at)),

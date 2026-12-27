@@ -1,6 +1,8 @@
 import type { Interval } from "@ftksaas/api-contracts";
 import type { ScheduleReadItem } from "../schedule/schedule-read";
 
+type SessionEntry = Extract<ScheduleReadItem, { type: "session" }>;
+
 function addTo(index: Map<string, Set<string>>, key: string, id: string) {
   const values = index.get(key) ?? new Set<string>();
   values.add(id);
@@ -14,7 +16,7 @@ export function studioWeek(interval: Interval, entries: ScheduleReadItem[]) {
   const end = Date.parse(interval.ends_at);
   let hasSession = false;
   const instructors = new Map<string, Set<string>>();
-  const classes = new Map<string, Set<string>>();
+  const classes = new Map<string, Map<string, SessionEntry>>();
   const teaching = new Map<string, Set<string>>();
   const teachers = new Map<string, Set<string>>();
   const rooms = new Map<string, Set<string>>();
@@ -26,7 +28,9 @@ export function studioWeek(interval: Interval, entries: ScheduleReadItem[]) {
     hasSession = true;
     const lesson = session.class_id;
     if (lesson) {
-      addTo(classes, lesson, session.id);
+      const sessions = classes.get(lesson) ?? new Map<string, SessionEntry>();
+      sessions.set(session.id, entry);
+      classes.set(lesson, sessions);
       for (const resource of item.resources ?? []) {
         if (resource.kind === "room") addTo(rooms, resource.id, lesson);
       }

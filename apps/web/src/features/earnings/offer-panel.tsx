@@ -1,3 +1,4 @@
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -61,6 +62,7 @@ export function OfferPanel(props: Props) {
   );
 }
 function OfferSheet(props: Props & { title: string; close: () => void }) {
+  const displayTimeZone = useDisplayTimeZone();
   const { scope, session, timezone, onRefresh, onAccessLost, onLockChange } = props;
   const { t } = useTranslation();
   const client = useQueryClient();
@@ -312,7 +314,7 @@ function OfferSheet(props: Props & { title: string; close: () => void }) {
                   </div>
                   <ul className="space-y-1">
                     {offer.sessions.map((s) => (
-                      <li key={s.session_id}>{sessionTime(timezone, s)}</li>
+                      <li key={s.session_id}>{sessionTime(displayTimeZone ?? timezone, s)}</li>
                     ))}
                   </ul>
                   <OfferTerms terms={offer.terms} />

@@ -1,3 +1,4 @@
+import { createDisplayDateTimeFormat } from "../lib/display-date-time";
 import { useCallback, type ReactNode, type Ref } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -100,14 +101,8 @@ export interface ProfileHistory {
   date: string;
   detail: string;
 }
-const profileDayFormat = new Intl.DateTimeFormat("tr-TR", {
-  day: "numeric",
-  month: "short",
-  timeZone: "UTC",
-});
-const timedDayFormat = new Intl.DateTimeFormat("tr-TR", {
-  day: "numeric",
-  month: "long",
+const profileDayFormat = createDisplayDateTimeFormat("tr-TR", {
+  dateStyle: "medium",
   timeZone: "UTC",
 });
 export function MemberProfileView({
@@ -369,9 +364,7 @@ export function MemberProfileView({
                               </time>
                               {" - "}
                               <time dateTime={row.validity.end}>
-                                {(row.kind === "timed" ? timedDayFormat : profileDayFormat).format(
-                                  new Date(row.validity.end),
-                                )}
+                                {profileDayFormat.format(new Date(row.validity.end))}
                               </time>
                             </span>
                           </ItemTitle>

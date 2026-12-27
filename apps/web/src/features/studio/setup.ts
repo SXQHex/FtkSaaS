@@ -170,16 +170,7 @@ export async function readStudioSetup(
     })(),
   ]);
   const knownRules = availability.filter((item) => item.rules.state === "known");
-  const readyPeople =
-    center.state === "known"
-      ? knownRules.filter(
-          (item) =>
-            item.rules.state === "known" &&
-            item.rules.value.some(
-              (rule) => rule.rule.valid_until == null || rule.rule.valid_until > center.value.today,
-            ),
-        ).length
-      : null;
+  const readyPeople = center.state === "known" ? knownRules.length : null;
   return {
     scope: { ...scope },
     center,

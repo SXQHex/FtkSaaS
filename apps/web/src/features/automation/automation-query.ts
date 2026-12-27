@@ -1,3 +1,4 @@
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   hashKey,
@@ -387,6 +388,7 @@ export function useAutomationDirectory(
     write?: MemberCommandState;
   },
 ): AutomationDirectory {
+  const displayTimeZone = useDisplayTimeZone();
   const { center, active, locked = false, write } = options;
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const [index, setIndex] = useState(0);
@@ -450,7 +452,7 @@ export function useAutomationDirectory(
       invalidated: retryInvalidated && !retrySource.isFetching,
     },
   });
-  const timeZone = center?.timezone;
+  const timeZone = displayTimeZone ?? center?.timezone;
   const templateRows = templateSource.isError ? undefined : templateSource.data;
   const templateStatus = catalogStatus(templateSource);
   const assigneeRows = useMemo(

@@ -1,3 +1,4 @@
+import { majorAmountForInput, parseMajorAmount } from "../../lib/money";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
@@ -106,7 +107,9 @@ export function productDraft(base?: Pick<ProductView, "terms">, note?: string): 
     kind: terms?.kind === "timed" ? "timed" : "credit",
     bookingMode: terms?.booking_mode ?? "",
     refundMethod: terms?.refund.method ?? "",
-    refundUnit: terms?.refund.used_unit_minor ?? "",
+    refundUnit: terms?.refund.used_unit_minor
+      ? majorAmountForInput(terms.refund.used_unit_minor, terms.currency)
+      : "",
     extendsValidity: terms?.freeze.extends_validity ?? false,
     scopeKind:
       first?.scope_kind === "center_discipline" || first?.scope_kind === "center_all_disciplines"
@@ -215,7 +218,10 @@ export function productDraftErrors(
       ctx.addIssue(issue("freezeDays", "freezeDaysInvalid"));
     if (draft.kind === "timed" && draft.refundMethod === "credit_ratio")
       ctx.addIssue(issue("refundMethod", "refundTimedCreditRatio"));
-    if (draft.refundMethod === "used_at_unit_price" && !minorAmount(draft.refundUnit))
+    if (
+      draft.refundMethod === "used_at_unit_price" &&
+      parseMajorAmount(draft.refundUnit, draft.currency) === undefined
+    )
       ctx.addIssue(issue("refundUnit", "refundUnitInvalid"));
     if (context.editing) return;
     if (!draft.scopeKind) ctx.addIssue(issue("scopeKind", "scopeRequired"));
@@ -426,7 +432,7 @@ function productTerms(
     refund: {
       method,
       ...(method === "used_at_unit_price"
-        ? { used_unit_minor: amount.parse(draft.refundUnit) }
+        ? { used_unit_minor: amount.parse(parseMajorAmount(draft.refundUnit, draft.currency)) }
         : {}),
     },
     quota:

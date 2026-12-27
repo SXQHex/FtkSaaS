@@ -1,3 +1,4 @@
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import type { TFunction } from "i18next";
 import { getTemporal } from "../../lib/temporal";
 import type { SessionView, ResourceRef } from "@ftksaas/api-contracts";
@@ -25,47 +26,61 @@ export function scheduleEvents(
   const instructors = new Map(
     sources.instructors.map((item) => [item.person.id, item.person.display_name]),
   );
-  return entries.map((entry) => ({
-    id: `${entry.type}:${entry.item.id}`,
-    kind: entry.type,
-    title: entry.item.title,
-    start: entry.item.starts_at,
-    end: entry.item.ends_at,
-    room:
-      entry.item.resources
-        ?.filter((r) => r.kind === "room")
-        .map(
-          (r) =>
-            rooms.get(r.id) ??
-            (entry.type === "session"
-              ? entry.session.room_labels?.find((label) => label.room_id === r.id)?.name
-              : undefined),
-        )
-        .filter(Boolean)
-        .join(" · ") || null,
-    instructor:
+  const disciplineNames = new Map(sources.resources.disciplines.map(({ id, name }) => [id, name]));
+  const classDisciplines = new Map(
+    sources.resources.classes.map(({ id, disciplineId }) => [id, disciplineId]),
+  );
+  return entries.map((entry) => {
+    const disciplineId =
       entry.type === "session"
-        ? entry.session.assignments
-            .filter((item) => item.duty === "instructor")
-            .map(
-              (item) =>
-                instructors.get(item.person_id) ??
-                entry.session.instructor_labels?.find((label) => label.person_id === item.person_id)
-                  ?.name,
-            )
-            .filter(Boolean)
-            .join(" · ") || null
-        : null,
-    state: entry.type === "session" ? entry.session.state : null,
-    format: entry.type === "session" ? entry.session.format : null,
-    past: entry.type === "session" && Date.parse(entry.item.ends_at) <= now,
-    canChange:
-      entry.type === "session" &&
-      entry.session.state === "planned" &&
-      Date.parse(entry.item.starts_at) > now,
-    reserved: entry.type === "session" ? entry.session.capacity.held : null,
-    capacity: entry.type === "session" ? entry.session.capacity.total : null,
-  }));
+        ? (entry.item.discipline_id ??
+          entry.session.discipline_id ??
+          classDisciplines.get(entry.session.class_id ?? ""))
+        : undefined;
+    return {
+      id: `${entry.type}:${entry.item.id}`,
+      kind: entry.type,
+      title: entry.item.title,
+      discipline: disciplineId ? disciplineNames.get(disciplineId) : undefined,
+      start: entry.item.starts_at,
+      end: entry.item.ends_at,
+      room:
+        entry.item.resources
+          ?.filter((r) => r.kind === "room")
+          .map(
+            (r) =>
+              rooms.get(r.id) ??
+              (entry.type === "session"
+                ? entry.session.room_labels?.find((label) => label.room_id === r.id)?.name
+                : undefined),
+          )
+          .filter(Boolean)
+          .join(" · ") || null,
+      instructor:
+        entry.type === "session"
+          ? entry.session.assignments
+              .filter((item) => item.duty === "instructor")
+              .map(
+                (item) =>
+                  instructors.get(item.person_id) ??
+                  entry.session.instructor_labels?.find(
+                    (label) => label.person_id === item.person_id,
+                  )?.name,
+              )
+              .filter(Boolean)
+              .join(" · ") || null
+          : null,
+      state: entry.type === "session" ? entry.session.state : null,
+      format: entry.type === "session" ? entry.session.format : null,
+      past: entry.type === "session" && Date.parse(entry.item.ends_at) <= now,
+      canChange:
+        entry.type === "session" &&
+        entry.session.state === "planned" &&
+        Date.parse(entry.item.starts_at) > now,
+      reserved: entry.type === "session" ? entry.session.capacity.held : null,
+      capacity: entry.type === "session" ? entry.session.capacity.total : null,
+    };
+  });
 }
 export async function scheduleSessionDraft(
   session: SessionView,
@@ -102,17 +117,16 @@ export function scheduleSessionPanel(
   title: string,
   past: boolean,
   upcoming: boolean,
-  editorAvailable: boolean,
   instructorLabels: { person_id: string; name: string }[] = [],
+  displayTimeZone = sources.center.timezone,
 ): ScheduleSessionPanel {
-  const format = new Intl.DateTimeFormat("tr-TR", {
-    timeZone: sources.center.timezone,
+  const format = createDisplayDateTimeFormat("tr-TR", {
+    timeZone: displayTimeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
-    timeZoneName: "shortOffset",
   });
   const rooms = resources
     ?.filter((item) => item.kind === "room")
@@ -143,20 +157,20 @@ export function scheduleSessionPanel(
     series?.kind === "weekly"
       ? {
           label: t(($) => $.schedule.seriesFact),
-          value:
-            t(($) => $.schedule.seriesPattern, {
-              days: series.weekdays
-                .map((weekday) => weekdays[weekday - 1])
-                .filter((weekday) => weekday !== undefined)
-                .map((weekday) => t(($) => $.schedule.weekdays[weekday]))
-                .join(", "),
-              time: series.local_start.slice(0, 5),
-            }) + (series.timezone !== sources.center.timezone ? ` · ${series.timezone}` : ""),
+          value: t(($) => $.schedule.seriesPattern, {
+            days: series.weekdays
+              .map((weekday) => weekdays[weekday - 1])
+              .filter((weekday) => weekday !== undefined)
+              .map((weekday) => t(($) => $.schedule.weekdays[weekday]))
+              .join(", "),
+            time: series.local_start.slice(0, 5),
+          }),
           detail: t(($) => $.schedule.seriesLastSession, {
-            date: new Intl.DateTimeFormat("tr-TR", {
+            date: createDisplayDateTimeFormat("tr-TR", {
               day: "numeric",
               month: "short",
               timeZone: "UTC",
+              year: "numeric",
             }).format(new Date(`${series.last_session_on}T00:00:00Z`)),
           }),
         }
@@ -166,14 +180,15 @@ export function scheduleSessionPanel(
     sources.resources.disciplines.find((item) => item.id === session.discipline_id)?.name ??
     unknown;
   if (past || upcoming) {
-    const day = new Intl.DateTimeFormat("tr-TR", {
-      timeZone: sources.center.timezone,
+    const day = createDisplayDateTimeFormat("tr-TR", {
+      timeZone: displayTimeZone,
       weekday: "short",
       day: "numeric",
       month: "short",
+      year: "numeric",
     });
-    const time = new Intl.DateTimeFormat("tr-TR", {
-      timeZone: sources.center.timezone,
+    const time = createDisplayDateTimeFormat("tr-TR", {
+      timeZone: displayTimeZone,
       hour: "2-digit",
       minute: "2-digit",
     });
@@ -225,9 +240,7 @@ export function scheduleSessionPanel(
               : t(($) => $.schedule.roomLimit, { capacity: session.capacity.room_capacity }),
         },
         ...(seriesFact ? [seriesFact] : []),
-        ...(upcoming && !editorAvailable
-          ? [{ label: t(($) => $.studio.discipline), value: discipline }]
-          : []),
+        { label: t(($) => $.studio.discipline), value: discipline },
       ],
       roster: null,
       effects: [],
@@ -235,7 +248,7 @@ export function scheduleSessionPanel(
   }
   return {
     title,
-    subtitle: `${format.format(new Date(session.starts_at))} – ${format.format(new Date(session.ends_at))} · ${sources.center.timezone}`,
+    subtitle: `${format.format(new Date(session.starts_at))} – ${format.format(new Date(session.ends_at))}`,
     badges: [
       t(($) => $.schedule.sessionStates[session.state]),
       ...(seriesBadge ? [seriesBadge] : []),

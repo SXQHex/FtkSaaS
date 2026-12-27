@@ -12,8 +12,9 @@ import {
 } from "../../lib/cache-invalidation";
 import { useTranslation } from "react-i18next";
 import { useAccountProjection } from "../auth/use-account-projection";
-import { workspaceRoles } from "../workspace/workspace";
+import { hasWorkspaceManagementScope, workspaceRoles } from "../workspace/workspace";
 import { WorkspaceLayout, type WorkspaceSelection } from "../workspace/workspace-layout";
+import { accountTimeZone } from "../account/appearance";
 import { useAccountAppearance } from "../account/use-account-appearance";
 import {
   readSettingsSubscription,
@@ -50,7 +51,6 @@ const empty: StudioViewData = {
   closures: [],
   agreements: [],
   disciplines: [],
-  compatibility: [],
   availability: {},
   setup: [],
 };
@@ -81,7 +81,8 @@ export function StudioPage({
   const navigate = useNavigate();
   const router = useRouter();
   const queries = useQueryClient();
-  useAccountAppearance(account.id);
+  const appearance = useAccountAppearance(account.id);
+  const localTimezone = appearance?.isPending ? undefined : accountTimeZone(appearance?.data);
   const [organizationId, setOrganizationId] = useState(orgId);
   const [selectedCenterId, setCenterId] = useState<string | undefined>(centerId);
   const [locked, setLocked] = useState(false);
@@ -149,6 +150,7 @@ export function StudioPage({
                 orgId: selection.organizationId,
                 centerId: selection.centerId,
               }}
+              localTimezone={localTimezone}
               onLockChange={setLocked}
             />
           ) : (
@@ -165,9 +167,11 @@ export function StudioPage({
 
 function StudioContent({
   scope,
+  localTimezone,
   onLockChange,
 }: {
   scope: StudioScope;
+  localTimezone?: string;
   onLockChange: (value: boolean) => void;
 }) {
   const { t } = useTranslation();
@@ -295,10 +299,14 @@ function StudioContent({
     enabled: Boolean(week),
   });
   const weekly = week && schedule.isSuccess ? studioWeek(week, schedule.data.entries) : undefined;
-  const mapped = snapshot ? studioViewData(snapshot, t, observedInstructors, weekly) : empty;
+  const mapped = snapshot
+    ? studioViewData(snapshot, t, localTimezone, observedInstructors, weekly)
+    : empty;
   const routes: readonly unknown[] = Object.values(router.routesById);
   const data = {
     ...mapped,
+    weeklyPending: Boolean(week && schedule.isPending),
+    weeklyRead: weekly !== undefined,
     setup: mapped.setup.map((item) => ({
       ...item,
       available:
@@ -371,6 +379,9 @@ function StudioContent({
           scope={scope}
           instructors={data.instructors}
           rooms={data.rooms}
+          today={
+            snapshot?.setup.center.state === "known" ? snapshot.setup.center.value.today : undefined
+          }
           timezone={
             snapshot?.setup.center.state === "known"
               ? snapshot.setup.center.value.timezone
@@ -384,7 +395,7 @@ function StudioContent({
       }
       renderEditor={(selection, onClose) => {
         if (!editor) return null;
-        const capturedData = studioViewData(editor.snapshot, t);
+        const capturedData = studioViewData(editor.snapshot, t, localTimezone);
         if (selection.kind === "room" || selection.kind === "class") {
           return (
             <StudioResourceEditor
@@ -392,7 +403,6 @@ function StudioContent({
               scope={scope}
               selection={{ kind: selection.kind, id: selection.id }}
               resources={editor.snapshot.resources}
-              classMeta={capturedData.classes.find((item) => item.id === selection.id)}
               onLockChange={publishLock}
               onRefresh={async () => {
                 if (selection.kind === "room") return refreshRoom();
@@ -433,20 +443,27 @@ function StudioContent({
               personId={pendingInstructor.personId}
               initialJob={pendingInstructor.job}
               sendOnOpen={editor.enrollment === "invite"}
-              onJob={(job) => recordEnrollmentJob(pendingInstructor.personId, job)}
+              classIds={
+                proposals.find((item) => item.personId === pendingInstructor.personId)?.classIds
+              }
+              onJob={(job) => {
+                updateProposal(pendingInstructor.personId);
+                recordEnrollmentJob(pendingInstructor.personId, job);
+              }}
               onChooseAnother={() => setPendingInstructor(undefined)}
               onClose={onClose}
               onLockChange={publishLock}
               onReady={async (personId, isCurrent) => {
                 const result = await refreshStudio();
                 if (!result.data) throw new Error("STUDIO_UNAVAILABLE");
-                if (!isCurrent()) return;
+                if (!isCurrent()) return false;
                 if (!proposals.some((draft) => draft.personId === personId))
                   setPendingInstructor(proposals[0]);
                 setEditor({
                   selection: { kind: "instructor", id: personId },
                   snapshot: result.data,
                 });
+                return true;
               }}
             />
           );
@@ -457,7 +474,15 @@ function StudioContent({
               key={`${scope.accountId}:${scope.orgId}:${scope.centerId}:${selection.id}`}
               scope={scope}
               personId={selection.id}
+              timezone={
+                editor.snapshot.setup.center.state === "known"
+                  ? editor.snapshot.setup.center.value.timezone
+                  : undefined
+              }
               previewData={capturedData}
+              weeklySessions={
+                mapped.instructors.find((item) => item.id === selection.id)?.weeklySessions
+              }
               classIds={proposals.find((draft) => draft.personId === selection.id)?.classIds}
               onSaved={(personId) => {
                 updateProposal(personId);
@@ -509,6 +534,9 @@ function StudioContent({
                 scope={scope}
                 record={record}
                 data={capturedData}
+                canDecideLeave={
+                  !workspace.isError && hasWorkspaceManagementScope(workspace.data, scope.centerId)
+                }
                 timezone={
                   editor.snapshot.setup.center.state === "known"
                     ? editor.snapshot.setup.center.value.timezone
@@ -527,6 +555,7 @@ function StudioContent({
             <StudioAgreementEditor
               key={`${scope.accountId}:${scope.orgId}:${scope.centerId}:${selection.id ?? "new"}`}
               scope={scope}
+              timezone={localTimezone}
               selectedId={selection.id}
               personId={
                 selection.id

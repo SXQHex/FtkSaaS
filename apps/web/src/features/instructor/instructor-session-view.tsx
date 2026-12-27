@@ -14,7 +14,6 @@ export function InstructorSessionView({
   title,
   badges,
   facts,
-  timezone,
   attendance,
   attendanceClosed,
   startEditor,
@@ -30,7 +29,6 @@ export function InstructorSessionView({
   title: string;
   badges: string[];
   facts: { label: string; value: string }[];
-  timezone: string;
   attendance: ReactNode;
   attendanceClosed: boolean;
   startEditor?: ReactNode;
@@ -116,7 +114,6 @@ export function InstructorSessionView({
         )}
         {attendance}
       </Card>
-      <p className="text-sm text-muted-foreground">{timezone}</p>
       <div>{retry}</div>
       {overlays}
     </div>

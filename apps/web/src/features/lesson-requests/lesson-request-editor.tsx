@@ -1,3 +1,5 @@
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect, useState } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -82,6 +84,8 @@ export function LessonRequestEditor({
   onAccessLost: (failure: unknown) => boolean;
   onRefresh: () => Promise<void>;
 }) {
+  const displayTimeZone = useDisplayTimeZone();
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const queries = useQueryClient();
   const [step, setStep] = useState<RequestStep>({ stage: "view" }),
@@ -288,12 +292,12 @@ export function LessonRequestEditor({
     }
   }
   const unknown = t(($) => $.lessonRequests.unknown),
-    format = new Intl.DateTimeFormat("tr-TR", {
+    format = displayDateTime("tr-TR", {
       dateStyle: "medium",
       timeStyle: "short",
       timeZone: timezone,
     });
-  const displayTime = lessonRequestDateFormat(timezone);
+  const displayTime = lessonRequestDateFormat(displayTimeZone ?? timezone);
   const start = current && new Date(current.requested_start);
   const end = start && current && new Date(start.getTime() + current.duration_minutes * 60_000);
   let approvalTime: string | undefined;

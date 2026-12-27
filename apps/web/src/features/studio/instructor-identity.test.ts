@@ -67,66 +67,14 @@ describe("instructor person field policy", () => {
     ]);
   });
   it.each(["", "changed@example.invalid"])(
-    "rejects editing or deleting a native email (%s)",
+    "discards email fields when preparing an edit (%s)",
     (email) => {
       const current = base();
-      expect(() =>
-        instructorEditIntent(scope, current, { ...instructorEditDraft(current), email }),
-      ).toThrow("PERSON_FIELD_READONLY");
+      const draft = { ...instructorEditDraft(current), emailContactIndex: 1, email };
+      expect(instructorEditIntent(scope, current, draft).steps).toEqual([]);
+      expect(instructorEditIntent(scope, current, draft).draft).toEqual(
+        instructorEditDraft(current),
+      );
     },
   );
-  it("does not infer ownership from verification and sends only kind/value while preserving protected contacts", () => {
-    const current = base();
-    const draft = {
-      ...instructorEditDraft(current, "local@example.invalid"),
-      email: "changed@example.invalid",
-    };
-    expect(instructorEditIntent(scope, current, draft).steps).toEqual([
-      expect.objectContaining({
-        patch: {
-          contacts: [
-            { kind: "email", value: "native@example.invalid" },
-            { kind: "phone", value: "+905550000000" },
-            { kind: "email", value: "changed@example.invalid" },
-          ],
-        },
-      }),
-    ]);
-    delete current.person.contacts![1]!.field_policy;
-    expect(() => instructorEditIntent(scope, current, draft)).toThrow("PERSON_FIELD_READONLY");
-  });
-  it("adds an explicit local contact and rejects an existing native value", () => {
-    const current = base();
-    const draft = { ...instructorEditDraft(current, ""), email: "new@example.invalid" };
-    const intent = instructorEditIntent(scope, current, draft);
-    expect(intent.steps[0]).toMatchObject({
-      patch: {
-        contacts: [
-          { kind: "email", value: "native@example.invalid" },
-          { kind: "email", value: "local@example.invalid" },
-          { kind: "phone", value: "+905550000000" },
-          { kind: "email", value: "new@example.invalid" },
-        ],
-      },
-    });
-    expect(() =>
-      instructorEditIntent(scope, current, { ...draft, email: "native@example.invalid" }),
-    ).toThrow("CONTACT_ALREADY_EXISTS");
-  });
-  it("rejects invalid contact selection and fails closed without the complete contact list", () => {
-    const current = base();
-    const draft = instructorEditDraft(current);
-    for (const emailContactIndex of [2, 99])
-      expect(() => instructorEditIntent(scope, current, { ...draft, emailContactIndex })).toThrow(
-        "CONTACT_SELECTION_CHANGED",
-      );
-    delete current.person.contacts;
-    expect(() =>
-      instructorEditIntent(scope, current, {
-        ...draft,
-        emailContactIndex: null,
-        email: "new@example.invalid",
-      }),
-    ).toThrow("CONTACTS_UNAVAILABLE");
-  });
 });

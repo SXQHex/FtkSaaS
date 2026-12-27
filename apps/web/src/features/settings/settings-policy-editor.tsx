@@ -1,3 +1,5 @@
+import { majorAmountForInput, parseMajorAmount } from "../../lib/money";
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
@@ -41,6 +43,7 @@ export function SettingsPolicyEditor({
   onLockChange: (value: boolean) => void;
   onAccessLost: (error: unknown) => boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const initial: Record<string, string> = {};
   if (before.value.kind !== "documents") {
@@ -65,6 +68,9 @@ export function SettingsPolicyEditor({
       )
         initial[key] = String(value);
     }
+  }
+  if (before.value.kind === "valuation") {
+    initial.amount_minor = majorAmountForInput(before.value.amount_minor, before.value.currency);
   }
   const [draft, setDraft] = useState(initial),
     [time, setTime] = useState(""),
@@ -164,7 +170,7 @@ export function SettingsPolicyEditor({
       value: time,
       writable: true,
       options: [],
-      input: { type: "datetime-local", step: 1 },
+      input: { type: "datetime-local" },
     },
     {
       key: "reason",
@@ -205,6 +211,9 @@ export function SettingsPolicyEditor({
                   ? Number(value)
                   : NaN
               : value;
+      if (before.value.kind === "valuation") {
+        values.amount_minor = parseMajorAmount(draft.amount_minor ?? "", draft.currency ?? "");
+      }
       if (before.value.kind === "cancellation") raw.terms = values;
       else Object.assign(raw, values);
       const result = await previewSettingsPolicy(
@@ -254,7 +263,11 @@ export function SettingsPolicyEditor({
           {
             id: "time",
             title: t(($) => $.settings.policyNative.effective),
-            detail: `${review.change.effective_at} · ${timezone}`,
+            detail: displayDateTime("tr-TR", {
+              dateStyle: "medium",
+              timeStyle: "short",
+              timeZone: timezone,
+            }).format(new Date(review.change.effective_at)),
           },
           {
             id: "affected",
@@ -311,7 +324,7 @@ export function SettingsPolicyEditor({
     <PolicySheet
       open
       title={title}
-      description={t(($) => $.settings.policyNative.hint, { timezone })}
+      description={t(($) => $.settings.policyNative.hint)}
       fields={fields}
       changes={null}
       history={[

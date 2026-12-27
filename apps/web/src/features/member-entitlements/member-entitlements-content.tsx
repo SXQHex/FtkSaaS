@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -28,6 +29,7 @@ export function MemberEntitlementsContent({
   personId: string;
   timezone: string;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation(),
     router = useRouter();
   const [selection, setSelection] = useState("");
@@ -91,7 +93,7 @@ export function MemberEntitlementsContent({
       if (error) accessLost(error);
   }, [rights.error, debt.error, ledger.error, currencies.error, payments.error, accessLost]);
   const signed = new Intl.NumberFormat("tr-TR", { signDisplay: "exceptZero" }),
-    dates = new Intl.DateTimeFormat("tr-TR", {
+    dates = displayDateTime("tr-TR", {
       dateStyle: "short",
       timeStyle: "short",
       timeZone: timezone,

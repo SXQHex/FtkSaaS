@@ -1,3 +1,4 @@
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import { z } from "zod";
 import { v7 as uuidv7 } from "uuid";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
@@ -37,14 +38,14 @@ export const emailEffectSchema = z.object({
 });
 export type AutomationEmailEffect = z.infer<typeof emailEffectSchema>;
 
-export function quietHoursEnd(effect?: AutomationEmailEffect) {
+export function quietHoursEnd(effect?: AutomationEmailEffect, displayTimeZone?: string) {
   if (effect?.permission !== "allowed" || !effect.quiet_until || !effect.timezone) return;
   try {
     return {
-      until: new Intl.DateTimeFormat("tr-TR", {
+      until: createDisplayDateTimeFormat("tr-TR", {
         dateStyle: "medium",
         timeStyle: "short",
-        timeZone: effect.timezone,
+        timeZone: displayTimeZone ?? effect.timezone,
       }).format(new Date(effect.quiet_until)),
       timezone: effect.timezone,
     };

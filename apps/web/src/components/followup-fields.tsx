@@ -1,3 +1,5 @@
+import { useDisplayTimeZone } from "../lib/display-time-zone";
+import { createDisplayDateTimeFormat } from "../lib/display-date-time";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { skipToken, useQuery } from "@tanstack/react-query";
@@ -20,13 +22,14 @@ import { FollowupSummaryList, type FollowupSummaryEntry } from "./followup-summa
 
 function shortDay(value: Date, timeZone?: string) {
   if (Number.isNaN(value.valueOf())) return null;
-  const parts = new Intl.DateTimeFormat("tr-TR", {
+  const parts = createDisplayDateTimeFormat("tr-TR", {
     weekday: "short",
     day: "numeric",
     month: "short",
+    year: "numeric",
     timeZone,
   }).formatToParts(value);
-  return ["weekday", "day", "month"]
+  return ["weekday", "day", "month", "year"]
     .map((type) => parts.find((part) => part.type === type)?.value)
     .join(" ");
 }
@@ -56,6 +59,7 @@ export function FollowupFields({
   errors?: Partial<Record<keyof LeadDraft, string>>;
   onDraft?: (draft: LeadDraft) => void;
 }) {
+  const displayTimeZone = useDisplayTimeZone();
   const { t } = useTranslation();
   const [chosenDay, time] = draft.due.split("T");
   const complete = action === "complete";
@@ -81,7 +85,9 @@ export function FollowupFields({
     staleTime: Infinity,
     retry: false,
   });
-  const previousDay = previousDue ? shortDay(new Date(previousDue), timeZone) : null;
+  const previousDay = previousDue
+    ? shortDay(new Date(previousDue), displayTimeZone ?? timeZone)
+    : null;
   const proposedDay = chosenDay ? shortDay(new Date(`${chosenDay}T12:00:00Z`), "UTC") : null;
   const proposedInstant = proposed.data ? Date.parse(proposed.data) : null;
   const validProposedDate = proposedInstant !== null && proposedInstant > now;
@@ -96,7 +102,9 @@ export function FollowupFields({
       : null;
   const closesDelay =
     centerDay && previousDue && centerDay.format(new Date(previousDue)) < centerDay.format(now);
-  const candidateDay = candidateDue ? shortDay(new Date(candidateDue), timeZone) : null;
+  const candidateDay = candidateDue
+    ? shortDay(new Date(candidateDue), displayTimeZone ?? timeZone)
+    : null;
   const becomesNext =
     proposedInstant !== null &&
     (candidateDue === null || (candidateDue && proposedInstant < Date.parse(candidateDue)));
@@ -247,11 +255,8 @@ export function FollowupFields({
                 });
               }}
               aria-invalid={Boolean(errors?.due)}
-              aria-describedby={errors?.due ? "lead-due-hint lead-due-error" : "lead-due-hint"}
+              aria-describedby={errors?.due ? "lead-due-error" : undefined}
             />
-            <FieldDescription id="lead-due-hint" className={dateOnly ? "sr-only" : undefined}>
-              {dateOnly ? t(($) => $.leads.followupTimePreserved) : t(($) => $.leads.timezoneHint)}
-            </FieldDescription>
             <FieldError id="lead-due-error">{errors?.due}</FieldError>
           </Field>
           {offsets.length > 0 && (

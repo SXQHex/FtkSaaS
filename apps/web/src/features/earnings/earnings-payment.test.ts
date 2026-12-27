@@ -115,7 +115,7 @@ it("preserves exact amounts above JS safe integer and currency-specific precisio
   const huge = { ...row, earning: { ...row.earning, remaining_minor: "9223372036854775807" } };
   const intent = await earningsPaymentIntent(
     scope,
-    { ...draft, amount: "90071992547409.93" },
+    { ...draft, amount: "90071992547409,93" },
     "TRY",
     "Europe/Istanbul",
     { ...source, earnings: [huge] },
@@ -124,7 +124,7 @@ it("preserves exact amounts above JS safe integer and currency-specific precisio
   await expect(
     earningsPaymentIntent(
       scope,
-      { ...draft, amount: "92233720368547758.08" },
+      { ...draft, amount: "92233720368547758,08" },
       "TRY",
       "Europe/Istanbul",
       { ...source, earnings: [huge] },

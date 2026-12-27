@@ -1,3 +1,5 @@
+import { bookingCategories, categoryCount } from "@/lib/booking-categories";
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -71,6 +73,7 @@ export function SessionWaitlistController({
   onRefresh: () => Promise<void>;
   children: (ui: { panel: ReactNode; overlay: ReactNode; count?: number }) => ReactNode;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const queries = useQueryClient();
   const approvalId = useId();
@@ -343,7 +346,7 @@ export function SessionWaitlistController({
     });
   const date = (value: string) =>
     timezone
-      ? new Intl.DateTimeFormat("tr-TR", {
+      ? displayDateTime("tr-TR", {
           day: "numeric",
           month: "short",
           hour: "2-digit",
@@ -352,7 +355,7 @@ export function SessionWaitlistController({
         }).format(new Date(value))
       : t(($) => $.sessionDetail.unknown);
   const hour = timezone
-    ? new Intl.DateTimeFormat("tr-TR", {
+    ? displayDateTime("tr-TR", {
         hour: "2-digit",
         minute: "2-digit",
         timeZone: timezone,
@@ -414,9 +417,9 @@ export function SessionWaitlistController({
       ? activeOffers.length
       : undefined;
   const { categories, category_held: categoryHeld } = session.capacity;
-  const fullCategories = (["male", "female"] as const).flatMap((category) => {
-    const total = categories?.[category];
-    const held = categoryHeld?.[category];
+  const fullCategories = bookingCategories.flatMap((category) => {
+    const total = categoryCount(categories, category);
+    const held = categoryCount(categoryHeld, category);
     return total != null &&
       held != null &&
       held >= total &&

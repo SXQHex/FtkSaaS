@@ -1,14 +1,14 @@
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { studioBackend, type StudioScope } from "./studio";
-import type { ManagementStateView, ResourceRef } from "@ftksaas/api-contracts";
+import type { ManagementStateView, ResourceRef, StudioResource } from "@ftksaas/api-contracts";
 
-export interface ResourceLifecycleSelection {
-  kind: "rule" | "closure";
-  id: string;
-  resource: ResourceRef;
-  label: string;
-}
+export type LeaveDecision = "approve" | "reject";
+
+export type ResourceLifecycleSelection = { id: string; label: string } & (
+  | { kind: "rule"; resource: ResourceRef }
+  | { kind: "closure"; resource: StudioResource; decision?: LeaveDecision }
+);
 export interface ResourceLifecycleBase {
   scope: StudioScope;
   selection: ResourceLifecycleSelection;
@@ -84,10 +84,11 @@ export async function readResourceLifecycle(
         ? values.exception_id
         : undefined;
   if (id !== selection.id) throw new Error("STUDIO_UNAVAILABLE");
-  if (
-    current.state !== "active" &&
-    current.state !== (selection.kind === "rule" ? "inactive" : "cancelled")
-  )
+  const states =
+    selection.kind === "rule"
+      ? ["active", "inactive"]
+      : ["active", "cancelled", "pending", "rejected"];
+  if (typeof current.state !== "string" || !states.includes(current.state))
     throw new Error("STUDIO_UNAVAILABLE");
   const versions = current.versions.filter(
     (entry) =>
@@ -99,20 +100,27 @@ export async function readResourceLifecycle(
     throw new Error("STUDIO_UNAVAILABLE");
   return {
     scope: { ...scope },
-    selection: { ...selection, resource: { ...selection.resource } },
+    selection: structuredClone(selection),
     current,
     version,
     active: current.state === "active",
   };
 }
+
+export function canRunResourceLifecycle(base: ResourceLifecycleBase) {
+  return base.selection.kind === "closure" && base.selection.decision
+    ? base.selection.resource.kind === "person" && base.current.state === "pending"
+    : base.active;
+}
+
 export function resourceLifecycleIntent(
   base: ResourceLifecycleBase,
   reason: string,
 ): ResourceLifecycleIntent {
-  if (!base.active) throw new Error("STUDIO_LIFECYCLE_CLOSED");
+  if (!canRunResourceLifecycle(base)) throw new Error("STUDIO_LIFECYCLE_CLOSED");
   return {
     scope: { ...base.scope },
-    selection: { ...base.selection, resource: { ...base.selection.resource } },
+    selection: structuredClone(base.selection),
     version: base.version,
     reason: z.string().trim().min(1, "REASON_REQUIRED").parse(reason),
     key: uuidv7(),
@@ -127,26 +135,36 @@ export async function writeResourceLifecycle(intent: ResourceLifecycleIntent) {
     center_id: intent.scope.centerId,
     operation_key: intent.key,
     expected_version: intent.version,
-    resource: intent.selection.resource,
     reason: intent.reason,
   };
   const receipt =
     intent.selection.kind === "rule"
       ? await backend.call("availability_save_v1", {
           ...common,
+          resource: intent.selection.resource,
           action: "retire",
           rule_id: intent.selection.id,
         })
       : await backend.call("availability_exception_save_v1", {
           ...common,
-          action: "cancel",
+          resource: intent.selection.resource,
+          action: intent.selection.decision ?? "cancel",
           exception_id: intent.selection.id,
         });
   if (receipt.primary_id !== intent.selection.id) throw new Error("STUDIO_ACK_UNAVAILABLE");
 }
 export async function rereadResourceLifecycle(intent: ResourceLifecycleIntent) {
   const current = await readResourceLifecycle(intent.scope, intent.selection);
-  if (current.active || current.version <= intent.version)
+  const decision = intent.selection.kind === "closure" ? intent.selection.decision : undefined;
+  const state =
+    intent.selection.kind === "rule"
+      ? "inactive"
+      : decision === "approve"
+        ? "active"
+        : decision === "reject"
+          ? "rejected"
+          : "cancelled";
+  if (current.current.state !== state || current.version <= intent.version)
     throw new Error("STUDIO_LIFECYCLE_UNREAD");
   return current;
 }

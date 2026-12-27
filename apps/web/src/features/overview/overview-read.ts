@@ -1,3 +1,4 @@
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import type { ReservationView } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
 import { getTemporal } from "../../lib/temporal";
@@ -13,29 +14,27 @@ import {
 } from "../session-detail/session-detail-read";
 import { readStudioResource } from "../studio/studio";
 export type OverviewSession = Extract<ScheduleReadItem, { type: "session" }>;
-export async function overviewDay(timezone: string, now: string) {
+export async function overviewDay(timezone: string, now: string, displayTimeZone = timezone) {
   const T = await getTemporal(),
     local = T.Instant.from(now).toZonedDateTimeISO(timezone),
     start = local.startOfDay();
-  const date = new Intl.DateTimeFormat("tr-TR", {
+  const date = createDisplayDateTimeFormat("tr-TR", {
     weekday: "long",
     day: "numeric",
-    month: "long",
-    timeZone: timezone,
-  }).formatToParts(new Date(now));
-  const weekday = date.find((part) => part.type === "weekday")?.value ?? "";
+    month: "short",
+    year: "numeric",
+    timeZone: displayTimeZone,
+  });
   return {
     interval: {
       starts_at: start.toInstant().toString(),
       ends_at: start.add({ days: 1 }).toInstant().toString(),
     },
-    date: `${weekday}, ${date
-      .filter((part) => part.type === "day" || part.type === "month")
-      .map((part) => part.value)
-      .join(" ")}`,
-    now: new Intl.DateTimeFormat("tr-TR", { timeStyle: "short", timeZone: timezone }).format(
-      new Date(now),
-    ),
+    date: date.format(new Date(now)),
+    now: createDisplayDateTimeFormat("tr-TR", {
+      timeStyle: "short",
+      timeZone: displayTimeZone,
+    }).format(new Date(now)),
   };
 }
 export async function readOverviewDay(
@@ -43,8 +42,9 @@ export async function readOverviewDay(
   timezone: string,
   now = new Date().toISOString(),
   context?: AccountReadContext,
+  displayTimeZone = timezone,
 ) {
-  const period = await overviewDay(timezone, now),
+  const period = await overviewDay(timezone, now, displayTimeZone),
     result = await readScheduleRange(scope, period.interval, undefined, undefined, context, {
       managementLabels: true,
     });

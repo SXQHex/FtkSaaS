@@ -1,10 +1,11 @@
+import { formatDisplayClock } from "../../lib/display-date-time";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { PendingButton } from "../../components/completion-notice";
 import { PlusIcon, XIcon } from "lucide-react";
 import { Card, CardHeader, CardContent, CardFooter } from "@ftksaas/ui/components/card";
 import { Button } from "@ftksaas/ui/components/button";
-import { Field, FieldGroup, FieldLabel } from "@ftksaas/ui/components/field";
+import { Field, FieldLabel } from "@ftksaas/ui/components/field";
 import {
   NativeSelect,
   NativeSelectOptGroup,
@@ -25,7 +26,7 @@ const weekdays = [
   "sunday",
 ] as const;
 type Interval = { id: number | string; from: string; to: string };
-type DayDraft = { enabled: boolean; intervals: Interval[] };
+type DayDraft = { enabled: boolean; intervals: Interval[]; fullDayRuleId?: string };
 export interface AvailabilityDraft {
   days: DayDraft[];
   validFrom: string;
@@ -78,16 +79,14 @@ export function AvailabilityPanel({
   }, [dirty, onDirtyChange]);
   const baseline = initialByInstructor[instructorId];
   const week = edited?.days ?? baseline?.days ?? emptyWeek();
-  const validFrom = edited?.validFrom ?? baseline?.validFrom ?? "";
-  const validUntil = edited?.validUntil ?? baseline?.validUntil ?? "";
+  const validFrom = baseline?.validFrom ?? "";
+  const validUntil = baseline?.validUntil ?? "";
   const resource =
     instructors.find((item) => item.id === instructorId) ??
     rooms.find((item) => `room:${item.id}` === instructorId);
   const enabled = Boolean(resource?.active) && !readOnly && !loading && !locked;
   const setWeek = (next: DayDraft[] | ((current: DayDraft[]) => DayDraft[])) =>
     setEdited({ days: typeof next === "function" ? next(week) : next, validFrom, validUntil });
-  const setValidFrom = (value: string) => setEdited({ days: week, validFrom: value, validUntil });
-  const setValidUntil = (value: string) => setEdited({ days: week, validFrom, validUntil: value });
   const changeDay = (index: number, next: DayDraft) => {
     setWeek((current) => current.map((day, i) => (i === index ? next : day)));
   };
@@ -161,171 +160,148 @@ export function AvailabilityPanel({
               <AlertDescription>{notice}</AlertDescription>
             </Alert>
           )}
-          <FieldGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-4">
-            <Field className="gap-1.5">
-              <FieldLabel htmlFor="availability-valid-from">
-                {t(($) => $.studio.validFrom)}
-              </FieldLabel>
-              <Input
-                id="availability-valid-from"
-                name="validFrom"
-                type="date"
-                disabled={!enabled}
-                required
-                value={validFrom}
-                onChange={(event) => {
-                  setValidFrom(event.target.value);
-                }}
-                aria-describedby={onSave ? "availability-period-help" : undefined}
-              />
-            </Field>
-            <Field className="gap-1.5">
-              <FieldLabel htmlFor="availability-valid-until">
-                {t(($) => $.studio.validUntil)}
-              </FieldLabel>
-              <Input
-                id="availability-valid-until"
-                name="validUntil"
-                type="date"
-                disabled={!enabled}
-                value={validUntil}
-                onChange={(event) => {
-                  setValidUntil(event.target.value);
-                }}
-                aria-describedby={onSave ? "availability-period-help" : undefined}
-              />
-            </Field>
-          </FieldGroup>
-          {onSave && (
-            <p id="availability-period-help" className="text-xs text-muted-foreground">
-              {t(($) => $.studio.availabilityBoundaryHint)}
-            </p>
-          )}
           <div className="flex flex-col divide-y divide-border">
             {weekdays.map((day, index) => {
               const draft = week[index]!;
+              function addInterval() {
+                const id =
+                  !draft.intervals.length && draft.fullDayRuleId ? draft.fullDayRuleId : sequence;
+                setSequence(sequence + 1);
+                changeDay(index, {
+                  ...draft,
+                  intervals: [...draft.intervals, { id, from: "", to: "" }],
+                });
+              }
+
+              function removeInterval(interval: Interval) {
+                const intervals = draft.intervals.filter((item) => item.id !== interval.id);
+                changeDay(index, {
+                  ...draft,
+                  intervals,
+                  fullDayRuleId:
+                    !intervals.length && typeof interval.id === "string"
+                      ? interval.id
+                      : draft.fullDayRuleId,
+                });
+              }
+
+              const add = (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t(($) => $.studio.addInterval)}
+                  isDisabled={!enabled}
+                  onPress={addInterval}
+                >
+                  <PlusIcon />
+                </Button>
+              );
               return (
                 <div
                   key={day}
-                  className="grid min-w-0 grid-cols-[7rem_3rem_minmax(0,1fr)] items-center gap-3 py-2 max-[560px]:grid-cols-[4.5rem_3rem_minmax(0,1fr)] max-[560px]:gap-2"
+                  className="grid min-w-0 grid-cols-[7rem_3rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 py-2 max-[560px]:grid-cols-[5.5rem_2rem_minmax(0,1fr)] max-[560px]:gap-x-2"
                 >
                   <span id={`availability-${day}`}>{t(($) => $.studio.days[day])}</span>
                   <Switch
                     aria-labelledby={`availability-${day}`}
-                    isDisabled={!enabled}
+                    isDisabled={
+                      !enabled ||
+                      (!instructorId.startsWith("room:") &&
+                        !baseline?.days[index]?.fullDayRuleId &&
+                        !baseline?.days[index]?.intervals.length)
+                    }
                     isSelected={draft.enabled}
                     onChange={(value) => changeDay(index, { ...draft, enabled: value })}
                   />
-                  <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    {draft.enabled &&
-                      draft.intervals.map((interval) => (
-                        <div className="flex min-w-0 flex-wrap items-end gap-2" key={interval.id}>
-                          <Field className="w-28 max-w-full gap-1 max-[560px]:w-24">
-                            <FieldLabel
-                              className="text-xs"
-                              htmlFor={`availability-${day}-${interval.id}-from`}
-                            >
-                              {t(($) => $.studio.start)}
-                            </FieldLabel>
-                            <Input
-                              type="time"
-                              step="1"
-                              required
-                              id={`availability-${day}-${interval.id}-from`}
-                              value={interval.from}
-                              disabled={!enabled}
-                              onChange={(event) =>
-                                changeDay(index, {
-                                  ...draft,
-                                  intervals: draft.intervals.map((item) =>
-                                    item.id === interval.id
-                                      ? { ...item, from: event.target.value }
-                                      : item,
-                                  ),
-                                })
-                              }
-                            />
-                          </Field>
-                          <Field className="w-28 max-w-full gap-1 max-[560px]:w-24">
-                            <FieldLabel
-                              className="text-xs"
-                              htmlFor={`availability-${day}-${interval.id}-to`}
-                            >
-                              {t(($) => $.studio.end)}
-                            </FieldLabel>
-                            <Input
-                              type={onSave ? "text" : "time"}
-                              step={onSave ? undefined : "1"}
-                              pattern={
-                                onSave
-                                  ? "(([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?|24:00(:00)?)"
-                                  : undefined
-                              }
-                              aria-describedby={onSave ? "availability-time-help" : undefined}
-                              required
-                              id={`availability-${day}-${interval.id}-to`}
-                              value={interval.to}
-                              disabled={!enabled}
-                              onChange={(event) =>
-                                changeDay(index, {
-                                  ...draft,
-                                  intervals: draft.intervals.map((item) =>
-                                    item.id === interval.id
-                                      ? { ...item, to: event.target.value }
-                                      : item,
-                                  ),
-                                })
-                              }
-                            />
-                          </Field>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={t(($) => $.studio.removeInterval, {
-                              day: t(($) => $.studio.days[day]),
-                            })}
-                            isDisabled={!enabled}
-                            onPress={() =>
-                              changeDay(index, {
-                                ...draft,
-                                intervals: draft.intervals.filter(
-                                  (item) => item.id !== interval.id,
-                                ),
-                              })
-                            }
-                          >
-                            <XIcon />
-                          </Button>
-                        </div>
-                      ))}
-                    {!draft.enabled && (
+                  <div
+                    className={
+                      draft.enabled ? "min-w-0 space-y-2 max-[560px]:col-span-3" : "min-w-0"
+                    }
+                  >
+                    {!draft.enabled ? (
                       <span className="leading-normal text-muted-foreground">
                         {valuesKnown ? t(($) => $.studio.notAvailable) : "—"}
                       </span>
-                    )}
-                    {draft.enabled && (
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={t(($) => $.studio.addInterval)}
-                        isDisabled={!enabled}
-                        onPress={() => {
-                          setSequence(sequence + 1);
-                          changeDay(index, {
-                            ...draft,
-                            intervals: [...draft.intervals, { id: sequence, from: "", to: "" }],
-                          });
-                        }}
-                      >
-                        <PlusIcon />
-                      </Button>
+                    ) : draft.intervals.length === 0 ? (
+                      <div className="flex min-h-8 items-center gap-2">
+                        <span className="text-muted-foreground">
+                          {t(($) => $.studio.availabilityAllDay)}
+                        </span>
+                        {add}
+                      </div>
+                    ) : (
+                      draft.intervals.map((interval, intervalIndex) => (
+                        <div
+                          key={interval.id}
+                          className="grid min-w-0 grid-cols-[repeat(2,minmax(0,7rem))_3.75rem] items-center justify-start gap-2 max-[560px]:grid-cols-[repeat(2,minmax(0,1fr))_3.75rem]"
+                        >
+                          {(["from", "to"] as const).map((part) => {
+                            const id = `availability-${day}-${interval.id}-${part}`;
+                            return (
+                              <Field key={part} className="min-w-0 gap-1">
+                                <FieldLabel htmlFor={id} className="sr-only">
+                                  {t(($) => $.studio.days[day])}{" "}
+                                  {part === "from"
+                                    ? t(($) => $.studio.start)
+                                    : t(($) => $.studio.end)}
+                                </FieldLabel>
+                                <Input
+                                  id={id}
+                                  type="text"
+                                  className="min-w-0 px-2 tabular-nums"
+                                  placeholder="SS:DD"
+                                  pattern={
+                                    part === "from"
+                                      ? "([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?"
+                                      : "(([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?|24:00(:00)?)"
+                                  }
+                                  aria-describedby={
+                                    onSave && valuesKnown ? "availability-time-help" : undefined
+                                  }
+                                  required
+                                  value={
+                                    /^\d{2}:\d{2}:\d{2}$/.test(interval[part])
+                                      ? formatDisplayClock(interval[part])
+                                      : interval[part]
+                                  }
+                                  disabled={!enabled}
+                                  onChange={(event) =>
+                                    changeDay(index, {
+                                      ...draft,
+                                      intervals: draft.intervals.map((item) =>
+                                        item.id === interval.id
+                                          ? { ...item, [part]: event.target.value }
+                                          : item,
+                                      ),
+                                    })
+                                  }
+                                />
+                              </Field>
+                            );
+                          })}
+                          <div className="flex items-center gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={t(($) => $.studio.removeInterval, {
+                                day: t(($) => $.studio.days[day]),
+                              })}
+                              isDisabled={!enabled}
+                              onPress={() => removeInterval(interval)}
+                            >
+                              <XIcon />
+                            </Button>
+                            {intervalIndex === draft.intervals.length - 1 && add}
+                          </div>
+                        </div>
+                      ))
                     )}
                   </div>
                 </div>
               );
             })}
           </div>
-          {onSave && (
+          {onSave && valuesKnown && (
             <p id="availability-time-help" className="text-xs text-muted-foreground">
               {t(($) => $.studio.availabilityTimeHint)}
             </p>
@@ -334,7 +310,7 @@ export function AvailabilityPanel({
             <Button
               variant="ghost"
               size="sm"
-              isDisabled={!enabled || !week[0]?.enabled || !week[0].intervals.length}
+              isDisabled={!enabled || !week[0]?.enabled}
               onPress={() => {
                 setWeek((current) =>
                   current.map((day, index) =>
@@ -350,14 +326,6 @@ export function AvailabilityPanel({
             >
               {t(($) => $.studio.copyMonday)}
             </Button>
-          </div>
-          <div>
-            <h3 className="mb-2 text-xs font-semibold text-muted-foreground">
-              {t(($) => $.studio.programImpact)}
-            </h3>
-            <p className="rounded-[0.625rem] border px-3 py-2.5 text-[0.8125rem] leading-normal text-muted-foreground">
-              {t(($) => $.studio.impactPending)}
-            </p>
           </div>
         </CardContent>
         <CardFooter className="pt-2.5! flex-wrap justify-between gap-3">

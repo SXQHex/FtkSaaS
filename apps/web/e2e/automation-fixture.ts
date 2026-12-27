@@ -437,7 +437,7 @@ export async function mockAutomation(
         trace_id: I.role,
         data: {
           scope: "center",
-          catalog_version: 25,
+          catalog_version: 26,
           fields: [],
           defaults: {},
           brand_packages: [],

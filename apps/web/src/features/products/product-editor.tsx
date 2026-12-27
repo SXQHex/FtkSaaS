@@ -1,3 +1,4 @@
+import { majorAmountForInput, parseMajorAmount, formatMajorAmountInput } from "../../lib/money";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { LockKeyholeIcon, PencilIcon, XIcon } from "lucide-react";
@@ -66,13 +67,6 @@ export interface ProductHistoryRow {
   /** Effect rows show a right-aligned value; change rows read as "title: detail". */
   value?: string;
 }
-function currencyDigits(currency: string) {
-  return /^[A-Z]{3}$/.test(currency)
-    ? (new Intl.NumberFormat("tr-TR", { style: "currency", currency }).resolvedOptions()
-        .maximumFractionDigits ?? 0)
-    : undefined;
-}
-
 function currencySymbol(currency: string) {
   return /^[A-Z]{3}$/.test(currency)
     ? new Intl.NumberFormat("tr-TR", { style: "currency", currency })
@@ -82,22 +76,7 @@ function currencySymbol(currency: string) {
 }
 
 function minorFromPrice(input: string, currency: string) {
-  const digits = currencyDigits(currency);
-  const parts = /^(\d+)(?:,(\d*))?$/.exec(input.trim());
-  // Unreadable text is kept as typed so validation can tell it apart from an empty price.
-  if (!parts || digits === undefined || (parts[2]?.length ?? 0) > digits) return input.trim();
-  return BigInt(parts[1]! + (parts[2] ?? "").padEnd(digits, "0")).toString();
-}
-
-function priceFromMinor(minor: string, currency: string) {
-  const digits = currencyDigits(currency);
-  if (!minor || digits === undefined || digits === 0) return minor;
-  const value = BigInt(minor);
-  const divisor = 10n ** BigInt(digits);
-  const fraction = value % divisor;
-  return fraction === 0n
-    ? (value / divisor).toString()
-    : `${value / divisor},${fraction.toString().padStart(digits, "0")}`;
+  return input.trim() ? (parseMajorAmount(input, currency) ?? "invalid") : "";
 }
 
 const fieldInput: Record<ProductDraftField, string> = {
@@ -199,7 +178,9 @@ export function ProductEditor({
   versionNumber?: number;
 }) {
   const { t } = useTranslation();
-  const [priceText, setPriceText] = useState(() => priceFromMinor(draft.price, draft.currency));
+  const [priceText, setPriceText] = useState(() =>
+    majorAmountForInput(draft.price, draft.currency),
+  );
   const set = <K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) =>
     onDraft({ ...draft, [key]: value });
   const [touched, setTouched] = useState<ReadonlySet<ProductDraftField>>(new Set());
@@ -391,7 +372,6 @@ export function ProductEditor({
                   <Input
                     id="product-price"
                     name="price"
-                    maxLength={21}
                     inputMode="decimal"
                     value={priceText}
                     onChange={(event) => {
@@ -401,6 +381,10 @@ export function ProductEditor({
                     }}
                     disabled={pending || readOnly}
                     {...invalid("price", "product-money-hint")}
+                    onBlur={() => {
+                      invalid("price", "product-money-hint").onBlur();
+                      setPriceText(formatMajorAmountInput(priceText, draft.currency));
+                    }}
                   />
                   {fieldError("price")}
                 </Field>
@@ -776,11 +760,15 @@ export function ProductEditor({
                     <Input
                       id="product-refund-unit"
                       name="refundUnit"
-                      inputMode="numeric"
+                      inputMode="decimal"
                       value={draft.refundUnit}
                       disabled={pending || readOnly}
                       onChange={(e) => set("refundUnit", e.target.value)}
                       {...invalid("refundUnit")}
+                      onBlur={() => {
+                        invalid("refundUnit").onBlur();
+                        set("refundUnit", formatMajorAmountInput(draft.refundUnit, draft.currency));
+                      }}
                     />
                     {fieldError("refundUnit")}
                   </Field>

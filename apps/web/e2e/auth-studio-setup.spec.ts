@@ -98,7 +98,7 @@ test("verified account submits one studio setup request and hands the fulfilled 
       expect(r.org_id).toBe(I.org);
       return send({
         scope: "organization",
-        catalog_version: 25,
+        catalog_version: 26,
         fields: [{ key: "address", group: "O01", consumer: "public_profile", writable: true }],
         defaults: {},
         brand_packages: [],

@@ -1,3 +1,5 @@
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
+import { localDateTimeWithOffset } from "../../lib/local-date-time";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -21,7 +23,7 @@ import {
 import { Textarea } from "@ftksaas/ui/components/textarea";
 import type { CenterView, SettlementRequestView } from "@ftksaas/api-contracts";
 import type { ClientScope } from "../../lib/scoped-backend";
-import { formatMinorAmount } from "../../lib/money";
+import { formatMinorAmount, parseMajorAmount, formatMajorAmountInput } from "../../lib/money";
 import { invalidateCachedFamilies } from "../../lib/cache-invalidation";
 import { useCompletion } from "@/lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
@@ -102,6 +104,7 @@ function Ledger({
   centers: CenterView[];
   onLockChange: (locked: boolean) => void;
 }) {
+  const displayTimeZone = useDisplayTimeZone();
   const { t } = useTranslation();
   const id = useId();
   const reasonInput = useRef<HTMLTextAreaElement>(null);
@@ -221,21 +224,28 @@ function Ledger({
     const reason = readReason();
     if (reason) setIntent({ scope, action, before, reason, key: uuidv7() });
   }
-  function submit() {
+  async function submit() {
     const currentReason = readReason();
     if (!currentReason) return;
     const credit = openCredit.find((row) => row.id === offsetId);
-    const instant = z.iso.datetime({ precision: 0 }).safeParse(occurred + ":00Z").data;
+    const minor = parseMajorAmount(amount, currency);
+    const instant = offsetId
+      ? undefined
+      : await localDateTimeWithOffset(
+          occurred,
+          displayTimeZone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone,
+        ).catch(() => undefined);
     if (
       !debit ||
-      !positiveMinor.test(amount) ||
-      BigInt(amount) > BigInt(debit.open_minor) ||
-      (offsetId ? !credit || BigInt(amount) > BigInt(credit.open_minor) : !instant)
+      !minor ||
+      minor === "0" ||
+      BigInt(minor) > BigInt(debit.open_minor) ||
+      (offsetId ? !credit || BigInt(minor) > BigInt(credit.open_minor) : !instant)
     ) {
       setFormError(true);
       return;
     }
-    const line = { movement_id: debit.id, expected_version: debit.version, amount_minor: amount };
+    const line = { movement_id: debit.id, expected_version: debit.version, amount_minor: minor };
     setFormError(false);
     setIntent({
       scope,
@@ -247,13 +257,13 @@ function Ledger({
       proposal: credit
         ? {
             kind: "offset",
-            amount_minor: amount,
+            amount_minor: minor,
             debit_lines: [line],
             credit_lines: [
-              { movement_id: credit.id, expected_version: credit.version, amount_minor: amount },
+              { movement_id: credit.id, expected_version: credit.version, amount_minor: minor },
             ],
           }
-        : { kind: "payment", amount_minor: amount, lines: [line], occurred_at: instant! },
+        : { kind: "payment", amount_minor: minor, lines: [line], occurred_at: instant! },
     });
   }
   const amountLabel = t(($) => $.platform.billing.amount);
@@ -370,7 +380,7 @@ function Ledger({
           aria-label={t(($) => $.businessCenters.settlement.submit)}
           onSubmit={(event) => {
             event.preventDefault();
-            submit();
+            void submit();
           }}
         >
           <h3 className="font-semibold">{t(($) => $.businessCenters.settlement.submit)}</h3>
@@ -430,8 +440,8 @@ function Ledger({
                   id={id + "-amount"}
                   value={amount}
                   required
-                  maxLength={19}
-                  inputMode="numeric"
+                  inputMode="decimal"
+                  onBlur={() => setAmount(formatMajorAmountInput(amount, currency))}
                   onChange={(event) => setAmount(event.target.value)}
                 />
               </Field>

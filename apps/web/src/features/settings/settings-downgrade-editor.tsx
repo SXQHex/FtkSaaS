@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect, useRef, useState } from "react";
 import type { AccountReadContext } from "../../lib/scoped-backend";
 import { useInfiniteQuery, useQueries } from "@tanstack/react-query";
@@ -47,6 +48,7 @@ export function SettingsDowngradeEditor({
   onLockChange: (value: boolean) => void;
   onAccessLost: (error: unknown) => boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const [targetId, setTarget] = useState<string | null>(null),
     [centerId, setCenter] = useState(""),
@@ -124,7 +126,7 @@ export function SettingsDowngradeEditor({
     })),
   });
   const date = (value: string) =>
-    new Intl.DateTimeFormat("tr-TR", {
+    displayDateTime("tr-TR", {
       timeZone: timezone,
       dateStyle: "short",
       timeStyle: "short",

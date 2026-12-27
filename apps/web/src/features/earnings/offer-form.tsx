@@ -1,3 +1,4 @@
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
 import { useState } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
@@ -99,6 +100,7 @@ export function OfferForm({
   onCancel: () => void;
   onSend: (intent: OfferIntent) => Promise<void>;
 }) {
+  const displayTimeZone = useDisplayTimeZone();
   const { t } = useTranslation();
   const [invalid, setInvalid] = useState(false);
   const [loadProducts, setLoadProducts] = useState(false);
@@ -249,7 +251,7 @@ export function OfferForm({
       )}
       <fieldset className="space-y-2 text-sm">
         <legend className="font-medium">{t(($) => $.earnings.offers.sessions)}</legend>
-        <p>{sessionTime(timezone, session)}</p>
+        <p>{sessionTime(displayTimeZone ?? timezone, session)}</p>
         <form.Field name="day">
           {(f) => (
             <Field>
@@ -285,7 +287,9 @@ export function OfferForm({
                     }
                   />
                   <FieldLabel htmlFor={"offer-" + s.id}>
-                    {[s.title, sessionTime(timezone, s)].filter(Boolean).join(" · ")}
+                    {[s.title, sessionTime(displayTimeZone ?? timezone, s)]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </FieldLabel>
                 </Field>
               ))}

@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../lib/display-time-zone";
 import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ChevronDownIcon } from "lucide-react";
@@ -36,6 +37,7 @@ export function ProfileLedger({
   timezone: string;
   onAccessLost: (error: unknown) => boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const [saleSelection, setSaleSelection] = useState("");
   const soleSale = sales.length === 1 ? sales[0] : undefined;
@@ -93,10 +95,10 @@ export function ProfileLedger({
     ? rows?.filter((row) => !row.posted_by_attendance)
     : rows;
   const numbers = new Intl.NumberFormat("tr-TR", { signDisplay: "exceptZero" }),
-    dates = new Intl.DateTimeFormat(
+    dates = displayDateTime(
       "tr-TR",
       soleSale
-        ? { day: "numeric", month: "short", timeZone: timezone }
+        ? { dateStyle: "medium", timeZone: timezone }
         : { dateStyle: "short", timeStyle: "short", timeZone: timezone },
     );
   return (

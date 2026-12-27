@@ -426,14 +426,15 @@ it("maps each package form problem to its own field with a user-facing message k
     quotaLimit: "2",
     freezeDays: "14",
     refundMethod: "used_at_unit_price" as const,
-    refundUnit: "15,5",
+    currency: "TRY",
+    refundUnit: "15.5",
   };
   expect(productDraftErrors(fixed, context)).toEqual({ refundUnit: "refundUnitInvalid" });
-  expect(productDraftErrors({ ...fixed, refundUnit: "1550" }, context)).toEqual({});
+  expect(productDraftErrors({ ...fixed, refundUnit: "15,50" }, context)).toEqual({});
   // An existing package keeps its published scope, so only its own terms are checked.
   expect(
     productDraftErrors(
-      { ...fixed, refundUnit: "1550", scopeKind: "" },
+      { ...fixed, refundUnit: "15,50", scopeKind: "" },
       { ...context, editing: true },
     ),
   ).toEqual({});

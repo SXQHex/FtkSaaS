@@ -4,7 +4,7 @@ import { reviewStudioAccessibility } from "./studio-accessibility-review.js";
 import { mockStudio, openStudio, studioIds } from "./studio-fixture.js";
 import { writeFile } from "node:fs/promises";
 
-const tabs = ["Eğitmenler", "Dersler ve salonlar", "Uygunluk", "Kapanışlar", "Anlaşmalar"];
+const tabs = ["Eğitmenler", "Dersler ve salonlar", "Uygunluk", "Tatiller", "Anlaşmalar"];
 
 test("Studio drawing: complete tabs and live form composition, responsive AA", async ({ page }) => {
   test.setTimeout(120_000);
@@ -91,14 +91,16 @@ test("Studio drawing: complete tabs and live form composition, responsive AA", a
           }),
         );
       } else if (form === "closure") {
-        await activate(page.getByRole("tab", { name: "Kapanışlar", exact: true }));
-        await activate(page.getByRole("button", { name: "Kapanış ekle", exact: true }));
+        await activate(page.getByRole("tab", { name: "Tatiller", exact: true }));
+        await activate(page.getByRole("button", { name: "Tatil ekle", exact: true }));
       } else {
         await activate(page.getByRole("tab", { name: "Anlaşmalar", exact: true }));
         await activate(page.getByRole("button", { name: /Örnek Eğitmen/ }));
       }
       const dialog = page.getByRole("dialog");
       await expect(dialog).toBeVisible();
+      if (form === "room")
+        await expect(dialog.getByLabel("Kullanım", { exact: true })).toHaveCount(0);
       if (form === "instructor")
         await expect(dialog.getByRole("textbox", { name: "Ad soyad", exact: true })).toBeEditable();
       if (form === "agreement")
@@ -106,7 +108,7 @@ test("Studio drawing: complete tabs and live form composition, responsive AA", a
           dialog.getByRole("textbox", { name: "Para birimi (ISO 4217)", exact: true }),
         ).toHaveValue("TRY");
       if (form === "closure")
-        await expect(dialog.getByText(/Europe\/Istanbul merkez saat dilimine/)).toBeVisible();
+        await expect(dialog.getByText(/Europe\/Istanbul merkez saat dilimine/)).toHaveCount(0);
       await measure(form, width, colorScheme);
       expect(
         await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth),
@@ -174,11 +176,25 @@ test("Studio shows this center week's lessons and opens editors from the entire 
   page,
 }) => {
   const state = await mockStudio(page);
+  const unscheduled = {
+    ...state.lessons[0]!,
+    id: "019a7b00-0000-7000-8000-000000000614",
+    name: "Orta seviye",
+  };
+  state.lessons.push(unscheduled);
+  state.assignments.push({
+    id: "019a7b00-0000-7000-8000-000000000615",
+    classId: unscheduled.id,
+    personId: studioIds.instructor,
+    active: true,
+    version: 1,
+  });
   const lesson = {
     id: "019a7b00-0000-7000-8000-000000000611",
     type: "session" as const,
     center_id: studioIds.center,
     title: state.lessons[0]!.name,
+    discipline_id: studioIds.discipline,
     starts_at: "2026-11-10T10:00:00Z",
     ends_at: "2026-11-10T11:00:00Z",
     resources: [{ kind: "room" as const, id: studioIds.room }],
@@ -216,14 +232,26 @@ test("Studio shows this center week's lessons and opens editors from the entire 
   await openStudio(page);
   const grid = (name: string) => page.getByRole("grid", { name, exact: true });
   const teachers = grid("Eğitmenler");
-  await expect(teachers.getByText("Başlangıç grubu", { exact: true })).toBeVisible();
+  await expect(teachers.getByText("Başlangıç grubu · Tango", { exact: true })).toBeVisible();
+  await expect(teachers.getByText("Orta seviye · Tango", { exact: true })).toBeVisible();
   await expect(teachers.getByText("1", { exact: true })).toBeVisible();
   await activate(page.getByRole("radio", { name: "Pasif", exact: true }));
   await expect(page.getByText("0 eğitmen gösteriliyor, 1 aktif", { exact: true })).toBeVisible();
   await activate(page.getByRole("tab", { name: "Dersler ve salonlar", exact: true }));
   const classes = grid("Ders türleri");
-  await expect(classes.getByText("Örnek Eğitmen", { exact: true })).toBeVisible();
-  await expect(grid("Salonlar").getByText("Başlangıç grubu", { exact: true })).toBeVisible();
+  const lessonRow = classes.getByRole("row").filter({ hasText: "Başlangıç grubu" });
+  await expect(lessonRow.getByText("Tango", { exact: true })).toBeVisible();
+  await expect(lessonRow.getByText("Örnek Eğitmen", { exact: true })).toBeVisible();
+  await expect(lessonRow.getByRole("gridcell", { name: "12", exact: true })).toBeVisible();
+  await expect(
+    classes
+      .getByRole("row")
+      .filter({ hasText: "Orta seviye" })
+      .getByText("Program yok", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    grid("Salonlar").getByText("Başlangıç grubu · Tango", { exact: true }),
+  ).toBeVisible();
   await activate(classes.getByText("1", { exact: true }));
   await expect(page.getByRole("dialog").getByRole("textbox", { name: /Ders adı/ })).toHaveValue(
     "Başlangıç grubu",
@@ -244,4 +272,64 @@ test("Studio prepares the first agreement from the active instructor's row witho
   await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(dialog).toHaveCount(0);
   expect(state.writes).toHaveLength(0);
+});
+
+test("Studio distinguishes an unread week from an empty calendar", async ({ page }) => {
+  const state = await mockStudio(page);
+  state.failedReads.add("calendar_get_v1");
+  await openStudio(page);
+  const teachers = page.getByRole("grid", { name: "Eğitmenler", exact: true });
+  await expect(teachers.getByRole("gridcell", { name: "Okunamadı", exact: true })).toBeVisible();
+  await expect(teachers.getByRole("gridcell", { name: "0", exact: true })).toHaveCount(0);
+});
+
+test("Studio shows active program values and keeps the class form editable only for class fields", async ({
+  page,
+}) => {
+  const state = await mockStudio(page);
+  const baseSchedule = {
+    weekdays: [1] as [number],
+    local_start: "09:00:00",
+    starts_on: "2026-11-01",
+    ends_on: "2035-01-01",
+    room_id: studioIds.room,
+    assignments: [],
+    capacity: { total: 10 },
+  };
+  state.programs = [
+    {
+      classId: studioIds.lesson,
+      active: true,
+      schedule: { ...baseSchedule, duration_minutes: 45 },
+    },
+    {
+      classId: studioIds.lesson,
+      active: true,
+      schedule: { ...baseSchedule, duration_minutes: 60, capacity: { total: 15 } },
+    },
+    {
+      classId: studioIds.lesson,
+      active: false,
+      schedule: { ...baseSchedule, duration_minutes: 99 },
+    },
+    { classId: studioIds.lesson, active: true },
+  ];
+  await openStudio(page);
+  await activate(page.getByRole("tab", { name: "Dersler ve salonlar", exact: true }));
+  const row = page
+    .getByRole("grid", { name: "Ders türleri", exact: true })
+    .getByRole("row", { name: /Başlangıç grubu/ });
+  await expect(row.getByRole("gridcell", { name: "45 dk, 60 dk", exact: true })).toBeVisible();
+  await expect(row.getByRole("gridcell", { name: "10, 15", exact: true })).toBeVisible();
+  await expect(row.getByRole("gridcell", { name: "Ana salon", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ders ve salon uyumu", exact: true })).toHaveCount(
+    0,
+  );
+  const rooms = page.getByRole("grid", { name: "Salonlar", exact: true });
+  await expect(rooms.getByRole("columnheader", { name: "Kontenjan", exact: true })).toBeVisible();
+  await expect(rooms.getByRole("columnheader", { name: "Kullanım", exact: true })).toHaveCount(0);
+  await activate(page.getByRole("button", { name: "Ders türü ekle", exact: true }));
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel(/Disiplin/)).toBeEnabled();
+  await expect(dialog.locator("#class-duration, #class-capacity, #class-room")).toHaveCount(0);
 });

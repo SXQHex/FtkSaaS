@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat, useDisplayTimeZone } from "../../lib/display-time-zone";
 import { OfferPanel } from "../earnings/offer-panel";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -26,13 +27,15 @@ export function InstructorScheduleContent({
   onWeek: (week: number) => void;
   onOpen: (id: string) => void;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const weekStart = firstWeekday(locale);
   const router = useRouter();
   const { center, identity, self } = useInstructorScope(scope);
   const personId = self?.instructor ? identity?.person_id : undefined;
-  const timezone = center?.timezone;
+  const displayTimeZone = useDisplayTimeZone();
+  const timezone = center ? (displayTimeZone ?? center.timezone) : undefined;
   const enabled = Boolean(timezone && personId);
   const [now] = useState(() => new Date().toISOString());
   const period = useQuery({
@@ -83,7 +86,7 @@ export function InstructorScheduleContent({
   }, [period.error, query.error, router]);
 
   const entries = enabled && !query.isError ? query.data : undefined;
-  const clock = new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone: timezone });
+  const clock = displayDateTime(locale, { timeStyle: "short", timeZone: timezone });
   const activeEntries = entries?.filter(({ session }) => session.state !== "cancelled");
   const summary =
     activeEntries &&

@@ -1,3 +1,4 @@
+import { parseMajorAmount } from "../../lib/money";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
@@ -27,17 +28,9 @@ export type EarningsPaymentIntent =
       request: OmitTransport<RequestInstructorPaymentCorrect>;
     };
 export function amountMinor(value: string, currency: string) {
-  const digits =
-    new Intl.NumberFormat("tr-TR", { style: "currency", currency }).resolvedOptions()
-      .maximumFractionDigits ?? 0;
-  const match = /^(\d+)(?:[.,](\d+))?$/.exec(value.trim());
-  const whole = match?.[1]?.replace(/^0+(?=\d)/, "");
-  if (!match || !whole || whole.length > 19 || (match[2]?.length ?? 0) > digits)
-    throw Error("EARNINGS_AMOUNT_INVALID");
-  const amount =
-    BigInt(whole) * 10n ** BigInt(digits) + BigInt((match[2] ?? "").padEnd(digits, "0") || "0");
-  if (amount <= 0n || amount > 9223372036854775807n) throw Error("EARNINGS_AMOUNT_INVALID");
-  return amount.toString();
+  const amount = parseMajorAmount(value, currency);
+  if (!amount || amount === "0") throw Error("EARNINGS_AMOUNT_INVALID");
+  return amount;
 }
 export function correctionAvailable(root: InstructorFinancePayment) {
   return root.allocations?.reduce((sum, a) => sum + BigInt(a.remaining_minor), 0n);

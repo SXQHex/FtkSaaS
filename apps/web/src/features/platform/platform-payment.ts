@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { v7 as uuidv7 } from "uuid";
+import { localDateTimeWithOffset } from "../../lib/local-date-time";
 import { BackendError } from "../../lib/backend";
 import {
   scopedBackend,
@@ -168,11 +169,12 @@ export function billingIntent(
 ): BillingIntent {
   return { ...command, accountId, orgId, key: uuidv7() };
 }
-export function parseGraceUntil(
+export async function parseGraceUntil(
   value: string,
   current: NonNullable<Awaited<ReturnType<typeof readGraceDetail>>["grace"]>,
+  timezone: string,
 ) {
-  const until = z.iso.datetime({ precision: 0 }).parse(`${value}:00Z`);
+  const until = await localDateTimeWithOffset(value, timezone);
   if (!current.untilAfter || Date.parse(until) <= Date.parse(current.untilAfter))
     throw Error("PLATFORM_GRACE_UNTIL_INVALID");
   return until;

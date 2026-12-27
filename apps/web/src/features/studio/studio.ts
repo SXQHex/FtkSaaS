@@ -224,10 +224,29 @@ export async function readStudioInstructorClasses(
   }));
 }
 
+export function readStudioDisciplines(
+  scope: StudioScope,
+  backend: Awaited<ReturnType<typeof studioBackend>>,
+  includeStudio = true,
+) {
+  return studioPages((cursor) =>
+    backend.call("disciplines_list_v1", {
+      client_api_version: 1,
+      request_id: uuidv7(),
+      org_id: scope.orgId,
+      center_id: scope.centerId,
+      include_presentation: true,
+      ...(includeStudio && { include_studio: true }),
+      page: { limit: 50, ...(cursor ? { cursor } : {}) },
+    }),
+  );
+}
+
 export async function readStudioResources(
   scope: StudioScope,
   readContext?: AccountReadContext,
   readRooms?: () => ReturnType<typeof readStudioRooms>,
+  includeStudio = true,
 ) {
   const backend = await studioBackend(scope, undefined, readContext);
   const management = (selector: ManagementSelector, cursor?: string) =>
@@ -247,16 +266,7 @@ export async function readStudioResources(
           management({ operation: "room_save_v1", key: { include_details: true } }, cursor),
         ).then((items) => items.map((item) => roomRecord(scope, item))),
     readClassRows(scope, backend).then((items) => items.map((item) => classRecord(scope, item))),
-    studioPages((cursor) =>
-      backend.call("disciplines_list_v1", {
-        client_api_version: 1,
-        request_id: uuidv7(),
-        org_id: scope.orgId,
-        center_id: scope.centerId,
-        include_presentation: true,
-        page: { limit: 50, ...(cursor ? { cursor } : {}) },
-      }),
-    ),
+    readStudioDisciplines(scope, backend, includeStudio),
   ]);
   // include_presentation explicitly requests center membership; omission is not
   // interpreted as an empty set of eligible disciplines.

@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useTranslation } from "react-i18next";
 import type { DocumentDirectoryVersion } from "@ftksaas/api-contracts";
 import { Button } from "@ftksaas/ui/components/button";
@@ -28,8 +29,9 @@ export function DocumentHistory({
   timezone: string;
   onRetry?: () => void;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
-  const date = new Intl.DateTimeFormat("tr-TR", {
+  const date = displayDateTime("tr-TR", {
     timeZone: timezone,
     day: "numeric",
     month: "short",
