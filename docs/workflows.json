@@ -377,8 +377,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "0f25013a5160f20d74fb1336978e041e7d8973609ef285d941244a70d2ca3754",
-        "reason": "PR #709 için değişen frontend assertion satırlarının dosya ve parmak izi kapsamındaki 30 günlük kayıtları incelendi. Kalite kuralı, eşik, kaynak kanıtı ve WF00 rehberi aynı kalıyor."
+        "fingerprint": "0050c2e738fcb3d0b0dd4c6677a0cc4c9a39599372127aa059027fe0cf0049c7",
+        "reason": "PR #709 Playwright biçim beklentileri ve test bütünlüğü için 30 günlük, dosya ve parmak iziyle sınırlı kayıtlar."
       }
     },
     {

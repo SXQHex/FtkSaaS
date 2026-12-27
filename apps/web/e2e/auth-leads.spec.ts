@@ -667,7 +667,9 @@ test("followup date groups open direct completion and postponement without mutat
   await expect(newDate).toHaveAccessibleDescription(/Farklı bir tarih seç/);
   expect(native.writes).toHaveLength(0);
   await newDate.fill("2026-11-25");
-  await expect(postpone.getByText("Pzt 16 Kas → Çar 25 Kas", { exact: true })).toBeVisible();
+  await expect(
+    postpone.getByText("Pzt 16 Kas 2026 → Çar 25 Kas 2026", { exact: true }),
+  ).toBeVisible();
   await activate(postpone.getByRole("checkbox"), "Space");
   await activate(footer(page).getByRole("button", { name: "Ertele", exact: true }));
   await expectCompletion(page, "Takip ertelendi", postpone);
@@ -773,11 +775,13 @@ test("Takip ekle selects an authorized candidate and writes one future followup"
   await expect(add.getByText("Aday kartı", { exact: true })).toBeVisible();
   await expect(add.getByText("Sonraki adım değişmez", { exact: true })).toBeVisible();
   await expect(
-    add.getByText("Önce Cum 20 Kas tarihli takip yapılır.", { exact: true }),
+    add.getByText("Önce Cum 20 Kas 2026 tarihli takip yapılır.", { exact: true }),
   ).toBeVisible();
   await draftDate.fill("2026-11-20T15:00");
   await expect(add.getByText("Sonraki adım olur", { exact: true })).toBeVisible();
-  await expect(add.getByText("Karttaki tarih Cum 20 Kas olur.", { exact: true })).toBeVisible();
+  await expect(
+    add.getByText("Karttaki tarih Cum 20 Kas 2026 olur.", { exact: true }),
+  ).toBeVisible();
   await draftDate.fill("2026-11-20T17:00");
   await expect(add.getByText("Sonraki adım değişmez", { exact: true })).toBeVisible();
   await draftDate.fill("2026-11-25T15:00");

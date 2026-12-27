@@ -61,7 +61,7 @@ export const automationFixtureExpected = {
       action: { kind: "inbox" },
       enabled: true,
       lastJob: "succeeded",
-      at: "4 Kas 08:00",
+      at: "4 Kas 2026 08:00",
     },
     {
       name: "Hak azalınca takip görevi",
@@ -70,7 +70,7 @@ export const automationFixtureExpected = {
       action: { kind: "followup", text: "Paket yenilemesi için ara" },
       enabled: true,
       lastJob: "succeeded",
-      at: "4 Kas 08:00",
+      at: "4 Kas 2026 08:00",
     },
     {
       name: "Borç hatırlatması",
@@ -79,7 +79,7 @@ export const automationFixtureExpected = {
       action: { kind: "inbox" },
       enabled: false,
       lastJob: "failed",
-      at: "1 Kas 09:15",
+      at: "1 Kas 2026 09:15",
     },
     {
       name: "Yaklaşan dersi olmayan üyeye mesaj",
@@ -88,7 +88,7 @@ export const automationFixtureExpected = {
       action: { kind: "inbox" },
       enabled: true,
       lastJob: "failed",
-      at: "4 Kas 08:02",
+      at: "4 Kas 2026 08:02",
     },
   ],
   counts: { automations: 4, enabled: 3, segments: 5, retryableJobs: 1 },

@@ -189,7 +189,7 @@ async function review(page: import("@playwright/test").Page) {
       .getByRole("button", { name: "Çalışma takvimini incele", exact: true }),
   );
   const dialog = page.getByRole("dialog", { name: "Çalışma takvimini incele", exact: true });
-  await expect(dialog.getByText(/Pazartesi: 09:00:00–12:00:00/)).toBeVisible();
+  await expect(dialog.getByText(/Pazartesi: 09:00–12:00/)).toBeVisible();
   await activate(dialog.getByRole("checkbox"), "Space");
   return dialog;
 }

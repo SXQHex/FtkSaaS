@@ -625,7 +625,7 @@ test("a renewal card creates a member followup that can be postponed and complet
     due_at: "2026-11-25T12:00:00Z",
   });
   expect(native.writes[0]?.request).not.toHaveProperty("expected_version");
-  await expect(card.getByText("Takip Çar 25 Kas", { exact: true })).toBeVisible();
+  await expect(card.getByText("Takip Çar 25 Kas 2026", { exact: true })).toBeVisible();
   await expect(card.getByRole("button", { name: "Takip ekle", exact: true })).toHaveCount(0);
   const task = page
     .getByRole("grid", { name: "Daha sonra", exact: true })

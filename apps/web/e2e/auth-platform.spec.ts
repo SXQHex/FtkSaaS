@@ -724,7 +724,7 @@ test("operator filters a native payment queue, rejects a report and replays one 
     );
     await customer.goto(`/o/${I.org}/c/${I.center}/settings?section=plan`);
     await customer.getByRole("combobox", { name: "Ayar kapsamı" }).selectOption("organization");
-    await expect(customer.getByText(/15\.12\.2026/)).toBeVisible();
+    await expect(customer.getByText(/15 Ara 2026/)).toBeVisible();
   } finally {
     await customer.close();
   }

@@ -677,7 +677,7 @@ test("upcoming session keeps target summary actions and supports keyboard draft 
   await expect(panel.getByText("Planlandı", { exact: true })).toBeVisible();
   await expect(panel.getByText("Haftalık seri · 2 / 4", { exact: true })).toBeVisible();
   await expect(panel.getByText("Her Pzt 09:00", { exact: true })).toBeVisible();
-  await expect(panel.getByText("Son seans 30 Kas", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Son seans 30 Kas 2026", { exact: true })).toBeVisible();
   await expect(panel.getByText(/Pzt 16 Kas, 09:00 - 10:00/)).toBeVisible();
   await expect(panel.getByText("10 yer boş", { exact: true })).toBeVisible();
   await expect(panel.getByText("Oda sınırı 20", { exact: true })).toBeVisible();

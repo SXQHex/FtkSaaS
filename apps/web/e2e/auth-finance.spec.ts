@@ -865,7 +865,9 @@ lockShots("finans-tahsilat-al", {
     const debtGrid = page.getByRole("grid", { name: "Açık borçlar", exact: true });
     await activate(debtGrid.getByRole("button", { name: "Tahsilat al", exact: true }));
     const sheet = page.getByRole("dialog", { name: "Tahsilat al", exact: true });
-    await expect(sheet.getByRole("textbox", { name: "Tutar (₺)", exact: true })).toHaveValue("600");
+    await expect(sheet.getByRole("textbox", { name: "Tutar (₺)", exact: true })).toHaveValue(
+      "600,00",
+    );
     await expect(sheet.getByText("Açık borç ₺600", { exact: true })).toBeVisible();
     const occurredAt = sheet.getByLabel("İşlem tarihi ve saati", { exact: true });
     await expect(occurredAt).toHaveValue("");

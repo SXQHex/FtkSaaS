@@ -320,6 +320,7 @@ export function EarningsPaymentEditor({
       showReference={
         fields.method !== "" && fields.method !== "cash" && !before?.payment?.reference?.trim()
       }
+      onFormatAmount={(amount) => form.setFieldValue("draft.amount", amount)}
       onDraft={(value) => {
         if (!locked) {
           setInvalid(false);

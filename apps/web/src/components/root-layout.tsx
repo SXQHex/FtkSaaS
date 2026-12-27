@@ -75,7 +75,7 @@ export function RootLayout() {
     combine: (results) => results.find((result) => result.data)?.data?.id,
   });
   const appearance = useAccountAppearanceQuery(authReady && authUserId ? accountId : undefined);
-  const displayTimeZone = accountTimeZone(appearance.data);
+  const displayTimeZone = authUserId && accountId ? accountTimeZone(appearance.data) : undefined;
   // These screens have no domain account Query; MFA/recovery still enforce
   // native session and assurance in their own Router beforeLoad guards.
   const unscopedRoute = isUnscopedPath(pathname);

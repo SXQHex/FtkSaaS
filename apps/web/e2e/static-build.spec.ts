@@ -177,8 +177,19 @@ test("production artifact reads the center calendar in its own timezone after a 
     }),
   );
   const path = `${artifact.origin}/o/${I.org}/c/${I.center}/overview`;
+  const appearanceReads = ["settings_catalog_get_v1", "settings_get_v1"].map((operation) =>
+    page.waitForResponse(
+      (response) =>
+        response.url() === `${authOrigin}/functions/v1/backend-v1/${operation}` &&
+        response.request().method() === "POST" &&
+        response.request().postDataJSON().scope === "user" &&
+        response.ok(),
+    ),
+  );
   const result = await page.goto(path);
   expect(result?.status()).toBe(200);
+  for (const response of await Promise.all(appearanceReads))
+    expect(await response.finished()).toBeNull();
   const next = page.getByRole("region", { name: "Sıradaki ders", exact: true });
   await expect(next).toContainText("Sentetik seans");
   await expect(next).toContainText("16:00");

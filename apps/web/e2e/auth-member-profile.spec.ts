@@ -318,7 +318,7 @@ test("mobile native sale reviews exact debt/rights even with empty effects then 
   await activate(page.getByRole("tab", { name: "Ödemeler", exact: true }));
   const saleRow = page.getByRole("row").filter({ hasText: "Paket satışı" });
   await expect(saleRow.locator("td")).toHaveText([
-    "15 Kas",
+    "15 Kas 2026",
     "Paket satışı",
     "Sentetik 8 ders",
     "₺1.000",
@@ -1668,8 +1668,8 @@ test("freeze review validates dates and preserves native reserved rights and tim
     .getByRole("tabpanel", { name: "Haklar" })
     .locator('time[datetime="2026-11-24"]')
     .locator("..");
-  await expect(updatedPeriod).toHaveText("· 15 Kas - 24 Kas");
-  await expect(updatedPeriod.getByText("15 Kas", { exact: true })).toHaveAttribute(
+  await expect(updatedPeriod).toHaveText("· 15 Kas 2026 - 24 Kas 2026");
+  await expect(updatedPeriod.getByText("15 Kas 2026", { exact: true })).toHaveAttribute(
     "datetime",
     "2026-11-15",
   );

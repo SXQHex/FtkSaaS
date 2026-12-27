@@ -393,6 +393,7 @@ export function EarningsContent({
       {editor?.kind === "agreement" && active && disciplines.data && !disciplines.isError && (
         <StudioAgreementEditor
           scope={scope}
+          timezone={displayTimeZone ?? timezone}
           personId={editor.personId}
           selectedId={editor.selectedId}
           data={{ instructors: people, disciplines: disciplines.data }}

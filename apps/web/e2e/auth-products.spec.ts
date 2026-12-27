@@ -616,7 +616,7 @@ test("an edited package version is kept as a draft, reloads with its note, and i
       exact: true,
     }),
   ).toBeVisible();
-  await expect(editor.getByLabel("Fiyat", { exact: true })).toHaveValue("1500");
+  await expect(editor.getByLabel("Fiyat", { exact: true })).toHaveValue("1.500,00");
   await expect(editor.getByLabel("Geçerlilik (gün)", { exact: true })).toHaveValue("60");
   // The modal hides the document landmarks. Check the modal and its owning page separately.
   await expect
@@ -636,7 +636,7 @@ test("an edited package version is kept as a draft, reloads with its note, and i
   ).toEqual([]);
   await activate(editor.getByRole("button", { name: "Taslağı sil", exact: true }));
   await expect(editor.getByRole("button", { name: "Taslağı sil", exact: true })).toHaveCount(0);
-  await expect(editor.getByLabel("Fiyat", { exact: true })).toHaveValue("1200");
+  await expect(editor.getByLabel("Fiyat", { exact: true })).toHaveValue("1.200,00");
   expect(state.writes).toHaveLength(2);
   expect(state.writes[1]).toMatchObject({
     product_id: seedProduct.id,

@@ -1,4 +1,5 @@
 import { formatDisplayClock } from "../../lib/display-date-time";
+import { formatMinorAmount } from "../../lib/money";
 import { isoWeekdays } from "../../lib/iso-weekdays";
 import { bookingCategories, categoryCount } from "../../lib/booking-categories";
 import { useId, useState } from "react";
@@ -184,7 +185,11 @@ export function PreparationManagement({
       const effects = [cancellation.before_cutoff, cancellation.after_cutoff, cancellation.no_show]
         .map((effect) => t(($) => $.settings.nativePolicies[effect]))
         .join(" / ");
-      return `${row.name} · ${kind} · ${capacity} · ${t(($) => $.events.editor.fee)} ${value.fee_minor} ${value.currency}${payment}${packages} · ${t(($) => $.events.editor.cancellation)} ${cancellation.cutoff_minutes ?? ""} ${effects} · ${t(($) => $.events.refunds[value.refund.method])}${value.refund.used_unit_minor ? ` (${value.refund.used_unit_minor} ${value.currency})` : ""}`;
+      const fee = formatMinorAmount(value.fee_minor, value.currency);
+      const refund = value.refund.used_unit_minor
+        ? ` (${formatMinorAmount(value.refund.used_unit_minor, value.currency)})`
+        : "";
+      return `${row.name} · ${kind} · ${capacity} · ${t(($) => $.events.editor.fee)} ${fee}${payment}${packages} · ${t(($) => $.events.editor.cancellation)} ${cancellation.cutoff_minutes ?? ""} ${effects} · ${t(($) => $.events.refunds[value.refund.method])}${refund}`;
     }
     if ("trigger" in terms)
       return `${row.name} · ${t(($) => $.automation.triggers[terms.trigger.kind])} · ${t(($) => $.automation.offsetDays)} ${terms.trigger.offset_days} · ${actionLabel(terms.action.kind)} · ${terms.action.template_key}`;

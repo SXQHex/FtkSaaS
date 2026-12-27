@@ -44,6 +44,7 @@ export function EarningsPaymentSheet({
   showMethod,
   showReference,
   onDraft,
+  onFormatAmount,
   people,
   currency,
   maxDate,
@@ -68,6 +69,7 @@ export function EarningsPaymentSheet({
   showMethod: boolean;
   showReference: boolean;
   onDraft: (value: EarningsPaymentDraft) => void;
+  onFormatAmount: (value: string) => void;
   people: { id: string; name: string }[];
   currency?: string;
   maxDate: string;
@@ -270,7 +272,9 @@ export function EarningsPaymentSheet({
                 value={draft.amount}
                 onChange={(event) => set("amount", event.target.value)}
                 onBlur={() => {
-                  if (currency) set("amount", formatMajorAmountInput(draft.amount, currency));
+                  if (!currency) return;
+                  const formatted = formatMajorAmountInput(draft.amount, currency);
+                  if (formatted !== draft.amount) onFormatAmount(formatted);
                 }}
                 disabled={disabled}
                 aria-invalid={!!errors?.amount}

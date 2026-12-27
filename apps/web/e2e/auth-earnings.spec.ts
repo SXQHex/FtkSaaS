@@ -35,7 +35,7 @@ test("manager native directory preserves global currency totals, historical agre
   );
   await expect(page.getByText("v1", { exact: true })).toBeVisible();
   await expect(page.getByText("Kısmi", { exact: true })).toBeVisible();
-  await expect(page.getByText("Sal 10 Kas", { exact: true })).toBeVisible();
+  await expect(page.getByText("Sal 10 Kas 2026", { exact: true })).toBeVisible();
   await activate(page.getByRole("button", { name: "Sonraki sayfa", exact: true }));
   await expect(page.getByText("Etkinlik hakedişi", { exact: true })).toBeVisible();
   await expect(page.getByText("2 satır", { exact: true })).toBeVisible();
@@ -252,7 +252,7 @@ test("toolbar starts with an editable instructor choice while financial inputs a
   await dialog.getByRole("combobox", { name: "Para birimi", exact: true }).selectOption("TRY");
   const save = dialog.getByRole("button", { name: "Ödemeyi kaydet", exact: true });
   await expect(save).toBeDisabled();
-  await expect(dialog.getByLabel("Tutar · TRY", { exact: true })).toHaveValue("800");
+  await expect(dialog.getByLabel("Tutar · TRY", { exact: true })).toHaveValue("800,00");
   await activate(
     dialog.getByRole("checkbox", { name: "Tango başlangıç · ₺800", exact: true }),
     "Space",
@@ -334,7 +334,7 @@ test("invalid overpayment preserves a fully accessible dark mobile payment form 
   await page.emulateMedia({ colorScheme: "dark" });
   const f = await mockEarnings(page);
   const dialog = await fillEarningsPayment(page);
-  await dialog.getByLabel("Tutar · TRY", { exact: true }).fill("800.01");
+  await dialog.getByLabel("Tutar · TRY", { exact: true }).fill("800,01");
   await expect(dialog.getByRole("button", { name: "Ödemeyi kaydet", exact: true })).toBeDisabled();
   await expect(
     dialog.getByText("Seçili hakedişlerin kalan tutarı aşılamaz.", { exact: true }),
@@ -343,7 +343,7 @@ test("invalid overpayment preserves a fully accessible dark mobile payment form 
     "aria-invalid",
     "true",
   );
-  await dialog.getByLabel("Tutar · TRY", { exact: true }).fill("800.001");
+  await dialog.getByLabel("Tutar · TRY", { exact: true }).fill("800,001");
   await expect(
     dialog.getByText(
       "Tutarı, para birimini, tarih/saatini, hakediş seçimini ve ödeme referansını kontrol et.",
@@ -468,9 +468,12 @@ test("payment preview allocates oldest first even when the newer earning is sele
   await activate(row.getByRole("button", { name: "Ödeme kaydet", exact: true }));
   const panel = page.getByRole("dialog");
   await panel.getByRole("combobox", { name: "Para birimi", exact: true }).selectOption("TRY");
-  await activate(panel.getByRole("checkbox", { name: /Tango ileri/ }), "Space");
-  await activate(panel.getByRole("checkbox", { name: /Tango başlangıç/ }), "Space");
-  await panel.getByLabel("Tutar · TRY", { exact: true }).fill("200");
+  for (const name of [/Tango ileri/, /Tango başlangıç/]) {
+    const earning = panel.getByRole("checkbox", { name });
+    await activate(earning, "Space");
+    await expect(earning).toBeChecked();
+  }
+  await panel.getByLabel("Tutar · TRY", { exact: true }).fill("200,00");
   await expect(panel.getByText("₺800 → ₺600", { exact: true })).toBeVisible();
   await expect(
     panel.getByText("1 satır tamamen ödenir, 1 satır kısmi kalır. En eski hakedişten başlanır.", {

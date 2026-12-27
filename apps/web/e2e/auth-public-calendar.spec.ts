@@ -11,7 +11,9 @@ test("anonymous public calendar reads published fields and paginates with unchan
   await expect(page.getByRole("heading", { name: "Tango programı", exact: true })).toBeVisible();
   await expect(page.getByText("18:00", { exact: true })).toBeVisible();
   await expect(page.locator('time[datetime="2026-11-18T15:00:00Z"]')).toHaveText("18:00");
-  await expect(page.getByRole("heading", { name: "Çarşamba, 18 Kas", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Çarşamba, 18 Kas 2026", exact: true }),
+  ).toBeVisible();
   await expect(page.getByText("60 dk", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Program", exact: true })).toHaveAttribute(
     "aria-current",
@@ -97,5 +99,5 @@ test("an explicit native UTC record works without a profile timezone in dark nar
     page.getByText("Saat dilimi: UTC", {
       exact: true,
     }),
-  ).toBeVisible();
+  ).toHaveCount(0);
 });

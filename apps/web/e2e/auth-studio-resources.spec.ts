@@ -238,7 +238,8 @@ test("Studio availability: Monday is all day by default and optional hours fit o
   ).toHaveCount(0);
   const monday = page.getByRole("switch", { name: "Pazartesi", exact: true });
   await activate(monday, "Space");
-  await expect(page.getByText("Tüm gün · 00:00–24:00", { exact: true })).toBeVisible();
+  const mondayRow = page.locator("#availability-monday").locator("..");
+  await expect(mondayRow.getByText("Tüm gün · 00:00–24:00", { exact: true })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Pazartesi Başlangıç", exact: true })).toHaveCount(
     0,
   );

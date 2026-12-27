@@ -137,7 +137,7 @@ test("instructor agendas read the active language week and keep yesterday outsid
     openDetail: false,
   });
   await page.goto(`${origin}/instructor/today?org=${I.org}&center=${I.center}`);
-  await expect(page.getByText("Pazartesi, 16 Kasım", { exact: true })).toBeVisible();
+  await expect(page.getByText("16 Kas 2026 Pazartesi", { exact: true })).toBeVisible();
   await expect(page.getByText("Bugün seansın yok.", { exact: true }).last()).toBeVisible();
   await expect
     .poll(() => state.calendarReads.at(-1)?.interval)
@@ -613,6 +613,7 @@ test("instructor repeated actual time requires a retained explicit UTC offset", 
   page,
 }) => {
   const state = await mockSessionDetail(page, { existing: true, instructor: true });
+  state.studio.native.timeZoneName = "America/New_York";
   await page.route("**/functions/v1/backend-v1/centers_list_v1", (route) =>
     route.fulfill({
       json: {
@@ -639,12 +640,15 @@ test("instructor repeated actual time requires a retained explicit UTC offset", 
   await page.getByLabel("Fiilî başlangıç günü", { exact: true }).fill("2026-11-01");
   await page.getByLabel("Fiilî başlangıç saati", { exact: true }).fill("01:30");
   await expect(page.getByRole("button", { name: "Yoklamayı başlat", exact: true })).toBeDisabled();
-  const offset = page.getByLabel("UTC farkı", { exact: true });
+  const offset = page.getByLabel("Saat seçimi", { exact: true });
+  await expect(offset.locator('option[value="-04:00"]')).toHaveText("1. 01:30");
+  await expect(offset.locator('option[value="-05:00"]')).toHaveText("2. 01:30");
   await offset.selectOption("-05:00");
   await expect(offset).toBeVisible();
   await expect(offset).toHaveValue("-05:00");
   await activate(page.getByRole("button", { name: "Yoklamayı başlat", exact: true }));
-  await expect(page.getByRole("alertdialog")).toContainText("GMT-5");
+  await expect(page.getByRole("alertdialog")).toContainText("1 Kas 2026 01:30");
+  await expect(page.getByRole("alertdialog")).not.toContainText(/GMT|UTC/);
   expect(state.writes).toHaveLength(0);
 });
 

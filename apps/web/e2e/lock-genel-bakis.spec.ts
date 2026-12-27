@@ -48,7 +48,7 @@ const FACTS: Record<string, FactLock> = {
     "başlık, etiket ve düğme metinleri",
     [
       "Bugünün programı",
-      "Pazartesi, 16 Kasım",
+      "16 Kas 2026 Pazartesi",
       "Programı aç",
       "Ders ekle",
       "Bugünün dersleri",
@@ -76,7 +76,7 @@ const FACTS: Record<string, FactLock> = {
       "Ders yoklaması",
       "Bekliyor",
       "İşi aç",
-      "CRM takibi · Örnek üye · Son tarih: 16.11.2026 16:00",
+      "CRM takibi · Örnek üye · Son tarih: 16 Kas 2026 16:00",
       "Bekliyor",
       "İşi aç",
       "Başvuru incelemesi",
@@ -123,7 +123,7 @@ const FACTS: Record<string, FactLock> = {
       { label: "Kontenjan", value: "1 / 12, 11 yer boş" },
     ],
   ],
-  dateLine: ["tarih satırı", "Pazartesi, 16 Kasım"],
+  dateLine: ["tarih satırı", "16 Kas 2026 Pazartesi"],
   timeline: [
     "zaman çizelgesi satırları",
     [
@@ -139,7 +139,7 @@ const FACTS: Record<string, FactLock> = {
     "Bekleyen işler satırları",
     [
       "Açık ders yoklaması Ders yoklaması Bekliyor İşi aç",
-      "Merkez takip kaydı CRM takibi · Örnek üye · Son tarih: 16.11.2026 16:00 Bekliyor İşi aç",
+      "Merkez takip kaydı CRM takibi · Örnek üye · Son tarih: 16 Kas 2026 16:00 Bekliyor İşi aç",
       "Bekleyen örnek başvuru Başvuru incelemesi Bekliyor İşi aç",
     ],
   ],
@@ -339,7 +339,7 @@ const DESKTOP: Record<keyof typeof L, Rect> = {
   workReload: [1204.8, 900.64, 182.2, 36],
 };
 const MOBILE: Record<keyof typeof L, Rect> = {
-  container: [0, 56, 390, 1187.14],
+  container: [0, 56, 390, 1207.14],
   pageHeader: [16, 76, 358, 107],
   h1: [16, 76, 203.73, 30],
   dateLine: [16, 110, 203.73, 21],
@@ -365,20 +365,20 @@ const MOBILE: Record<keyof typeof L, Rect> = {
   nextFooter: [17, 660.39, 356, 53],
   openSession: [37, 671.39, 89.44, 32],
   openAttendance: [241.72, 671.39, 111.28, 32],
-  workCard: [16, 730.39, 358, 464.75],
+  workCard: [16, 730.39, 358, 484.75],
   workH2: [37, 747.39, 316, 24],
   workStatus: [37, 827.39, 316, 20],
-  workList: [37, 859.39, 316, 253.75],
+  workList: [37, 859.39, 316, 273.75],
   workRow1: [37, 859.39, 316, 71.25],
-  workRow2: [37, 940.64, 316, 91.25],
-  workRow3: [37, 1041.89, 316, 71.25],
+  workRow2: [37, 940.64, 316, 111.25],
+  workRow3: [37, 1061.89, 316, 71.25],
   workOpen1: [293.02, 879.02, 59.98, 32],
-  workOpen2: [293.02, 970.27, 59.98, 32],
-  workOpen3: [293.02, 1061.52, 59.98, 32],
-  workFooter: [17, 1127.14, 356, 67],
-  workPrev: [94.8, 1150.14, 32, 32],
-  workNext: [130.8, 1150.14, 32, 32],
-  workReload: [170.8, 1148.14, 182.2, 36],
+  workOpen2: [293.02, 980.27, 59.98, 32],
+  workOpen3: [293.02, 1081.52, 59.98, 32],
+  workFooter: [17, 1147.14, 356, 67],
+  workPrev: [94.78, 1170.14, 32, 32],
+  workNext: [130.78, 1170.14, 32, 32],
+  workReload: [170.78, 1168.14, 182.22, 36],
 };
 
 // Linux Chromium metin ilerlemelerini tam piksele yuvarlar (bkz. lock.ts); yalnız farklı ölçülen kutular
@@ -398,19 +398,19 @@ const LINUX_CHROMIUM_DESKTOP: Record<keyof typeof L, Rect> = {
 };
 const LINUX_CHROMIUM_MOBILE: Record<keyof typeof L, Rect> = {
   ...MOBILE,
-  container: [0, 56, 390, 1219.14],
+  container: [0, 56, 390, 1239.14],
   timelineH2: [36, 199, 134, 24],
   nowBadge: [49, 203, 44, 18],
   nowTime: [55, 204, 32, 16],
   lessonTitle: [109, 229, 100, 21],
-  workCard: [16, 730.39, 358, 496.75],
+  workCard: [16, 730.39, 358, 516.75],
   workOpen1: [292, 879.02, 61, 32],
-  workOpen2: [292, 970.27, 61, 32],
-  workOpen3: [292, 1061.52, 61, 32],
-  workFooter: [17, 1127.14, 356, 99],
-  workPrev: [37, 1182.14, 32, 32],
-  workNext: [73, 1182.14, 32, 32],
-  workReload: [113, 1180.14, 187, 36],
+  workOpen2: [292, 980.27, 61, 32],
+  workOpen3: [292, 1081.52, 61, 32],
+  workFooter: [17, 1147.14, 356, 99],
+  workPrev: [37, 1202.14, 32, 32],
+  workNext: [73, 1202.14, 32, 32],
+  workReload: [113, 1200.14, 187, 36],
 };
 
 const COLORS: Record<keyof typeof L, ColorLock> = {

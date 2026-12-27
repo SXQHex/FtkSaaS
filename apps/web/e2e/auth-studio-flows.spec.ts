@@ -359,7 +359,10 @@ test("Studio flow: replacement terms reset approval and unknown publication neve
   await expect(approval).toBeChecked();
   await amount.fill("260");
   await expect(approval).not.toBeChecked();
+  await amount.blur();
+  await expect(amount).toHaveValue("260,00");
   await activate(approval, "Space");
+  await expect(approval).toBeChecked();
   state.nextWrite = "unknown";
   await activate(dialog.getByRole("button", { name: "Yeni sürümü yayınla", exact: true }));
   const retry = dialog.getByRole("button", { name: "Aynı isteği yeniden dene", exact: true });
