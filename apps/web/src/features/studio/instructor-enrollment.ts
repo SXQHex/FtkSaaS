@@ -1,6 +1,7 @@
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { BackendError } from "../../lib/backend";
+import { managementStateRequest } from "../../lib/management-state-request";
 import { studioBackend, studioPages, type StudioScope } from "./studio";
 import { readStudioInstructors } from "./studio-reads";
 import type { JobRef, ManagementSelector } from "@ftksaas/api-contracts";
@@ -82,15 +83,10 @@ export async function readInstructorEnrollment(
   const backend = await studioBackend(scope, signal);
   const management = (selector: ManagementSelector) =>
     studioPages((cursor) =>
-      backend.call("management_state_get_v1", {
-        client_api_version: 1,
-        request_id: uuidv7(),
-        org_id: scope.orgId,
-        center_id: scope.centerId,
-        operation: selector.operation,
-        selector,
-        page: { limit: 50, ...(cursor ? { cursor } : {}) },
-      }),
+      backend.call(
+        "management_state_get_v1",
+        managementStateRequest(scope, selector, { limit: 50, cursor }),
+      ),
     );
   const [roles, links, invitations] = await Promise.all([
     readStudioInstructors(scope, personId, undefined, signal),

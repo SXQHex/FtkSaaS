@@ -1,5 +1,6 @@
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
+import { managementStateRequest } from "../../lib/management-state-request";
 import { studioBackend, type StudioScope } from "./studio";
 import type { ManagementStateView, ResourceRef, StudioResource } from "@ftksaas/api-contracts";
 
@@ -42,15 +43,10 @@ export async function readResourceLifecycle(
   let cursor: string | undefined;
   let current: ManagementStateView | undefined;
   do {
-    const page = await backend.call("management_state_get_v1", {
-      client_api_version: 1,
-      request_id: uuidv7(),
-      org_id: scope.orgId,
-      center_id: scope.centerId,
-      operation: selector.operation,
-      selector,
-      page: { limit: 50, ...(cursor ? { cursor } : {}) },
-    });
+    const page = await backend.call(
+      "management_state_get_v1",
+      managementStateRequest(scope, selector, { limit: 50, cursor }),
+    );
     const matches = page.items.filter((item) => item.entity?.id === selection.id);
     if (matches.length > 1) throw new Error("STUDIO_UNAVAILABLE");
     current = matches[0];

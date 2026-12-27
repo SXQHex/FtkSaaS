@@ -1,5 +1,6 @@
 import type { AccountReadContext } from "../../lib/scoped-backend";
 import { v7 as uuidv7 } from "uuid";
+import { managementStateRequest } from "../../lib/management-state-request";
 import { studioBackend, studioPages, type StudioScope } from "./studio";
 import type {
   AvailabilityRule,
@@ -51,15 +52,10 @@ async function management(
 ) {
   const backend = client ?? (await studioBackend(scope, undefined, readContext));
   return studioPages((cursor) =>
-    backend.call("management_state_get_v1", {
-      client_api_version: 1,
-      request_id: uuidv7(),
-      org_id: scope.orgId,
-      center_id: scope.centerId,
-      operation: selector.operation,
-      selector,
-      page: { limit: 50, ...(cursor ? { cursor } : {}) },
-    }),
+    backend.call(
+      "management_state_get_v1",
+      managementStateRequest(scope, selector, { limit: 50, cursor }),
+    ),
   );
 }
 
@@ -70,23 +66,17 @@ export async function readStudioInstructors(
   signal = readContext?.signal,
 ): Promise<InstructorRecord[]> {
   const backend = await studioBackend(scope, signal, readContext);
-  const assignments = await studioPages((cursor) =>
-    backend.call("management_state_get_v1", {
-      client_api_version: 1,
-      request_id: uuidv7(),
-      org_id: scope.orgId,
-      center_id: scope.centerId,
+  const assignments = await management(
+    scope,
+    {
       operation: "role_assign_v1",
-      selector: {
-        operation: "role_assign_v1",
-        key: {
-          role: "instructor",
-          scope: { center_id: scope.centerId },
-          ...(personId ? { person_id: personId } : {}),
-        },
+      key: {
+        role: "instructor",
+        scope: { center_id: scope.centerId },
+        ...(personId ? { person_id: personId } : {}),
       },
-      page: { limit: 50, ...(cursor ? { cursor } : {}) },
-    }),
+    },
+    backend,
   );
   const records = assignments.map((item) => {
     const version = versionOf(item, "role_assignments");

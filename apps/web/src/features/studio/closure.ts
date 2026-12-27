@@ -2,6 +2,7 @@ import type { AccountReadContext } from "../../lib/scoped-backend";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { getTemporal } from "../../lib/temporal";
+import { managementStateRequest } from "../../lib/management-state-request";
 import { studioBackend, type StudioScope } from "./studio";
 import type { CenterView, Interval, StudioImpact, StudioResource } from "@ftksaas/api-contracts";
 
@@ -179,18 +180,14 @@ export async function readClosureImpact(
   signal?: AbortSignal,
 ) {
   const backend = await studioBackend(scope, signal);
-  const page = await backend.call("management_state_get_v1", {
-    client_api_version: 1,
-    request_id: uuidv7(),
-    org_id: scope.orgId,
-    center_id: scope.centerId,
-    operation: "availability_exception_save_v1",
-    selector: {
-      operation: "availability_exception_save_v1",
-      key: { resource, impact_interval: interval },
-    },
-    page: { limit: 1 },
-  });
+  const page = await backend.call(
+    "management_state_get_v1",
+    managementStateRequest(
+      scope,
+      { operation: "availability_exception_save_v1", key: { resource, impact_interval: interval } },
+      { limit: 1 },
+    ),
+  );
   if (!page.availability_impact) throw new Error("STUDIO_UNAVAILABLE");
   return page.availability_impact;
 }

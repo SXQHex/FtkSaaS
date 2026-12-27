@@ -1,6 +1,7 @@
 import { v7 as uuidv7 } from "uuid";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import { getTemporal } from "../../lib/temporal";
+import { managementStateRequest } from "../../lib/management-state-request";
 import { BackendError, queryBackendRead } from "../../lib/backend";
 import type {
   CenterView,
@@ -331,18 +332,14 @@ export async function readScheduleEditor(
   if (access === "view" || Date.parse(session.starts_at) <= Date.now())
     return { session, resources: null };
   const page = await backend
-    .call("management_state_get_v1", {
-      client_api_version: 1,
-      request_id: uuidv7(),
-      org_id: scope.orgId,
-      center_id: scope.centerId,
-      operation: "session_change_preview_v1",
-      selector: {
-        operation: "session_change_preview_v1",
-        key: { session_id: sessionId, scope: "single" },
-      },
-      page: { limit: 1 },
-    })
+    .call(
+      "management_state_get_v1",
+      managementStateRequest(
+        scope,
+        { operation: "session_change_preview_v1", key: { session_id: sessionId, scope: "single" } },
+        { limit: 1 },
+      ),
+    )
     .catch((error: unknown) => {
       // Missing scheduling policy must not hide an independently readable session.
       if (error instanceof BackendError && error.code === "POLICY_NOT_CONFIGURED") return null;

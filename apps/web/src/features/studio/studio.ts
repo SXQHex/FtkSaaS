@@ -1,6 +1,7 @@
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { queryBackendRead } from "../../lib/backend";
+import { managementStateRequest } from "../../lib/management-state-request";
 import {
   scopedBackend as studioBackend,
   type ClientScope,
@@ -170,15 +171,11 @@ export async function readStudioRooms(
     queryBackendRead(
       backend,
       "management_state_get_v1",
-      {
-        client_api_version: 1,
-        request_id: uuidv7(),
-        org_id: scope.orgId,
-        center_id: scope.centerId,
-        operation: "room_save_v1",
-        selector: { operation: "room_save_v1", key: { include_details: true } },
-        page: { limit: 50, ...(cursor ? { cursor } : {}) },
-      },
+      managementStateRequest(
+        scope,
+        { operation: "room_save_v1", key: { include_details: true } },
+        { limit: 50, cursor },
+      ),
       signal,
     ),
   );
@@ -189,23 +186,21 @@ function readClassRows(
   backend: Awaited<ReturnType<typeof studioBackend>>,
   instructorId?: string,
 ) {
-  const operation = "class_save_v1" as const;
   return studioPages((cursor) =>
-    backend.call("management_state_get_v1", {
-      client_api_version: 1,
-      request_id: uuidv7(),
-      org_id: scope.orgId,
-      center_id: scope.centerId,
-      operation,
-      selector: {
-        operation,
-        key: {
-          include_waitlist: true,
-          ...(instructorId ? { class_assignment_instructor_id: instructorId } : {}),
+    backend.call(
+      "management_state_get_v1",
+      managementStateRequest(
+        scope,
+        {
+          operation: "class_save_v1",
+          key: {
+            include_waitlist: true,
+            ...(instructorId ? { class_assignment_instructor_id: instructorId } : {}),
+          },
         },
-      },
-      page: { limit: 50, ...(cursor ? { cursor } : {}) },
-    }),
+        { limit: 50, cursor },
+      ),
+    ),
   );
 }
 
@@ -250,15 +245,10 @@ export async function readStudioResources(
 ) {
   const backend = await studioBackend(scope, undefined, readContext);
   const management = (selector: ManagementSelector, cursor?: string) =>
-    backend.call("management_state_get_v1", {
-      client_api_version: 1,
-      request_id: uuidv7(),
-      org_id: scope.orgId,
-      center_id: scope.centerId,
-      operation: selector.operation,
-      selector,
-      page: { limit: 50, ...(cursor ? { cursor } : {}) },
-    });
+    backend.call(
+      "management_state_get_v1",
+      managementStateRequest(scope, selector, { limit: 50, cursor }),
+    );
   const [rooms, classes, disciplines] = await Promise.all([
     readRooms
       ? readRooms()
@@ -298,14 +288,10 @@ export async function readStudioResource(
     kind === "room"
       ? { operation: "room_save_v1", key: { room_id: id, include_details: true } }
       : { operation: "class_save_v1", key: { class_id: id, include_waitlist: true } };
-  const page = await backend.call("management_state_get_v1", {
-    client_api_version: 1,
-    request_id: uuidv7(),
-    org_id: scope.orgId,
-    center_id: scope.centerId,
-    operation: selector.operation,
-    selector,
-  });
+  const page = await backend.call(
+    "management_state_get_v1",
+    managementStateRequest(scope, selector),
+  );
   if (page.items.length !== 1 || page.next_cursor) throw new Error("STUDIO_UNAVAILABLE");
   const item = page.items[0]!;
   const record = kind === "room" ? roomRecord(scope, item) : classRecord(scope, item);

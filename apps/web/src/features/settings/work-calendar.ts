@@ -3,6 +3,7 @@ import { v7 as uuidv7 } from "uuid";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
 import { getTemporal } from "../../lib/temporal";
+import { managementStateRequest } from "../../lib/management-state-request";
 import { readSettingsDocument } from "./settings-document";
 import { readClosureContext } from "../studio/closure";
 import type { CenterWorkCalendar } from "@ftksaas/api-contracts";
@@ -110,18 +111,14 @@ export async function prepareWorkCalendar(
   if (same(current.calendar, calendar)) throw Error("WORK_CALENDAR_UNCHANGED");
   const { scope } = before,
     backend = await scopedBackend(scope);
-  const page = await backend.call("management_state_get_v1", {
-    client_api_version: 1,
-    request_id: uuidv7(),
-    org_id: scope.orgId,
-    center_id: scope.centerId,
-    operation: "settings_update_v1",
-    selector: {
-      operation: "settings_update_v1",
-      key: { scope: "center", work_calendar: calendar },
-    },
-    page: { limit: 1 },
-  });
+  const page = await backend.call(
+    "management_state_get_v1",
+    managementStateRequest(
+      scope,
+      { operation: "settings_update_v1", key: { scope: "center", work_calendar: calendar } },
+      { limit: 1 },
+    ),
+  );
   const row = page.items[0];
   if (
     page.items.length !== 1 ||
