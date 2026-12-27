@@ -5,7 +5,6 @@ import type { EventView } from "@ftksaas/api-contracts";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
 import { readIntoCurrentQuery } from "../../lib/cache-invalidation";
-import { formatDisplayLocalMinute } from "../../lib/display-date-time";
 import { useDisplayTimeZone } from "../../lib/display-time-zone";
 import { formatMinorAmount } from "../../lib/money";
 import { useMemberCommand } from "../member-profile/use-member-command";
@@ -18,7 +17,7 @@ import {
 } from "./registered-event-collection";
 import { eventDetailQuery } from "./event-query";
 import { emptyEventCollection } from "./event-registration-draft";
-import { EventPaymentPanel } from "./event-payment-panel";
+import { EventCollectionReviewRows, EventPaymentPanel } from "./event-payment-panel";
 import { EventActionDialog } from "./event-action-dialog";
 import { EventCommandNotice, EventCommandRecovery } from "./event-command-notice";
 import { scheduleBackendError } from "../schedule/schedule-presentation";
@@ -269,32 +268,7 @@ export function RegisteredEventPayment({
                   <dd className="font-semibold">{fact.value}</dd>
                 </div>
               ))}
-              <div>
-                <dt>{t(($) => $.eventDetail.registration.amount)}</dt>
-                <dd>
-                  {draft.amount} {payment?.currency}
-                </dd>
-              </div>
-              <div>
-                <dt>{t(($) => $.eventDetail.registration.method)}</dt>
-                <dd>
-                  {draft.method === "cash"
-                    ? t(($) => $.eventDetail.registration.cash)
-                    : draft.method === "bank_transfer"
-                      ? t(($) => $.eventDetail.registration.bank)
-                      : t(($) => $.events.unknown)}
-                </dd>
-              </div>
-              <div>
-                <dt>{t(($) => $.eventDetail.registration.collectedAt)}</dt>
-                <dd>{formatDisplayLocalMinute(draft.occurredAt)}</dd>
-              </div>
-              {draft.reference && (
-                <div>
-                  <dt>{t(($) => $.eventDetail.registration.reference)}</dt>
-                  <dd>{draft.reference}</dd>
-                </div>
-              )}
+              <EventCollectionReviewRows draft={draft} currency={payment?.currency} />
             </dl>
           }
         />

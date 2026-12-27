@@ -69,6 +69,17 @@ beforeEach(() => {
   call.mockReset();
   call.mockResolvedValue(structuredClone(base));
 });
+it("writes the account timezone while preserving the stored instant and venue timezone on an unrelated edit", async () => {
+  const before = {
+    ...base,
+    interval: { starts_at: "2026-11-20T15:00:42Z", ends_at: "2026-11-20T16:00:17Z" },
+  };
+  const timezone = "America/New_York";
+  const projected = await eventDraft(before, timezone);
+  expect(projected).toMatchObject({ starts: "2026-11-20T10:00", ends: "2026-11-20T11:00" });
+  const saved = await eventSaveIntent(scope, { ...projected, reviewed: true }, before);
+  expect(saved.request).toMatchObject({ timezone, interval: before.interval, venue: before.venue });
+});
 it("creates only a frozen draft with exact integer fees and no implied publication, sale or registration", async () => {
   const intent = await eventSaveIntent(scope, draft());
   expect(intent.request).toMatchObject({

@@ -43,7 +43,7 @@ export function MemberCancellationPolicy({
       {value.cutoff_at && (
         <p>
           {t(($) => $.memberClasses.cutoff, {
-            time: displayDateTime("tr-TR", {
+            time: displayDateTime({
               dateStyle: "medium",
               timeStyle: "short",
               timeZone: timezone,

@@ -263,7 +263,7 @@ export function SettingsPolicyEditor({
           {
             id: "time",
             title: t(($) => $.settings.policyNative.effective),
-            detail: displayDateTime("tr-TR", {
+            detail: displayDateTime({
               dateStyle: "medium",
               timeStyle: "short",
               timeZone: timezone,

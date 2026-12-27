@@ -357,7 +357,7 @@ export function memberReservationRows(
   disciplines: { id: string; name: string }[],
   t: TFunction,
 ): ProfileReservation[] {
-  const date = createDisplayDateTimeFormat("tr-TR", {
+  const date = createDisplayDateTimeFormat({
     weekday: "short",
     day: "numeric",
     month: "short",

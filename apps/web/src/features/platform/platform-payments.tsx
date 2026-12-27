@@ -35,14 +35,14 @@ import {
 } from "./platform-payment";
 
 function paymentDateTime(timeZone: string) {
-  return createDisplayDateTimeFormat("tr-TR", {
+  return createDisplayDateTimeFormat({
     dateStyle: "medium",
     timeStyle: "short",
     timeZone,
   });
 }
 function quotePeriod(period: { starts_at: string; ends_at: string }, timeZone: string) {
-  return createDisplayDateTimeFormat("tr-TR", { dateStyle: "medium", timeZone }).formatRange(
+  return createDisplayDateTimeFormat({ dateStyle: "medium", timeZone }).formatRange(
     new Date(period.starts_at),
     new Date(period.ends_at),
   );

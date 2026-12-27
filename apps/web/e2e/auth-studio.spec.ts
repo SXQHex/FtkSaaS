@@ -1,7 +1,7 @@
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { reviewStudioAccessibility } from "./studio-accessibility-review.js";
-import { mockStudio, openStudio, studioIds } from "./studio-fixture.js";
+import { mockStudio, openStudio, openStudioClosureForm, studioIds } from "./studio-fixture.js";
 import { writeFile } from "node:fs/promises";
 
 const tabs = ["Eğitmenler", "Dersler ve salonlar", "Uygunluk", "Tatiller", "Anlaşmalar"];
@@ -91,8 +91,7 @@ test("Studio drawing: complete tabs and live form composition, responsive AA", a
           }),
         );
       } else if (form === "closure") {
-        await activate(page.getByRole("tab", { name: "Tatiller", exact: true }));
-        await activate(page.getByRole("button", { name: "Tatil ekle", exact: true }));
+        await openStudioClosureForm(page);
       } else {
         await activate(page.getByRole("tab", { name: "Anlaşmalar", exact: true }));
         await activate(page.getByRole("button", { name: /Örnek Eğitmen/ }));

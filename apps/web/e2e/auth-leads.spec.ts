@@ -494,7 +494,7 @@ test("a duplicate open candidate is rejected without creating another person", a
   await closeLead(page);
 });
 test("a new future followup rereads its native activity and due instant", async ({ page }) => {
-  const state = await mockLeads(page);
+  const state = await mockLeads(page, { accountTimezone: "America/New_York" });
   const dialog = await openLead(page);
   await activate(dialog.getByRole("button", { name: "Takip veya not ekle", exact: true }));
   await dialog.getByLabel("Faaliyet türü", { exact: true }).selectOption("followup");
@@ -502,7 +502,7 @@ test("a new future followup rereads its native activity and due instant", async 
   await expect(due).toHaveAttribute("type", "datetime-local");
   await expect(due).toHaveAttribute("aria-describedby", "lead-due-hint");
   await expect(due).toHaveAccessibleDescription(/saat diliminde/i);
-  await due.fill("2026-11-21T16:00");
+  await due.fill("2026-11-21T08:00");
   await dialog.getByLabel("Not", { exact: true }).fill("Programı paylaş");
   await activate(
     dialog.getByRole("checkbox", { name: "İşlemi ve etkilerini inceledim.", exact: true }),

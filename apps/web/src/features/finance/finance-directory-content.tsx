@@ -230,13 +230,13 @@ export function FinanceDirectoryContent({
   const person = (row: FinanceDirectoryEntry) => row.display_name ?? unknown;
   const amount = (row: FinanceDirectoryEntry) =>
     formatFinanceDirectoryAmount(row.amount_minor, row.currency);
-  const movementDate = displayDateTime("tr-TR", {
+  const movementDate = displayDateTime({
     day: "numeric",
     month: "short",
     timeZone: center?.timezone,
     year: "numeric",
   });
-  const fullMovementDate = displayDateTime("tr-TR", {
+  const fullMovementDate = displayDateTime({
     dateStyle: "short",
     timeStyle: "short",
     timeZone: center?.timezone,

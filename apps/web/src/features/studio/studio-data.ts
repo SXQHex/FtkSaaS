@@ -62,14 +62,14 @@ export function studioViewData(
     snapshot.instructors.filter((item) => item.active).map((item) => item.person.id),
   );
   const dateTime = center
-    ? createDisplayDateTimeFormat("tr-TR", {
+    ? createDisplayDateTimeFormat({
         timeZone: localTimezone ?? center.timezone,
         dateStyle: "medium",
         timeStyle: "short",
       })
     : undefined;
   const agreementDateTime = localTimezone
-    ? createDisplayDateTimeFormat("tr-TR", {
+    ? createDisplayDateTimeFormat({
         timeZone: localTimezone,
         dateStyle: "medium",
         timeStyle: "short",

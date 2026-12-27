@@ -194,7 +194,7 @@ export function InstructorEarningsContent({
       </>
     );
   const rows = !query.isError ? query.data?.items : undefined;
-  const date = displayDateTime("tr-TR", {
+  const date = displayDateTime({
     dateStyle: "medium",
     timeZone: center.timezone,
   });
@@ -513,7 +513,7 @@ function InstructorAgreementSummary({
         {" · "}
         {t(($) => $.instructorEarnings.agreementVersion, {
           version: row.version,
-          date: displayDateTime("tr-TR", {
+          date: displayDateTime({
             dateStyle: "medium",
             timeZone: timezone,
           }).format(new Date(row.valid.starts_at)),

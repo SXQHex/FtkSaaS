@@ -72,7 +72,7 @@ export function InstructorRevoke({
   const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const sessionTime = timezone
-    ? displayDateTime("tr-TR", {
+    ? displayDateTime({
         timeZone: timezone,
         dateStyle: "medium",
         timeStyle: "short",

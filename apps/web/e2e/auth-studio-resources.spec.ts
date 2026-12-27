@@ -3,7 +3,12 @@ import { clickWorkspaceLink } from "./auth-fixture.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { scanAccessibility } from "./accessibility.js";
-import { mockStudio, openStudio, studioIds } from "./studio-fixture.js";
+import {
+  mockStudio,
+  openStudio,
+  selectStudioAvailabilityResource,
+  studioIds,
+} from "./studio-fixture.js";
 
 for (const mode of ["Tek seans", "Haftalık seri"] as const) {
   test(`Studio suggestions prefill ${mode} and preserve explicitly edited values`, async ({
@@ -189,9 +194,7 @@ test("Studio room availability preserves its resource across a lost acknowledgem
     return route.fallback();
   });
   await openStudio(page);
-  await activate(page.getByRole("tab", { name: "Uygunluk", exact: true }));
-  const resource = page.getByLabel("Kaynak", { exact: true });
-  await resource.selectOption(`room:${studioIds.room}`);
+  const resource = await selectStudioAvailabilityResource(page, `room:${studioIds.room}`);
   await activate(page.getByRole("button", { name: "Dönem işlemleri", exact: true }));
   await activate(page.getByRole("menuitem", { name: "Yeni dönem", exact: true }));
   const period = page.getByRole("dialog", { name: "Yeni dönem", exact: true });
@@ -229,8 +232,7 @@ test("Studio availability: Monday is all day by default and optional hours fit o
   state.rules.length = 0;
   await openStudio(page);
   await page.setViewportSize({ width: 320, height: 900 });
-  await activate(page.getByRole("tab", { name: "Uygunluk", exact: true }));
-  await page.getByLabel("Kaynak", { exact: true }).selectOption(studioIds.instructor);
+  await selectStudioAvailabilityResource(page, studioIds.instructor);
   await expect(
     page.locator("#availability-period, #availability-valid-from, #availability-valid-until"),
   ).toHaveCount(0);

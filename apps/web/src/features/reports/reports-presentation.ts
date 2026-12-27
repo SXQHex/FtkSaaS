@@ -63,7 +63,7 @@ export function salesPoints(
   });
 }
 export function shortDate(date: string) {
-  return createDisplayDateTimeFormat("tr-TR", {
+  return createDisplayDateTimeFormat({
     day: "numeric",
     month: "short",
     timeZone: "UTC",
@@ -97,7 +97,7 @@ export function reportDates(
 }
 
 export function reportFilePeriod(interval: Interval, timeZone: string) {
-  const day = createDisplayDateTimeFormat("tr-TR", { timeZone, dateStyle: "short" });
+  const day = createDisplayDateTimeFormat({ timeZone, dateStyle: "short" });
   return (
     day.format(new Date(interval.starts_at)) +
     " - " +

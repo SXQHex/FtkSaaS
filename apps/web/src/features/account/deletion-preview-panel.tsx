@@ -246,7 +246,7 @@ export function DeletionPreviewPanel({
               <p className="text-muted-foreground">{t(($) => $.accountDeletion.physicalErasure)}</p>
               <p className="text-muted-foreground">
                 {t(($) => $.accountDeletion.expires, {
-                  value: displayDateTime("tr-TR", {
+                  value: displayDateTime({
                     dateStyle: "short",
                     timeStyle: "short",
                   }).format(new Date(view.expiresAt)),

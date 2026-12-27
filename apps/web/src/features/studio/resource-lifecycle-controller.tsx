@@ -221,7 +221,7 @@ export function ResourceLifecycleController({
     current.values.interval &&
     timezone
   ) {
-    const format = displayDateTime("tr-TR", {
+    const format = displayDateTime({
       timeZone: timezone,
       dateStyle: "medium",
       timeStyle: "short",

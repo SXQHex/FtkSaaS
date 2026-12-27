@@ -1,5 +1,5 @@
 import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
-import { formatDisplayDay } from "../../lib/display-date-time";
+import { formatDisplayDay, formatDisplayDateRange } from "../../lib/display-date-time";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -150,7 +150,7 @@ export function FreezeEditor({
     : undefined;
   const message = typeof error === "string" ? error : stateMessage;
   const formatInstant = (value: string) =>
-    displayDateTime("tr-TR", {
+    displayDateTime({
       timeZone: timezone,
       dateStyle: "short",
       timeStyle: "short",
@@ -163,7 +163,10 @@ export function FreezeEditor({
           label: t(($) => $.memberProfile.freezePeriods),
           value:
             "dates" in review.request
-              ? `${formatDisplayDay(review.request.dates.start_date)} – ${formatDisplayDay(review.request.dates.end_date)}`
+              ? formatDisplayDateRange(
+                  review.request.dates.start_date,
+                  review.request.dates.end_date,
+                )
               : "end_date" in review.request
                 ? review.request.end_date
                 : `${formatInstant(review.freeze!.starts_at)} – ${formatInstant(review.freeze!.planned_end)}`,
@@ -178,7 +181,7 @@ export function FreezeEditor({
           detail: review.cancellation
             ? t(($) => $.memberProfile.freezeCancelImpact, {
                 days: review.cancellation.removed_extension_days,
-                until: displayDateTime("tr-TR", {
+                until: displayDateTime({
                   dateStyle: "short",
                   timeStyle: "short",
                   timeZone: timezone,

@@ -12,6 +12,7 @@ import { financeDraft, type FinanceSelection } from "./finance";
 import { useFinanceCommand, type FinanceReadback } from "./use-finance-command";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
 import { Button } from "@ftksaas/ui/components/button";
 import { useCompletion } from "@/lib/completion-notice";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
@@ -20,7 +21,7 @@ import { formatMinorAmount } from "../../lib/money";
 export function CreditRefundEditor({
   scope,
   selection,
-  timezone,
+  timezone: centerTimezone,
   personLabel,
   sourceAvailable,
   onClose,
@@ -39,6 +40,7 @@ export function CreditRefundEditor({
   onAccessLost: (error: unknown) => boolean;
 }) {
   const { t } = useTranslation();
+  const timezone = useDisplayTimeZone() ?? centerTimezone;
   const [draft, setDraft] = useState(() => financeDraft(selection)),
     [review, setReview] = useState<{ intent: CreditRefundIntent; available: string }>(),
     [preparing, setPreparing] = useState(false),

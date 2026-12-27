@@ -22,7 +22,7 @@ export function collectionRates(totals: FinanceDirectoryTotal[]) {
 }
 
 export function debtorRows(view: ReportView, t: TFunction, timezone: string) {
-  const paymentDate = createDisplayDateTimeFormat("tr-TR", {
+  const paymentDate = createDisplayDateTimeFormat({
     day: "numeric",
     month: "short",
     year: "numeric",

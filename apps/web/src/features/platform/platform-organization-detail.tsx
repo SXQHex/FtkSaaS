@@ -161,7 +161,7 @@ export function PlatformOrganizationDetail({
                   </dt>
                   <dd>
                     <time dateTime={row.grace_until}>
-                      {displayDateTime("tr-TR", {
+                      {displayDateTime({
                         dateStyle: "medium",
                         timeStyle: "short",
                         timeZone: timezone,

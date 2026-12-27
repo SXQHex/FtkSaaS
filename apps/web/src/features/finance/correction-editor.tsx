@@ -1,5 +1,5 @@
 import { collectionAmountInMinorUnits } from "./finance";
-import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
+import { useDisplayDateTimeFormat, useDisplayTimeZone } from "../../lib/display-time-zone";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -33,7 +33,7 @@ export function CorrectionEditor({
   selection,
   id,
   cancel = false,
-  timezone,
+  timezone: centerTimezone,
   personLabel,
   sourceAvailable,
   onClose,
@@ -56,6 +56,7 @@ export function CorrectionEditor({
   onAccessLost: (error: unknown) => boolean;
 }) {
   const displayDateTime = useDisplayDateTimeFormat();
+  const timezone = useDisplayTimeZone() ?? centerTimezone;
   const { t } = useTranslation();
   const [base, setBase] = useState<CorrectionBase>(),
     [changeMethod, setChangeMethod] = useState(false),
@@ -383,7 +384,7 @@ export function CorrectionEditor({
     const sourceLabel = movement
       ? [
           personLabel,
-          displayDateTime("tr-TR", {
+          displayDateTime({
             day: "numeric",
             month: "short",
             timeZone: timezone,

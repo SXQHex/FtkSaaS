@@ -186,27 +186,6 @@ export function EventSheet({
                 />
               </Field>
             ))}
-            <Field className="sm:col-span-2">
-              <FieldLabel htmlFor="event-timezone">{t(($) => $.events.editor.timezone)}</FieldLabel>
-              <Input
-                id="event-timezone"
-                name="timezone"
-                autoCapitalize="none"
-                spellCheck={false}
-                value={draft.timezone}
-                disabled={disabled}
-                onChange={(event) =>
-                  onDraft({
-                    ...draft,
-                    timezone: event.target.value,
-                    startOffset: "",
-                    endOffset: "",
-                    reviewed: false,
-                  })
-                }
-                required
-              />
-            </Field>
             {(
               [
                 { key: "startOffset", choices: startOffsets },

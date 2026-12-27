@@ -10,8 +10,8 @@ export function useDisplayTimeZone() {
 export function useDisplayDateTimeFormat() {
   const timeZone = useDisplayTimeZone();
   return useCallback<typeof createDisplayDateTimeFormat>(
-    (locales, options) =>
-      createDisplayDateTimeFormat(locales, { ...options, timeZone: timeZone ?? options.timeZone }),
+    (options, locales) =>
+      createDisplayDateTimeFormat({ ...options, timeZone: timeZone ?? options.timeZone }, locales),
     [timeZone],
   );
 }

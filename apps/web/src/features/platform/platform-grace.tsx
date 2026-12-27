@@ -30,7 +30,7 @@ export function PlatformGrace({
 }) {
   const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
-  const localFormat = displayDateTime("tr-TR", {
+  const localFormat = displayDateTime({
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: timezone,

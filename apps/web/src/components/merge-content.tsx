@@ -400,7 +400,7 @@ export function MergeContent({
     "documents",
   ];
   const creationDate = timezone
-    ? displayDateTime("tr-TR", {
+    ? displayDateTime({
         timeZone: timezone,
         day: "numeric",
         month: "short",
@@ -523,7 +523,7 @@ export function MergeContent({
             history.source.display_name,
             history.target.display_name,
             `${t(($) => $.peopleMerge.recordedReason)}: ${history.reason ?? t(($) => $.peopleMerge.unknown)}`,
-            `${t(($) => $.peopleMerge.recordedDate)}: ${history.recorded_at ? displayDateTime("tr-TR", { dateStyle: "short", timeStyle: "short", timeZone: "UTC" }).format(new Date(history.recorded_at)) : t(($) => $.peopleMerge.unknown)}`,
+            `${t(($) => $.peopleMerge.recordedDate)}: ${history.recorded_at ? displayDateTime({ dateStyle: "short", timeStyle: "short", timeZone: "UTC" }).format(new Date(history.recorded_at)) : t(($) => $.peopleMerge.unknown)}`,
           ].join(" · "),
         }
       : pair
@@ -646,7 +646,7 @@ export function MergeContent({
           name: t(($) => $.peopleMerge.approvalItem, { number: index + 1 }),
           description: t(($) => $.peopleMerge.approvalScope),
           detail: t(($) => $.peopleMerge.expiry, {
-            date: displayDateTime("tr-TR", {
+            date: displayDateTime({
               dateStyle: "short",
               timeStyle: "short",
               timeZone: "UTC",

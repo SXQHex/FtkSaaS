@@ -87,12 +87,15 @@ export function MemberClassesContent({
     const epoch = Date.parse(row.starts_at);
     return epoch >= date.starts && epoch < date.ends;
   };
-  const time = displayDateTime(locale, { timeStyle: "short", timeZone: timezone });
-  const dateTime = displayDateTime(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: timezone,
-  });
+  const time = displayDateTime({ timeStyle: "short", timeZone: timezone }, locale);
+  const dateTime = displayDateTime(
+    {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: timezone,
+    },
+    locale,
+  );
   const rows = !lessons.isError ? lessons.data : undefined;
   const nextLesson = !next.isError ? next.data : undefined;
   const nextTitle =

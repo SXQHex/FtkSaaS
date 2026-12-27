@@ -42,7 +42,7 @@ export function quietHoursEnd(effect?: AutomationEmailEffect, displayTimeZone?: 
   if (effect?.permission !== "allowed" || !effect.quiet_until || !effect.timezone) return;
   try {
     return {
-      until: createDisplayDateTimeFormat("tr-TR", {
+      until: createDisplayDateTimeFormat({
         dateStyle: "medium",
         timeStyle: "short",
         timeZone: displayTimeZone ?? effect.timezone,

@@ -106,7 +106,7 @@ export function useSettingsPolicies({
             t(($) => $.settings.nativePolicies.keys[row.key]),
             t(($) => $.settings.nativePolicies.version, {
               version: row.version,
-              effective: displayDateTime("tr-TR", {
+              effective: displayDateTime({
                 dateStyle: "short",
                 timeStyle: "short",
                 timeZone: timezone,

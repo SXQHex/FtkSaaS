@@ -334,7 +334,7 @@ export function AutomationContent({
     resetCursors();
   }
   const format = center
-    ? displayDateTime("tr-TR", {
+    ? displayDateTime({
         day: "numeric",
         month: "short",
         hour: "2-digit",

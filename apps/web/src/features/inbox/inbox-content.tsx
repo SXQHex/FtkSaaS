@@ -373,23 +373,29 @@ export function InboxContent({
       if (mounted.current) setPreparing(false);
     }
   }
-  const format = displayDateTime("tr-TR", {
+  const format = displayDateTime({
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: timezone,
   });
   const memberLocale = i18n.resolvedLanguage ?? "tr-TR";
-  const memberDate = displayDateTime(memberLocale, {
-    day: "numeric",
-    month: "short",
-    timeZone: timezone,
-    year: "numeric",
-  });
-  const memberTime = displayDateTime(memberLocale, {
-    timeStyle: "short",
-    timeZone: timezone,
-  });
-  const day = displayDateTime(memberLocale, { dateStyle: "short", timeZone: timezone });
+  const memberDate = displayDateTime(
+    {
+      day: "numeric",
+      month: "short",
+      timeZone: timezone,
+      year: "numeric",
+    },
+    memberLocale,
+  );
+  const memberTime = displayDateTime(
+    {
+      timeStyle: "short",
+      timeZone: timezone,
+    },
+    memberLocale,
+  );
+  const day = displayDateTime({ dateStyle: "short", timeZone: timezone }, memberLocale);
   const visibleDay = list.data && day.format(new Date(list.data.as_of));
   const visibility = filter === "archived" || filter === "deleted" ? filter : "inbox";
   function present(row: NotificationView): InboxRow {

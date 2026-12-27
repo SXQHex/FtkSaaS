@@ -249,7 +249,7 @@ export function ScheduleContent({
         const draft = await scheduleSessionDraft(
           editor.session,
           editor.resources,
-          source.center.timezone,
+          displayTimeZone ?? source.center.timezone,
         );
         if (controller.signal.aborted || lost.current) return;
         initialOpened.current = true;
@@ -296,6 +296,7 @@ export function ScheduleContent({
     scope.centerId,
     accessLost,
     t,
+    displayTimeZone,
   ]);
   const calendarOptions = scheduleRangeQuery(
     scope,
@@ -347,7 +348,7 @@ export function ScheduleContent({
   function completionMessage(intent: ScheduleIntent): string {
     const { center, resources } = sources.data!;
     const dated = (value: string, options: Intl.DateTimeFormatOptions) =>
-      displayDateTime("tr-TR", {
+      displayDateTime({
         ...options,
         day: "numeric",
         month: "short",
@@ -551,7 +552,7 @@ export function ScheduleContent({
       const draft = await scheduleSessionDraft(
         editor.session,
         editor.resources,
-        sources.data!.center.timezone,
+        displayTimeZone ?? sources.data!.center.timezone,
       );
       if (!mounted.current) return;
       resetReview();
@@ -589,7 +590,7 @@ export function ScheduleContent({
           createSource.resources.rooms.find((x) => x.id === createDraft.roomId)?.version;
       if (!same) throw new Error("SCHEDULE_PREVIEW_STALE");
       if (createDraft.mode === "single") {
-        const intent = await singleSessionIntent(fresh, createDraft);
+        const intent = await singleSessionIntent(fresh, createDraft, displayTimeZone);
         if (!mounted.current) return;
         command.reset();
         await command.start(intent);
@@ -638,7 +639,7 @@ export function ScheduleContent({
             sessionDraft.duration !== initialDraft.duration
           )
             patch.interval = await scheduleInterval(
-              sources.data.center.timezone,
+              displayTimeZone ?? sources.data.center.timezone,
               sessionDraft.date,
               sessionDraft.time,
               Number(sessionDraft.duration),
@@ -748,7 +749,7 @@ export function ScheduleContent({
       )
         throw new Error("SCHEDULE_INVALID");
       const interval = await scheduleInterval(
-        sources.data.center.timezone,
+        displayTimeZone ?? sources.data.center.timezone,
         sessionDraft.replacementDate,
         sessionDraft.replacementTime,
         Number(sessionDraft.duration),
@@ -825,7 +826,7 @@ export function ScheduleContent({
   // the current session again before their preview.
   const ready = calendar.isSuccess;
   const format = (value: string) =>
-    displayDateTime("tr-TR", {
+    displayDateTime({
       timeZone: source.center.timezone,
       year: "numeric",
       month: "2-digit",
@@ -833,16 +834,22 @@ export function ScheduleContent({
       hour: "2-digit",
       minute: "2-digit",
     }).format(new Date(value));
-  const shortDate = new Intl.DateTimeFormat(i18n.language, {
-    timeZone: source.center.timezone,
-    weekday: "short",
-  });
-  const shortTime = displayDateTime(i18n.language, {
-    timeZone: source.center.timezone,
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  });
+  const shortDate = displayDateTime(
+    {
+      timeZone: source.center.timezone,
+      weekday: "short",
+    },
+    i18n.language,
+  );
+  const shortTime = displayDateTime(
+    {
+      timeZone: source.center.timezone,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    },
+    i18n.language,
+  );
   const formatDraftTime = (value: string) => {
     const date = new Date(value);
     return `${shortDate.format(date)} ${shortTime.format(date)}`;

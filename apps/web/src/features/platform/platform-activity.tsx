@@ -20,7 +20,7 @@ export function PlatformActivityLog({
   entries: PlatformActivityEntry[];
 }) {
   const displayTimeZone = useDisplayTimeZone();
-  const verifiedTime = createDisplayDateTimeFormat("tr-TR", {
+  const verifiedTime = createDisplayDateTimeFormat({
     timeZone: displayTimeZone,
     dateStyle: "medium",
     timeStyle: "short",

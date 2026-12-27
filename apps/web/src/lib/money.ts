@@ -1,10 +1,23 @@
+import { displayLocale } from "../i18n/instance";
+
+function currencyFormat(currency: string, currencyDisplay?: "symbol" | "narrowSymbol") {
+  return new Intl.NumberFormat(displayLocale(), { style: "currency", currency, currencyDisplay });
+}
+
+export function currencySymbol(currency: string, display?: "symbol" | "narrowSymbol") {
+  if (!/^[A-Z]{3}$/.test(currency)) return undefined;
+  return currencyFormat(currency, display)
+    .formatToParts(0)
+    .find(({ type }) => type === "currency")?.value;
+}
+
 // Display only: money stays an integer string, including above JS safe integer.
 export function formatMinorAmount(
   minor: string,
   currency: string,
   { trimZeroFraction = false } = {},
 ) {
-  const format = new Intl.NumberFormat("tr-TR", { style: "currency", currency });
+  const format = currencyFormat(currency);
   const digits = format.resolvedOptions().maximumFractionDigits ?? 0;
   const amount = BigInt(minor);
   const absolute = amount < 0n ? -amount : amount;
@@ -39,11 +52,8 @@ export function parseMajorAmount(value: string, currency: string): string | unde
   return minor <= 9223372036854775807n ? minor.toString() : undefined;
 }
 
-function currencyFractionDigits(currency: string) {
-  return (
-    new Intl.NumberFormat("tr-TR", { style: "currency", currency }).resolvedOptions()
-      .maximumFractionDigits ?? 0
-  );
+export function currencyFractionDigits(currency: string) {
+  return currencyFormat(currency).resolvedOptions().maximumFractionDigits ?? 0;
 }
 
 export function majorAmountForInput(minor: string, currency: string) {

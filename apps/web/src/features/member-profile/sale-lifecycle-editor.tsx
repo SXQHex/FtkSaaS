@@ -1,5 +1,5 @@
 import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
-import { formatDisplayDay } from "../../lib/display-date-time";
+import { formatDisplayDateRange } from "../../lib/display-date-time";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -223,7 +223,10 @@ export function SaleLifecycleEditor({
               {
                 id: "dates",
                 label: t(($) => $.memberProfile.saleDates),
-                value: `${formatDisplayDay(review.preview.sale_lifecycle.start_date)} – ${formatDisplayDay(review.preview.sale_lifecycle.end_date)}`,
+                value: formatDisplayDateRange(
+                  review.preview.sale_lifecycle.start_date,
+                  review.preview.sale_lifecycle.end_date,
+                ),
               },
               {
                 id: "gap",
@@ -260,7 +263,7 @@ export function SaleLifecycleEditor({
         {
           id: "expires",
           label: t(($) => $.memberProfile.lifecycle.expires),
-          value: displayDateTime("tr-TR", {
+          value: displayDateTime({
             dateStyle: "short",
             timeStyle: "short",
             timeZone: review.source.timezone,
@@ -275,7 +278,7 @@ export function SaleLifecycleEditor({
       personLabel={personLabel}
       sourceLabel={
         source
-          ? `${formatDisplayDay(source.start_date)} – ${formatDisplayDay(source.end_date)} · ${source.sale_id.slice(-8)}`
+          ? `${formatDisplayDateRange(source.start_date, source.end_date)} · ${source.sale_id.slice(-8)}`
           : ""
       }
       draft={draft}
@@ -315,8 +318,7 @@ export function SaleLifecycleEditor({
             <NativeSelectOption value="">{t(($) => $.memberProfile.choose)}</NativeSelectOption>
             {sources.map((row) => (
               <NativeSelectOption key={row.sale_id} value={row.sale_id}>
-                {formatDisplayDay(row.start_date)} – {formatDisplayDay(row.end_date)} ·{" "}
-                {row.sale_id.slice(-8)}
+                {formatDisplayDateRange(row.start_date, row.end_date)} · {row.sale_id.slice(-8)}
               </NativeSelectOption>
             ))}
           </NativeSelect>

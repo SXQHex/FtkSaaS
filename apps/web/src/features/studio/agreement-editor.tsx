@@ -258,7 +258,7 @@ export function StudioAgreementEditor({
             data.instructors.find((item) => item.id === published.person_id)?.name ??
             t(($) => $.studio.instructor),
           version: published.version,
-          date: displayDateTime("tr-TR", {
+          date: displayDateTime({
             dateStyle: "medium",
             timeZone: timezone,
           }).format(new Date(published.valid.starts_at)),

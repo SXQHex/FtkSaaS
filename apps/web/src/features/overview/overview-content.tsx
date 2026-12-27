@@ -97,7 +97,7 @@ export function OverviewContent({
       if (cause) accessLost(cause);
   }, [workspace.error, program.error, labels.error, members.error, accessLost]);
   const date = center
-      ? displayDateTime("tr-TR", { timeStyle: "short", timeZone: center.timezone })
+      ? displayDateTime({ timeStyle: "short", timeZone: center.timezone })
       : undefined,
     unknown = t(($) => $.sessionDetail.unknown);
   const rows = entries?.map((row) => {

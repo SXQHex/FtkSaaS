@@ -82,12 +82,13 @@ export async function eventDraft(
   setsTerms = true,
 ): Promise<EventDraft> {
   if (!before) return { ...emptyEventDraft, timezone };
+  const entryTimezone = timezone || before.timezone;
   const hasTerms = setsTerms && !before.terms_pending;
   if (hasTerms && before.assignments.length && !before.assignment_terms)
     throw new Error("EVENT_DUTIES_UNAVAILABLE");
   const T = await getTemporal(),
-    start = T.Instant.from(before.interval.starts_at).toZonedDateTimeISO(before.timezone),
-    end = T.Instant.from(before.interval.ends_at).toZonedDateTimeISO(before.timezone);
+    start = T.Instant.from(before.interval.starts_at).toZonedDateTimeISO(entryTimezone),
+    end = T.Instant.from(before.interval.ends_at).toZonedDateTimeISO(entryTimezone);
   const duties = hasTerms
     ? (before.assignment_terms ?? [])
     : before.assignments.map((row) => ({ ...row, fee_minor: "", currency: "" }));
@@ -108,7 +109,7 @@ export async function eventDraft(
       ? eventTermsDraft(before.capacity, before.terms)
       : eventCapacityDraft(before.capacity)),
     disciplineIds: [...before.discipline_ids],
-    timezone: before.timezone,
+    timezone: entryTimezone,
     starts: start.toPlainDateTime().toString({ smallestUnit: "minute" }),
     ends: end.toPlainDateTime().toString({ smallestUnit: "minute" }),
     startOffset: start.offset,
@@ -130,8 +131,8 @@ async function eventInstant(draft: EventDraft, kind: "starts" | "ends", before?:
   const T = await getTemporal(),
     field = kind === "starts" ? "starts_at" : "ends_at",
     chosenOffset = kind === "starts" ? draft.startOffset : draft.endOffset;
-  if (before && before.timezone === draft.timezone) {
-    const original = T.Instant.from(before.interval[field]).toZonedDateTimeISO(before.timezone);
+  if (before) {
+    const original = T.Instant.from(before.interval[field]).toZonedDateTimeISO(draft.timezone);
     if (
       original.toPlainDateTime().toString({ smallestUnit: "minute" }) === draft[kind] &&
       original.offset === chosenOffset
@@ -213,6 +214,7 @@ export async function eventSaveIntent(
   draft: EventDraft,
   before?: EventView,
   setsTerms = true,
+  defaultVenueTimezone = draft.timezone,
 ): Promise<EventSaveIntent> {
   if (!draft.reviewed) throw new Error("EVENT_REVIEW_REQUIRED");
   const T = await getTemporal();
@@ -240,13 +242,12 @@ export async function eventSaveIntent(
       : {};
   const venueTimezone =
     before &&
-    before.timezone === draft.timezone &&
     before.venue.kind === draft.venueKind &&
     (draft.venueKind === "internal"
       ? before.venue.room_id === draft.roomId
       : before.venue.address === draft.address)
       ? before.venue.timezone
-      : draft.timezone;
+      : defaultVenueTimezone;
   const request: Omit<RequestEventSave, "request_id"> = {
     client_api_version: 1,
     org_id: scope.orgId,

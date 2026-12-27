@@ -30,7 +30,7 @@ export function peopleRow(
     ? timed.status === "expired"
       ? t(($) => $.people.rowSummary.timedExpired)
       : t(($) => $.people.rowSummary.timedUntil, {
-          date: createDisplayDateTimeFormat("tr-TR", {
+          date: createDisplayDateTimeFormat({
             timeZone: "UTC",
             day: "numeric",
             month: "short",
@@ -100,7 +100,7 @@ export function peopleRow(
         ? lesson.lesson === null
           ? t(($) => $.people.rowSummary.noLesson)
           : timezone
-            ? createDisplayDateTimeFormat("tr-TR", {
+            ? createDisplayDateTimeFormat({
                 timeZone: timezone,
                 day: "numeric",
                 month: "short",
@@ -115,7 +115,7 @@ export function peopleRow(
       lesson?.status === "available"
         ? lesson.lesson
           ? timezone
-            ? createDisplayDateTimeFormat("tr-TR", {
+            ? createDisplayDateTimeFormat({
                 timeZone: timezone,
                 weekday: "short",
                 hour: "2-digit",

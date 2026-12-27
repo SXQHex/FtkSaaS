@@ -9,7 +9,7 @@ export const shortCode = (id: string) => id.replaceAll("-", "").slice(-4).toUppe
 
 export function auditText(t: TFunction, timeZone: string | undefined, now: string) {
   const format = (value: string, options: Intl.DateTimeFormatOptions) =>
-    createDisplayDateTimeFormat("tr-TR", { timeZone, ...options }).format(new Date(value));
+    createDisplayDateTimeFormat({ timeZone, ...options }).format(new Date(value));
   const day = (value: string) => format(value, { dateStyle: "medium" });
   const time = (value: string) => format(value, { hour: "2-digit", minute: "2-digit" });
   const date = (value: string) => `${day(value)} ${time(value)}`;

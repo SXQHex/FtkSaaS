@@ -86,7 +86,7 @@ export function InstructorScheduleContent({
   }, [period.error, query.error, router]);
 
   const entries = enabled && !query.isError ? query.data : undefined;
-  const clock = displayDateTime(locale, { timeStyle: "short", timeZone: timezone });
+  const clock = displayDateTime({ timeStyle: "short", timeZone: timezone }, locale);
   const activeEntries = entries?.filter(({ session }) => session.state !== "cancelled");
   const summary =
     activeEntries &&

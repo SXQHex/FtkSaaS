@@ -236,7 +236,7 @@ export function SessionsPanel({ accountId }: { accountId: string }) {
                     </TableCell>
                     <TableCell>
                       <time dateTime={session.last_refreshed_at}>
-                        {displayDateTime("tr-TR", {
+                        {displayDateTime({
                           dateStyle: "medium",
                           timeStyle: "short",
                         }).format(new Date(session.last_refreshed_at))}

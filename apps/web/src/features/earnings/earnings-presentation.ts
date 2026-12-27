@@ -20,7 +20,7 @@ export function earningsName(name: string) {
 
 export function earningsDate(value: string, timezone: string, weekday = false) {
   const date = new Date(value);
-  const day = createDisplayDateTimeFormat("tr-TR", {
+  const day = createDisplayDateTimeFormat({
     day: "numeric",
     month: "short",
     timeZone: timezone,
@@ -128,7 +128,7 @@ export function earningsPresentation(
           .join(" · ")
       : "—";
   const date = (value: string) =>
-    createDisplayDateTimeFormat("tr-TR", {
+    createDisplayDateTimeFormat({
       timeZone: timezone,
       dateStyle: "short",
       timeStyle: "short",

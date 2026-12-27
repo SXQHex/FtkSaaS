@@ -338,7 +338,7 @@ export function SessionAttendanceController({
     !disabled &&
     canRequestAttendanceCorrection(session, attendance, correctionRequesterId),
   );
-  const dateLabel = displayDateTime("tr-TR", {
+  const dateLabel = displayDateTime({
     dateStyle: "short",
     timeStyle: "short",
     timeZone: timezone,
@@ -577,7 +577,7 @@ export function SessionAttendanceController({
           open={startOpen}
           actualLabel={
             startTime && timezone
-              ? displayDateTime("tr-TR", {
+              ? displayDateTime({
                   year: "numeric",
                   month: "short",
                   day: "numeric",

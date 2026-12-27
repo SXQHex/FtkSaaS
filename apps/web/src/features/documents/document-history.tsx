@@ -31,7 +31,7 @@ export function DocumentHistory({
 }) {
   const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
-  const date = displayDateTime("tr-TR", {
+  const date = displayDateTime({
     timeZone: timezone,
     day: "numeric",
     month: "short",

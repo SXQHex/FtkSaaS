@@ -1,4 +1,4 @@
-import { createDisplayDateTimeFormat, formatDisplayDay } from "../../lib/display-date-time";
+import { createDisplayDateTimeFormat, formatDisplayDateRange } from "../../lib/display-date-time";
 import type { TFunction } from "i18next";
 import type {
   CashSummary,
@@ -15,7 +15,7 @@ import type {
   ProfilePayment,
 } from "@/components/member-profile-view";
 import { formatMinorAmount } from "../../lib/money";
-const profileDayFormat = createDisplayDateTimeFormat("tr-TR", {
+const profileDayFormat = createDisplayDateTimeFormat({
   day: "numeric",
   month: "short",
   timeZone: "UTC",
@@ -68,7 +68,7 @@ export function entitlementRows(
             ? $.memberProfile.rightKinds.credits
             : $.memberProfile.rightKinds.timed,
         ),
-      period: `${formatDisplayDay(row.start_date)} – ${formatDisplayDay(row.end_date)}`,
+      period: formatDisplayDateRange(row.start_date, row.end_date),
       validity: { start: row.start_date, end: row.end_date },
       state: t(($) => $.memberProfile.rightStates[row.state]),
       active: row.state === "active",
@@ -91,7 +91,7 @@ export function entitlementRows(
             : []),
           ...row.quotas.map(
             (q) =>
-              `${createDisplayDateTimeFormat("tr-TR", { dateStyle: "short", timeZone: displayTimeZone ?? row.timezone }).format(new Date(q.starts_at))} – ${createDisplayDateTimeFormat("tr-TR", { dateStyle: "short", timeZone: displayTimeZone ?? row.timezone }).format(new Date(q.ends_at))}: ${t(($) => $.memberProfile.quotaUsage, { limit: q.limit, reserved: q.reserved, consumed: q.consumed })}`,
+              `${createDisplayDateTimeFormat({ dateStyle: "short", timeZone: displayTimeZone ?? row.timezone }).format(new Date(q.starts_at))} – ${createDisplayDateTimeFormat({ dateStyle: "short", timeZone: displayTimeZone ?? row.timezone }).format(new Date(q.ends_at))}: ${t(($) => $.memberProfile.quotaUsage, { limit: q.limit, reserved: q.reserved, consumed: q.consumed })}`,
           ),
         ].join(" · ") || undefined,
       actions:
@@ -120,7 +120,7 @@ export function profilePaymentRows(
   timezone: string,
   t: TFunction,
 ): ProfilePayment[] {
-  const date = createDisplayDateTimeFormat("tr-TR", {
+  const date = createDisplayDateTimeFormat({
     day: "numeric",
     month: "short",
     timeZone: timezone,
@@ -253,7 +253,7 @@ export function profileMetrics(
         lesson?.status === "available"
           ? lesson.lesson && timezone
             ? t(($) => $.memberProfile.nextReservation, {
-                time: createDisplayDateTimeFormat("tr-TR", {
+                time: createDisplayDateTimeFormat({
                   weekday: "short",
                   hour: "2-digit",
                   minute: "2-digit",

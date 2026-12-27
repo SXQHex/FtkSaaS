@@ -81,7 +81,7 @@ function currentVersion(
 }
 function label(instant: string | null, timezone?: string) {
   if (!instant || !timezone) return null;
-  return createDisplayDateTimeFormat("tr-TR", {
+  return createDisplayDateTimeFormat({
     timeZone: timezone,
     day: "numeric",
     month: "short",
@@ -92,7 +92,7 @@ function label(instant: string | null, timezone?: string) {
 }
 function shortDate(instant: string | null, timezone?: string) {
   if (!instant || !timezone) return null;
-  return createDisplayDateTimeFormat("tr-TR", {
+  return createDisplayDateTimeFormat({
     timeZone: timezone,
     day: "numeric",
     month: "short",
@@ -101,7 +101,7 @@ function shortDate(instant: string | null, timezone?: string) {
 }
 function fullDate(instant: string | null, timezone?: string) {
   if (!instant || !timezone) return null;
-  return createDisplayDateTimeFormat("tr-TR", {
+  return createDisplayDateTimeFormat({
     timeZone: timezone,
     day: "numeric",
     month: "short",

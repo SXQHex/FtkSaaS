@@ -35,7 +35,7 @@ export function ScheduleReplacements({
   useEffect(() => {
     if (query.error) onAccessLost(query.error);
   }, [query.error, onAccessLost]);
-  const date = displayDateTime("tr-TR", {
+  const date = displayDateTime({
     timeZone: timezone,
     dateStyle: "short",
     timeStyle: "short",

@@ -97,7 +97,7 @@ export function MemberProfileSidebar({
               {createdAt && timezone ? (
                 <time dateTime={createdAt}>
                   {t(($) => $.memberProfile.calendarLink.created, {
-                    date: displayDateTime("tr-TR", {
+                    date: displayDateTime({
                       dateStyle: "medium",
                       timeZone: timezone,
                     }).format(new Date(createdAt)),

@@ -1,3 +1,4 @@
+import { resolveLocalDateTime } from "../../lib/local-date-time";
 import { parseMajorAmount } from "../../lib/money";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
@@ -129,10 +130,7 @@ export async function earningsPaymentIntent(
     throw Error("EARNINGS_TIME_INVALID");
   let occurred_at: string;
   try {
-    occurred_at = T.PlainDateTime.from(draft.date)
-      .toZonedDateTime(timezone, { disambiguation: "reject" })
-      .toInstant()
-      .toString();
+    occurred_at = resolveLocalDateTime(T, draft.date, timezone).toInstant().toString();
   } catch {
     throw Error("EARNINGS_TIME_INVALID");
   }

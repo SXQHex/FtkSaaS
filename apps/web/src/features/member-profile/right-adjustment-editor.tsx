@@ -1,5 +1,5 @@
 import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
-import { formatDisplayDay } from "../../lib/display-date-time";
+import { formatDisplayDateRange } from "../../lib/display-date-time";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -152,7 +152,7 @@ export function RightAdjustmentEditor({
                 id: "end",
                 label: t(($) => $.memberProfile.fields.endDate),
                 value: review.change.end_date,
-                detail: `${formatDisplayDay(review.before.start_date)} – ${formatDisplayDay(review.before.end_date)}`,
+                detail: formatDisplayDateRange(review.before.start_date, review.before.end_date),
               },
             ]),
         { id: "reason", label: t(($) => $.memberProfile.reason), value: review.reason },
@@ -165,7 +165,7 @@ export function RightAdjustmentEditor({
         ...review.affected.map((x) => ({
           id: x.id,
           label: t(($) => $.memberProfile.negativeProtectedReservation),
-          value: displayDateTime("tr-TR", {
+          value: displayDateTime({
             timeZone: timezone,
             dateStyle: "medium",
             timeStyle: "short",

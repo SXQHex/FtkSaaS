@@ -75,7 +75,7 @@ export function SettingsPeriodEditor({
     .filter(Boolean)
     .join(" ");
   const date = (value: string) =>
-    displayDateTime("tr-TR", {
+    displayDateTime({
       dateStyle: "short",
       timeStyle: "short",
       timeZone: timezone,

@@ -292,7 +292,7 @@ export function LessonRequestEditor({
     }
   }
   const unknown = t(($) => $.lessonRequests.unknown),
-    format = displayDateTime("tr-TR", {
+    format = displayDateTime({
       dateStyle: "medium",
       timeStyle: "short",
       timeZone: timezone,

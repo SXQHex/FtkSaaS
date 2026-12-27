@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Progress } from "@ftksaas/ui/components/progress";
-import { formatMinorAmount } from "../lib/money";
+import { currencyFractionDigits, formatMinorAmount } from "../lib/money";
 
 export interface ReportChartPoint {
   id: string;
@@ -24,12 +24,7 @@ function WeeklySeries({
 }) {
   const format = (minor: bigint) =>
     formatMinorAmount(String(minor), currency, { trimZeroFraction: true });
-  const unit =
-    10n **
-    BigInt(
-      new Intl.NumberFormat("tr-TR", { style: "currency", currency }).resolvedOptions()
-        .maximumFractionDigits ?? 0,
-    );
+  const unit = 10n ** BigInt(currencyFractionDigits(currency));
   const step = unit * 1000n;
   const peak = points.reduce((max, row) => (row.amount > max ? row.amount : max), 0n);
   const ceiling = peak ? ((peak + step - 1n) / step) * step : step;

@@ -39,7 +39,7 @@ export function PlatformOperators({
   onDenied: () => void;
 }) {
   const displayTimeZone = useDisplayTimeZone();
-  const grantedAt = createDisplayDateTimeFormat("tr-TR", {
+  const grantedAt = createDisplayDateTimeFormat({
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: displayTimeZone,

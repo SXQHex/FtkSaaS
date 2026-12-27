@@ -150,20 +150,26 @@ export function InstructorTodayContent({
   const source =
     enabled && period.data && !period.isError && items ? { period: period.data, items } : undefined;
   const time = center
-    ? displayDateTime(locale, {
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: center.timezone,
-      })
+    ? displayDateTime(
+        {
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZone: center.timezone,
+        },
+        locale,
+      )
     : undefined;
   const date = center
-    ? displayDateTime(locale, {
-        weekday: "long",
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        timeZone: center.timezone,
-      }).format(now)
+    ? displayDateTime(
+        {
+          weekday: "long",
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          timeZone: center.timezone,
+        },
+        locale,
+      ).format(now)
     : unknown;
   const month = center
     ? new Intl.DateTimeFormat(locale, { month: "long", timeZone: center.timezone }).format(

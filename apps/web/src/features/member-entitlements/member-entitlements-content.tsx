@@ -93,7 +93,7 @@ export function MemberEntitlementsContent({
       if (error) accessLost(error);
   }, [rights.error, debt.error, ledger.error, currencies.error, payments.error, accessLost]);
   const signed = new Intl.NumberFormat("tr-TR", { signDisplay: "exceptZero" }),
-    dates = displayDateTime("tr-TR", {
+    dates = displayDateTime({
       dateStyle: "short",
       timeStyle: "short",
       timeZone: timezone,

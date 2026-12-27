@@ -1,4 +1,4 @@
-import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
+import { useDisplayDateTimeFormat, useDisplayTimeZone } from "../../lib/display-time-zone";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -44,6 +44,7 @@ export function EventDetailContent({
   preservePending?: boolean;
 }) {
   const displayDateTime = useDisplayDateTimeFormat();
+  const accountTimezone = useDisplayTimeZone();
   const { t } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient();
@@ -116,7 +117,7 @@ export function EventDetailContent({
 
   const startsAt = event?.interval.starts_at;
   const endsAt = event?.interval.ends_at;
-  const timezone = event?.timezone;
+  const timezone = accountTimezone ?? event?.timezone;
   const actualStartedAt = event?.actual_started_at;
   const practice = !event?.terms_pending && event?.terms.package_usage === "eligibility_only";
   const products = useQuery({
@@ -146,8 +147,8 @@ export function EventDetailContent({
       minute: "2-digit",
       hourCycle: "h23",
     });
-    const weekday = displayDateTime("tr-TR", { ...options, weekday: "short" }).format(start);
-    const dayMonth = displayDateTime("tr-TR", {
+    const weekday = displayDateTime({ ...options, weekday: "short" }).format(start);
+    const dayMonth = displayDateTime({
       ...options,
       day: "numeric",
       month: "short",
@@ -159,7 +160,7 @@ export function EventDetailContent({
       planned,
       ends,
       date: `${weekday} ${dayMonth}`,
-      clock: `${displayDateTime("tr-TR", { ...options, timeStyle: "short" }).format(start)} - ${displayDateTime("tr-TR", { ...options, timeStyle: "short" }).format(end)}`,
+      clock: `${displayDateTime({ ...options, timeStyle: "short" }).format(start)} - ${displayDateTime({ ...options, timeStyle: "short" }).format(end)}`,
       dayMonth,
       startsTodayOrEarlier: planned.slice(0, 10) <= local.format(now).slice(0, 10),
     };

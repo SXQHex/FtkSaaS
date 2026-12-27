@@ -1,5 +1,5 @@
 import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
-import { formatDisplayDay } from "../../lib/display-date-time";
+import { formatDisplayDateRange } from "../../lib/display-date-time";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -166,7 +166,7 @@ export function ScheduleRoster({
       if (failure) onAccessLost(failure);
   }, [group.error, people.error, rights.error, sessions.error, onAccessLost]);
   const format = (start: string, end: string) => {
-    const date = displayDateTime("tr-TR", {
+    const date = displayDateTime({
       timeZone: timezone,
       dateStyle: "short",
       timeStyle: "short",
@@ -219,7 +219,7 @@ export function ScheduleRoster({
         intent: priorityIntent(scope, personId, sessionId, sale),
         session: fresh,
         person: selectedPerson.display_name,
-        sale: `${formatDisplayDay(sale.start_date)} – ${formatDisplayDay(sale.end_date)} · ${sale.sale_id.slice(-8)}`,
+        sale: `${formatDisplayDateRange(sale.start_date, sale.end_date)} · ${sale.sale_id.slice(-8)}`,
       });
       setAccepted(false);
     } catch (failure) {
@@ -464,7 +464,7 @@ export function ScheduleRoster({
                   <NativeSelectOption value="">{t(($) => $.schedule.choose)}</NativeSelectOption>
                   {sales.map((sale) => (
                     <NativeSelectOption key={sale.sale_id} value={sale.sale_id}>
-                      {formatDisplayDay(sale.start_date)} – {formatDisplayDay(sale.end_date)} ·{" "}
+                      {formatDisplayDateRange(sale.start_date, sale.end_date)} ·{" "}
                       {sale.sale_id.slice(-8)}
                     </NativeSelectOption>
                   ))}

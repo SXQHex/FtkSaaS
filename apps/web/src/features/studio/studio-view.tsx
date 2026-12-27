@@ -100,6 +100,35 @@ export interface StudioViewData {
   }[];
 }
 
+function StudioListHeader({
+  title,
+  description,
+  addLabel,
+  addDisabled,
+  addVariant,
+  onAdd,
+}: {
+  title: string;
+  description: ReactNode;
+  addLabel: string;
+  addDisabled: boolean;
+  addVariant?: "outline";
+  onAdd: () => void;
+}) {
+  return (
+    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
+      <div>
+        <h2 className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">{title}</h2>
+        <p className="text-[0.8125rem] leading-normal text-muted-foreground">{description}</p>
+      </div>
+      <Button isDisabled={addDisabled} variant={addVariant} size="sm" onPress={onAdd}>
+        <PlusIcon />
+        {addLabel}
+      </Button>
+    </CardHeader>
+  );
+}
+
 // Domain composition only: all controls, tables, tabs and overlays use the installed registry.
 // Writes remain unavailable until their canonical read/permission/version context is supplied.
 export function StudioView({
@@ -141,6 +170,8 @@ export function StudioView({
   const instructors = data.instructors.filter(
     (item) => filter === "all" || item.active === (filter === "active"),
   );
+  const activeRoomCount = data.rooms.filter((room) => room.active).length;
+  const addDisabled = state !== "ready" || interactionLocked;
   const covered = new Set(data.agreements.map((item) => item.instructorId));
   const agreementRows = [
     ...data.agreements.map((agreement) => ({
@@ -460,25 +491,14 @@ export function StudioView({
         <TabsContent id="resources">
           <div className="flex flex-col gap-4">
             <Card className="gap-0 py-0">
-              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
-                <div>
-                  <h2 className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">
-                    {t(($) => $.studio.classTypes)}
-                  </h2>
-                  <p className="text-[0.8125rem] leading-normal text-muted-foreground">
-                    {t(($) => $.studio.classDescription)}
-                  </p>
-                </div>
-                <Button
-                  isDisabled={state !== "ready" || interactionLocked}
-                  variant="outline"
-                  size="sm"
-                  onPress={() => setSelection({ kind: "class" })}
-                >
-                  <PlusIcon />
-                  {t(($) => $.studio.addClass)}
-                </Button>
-              </CardHeader>
+              <StudioListHeader
+                title={t(($) => $.studio.classTypes)}
+                description={t(($) => $.studio.classDescription)}
+                addLabel={t(($) => $.studio.addClass)}
+                addDisabled={addDisabled}
+                addVariant="outline"
+                onAdd={() => setSelection({ kind: "class" })}
+              />
 
               <StudioList label={t(($) => $.studio.classTypes)}>
                 <TableHeader>
@@ -553,33 +573,24 @@ export function StudioView({
               </CardFooter>
             </Card>
             <Card className="gap-0 py-0">
-              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
-                <div>
-                  <h2 className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">
-                    {t(($) => $.studio.rooms)}
-                  </h2>
-                  <p className="text-[0.8125rem] leading-normal text-muted-foreground">
+              <StudioListHeader
+                title={t(($) => $.studio.rooms)}
+                description={
+                  <>
                     {data.roomLimit === null
-                      ? t(($) => $.studio.roomCount, {
-                          count: data.rooms.filter((item) => item.active).length,
-                        })
+                      ? t(($) => $.studio.roomCount, { count: activeRoomCount })
                       : t(($) => $.studio.roomUsageCount, {
-                          count: data.rooms.filter((item) => item.active).length,
+                          count: activeRoomCount,
                           limit: data.roomLimit,
                         })}
                     {data.roomsUnlimited === true && <> · {t(($) => $.studio.roomsUnlimited)}</>}
-                  </p>
-                </div>
-                <Button
-                  isDisabled={state !== "ready" || interactionLocked}
-                  variant="outline"
-                  size="sm"
-                  onPress={() => setSelection({ kind: "room" })}
-                >
-                  <PlusIcon />
-                  {t(($) => $.studio.addRoom)}
-                </Button>
-              </CardHeader>
+                  </>
+                }
+                addLabel={t(($) => $.studio.addRoom)}
+                addDisabled={addDisabled}
+                addVariant="outline"
+                onAdd={() => setSelection({ kind: "room" })}
+              />
 
               <StudioList label={t(($) => $.studio.rooms)}>
                 <TableHeader>
@@ -622,24 +633,13 @@ export function StudioView({
         <TabsContent id="availability">{availabilityContent}</TabsContent>
         <TabsContent id="closures">
           <Card className="gap-0 py-0">
-            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
-              <div>
-                <h2 className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">
-                  {t(($) => $.studio.closuresTitle)}
-                </h2>
-                <p className="text-[0.8125rem] leading-normal text-muted-foreground">
-                  {t(($) => $.studio.closuresDescription)}
-                </p>
-              </div>
-              <Button
-                isDisabled={state !== "ready" || interactionLocked}
-                size="sm"
-                onPress={() => setSelection({ kind: "closure" })}
-              >
-                <PlusIcon />
-                {t(($) => $.studio.addClosure)}
-              </Button>
-            </CardHeader>
+            <StudioListHeader
+              title={t(($) => $.studio.closuresTitle)}
+              description={t(($) => $.studio.closuresDescription)}
+              addLabel={t(($) => $.studio.addClosure)}
+              addDisabled={addDisabled}
+              onAdd={() => setSelection({ kind: "closure" })}
+            />
 
             <StudioList label={t(($) => $.studio.closuresTitle)}>
               <TableHeader>

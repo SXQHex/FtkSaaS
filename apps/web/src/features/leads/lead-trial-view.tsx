@@ -100,7 +100,7 @@ export function TrialHistory({
   const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const date = (value: string) =>
-    displayDateTime("tr-TR", {
+    displayDateTime({
       dateStyle: "short",
       timeStyle: "short",
       timeZone: timezone,

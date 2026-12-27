@@ -1,4 +1,3 @@
-import { formatDisplayClock } from "../../lib/display-date-time";
 import { isoWeekdays } from "../../lib/iso-weekdays";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -249,7 +248,7 @@ export function AvailabilityPanel({
                                   required
                                   value={
                                     /^\d{2}:\d{2}:\d{2}$/.test(interval[part])
-                                      ? formatDisplayClock(interval[part])
+                                      ? interval[part].slice(0, 5)
                                       : interval[part]
                                   }
                                   disabled={!enabled}

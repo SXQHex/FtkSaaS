@@ -71,7 +71,7 @@ export function useOverviewWork({
           status: t(($) => $.overview.workPending),
           due: task.due_at
             ? t(($) => $.overview.workDue, {
-                date: displayDateTime("tr-TR", {
+                date: displayDateTime({
                   dateStyle: "short",
                   timeStyle: "short",
                   timeZone: timezone,

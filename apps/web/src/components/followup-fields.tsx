@@ -22,7 +22,7 @@ import { FollowupSummaryList, type FollowupSummaryEntry } from "./followup-summa
 
 function shortDay(value: Date, timeZone?: string) {
   if (Number.isNaN(value.valueOf())) return null;
-  const parts = createDisplayDateTimeFormat("tr-TR", {
+  const parts = createDisplayDateTimeFormat({
     weekday: "short",
     day: "numeric",
     month: "short",

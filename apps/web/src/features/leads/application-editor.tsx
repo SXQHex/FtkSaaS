@@ -159,7 +159,7 @@ export function ApplicationEditor({
     }
   }
   const intake = before?.values.contact_intake ?? before?.values.intake;
-  const date = displayDateTime("tr-TR", {
+  const date = displayDateTime({
     day: "numeric",
     month: "short",
     hour: "2-digit",

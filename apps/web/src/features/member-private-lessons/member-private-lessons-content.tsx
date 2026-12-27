@@ -149,23 +149,23 @@ export function MemberPrivateLessonsContent({
       if (failure) accessLost(failure);
   }, [list.error, disciplines.error, instructors.error, accessLost]);
   const requestWeekday = new Intl.DateTimeFormat("tr-TR", { weekday: "long", timeZone: timezone });
-  const requestDate = displayDateTime("tr-TR", {
+  const requestDate = displayDateTime({
     day: "numeric",
     month: "short",
     timeZone: timezone,
     year: "numeric",
   });
-  const date = displayDateTime("tr-TR", {
+  const date = displayDateTime({
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: timezone,
   });
-  const exactTime = displayDateTime("tr-TR", {
+  const exactTime = displayDateTime({
     hour: "2-digit",
     minute: "2-digit",
     timeZone: timezone,
   });
-  const time = displayDateTime("tr-TR", { timeStyle: "short", timeZone: timezone });
+  const time = displayDateTime({ timeStyle: "short", timeZone: timezone });
   const loading = list.isPending || Boolean(requestId && list.isFetching);
   const entries = !list.isError && !loading ? list.data?.items : undefined;
   const asOf = list.data?.asOf;

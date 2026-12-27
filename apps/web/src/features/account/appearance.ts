@@ -23,6 +23,13 @@ export function accountTimeZone(snapshot?: AppearanceSnapshot) {
   return timeZone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
+export function settledAccountTimeZone(appearance?: {
+  data?: AppearanceSnapshot;
+  isPending?: boolean;
+}) {
+  return appearance?.isPending ? undefined : accountTimeZone(appearance?.data);
+}
+
 export type AppearanceChange = {
   [K in Exclude<keyof AppearanceValues, "timezone_mode">]: { field: K; value: AppearanceValues[K] };
 }[Exclude<keyof AppearanceValues, "timezone_mode">];

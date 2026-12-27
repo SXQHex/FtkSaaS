@@ -1,3 +1,4 @@
+import { resolveLocalDateTime } from "../../lib/local-date-time";
 import { readFinanceOperationReceipt } from "./finance-receipt";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
@@ -137,10 +138,7 @@ const collectionImpactSchema = z.object({
 async function correctionTime(occurredAt: string, timezone: string) {
   const temporal = await getTemporal();
   try {
-    return temporal.PlainDateTime.from(occurredAt)
-      .toZonedDateTime(timezone, { disambiguation: "reject" })
-      .toInstant()
-      .toString();
+    return resolveLocalDateTime(temporal, occurredAt, timezone).toInstant().toString();
   } catch {
     throw new Error("FINANCE_TIME_INVALID");
   }

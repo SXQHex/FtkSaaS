@@ -107,12 +107,15 @@ export function SessionBookingSheet({
   const { t, i18n } = useTranslation(),
     id = useId();
   const scheduled = timezone
-    ? displayDateTime(i18n.language, {
-        weekday: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: timezone,
-      }).format(new Date(startsAt))
+    ? displayDateTime(
+        {
+          weekday: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZone: timezone,
+        },
+        i18n.language,
+      ).format(new Date(startsAt))
     : undefined;
   const sessionLabel = scheduled ? `${title}, ${scheduled}` : title;
   function set<K extends keyof SessionBookingDraft>(key: K, value: SessionBookingDraft[K]) {

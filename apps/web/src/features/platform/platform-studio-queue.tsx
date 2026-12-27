@@ -17,7 +17,7 @@ import { PlatformReadError } from "./platform-read-error";
 
 export function PlatformStudioQueue({ accountId }: { accountId: string }) {
   const displayTimeZone = useDisplayTimeZone();
-  const requestDate = createDisplayDateTimeFormat("tr-TR", {
+  const requestDate = createDisplayDateTimeFormat({
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: displayTimeZone,

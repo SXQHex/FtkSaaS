@@ -6,7 +6,7 @@ function Clock() {
   const display = useDisplayDateTimeFormat();
   return (
     <time>
-      {display("tr-TR", {
+      {display({
         dateStyle: "medium",
         timeStyle: "short",
         timeZone: "Europe/Istanbul",

@@ -18,7 +18,7 @@ export async function overviewDay(timezone: string, now: string, displayTimeZone
   const T = await getTemporal(),
     local = T.Instant.from(now).toZonedDateTimeISO(timezone),
     start = local.startOfDay();
-  const date = createDisplayDateTimeFormat("tr-TR", {
+  const date = createDisplayDateTimeFormat({
     weekday: "long",
     day: "numeric",
     month: "short",
@@ -31,7 +31,7 @@ export async function overviewDay(timezone: string, now: string, displayTimeZone
       ends_at: start.add({ days: 1 }).toInstant().toString(),
     },
     date: date.format(new Date(now)),
-    now: createDisplayDateTimeFormat("tr-TR", {
+    now: createDisplayDateTimeFormat({
       timeStyle: "short",
       timeZone: displayTimeZone,
     }).format(new Date(now)),

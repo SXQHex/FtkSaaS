@@ -38,7 +38,7 @@ import { Skeleton } from "@ftksaas/ui/components/skeleton";
 export function SecurityPanel({ accountId }: { accountId: string }) {
   const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
-  const eventTime = displayDateTime("tr-TR", {
+  const eventTime = displayDateTime({
     dateStyle: "medium",
     timeStyle: "short",
   });

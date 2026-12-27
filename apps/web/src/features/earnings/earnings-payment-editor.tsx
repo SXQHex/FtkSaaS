@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { InstructorFinancePayment } from "@ftksaas/api-contracts";
 import { getTemporal } from "../../lib/temporal";
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
 import { collectionAmountForInput } from "../finance/finance";
 import { earningsMoney, earningsName, earningsDate, paymentNet } from "./earnings-presentation";
 import { EarningsPaymentSheet, type EarningsPaymentDraft } from "./earnings-payment-sheet";
@@ -28,7 +29,7 @@ import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-
 
 export function EarningsPaymentEditor({
   scope,
-  timezone,
+  timezone: centerTimezone,
   people,
   personId,
   before,
@@ -48,6 +49,7 @@ export function EarningsPaymentEditor({
   onAccessLost: (error: unknown) => boolean;
 }) {
   const { t } = useTranslation();
+  const timezone = useDisplayTimeZone() ?? centerTimezone;
   const initial: EarningsPaymentDraft = {
     personId: before?.person_id ?? personId ?? "",
     amount: "",

@@ -185,17 +185,23 @@ export function InstructorSessionContent({
       : undefined;
   const starts = new Date(source.session.starts_at);
   const ends = new Date(source.session.ends_at);
-  const date = displayDateTime(i18n.language, {
-    weekday: "long",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: center?.timezone,
-  });
-  const clock = displayDateTime(i18n.language, {
-    timeStyle: "short",
-    timeZone: center?.timezone,
-  });
+  const date = displayDateTime(
+    {
+      weekday: "long",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: center?.timezone,
+    },
+    i18n.language,
+  );
+  const clock = displayDateTime(
+    {
+      timeStyle: "short",
+      timeZone: center?.timezone,
+    },
+    i18n.language,
+  );
   const seconds = (ends.getTime() - starts.getTime()) / 1000;
   const wholeMinutes = seconds % 60 === 0;
   const duration = new Intl.NumberFormat(i18n.language, {

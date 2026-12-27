@@ -143,7 +143,7 @@ const unknownCount: ExactCount = { exact: false };
 const exact = (value: number): ExactCount => ({ exact: true, value });
 
 export function formatAutomationJobTime(instant: string, timeZone: string) {
-  return createDisplayDateTimeFormat("tr-TR", {
+  return createDisplayDateTimeFormat({
     dateStyle: "medium",
     timeStyle: "short",
     timeZone,

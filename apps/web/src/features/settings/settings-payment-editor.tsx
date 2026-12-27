@@ -135,7 +135,7 @@ export function SettingsPaymentEditor({
           {
             id: "time",
             title: t(($) => $.settings.paymentEditor.time),
-            detail: displayDateTime("tr-TR", {
+            detail: displayDateTime({
               timeZone: timezone,
               dateStyle: "medium",
               timeStyle: "short",

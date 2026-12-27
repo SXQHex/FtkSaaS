@@ -99,11 +99,12 @@ function createValues(sources: Sources, draft: ScheduleCreateDraft) {
 export async function singleSessionIntent(
   sources: Sources,
   draft: ScheduleCreateDraft,
+  timezone = sources.center.timezone,
 ): Promise<ScheduleIntent> {
   const value = createValues(sources, draft);
   if (draft.format !== "group" && draft.format !== "private") throw new Error("SCHEDULE_INVALID");
   const interval = await scheduleInterval(
-    sources.center.timezone,
+    timezone,
     draft.date,
     draft.time,
     integer(draft.duration, true),

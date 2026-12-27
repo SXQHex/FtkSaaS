@@ -136,6 +136,8 @@ Cloudflare sürüm yüklemesi ile sürümün okunabilir olması aynı anda tamam
 
 ## Tarih, saat ve tutar görünümü
 
-Tam tarihler `23 Şub 2026`, saatler `17:26` biçiminde gösterilir. Zaman damgalarını Hesabım sayfasındaki saat dilimiyle göster. Otomatik seçim tarayıcının saat dilimini kullanır. Salt tarih ve yinelenen haftalık saat alanları kendi takvim değerleridir. Yerel saatin API'ye gönderiminde o tarihte geçerli saat farkını hesapla. Arayüz dili ve saat dilimi ayrı tercihlerdir.
+Tarih ve saat gösterimi [ortak biçimleyiciden](../src/lib/display-date-time.ts) gelir. Türkçe görünümde tam tarih `23 Şub 2026`, saat `17:26` biçimindedir. Dil, ay adları ve saat döngüsü için aktif i18n yerelleştirmesi kullanılır. Zaman damgaları Hesabım sayfasındaki saat dilimine göre gösterilir. Otomatik seçim tarayıcının saat dilimini kullanır. Tarih ve saat etiketleri saniye, IANA adı veya UTC farkı göstermez. Salt tarihler takvim günü olarak kalır.
+
+Hesap saat dilimindeki saatli girişleri seçilen tarihte geçerli saat farkıyla API'nin yayımlanmış alanına dönüştür. Etkinlik kaydı gibi IANA alanı olan komutlarda saat dilimini de gönder. Merkez takvimine bağlı haftalık seri ve tüm gün kurallarında geçerli sözleşme [XREQ-113](../../../docs/requests.md#xreq-113) kapsamında izlenir.
 
 Para girişinde virgül küsurat ayırıcıdır. `180000` TRY, `180.000,00` TRY tutarıdır. Ana para birimi girişini [ortak tutar biçimleyicisi](../src/lib/money.ts) ile API'nin tam sayı alt birimine dönüştür. API'den gelen alt birim tutarını düzenleme alanına ana para biriminde koy.

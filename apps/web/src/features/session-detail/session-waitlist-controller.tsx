@@ -346,7 +346,7 @@ export function SessionWaitlistController({
     });
   const date = (value: string) =>
     timezone
-      ? displayDateTime("tr-TR", {
+      ? displayDateTime({
           day: "numeric",
           month: "short",
           hour: "2-digit",
@@ -355,7 +355,7 @@ export function SessionWaitlistController({
         }).format(new Date(value))
       : t(($) => $.sessionDetail.unknown);
   const hour = timezone
-    ? displayDateTime("tr-TR", {
+    ? displayDateTime({
         hour: "2-digit",
         minute: "2-digit",
         timeZone: timezone,

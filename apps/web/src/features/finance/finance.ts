@@ -1,3 +1,4 @@
+import { resolveLocalDateTime } from "../../lib/local-date-time";
 import { majorAmountForInput, parseMajorAmount } from "../../lib/money";
 import { readFinanceOperationReceipt } from "./finance-receipt";
 import { v7 as uuidv7 } from "uuid";
@@ -217,10 +218,7 @@ export async function collectionIntent(
   // Reject skipped and repeated wall times. No silent DST choice or device-zone assumption.
   let occurred: string;
   try {
-    occurred = temporal.PlainDateTime.from(value.occurredAt)
-      .toZonedDateTime(timezone, { disambiguation: "reject" })
-      .toInstant()
-      .toString();
+    occurred = resolveLocalDateTime(temporal, value.occurredAt, timezone).toInstant().toString();
   } catch {
     throw new Error("FINANCE_TIME_INVALID");
   }

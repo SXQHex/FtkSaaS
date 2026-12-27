@@ -101,7 +101,7 @@ export interface ProfileHistory {
   date: string;
   detail: string;
 }
-const profileDayFormat = createDisplayDateTimeFormat("tr-TR", {
+const profileDayFormat = createDisplayDateTimeFormat({
   dateStyle: "medium",
   timeZone: "UTC",
 });

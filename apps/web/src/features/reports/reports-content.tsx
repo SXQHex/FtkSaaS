@@ -393,7 +393,7 @@ export function ReportsContent({
     });
   }
   const date = (value: string) =>
-    displayDateTime("tr-TR", {
+    displayDateTime({
       timeZone: timezone!,
       dateStyle: "short",
       timeStyle: "short",

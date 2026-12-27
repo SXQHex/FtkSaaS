@@ -175,6 +175,7 @@ export function selfScope(
 type Write = { operation: string; key: string; payload: Record<string, unknown> };
 export async function mockStudio(page: Page, origins?: Parameters<typeof mockNative>[2]) {
   const native = await mockNative(page, false, origins);
+  native.timeZoneName = "Europe/Istanbul";
   const state = {
     disciplineDefaults: {
       version: discipline.presentation!.center!.version,
@@ -1115,6 +1116,19 @@ export async function openStudio(page: Page) {
   await expect(page).toHaveURL(`${origin}/o/${I.org}/c/${I.center}/studio`);
   await expect(page.getByRole("heading", { name: "Stüdyo", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Örnek Eğitmen/ })).toBeVisible();
+}
+
+export async function openStudioClosureForm(page: Page) {
+  await activate(page.getByRole("tab", { name: "Tatiller", exact: true }));
+  await activate(page.getByRole("button", { name: "Tatil ekle", exact: true }));
+  return page.getByRole("dialog");
+}
+
+export async function selectStudioAvailabilityResource(page: Page, resource: string) {
+  await activate(page.getByRole("tab", { name: "Uygunluk", exact: true }));
+  const picker = page.getByLabel("Kaynak", { exact: true });
+  await picker.selectOption(resource);
+  return picker;
 }
 
 // Warm and revisit the real assignment picker in the same document/query lifetime.

@@ -80,7 +80,7 @@ function HistoryPage({
           {rows.map((row) => {
             const created = new Date(row.created_at);
             // Matches the reference's short date; the year stays when it differs from the read time.
-            const when = displayDateTime("tr-TR", {
+            const when = displayDateTime({
               dateStyle: "medium",
               timeZone,
             }).format(created);

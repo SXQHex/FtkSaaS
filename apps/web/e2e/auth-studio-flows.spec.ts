@@ -5,7 +5,13 @@ import { scanAccessibility } from "./accessibility.js";
 import { reviewStudioAccessibility } from "./studio-accessibility-review.js";
 import { writeFile } from "node:fs/promises";
 import { request_management_state_get_v1 } from "@ftksaas/api-contracts/validators";
-import { mockStudio, mockStudioCalendar, openStudio, studioIds } from "./studio-fixture.js";
+import {
+  mockStudio,
+  mockStudioCalendar,
+  openStudio,
+  openStudioClosureForm,
+  studioIds,
+} from "./studio-fixture.js";
 import common from "../src/locales/tr/common.json" with { type: "json" };
 
 async function newRoom(page: import("@playwright/test").Page) {
@@ -15,9 +21,7 @@ async function newRoom(page: import("@playwright/test").Page) {
 }
 
 async function newRoomClosure(page: import("@playwright/test").Page) {
-  await activate(page.getByRole("tab", { name: "Tatiller", exact: true }));
-  await activate(page.getByRole("button", { name: "Tatil ekle", exact: true }));
-  const dialog = page.getByRole("dialog");
+  const dialog = await openStudioClosureForm(page);
   await expect(dialog.getByRole("heading", { name: "Tatil ekle" })).toBeVisible();
   await activate(dialog.getByRole("radio", { name: "Salon", exact: true }));
   await dialog.locator('[name="target"]').selectOption(studioIds.room);

@@ -177,7 +177,7 @@ export function LeadTrialEditor({
         sessions.isFetched &&
         !sessions.isFetching));
   const date = (value: string) =>
-    displayDateTime("tr-TR", {
+    displayDateTime({
       dateStyle: "short",
       timeStyle: "short",
       timeZone: timezone,

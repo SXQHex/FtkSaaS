@@ -178,7 +178,7 @@ export function MemberClassEditor({
       if (mounted.current) setPreparing(false);
     }
   }
-  const date = displayDateTime("tr-TR", {
+  const date = displayDateTime({
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: timezone,

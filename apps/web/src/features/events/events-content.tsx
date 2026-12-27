@@ -125,13 +125,13 @@ export function EventsContent({
       eventRows?.map((row): EventRow => {
         const start = new Date(row.interval.starts_at),
           end = new Date(row.interval.ends_at);
-        const time = displayDateTime("tr-TR", {
+        const time = displayDateTime({
           hour: "2-digit",
           minute: "2-digit",
           hourCycle: "h23",
           timeZone: row.timezone,
         });
-        const day = displayDateTime("tr-TR", {
+        const day = displayDateTime({
           day: "numeric",
           month: "short",
           timeZone: row.timezone,

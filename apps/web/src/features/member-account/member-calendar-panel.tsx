@@ -271,10 +271,7 @@ export function MemberCalendarPanel({
                   {link.kinds
                     .map((kind) => t(($) => $.memberAccount.calendarKinds[kind]))
                     .join(" · ")}{" "}
-                  ·{" "}
-                  {displayDateTime("tr-TR", { dateStyle: "medium" }).format(
-                    new Date(link.created_at),
-                  )}
+                  · {displayDateTime({ dateStyle: "medium" }).format(new Date(link.created_at))}
                 </ItemDescription>
               </ItemContent>
               {link.state === "active" && (

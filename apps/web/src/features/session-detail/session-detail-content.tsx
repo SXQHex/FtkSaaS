@@ -277,7 +277,7 @@ export function SessionDetailContent({
   const startsAt = new Date(native.starts_at);
   const date = center
     ? [
-        displayDateTime("tr-TR", {
+        displayDateTime({
           dateStyle: "medium",
           timeZone: center.timezone,
         }).format(startsAt),
@@ -287,7 +287,7 @@ export function SessionDetailContent({
       ].join(", ")
     : unknown;
   const time = center
-    ? displayDateTime("tr-TR", { timeStyle: "short", timeZone: center.timezone })
+    ? displayDateTime({ timeStyle: "short", timeZone: center.timezone })
     : undefined;
   const title = !header.isError
     ? (header.data?.title ?? t(($) => $.sessionDetail.title))

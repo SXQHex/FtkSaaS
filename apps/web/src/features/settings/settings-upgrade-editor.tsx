@@ -75,7 +75,7 @@ export function SettingsUpgradeEditor({
     return () => onLockChange(false);
   }, [locked, onLockChange]);
   const date = (value: string) =>
-    displayDateTime("tr-TR", {
+    displayDateTime({
       dateStyle: "short",
       timeStyle: "short",
       timeZone: timezone,

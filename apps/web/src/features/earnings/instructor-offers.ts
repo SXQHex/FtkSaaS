@@ -14,7 +14,7 @@ import { getTemporal } from "../../lib/temporal";
 import { readScheduleRange, readScheduleSession } from "../schedule/schedule-read";
 
 export function sessionTime(timezone: string, s: { starts_at: string; ends_at: string }) {
-  const fmt = createDisplayDateTimeFormat("tr-TR", {
+  const fmt = createDisplayDateTimeFormat({
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: timezone,

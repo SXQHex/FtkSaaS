@@ -397,7 +397,7 @@ export function MemberProfileContent({
             source.version &&
             source.freezes !== undefined;
           const period = (value: string) =>
-            displayDateTime("tr-TR", {
+            displayDateTime({
               timeZone: source.timezone,
               dateStyle: "medium",
               timeStyle: "short",
@@ -603,7 +603,7 @@ export function MemberProfileContent({
         }
         joined={
           p?.membership_started_at && center
-            ? displayDateTime("tr-TR", {
+            ? displayDateTime({
                 dateStyle: "medium",
                 timeZone: center.timezone,
               }).format(new Date(p.membership_started_at))

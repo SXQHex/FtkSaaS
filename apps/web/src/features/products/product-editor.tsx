@@ -1,4 +1,9 @@
-import { majorAmountForInput, parseMajorAmount, formatMajorAmountInput } from "../../lib/money";
+import {
+  currencySymbol,
+  majorAmountForInput,
+  parseMajorAmount,
+  formatMajorAmountInput,
+} from "../../lib/money";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { LockKeyholeIcon, PencilIcon, XIcon } from "lucide-react";
@@ -67,14 +72,6 @@ export interface ProductHistoryRow {
   /** Effect rows show a right-aligned value; change rows read as "title: detail". */
   value?: string;
 }
-function currencySymbol(currency: string) {
-  return /^[A-Z]{3}$/.test(currency)
-    ? new Intl.NumberFormat("tr-TR", { style: "currency", currency })
-        .formatToParts(0)
-        .find((part) => part.type === "currency")?.value
-    : undefined;
-}
-
 function minorFromPrice(input: string, currency: string) {
   return input.trim() ? (parseMajorAmount(input, currency) ?? "invalid") : "";
 }

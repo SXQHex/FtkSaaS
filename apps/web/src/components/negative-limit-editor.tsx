@@ -177,7 +177,7 @@ export function NegativeLimitEditor({
         ...review.affected.map((x) => ({
           id: x.id,
           label: t(($) => $.memberProfile.negativeProtectedReservation),
-          value: displayDateTime("tr-TR", {
+          value: displayDateTime({
             timeZone: timezone,
             dateStyle: "medium",
             timeStyle: "short",

@@ -71,9 +71,7 @@ export function WorkCalendarSheet({
     >
       <SheetHeader>
         <SheetTitle>{t(($) => $.workCalendar.title)}</SheetTitle>
-        <SheetDescription>
-          {t(($) => $.workCalendar.description)} {timezone}
-        </SheetDescription>
+        <SheetDescription>{t(($) => $.workCalendar.description)}</SheetDescription>
       </SheetHeader>
       <form
         aria-label={t(($) => $.workCalendar.title)}
@@ -243,14 +241,14 @@ export function WorkCalendarSheet({
                 {value.closures.map((closure, i) => (
                   <li key={i} className="break-words">
                     {timezone &&
-                      displayDateTime("tr-TR", {
+                      displayDateTime({
                         timeZone: timezone,
                         dateStyle: "short",
                         timeStyle: "short",
                       }).format(new Date(closure.starts_at))}{" "}
                     —{" "}
                     {timezone &&
-                      displayDateTime("tr-TR", {
+                      displayDateTime({
                         timeZone: timezone,
                         dateStyle: "short",
                         timeStyle: "short",

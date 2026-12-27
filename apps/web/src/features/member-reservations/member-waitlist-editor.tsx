@@ -154,7 +154,7 @@ export function MemberWaitlistEditor({
       {before.offer && (
         <p>
           {t(($) => $.memberClasses.offerExpires, {
-            time: displayDateTime("tr-TR", {
+            time: displayDateTime({
               dateStyle: "medium",
               timeStyle: "short",
               timeZone: before.session.timezone,

@@ -111,7 +111,7 @@ export function scheduleSessionPanel(
   instructorLabels: { person_id: string; name: string }[] = [],
   displayTimeZone = sources.center.timezone,
 ): ScheduleSessionPanel {
-  const format = createDisplayDateTimeFormat("tr-TR", {
+  const format = createDisplayDateTimeFormat({
     timeZone: displayTimeZone,
     year: "numeric",
     month: "2-digit",
@@ -157,7 +157,7 @@ export function scheduleSessionPanel(
             time: series.local_start.slice(0, 5),
           }),
           detail: t(($) => $.schedule.seriesLastSession, {
-            date: createDisplayDateTimeFormat("tr-TR", {
+            date: createDisplayDateTimeFormat({
               day: "numeric",
               month: "short",
               timeZone: "UTC",
@@ -171,14 +171,14 @@ export function scheduleSessionPanel(
     sources.resources.disciplines.find((item) => item.id === session.discipline_id)?.name ??
     unknown;
   if (past || upcoming) {
-    const day = createDisplayDateTimeFormat("tr-TR", {
+    const day = createDisplayDateTimeFormat({
       timeZone: displayTimeZone,
       weekday: "short",
       day: "numeric",
       month: "short",
       year: "numeric",
     });
-    const time = createDisplayDateTimeFormat("tr-TR", {
+    const time = createDisplayDateTimeFormat({
       timeZone: displayTimeZone,
       hour: "2-digit",
       minute: "2-digit",

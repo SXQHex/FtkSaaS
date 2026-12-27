@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { EventView, Preview } from "@ftksaas/api-contracts";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { useCompletion } from "@/lib/completion-notice";
 import { scheduleBackendError } from "../schedule/schedule-presentation";
@@ -52,6 +53,7 @@ export function EventActionController({
   onAccessLost: (error: unknown) => boolean;
 }) {
   const { t } = useTranslation();
+  const timezone = useDisplayTimeZone() ?? before.timezone;
   const [input, setInput] = useState(selection),
     [reviewed, setReviewed] = useState(false),
     [preparing, setPreparing] = useState(false),
@@ -168,7 +170,13 @@ export function EventActionController({
       const intent =
         input.action === "cancel"
           ? eventCancellationIntent(scope, before, preview!, reviewed)
-          : await prepareEventAction(scope, before, actionInput as EventActionInput, reviewed);
+          : await prepareEventAction(
+              scope,
+              before,
+              actionInput as EventActionInput,
+              reviewed,
+              timezone,
+            );
       if (mounted.current) await command.start(intent);
     } catch (cause) {
       if (!mounted.current || onAccessLost(cause)) return;
@@ -178,7 +186,7 @@ export function EventActionController({
         "actual" in input
       ) {
         const [date, time] = input.actual.split("T");
-        setOffsets((await scheduleTimeChoices(before.timezone, date!, time!)).offsets);
+        setOffsets((await scheduleTimeChoices(timezone, date!, time!)).offsets);
         setError(t(($) => $.events.timeAmbiguous));
       } else
         setError(

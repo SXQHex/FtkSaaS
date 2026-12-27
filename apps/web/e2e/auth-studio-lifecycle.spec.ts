@@ -3,8 +3,20 @@ import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { scanAccessibility } from "./accessibility.js";
 import { assertLayoutFit, readLayoutFit } from "./layout.js";
-import { mockStudio, openStudio, studioIds as I } from "./studio-fixture.js";
+import {
+  mockStudio,
+  openStudio,
+  selectStudioAvailabilityResource,
+  studioIds as I,
+} from "./studio-fixture.js";
 import common from "../src/locales/tr/common.json" with { type: "json" };
+
+async function openFirstRuleRetirement(page: import("@playwright/test").Page) {
+  await selectStudioAvailabilityResource(page, I.instructor);
+  await activate(page.getByRole("button", { name: "Kalıcı kuralı kapat", exact: true }));
+  await activate(page.getByRole("menuitem").filter({ hasText: /18:00/ }));
+  return page.getByRole("alertdialog");
+}
 
 for (const code of ["FORBIDDEN", "NOT_FOUND"] as const) {
   test(`Studio keeps an acknowledged retirement recoverable after ${code} and hides old rule details`, async ({
@@ -26,11 +38,7 @@ for (const code of ["FORBIDDEN", "NOT_FOUND"] as const) {
       } else await route.fallback();
     });
     await openStudio(page);
-    await activate(page.getByRole("tab", { name: "Uygunluk", exact: true }));
-    await page.getByLabel("Kaynak", { exact: true }).selectOption(I.instructor);
-    await activate(page.getByRole("button", { name: "Kalıcı kuralı kapat", exact: true }));
-    await activate(page.getByRole("menuitem").filter({ hasText: /18:00/ }));
-    const dialog = page.getByRole("alertdialog");
+    const dialog = await openFirstRuleRetirement(page);
     await expect(dialog.getByText(/Pazartesi, Çarşamba/)).toBeVisible();
     await dialog.getByLabel("İşlem gerekçesi", { exact: false }).fill("Kural artık kullanılmıyor");
     await activate(dialog.getByRole("button", { name: "Kalıcı kuralı kapat", exact: true }));
@@ -72,11 +80,7 @@ test("Studio lifecycle: explicit last-rule retirement, same-key recovery, versio
   const originalRule = structuredClone(state.rules[0]!.rule);
   const originalClosure = structuredClone(state.closures[0]!.interval);
   await openStudio(page);
-  await activate(page.getByRole("tab", { name: "Uygunluk", exact: true }));
-  await page.getByLabel("Kaynak", { exact: true }).selectOption(I.instructor);
-  await activate(page.getByRole("button", { name: "Kalıcı kuralı kapat", exact: true }));
-  await activate(page.getByRole("menuitem").filter({ hasText: /18:00/ }));
-  const dialog = page.getByRole("alertdialog");
+  const dialog = await openFirstRuleRetirement(page);
   await expect(dialog.getByRole("button", { name: "Vazgeç", exact: true })).toBeFocused();
   await expect(dialog.getByText(/Pazartesi, Çarşamba/)).toBeVisible();
   await dialog.getByLabel("İşlem gerekçesi", { exact: false }).fill("Son kural kontrollü kapatma");

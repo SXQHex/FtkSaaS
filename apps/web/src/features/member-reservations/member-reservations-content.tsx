@@ -154,8 +154,8 @@ export function MemberReservationsContent({
     : !past.isError && !loadingHistory
       ? past.data
       : undefined;
-  const date = displayDateTime("tr-TR", { dateStyle: "medium", timeZone: timezone });
-  const time = displayDateTime("tr-TR", { timeStyle: "short", timeZone: timezone });
+  const date = displayDateTime({ dateStyle: "medium", timeZone: timezone });
+  const time = displayDateTime({ timeStyle: "short", timeZone: timezone });
   const historyRows = history
     ? memberReservationRows(history.items, displayTimeZone ?? timezone, [], t)
     : undefined;
@@ -362,7 +362,7 @@ export function MemberReservationsContent({
           !offerPage || (!offerId && (waiting.isError || !waiting.data))
             ? null
             : [...offerPage.items, ...(offerId ? [] : (waiting.data?.items ?? []))].map((row) => {
-                const dateTime = displayDateTime("tr-TR", {
+                const dateTime = displayDateTime({
                   dateStyle: "medium",
                   timeStyle: "short",
                   timeZone: row.session.timezone,
@@ -381,7 +381,7 @@ export function MemberReservationsContent({
                     row.offer?.state === "active" &&
                     Date.parse(row.offer.expires_at) > Date.parse(offerPage.asOf),
                   title: row.session.title,
-                  time: displayDateTime("tr-TR", {
+                  time: displayDateTime({
                     timeStyle: "short",
                     timeZone: row.session.timezone,
                   }).format(new Date(row.session.interval.starts_at)),

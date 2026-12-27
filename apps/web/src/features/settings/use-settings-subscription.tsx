@@ -36,7 +36,7 @@ export function useSettingsSubscription({
   const date = (value: string | null) =>
     value === null
       ? t(($) => $.settings.unsetHint)
-      : displayDateTime("tr-TR", {
+      : displayDateTime({
           dateStyle: "short",
           timeStyle: "short",
           timeZone: timezone,

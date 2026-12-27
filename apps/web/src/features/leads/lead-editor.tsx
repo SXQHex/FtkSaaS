@@ -621,7 +621,7 @@ function LeadEditorForm({
     kind: t(($) => $.leads.activityKinds[row.values.kind ?? "contact"]),
     note: row.values.note ?? null,
     due: row.values.due_at
-      ? displayDateTime("tr-TR", {
+      ? displayDateTime({
           dateStyle: "medium",
           timeStyle: "short",
           timeZone: timezone,

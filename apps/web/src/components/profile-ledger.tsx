@@ -96,7 +96,6 @@ export function ProfileLedger({
     : rows;
   const numbers = new Intl.NumberFormat("tr-TR", { signDisplay: "exceptZero" }),
     dates = displayDateTime(
-      "tr-TR",
       soleSale
         ? { dateStyle: "medium", timeZone: timezone }
         : { dateStyle: "short", timeStyle: "short", timeZone: timezone },

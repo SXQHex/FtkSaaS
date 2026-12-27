@@ -300,7 +300,7 @@ export function DocumentsContent({
 
   const dayMonth = (value: string) => {
     const date = new Date(value);
-    return displayDateTime("tr-TR", { dateStyle: "medium", timeZone: timezone }).format(date);
+    return displayDateTime({ dateStyle: "medium", timeZone: timezone }).format(date);
   };
   const summary = ready ? center.data?.pages[0]?.summary : undefined;
   const beyondCenter = documents.filter((row) => row.level === "organization");

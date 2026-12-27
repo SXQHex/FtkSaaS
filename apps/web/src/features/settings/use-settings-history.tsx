@@ -58,7 +58,7 @@ export function useSettingsHistory({
           return {
             id: row.id,
             cells: [
-              displayDateTime("tr-TR", {
+              displayDateTime({
                 dateStyle: "short",
                 timeStyle: "short",
                 timeZone: timezone,

@@ -1,4 +1,4 @@
-import { formatDisplayDay } from "../../lib/display-date-time";
+import { formatDisplayDateRange } from "../../lib/display-date-time";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -180,7 +180,10 @@ export function SaleEditor({
         {
           id: "dates",
           label: t(($) => $.memberProfile.saleDates),
-          value: `${formatDisplayDay(review.preview.sale.start_date)} – ${formatDisplayDay(review.preview.sale.end_date)}`,
+          value: formatDisplayDateRange(
+            review.preview.sale.start_date,
+            review.preview.sale.end_date,
+          ),
           detail: review.preview.sale.timezone,
         },
         ...(review.request.net_minor != null
