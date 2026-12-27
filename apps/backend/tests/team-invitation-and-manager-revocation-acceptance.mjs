@@ -85,6 +85,39 @@ test('XREQ-083 and XREQ-085 preserve live team authority and assignment identity
   assert.deepEqual(effective.items.map(row=>row.id).sort(),assigned.map(row=>row.assignment_id).sort());
  });
 
+ await t.test('XREQ-112 stores a center-scoped class selection until verified acceptance',async scenario=>{
+  const {db,org,center,api,denied,owner,otherCenter}=await teamFixture(scenario);
+  const email='classes-'+key()+'@ftksaas.invalid';
+  const {primary_id:person_id}=await api('person_create_v1',{display_name:'Class invite',contacts:[{kind:'email',value:email}]});
+  const discipline_id=(await must(owner,'discipline_save_v1',{org_id:org,name:'Invited discipline',state:'active'},key())).primary_id;
+  for(const center_id of [center,otherCenter])await api('center_discipline_set_v1',{center_id,discipline_id,state:'active'});
+  const create=async(name,center_id=center)=>(await api('class_save_v1',{center_id,discipline_id,name,external_open:false})).primary_id;
+  const first=await create('First'),second=await create('Second'),other=await create('Other',otherCenter);
+  await denied('account_access_send_v1',{person_id,instructor_class_ids:[first,other]},'NOT_FOUND');
+  const send=async ids=>{
+   const {job_id}=await api('account_access_send_v1',{person_id,instructor_class_ids:ids});
+   return (await db.query('select invitation_id from private.invitation_deliveries where job_id=$1',[job_id])).rows[0].invitation_id;
+  };
+  const stale=await send([second]),invitation_id=await send([first,second]);
+  const operation='account_access_revoke_v1';
+  const read=async id=>(await api('management_state_get_v1',{operation,selector:{operation,key:{invitation_id:id,include_pending_team_roles:true}},page:{}})).items[0];
+  assert.equal((await read(stale)).instructor_classes,undefined);
+  const pending=await read(invitation_id);assert.deepEqual(pending.instructor_classes.requested.sort(),[first,second].sort());
+  assert.equal(pending.pending_team_roles[0].role,'instructor');assert.equal(pending.instructor_classes.applied,null);
+  const assignments=async()=> (await db.query("select class_id from core.class_assignments where org_id=$1 and person_id=$2 and state='active'",[org,person_id])).rows;
+  assert.deepEqual(await assignments(),[]);
+  await db.query("update core.classes set state='inactive',version=version+1 where id=$1",[second]);
+  const token=randomBytes(32).toString('hex');
+  await db.query('update core.invitations set token_hash=$2 where id=$1',[invitation_id,createHash('sha256').update(token).digest('hex')]);
+  const invitee=await authUser('invited-classes',email),opKey=key();
+  await must(invitee,'account_access_accept_v1',{token},opKey);
+  assert.deepEqual(await assignments(),[{class_id:first}]);
+  const result=await read(invitation_id);
+  assert.deepEqual(result.instructor_classes.applied,[first]);assert.deepEqual(result.instructor_classes.skipped,[second]);
+  const list=await api('disciplines_list_v1',{include_studio:true,page:{}});
+  assert.deepEqual(list.items.find(x=>x.id===discipline_id).studio.instructors.map(x=>x.class_id),[first,null]);
+  assert.equal((await db.query('select count(*)::int n from core.session_assignments where person_id=$1',[person_id])).rows[0].n,0);
+ });
  await t.test('XREQ-085 applies approved handover and removal together with current permissions',async scenario=>{
   const {db,org,center,api,denied,person,ownerPerson,otherCenter,linkedPerson,teamManager,managerAssignment}=await teamFixture(scenario);
   const target=teamManager.personId;

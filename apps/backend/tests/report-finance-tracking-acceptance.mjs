@@ -1099,8 +1099,9 @@ test('XREQ-098 previews tell what they would change in every state and each card
  const twin=(await api('person_create_v1',{display_name:'Synthetic twin away',contacts:[]})).primary_id,stays=(await api('person_create_v1',{display_name:'Synthetic twin stays',contacts:[]})).primary_id;
  const merge=await preview('person_merge_preview_v1',{source_id:twin,target_id:stays}),merging=await row(merge.id);
  assert.equal(merging.subject_person_display,'Synthetic twin stays');assert.deepEqual(value(merging,'merged_person'),[null,'Synthetic twin away']);assert.deepEqual(value(merging,'decision'),[null,'merge']);
- await f.change('center',{program_duration_minutes:50});
+ await f.change('center',{program_duration_minutes:75});
  const reset=await api('settings_reset_preview_v1',{...f.q('center'),fields:['program_duration_minutes']}),resetting=await row(reset.id);
+ assert.equal(reset.before.program_duration_minutes,75);assert.equal(reset.after.program_duration_minutes,50);
  assert.equal(resetting.state,'current');assert.deepEqual(value(resetting,'program_duration_minutes'),[null,null]);assert.equal(resetting.settings_sections.length,1);assert.equal(resetting.can_apply,false);
  const done=await api('settings_reset_apply_v1',{...f.q('center'),preview:{id:reset.id,token:reset.token},expected_version:reset.version});
  const applied=await row(reset.id);assert.equal(applied.state,'applied');assert.equal(applied.applied_operation_id,done.operation_id);assert.deepEqual((await read({kind:'operation'})).items.find(x=>x.id===done.operation_id).settings_sections,resetting.settings_sections);

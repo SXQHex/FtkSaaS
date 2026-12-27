@@ -54,9 +54,9 @@ Plan erişimi, kaynak sayıları, ürün adı ve tek oda/disiplin davranışın�
 
 ### Kabul edilmiş davranış
 
-- Odanın tek fiziksel insan kapasitesi bulunur. Seansın kayıt kapasitesi ayrı girilir ve oda kapasitesini geçemez.
+- Odanın tek fiziksel insan kapasitesi bulunur. Yeni seansın kayıt kapasitesi oda kapasitesini geçemez. Yalnız salon değiştiğinde mevcut kontenjan ve kayıtlar korunur. Aşım önizlemede bildirilir ve yeni kayıtlar fiziksel sınırı aşamaz.
 - Seanslarda nominal/maksimum ayrımı kaldırılır. Öncelikli/esnek paket veya kayıt biçimi korunur; farklı bir kapasite sınırı veya kendiliğinden aşım yetkisi sağlamaz.
-- Kategori kullanılmayan seansta yalnız toplam kontenjan uygulanır. Kategorili seansta erkek/kadın kontenjanları ve toplam kontenjan birlikte denetlenir; boşluk kategoriler arasında otomatik aktarılmaz.
+- Kategori kullanılmayan seansta yalnız toplam kontenjan uygulanır. Kategorili seansta Lider/Takipçi veya erkek/kadın kontenjanları ve toplam kontenjan birlikte denetlenir; boşluk kategoriler arasında otomatik aktarılmaz.
 - Toplam veya kategori kontenjanı dolduğunda normal rezervasyon reddedilir. Kesin kayıt ve süresi dolmamış bekleme/deneme teklifleri ortak yer tutar.
 - Canlı yetkili eğitmen, çalışan veya yönetici seans bazında açık, ayrı bir işlemle tek rezervasyon için toplam ve/veya kategori sınırını kontrollü aşabilir. Odanın fiziksel sınırı her durumda korunur.
 - İşlemi yapan hesap/kişi, gerekçe, aşılan toplam/kategori kontenjanı, işlem öncesi doluluk ve aşım miktarı append-only audit'te tutulur. Aynı işlem tekrarı ikinci kayıt/audit üretmez; yetki geri alındıysa eski başarılı sonuç dahi yetkisiz replay edilmez.
@@ -68,14 +68,14 @@ Plan erişimi, kaynak sayıları, ürün adı ve tek oda/disiplin davranışın�
 | İşlem | Yeni sözleşme |
 |---|---|
 | `room_save_v1` | `capacity: Count`; eski `capacities[]` isteği kaldırılır. Mevcut oda güncellemesi `expected_version` ister. |
-| `session_create_v1`, program `schedule`, `SessionCreate`, yerine seans ve seans patch | `capacity: { total, categories?: {male, female} veya null }`. Toplam sınır ile her kategori sınırı birlikte uygulanır. |
+| `session_create_v1`, program `schedule`, `SessionCreate`, yerine seans ve seans patch | `capacity: { total, categories?: {leader, follower} veya {male, female} veya null }`. Toplam sınır ile her kategori sınırı birlikte uygulanır. |
 | `session_capacity_set_v1` | `capacity` nesnesi, mevcut seans sürümü ve gerekçe. Eski üst düzey `nominal/maximum` alanları kaldırılır. |
 | `session_get_v1`, takvim seansları, program/seans önizlemesi | Seans için yeni `capacity` nesnesi; güncel okumalarda toplam/kategori doluluğu ve kalan yer, oda tavanı. Etkinlik kapasitesi bu ders tesliminde değiştirilmez. |
-| `reservation_create_v1` | Kategorili seansta `booking_category: male/female` zorunlu; kategorisiz seansta gönderilmez. Normal toplam/kategori sınırları geçerlidir. |
+| `reservation_create_v1` | Kategorili seansta `booking_category: leader/follower veya male/female` zorunlu; kategorisiz seansta gönderilmez. Normal toplam/kategori sınırları geçerlidir. |
 | `reservation_capacity_override_v1` | Normal rezervasyon alanları + boş olmayan `reason`; ayrı idempotency/operasyon/audit kimliği. Oda sınırını aşamaz. |
 | `waitlist_join_v1`, `trial_offer_create_v1`, özel ders onayı | İlgili kategorili seans için kayıt kategorisi açık seçilir. Kategori bekleme/teklif/rezervasyon dönüşümünde korunur. |
 
-Kategori, bu teslimde kayıt isteğinde seçilen kontenjan kategorisidir; kişi profiline cinsiyet alanı eklenmez veya geçmiş kişi verisinden cinsiyet tahmin edilmez. Yeni bir hukuki kimlik doğrulama kuralı üretilmez.
+Kategoriyi kayıt isteği belirler. İsteğe bağlı cinsiyet ve merkez üyeliği rol tercihi birbirinden bağımsızdır. Backend açık seçimi cinsiyete göre değiştirmez veya reddetmez. [WF04](../workflows.md#wf04) yetkili kişi okumasını tanımlar.
 
 Yetki: merkez yöneticisinin canlı merkez yetkisi; eğitmenin aynı merkezde aktif eğitmen rolü ve ilgili seans görevlendirmesi gerekir. Owner bu yetkiyi kendi organizasyonunun her merkezinde taşır; organizasyon yöneticiliği tek başına merkez operasyon yetkisi vermez. İstemciden aktör/rol beyanı kabul edilmez.
 
@@ -185,7 +185,7 @@ Sınıfın dış katılıma açık/kapalı olması ile paketin öncelikli/esnek 
 - Öncelikli paket başlangıcından itibaren tanımlı kredileri ilgili seanslara topluca ayırır. Kalan kredi başka programa serbest kredi varsayılmaz; ayrılmış ve kullanılabilir ayrıdır.
 - Esnek paket, uygun seansa tek tek kesin kayıtla hak ayırır.
 - Satış/kesin kayıtta kapsanan seans doluysa işlem sessizce eksik rezervasyonla tamamlanmaz. Öncelikli biçim kapasite aşımı sağlamaz.
-- Oda fiziksel kapasitesi ile tek seans toplamı ayrı girilir. İsteğe bağlı erkek/kadın limitleri bağımsız kayıt sınırlarıdır; toplam sınır da birlikte uygulanır. Nominal/maksimum ayrımı kaldırılmıştır.
+- Oda fiziksel kapasitesi ile tek seans toplamı ayrı girilir. İsteğe bağlı Lider/Takipçi veya erkek/kadın limitleri bağımsız kayıt sınırlarıdır; toplam sınır da birlikte uygulanır. Nominal/maksimum ayrımı kaldırılmıştır.
 
 | İşlem | Kabul sınırı |
 |---|---|
@@ -1173,14 +1173,14 @@ ST-03 kişisel takvim adayı, global own-account credential lifecycle komutları
 
 ##### FD06 — iş takvimi program rezervasyon (kabul edildi)
 
-ST-03 teknik eşleme adayı: organization/center `program_duration_minutes` kapalı integer önerisi sistem60'tır. Yeni merkez o anki org önerisini ve sürümünü kopyalar; mevcut merkez/programlar taşınmaz. Açık yerel seçim eşit değerde de yereldir. `SettingsView.program_duration_source` kaynak bilgisidir, yazılamaz. `ProgramSpec.duration_minutes` gönderilmezse merkezin hazırlık değeri preview spec'ine açık olarak alınır; gönderilirse açık değer üstündür. Sonraki ayar değişimi preview/program snapshot'ını değiştirmez. Seçili reset org şablonuna değil sistem60'a döner. Yetki/sürüm/replay mevcut settings ve program komutlarında korunur.
+ST-03 kapsamında `program_duration_minutes` başlangıçta 50 dakikadır. Yeni merkez o anki organizasyon önerisini ve sürümünü kopyalar. Mevcut merkez ve programlar korunur. Aynı değerin yerel seçimi de yereldir. `SettingsView.program_duration_source` yalnız kaynak bilgisini verir. `ProgramSpec.duration_minutes` gönderilmezse önce merkezin ders türü ayarı, ardından merkez hazırlık değeri kullanılır. Önizleme bu değeri saklar. Sonradan yapılan değişiklik programı veya önizlemeyi etkilemez. Sıfırlama sistemin 50 dakika önerisine döner. Yetki, sürüm ve tekrar denetimi mevcut komutlarda korunur.
 
 | Alan | Kabul edilen seçenek/default |
 |---|---|
 | Yeni merkez timezone'u | Europe/Istanbul önerisi; oluştururken açık onay/değişiklik. User görüntüleme timezone'u ayrı. |
 | Çalışma saatleri | Default tanımsız; org şablonundan al veya merkez belirle. Yeni seans ve saat/oda/eğitmen değişiminde kontrol; görüntüleme/iptal/yoklama düzeltmesini engellemez. |
 | Zaman istisnası | Default kapalı; org izin verirse yetkili yönetici gerekçeyle kullanır. Diğer kapılar aşılmaz. |
-| Yeni program | Ders süresi önerisi 60 dakika, değiştirilebilir. Saat seçici adımı 15 dakika; elle geçerli saat desteklenir. Default tek seans; tekrar açılırsa bitiş tarihi veya sayı açık. |
+| Yeni program | Ders süresi önerisi merkez ayarından gelir, başlangıçta 50 dakika, değiştirilebilir. Saat seçici adımı 15 dakika; elle geçerli saat desteklenir. Default tek seans; tekrar açılırsa bitiş tarihi veya sayı açık. |
 | Rezervasyon/talep | Yeni Starter/Pro/Business kurulumunda rezervasyon penceresi seans başlangıcından7gün önce açılır, seans başlangıcında kapanır; yönetici zaman istisnası başlangıçta kapalıdır. Yetkili org yöneticisi sürümlü politikayla değiştirir; Business merkez override'ı mevcut org zorunluluk sınırını korur. Mevcut organizasyonlara toplu backfill yoktur. Talep ve diğer tanımsız pencere değerleri ayrı yetkili yapılandırma ister; uydurulmaz. |
 | Bekleme/teklif | Yeni sınıfta liste default kapalı. Teklif süresi orgdan miras; değer yoksa teklif üretimi başlamaz. |
 | Yerel değişiklik | Org zorunlu alan kilitli, serbest alan yerel değiştirilebilir. Mevcut 100 tekrar/3600sn kulüp seçimi korunur, yeni orglara yayılmaz. |

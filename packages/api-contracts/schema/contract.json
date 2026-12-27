@@ -1219,6 +1219,44 @@
           "items": {
             "$ref": "#/$defs/ContactInput"
           }
+        },
+        "gender": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "male",
+                "female"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "birth_date": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "preferred_role": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "leader",
+                "follower"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [],
@@ -1371,8 +1409,7 @@
         "local_start",
         "starts_on",
         "ends_on",
-        "assignments",
-        "capacity"
+        "assignments"
       ],
       "additionalProperties": false,
       "x-invariant": "[starts_on,ends_on) local dates; invalid local times rejected; ambiguous times require explicit matching offset_choices; inherited class defaults merged by person/duty unless disabled; explicit assignments override same key"
@@ -4266,6 +4303,51 @@
         },
         "member_summary": {
           "$ref": "#/$defs/MemberPageSummary"
+        },
+        "gender": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "male",
+                "female"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "birth_date": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "preferred_role": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "leader",
+                "follower"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gender_source": {
+          "type": "string",
+          "enum": [
+            "person",
+            "account"
+          ]
         }
       },
       "required": [
@@ -4358,6 +4440,51 @@
         },
         "profile_payments": {
           "$ref": "#/$defs/MemberProfilePayments"
+        },
+        "gender": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "male",
+                "female"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "birth_date": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "preferred_role": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "leader",
+                "follower"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gender_source": {
+          "type": "string",
+          "enum": [
+            "person",
+            "account"
+          ]
         }
       },
       "required": [
@@ -8274,6 +8401,20 @@
               "type": "null"
             }
           ]
+        },
+        "gender": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "male",
+                "female"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -9137,6 +9278,14 @@
         },
         "state": {
           "$ref": "#/$defs/RecordState"
+        },
+        "usage_preference": {
+          "type": "string",
+          "enum": [
+            "group",
+            "private",
+            "both"
+          ]
         }
       },
       "required": [
@@ -9144,8 +9293,7 @@
         "request_id",
         "org_id",
         "operation_key",
-        "name",
-        "capacity"
+        "name"
       ],
       "additionalProperties": false,
       "x-invariant": "Existing target needs expected_version; create rejects expected_version. No silent upsert."
@@ -9330,7 +9478,7 @@
           "$ref": "#/$defs/PositiveInt"
         },
         "resource": {
-          "$ref": "#/$defs/ResourceRef"
+          "$ref": "#/$defs/StudioResource"
         },
         "interval": {
           "$ref": "#/$defs/Interval"
@@ -9339,13 +9487,31 @@
           "$ref": "#/$defs/Text"
         },
         "action": {
+          "type": "string",
           "enum": [
             "save",
+            "request",
+            "approve",
+            "reject",
             "cancel"
           ]
         },
         "exception_id": {
           "$ref": "#/$defs/FtkUuid"
+        },
+        "session_action": {
+          "type": "string",
+          "enum": [
+            "keep",
+            "cancel"
+          ]
+        },
+        "notify_members": {
+          "type": "boolean"
+        },
+        "impact_proof": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
         }
       },
       "required": [
@@ -9363,7 +9529,12 @@
           "if": {
             "properties": {
               "action": {
-                "const": "cancel"
+                "type": "string",
+                "enum": [
+                  "approve",
+                  "reject",
+                  "cancel"
+                ]
               }
             },
             "required": [
@@ -9404,9 +9575,26 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "session_action": {
+                "const": "cancel"
+              }
+            },
+            "required": [
+              "session_action"
+            ]
+          },
+          "then": {
+            "required": [
+              "impact_proof"
+            ]
+          }
         }
       ],
-      "x-invariant": "Legacy save behavior preserved; explicit cancel uses selected source, live manager/resource/feature guards, exact source/aggregate version and reason; no time fabrication or session mutation."
+      "x-invariant": "Self requests are pending. Managers approve, reject, cancel or directly save. Cancelling sessions requires current impact proof."
     },
     "Success_availability_exception_save": {
       "type": "object",
@@ -10174,6 +10362,15 @@
         },
         "person_id": {
           "$ref": "#/$defs/FtkUuid"
+        },
+        "instructor_class_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FtkUuid"
+          },
+          "minItems": 1,
+          "maxItems": 200,
+          "uniqueItems": true
         }
       },
       "required": [
@@ -10437,6 +10634,9 @@
         "include_member_rights_display": {
           "type": "boolean",
           "description": "Include total credit and timed package dates on authorized member summaries. Requires include_member_summary and an explicit selected center. Bound to the list cursor."
+        },
+        "include_person_details": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -10585,6 +10785,9 @@
           },
           "required": [],
           "additionalProperties": false
+        },
+        "include_person_details": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -10733,6 +10936,30 @@
           "items": {
             "$ref": "#/$defs/ContactInput"
           }
+        },
+        "gender": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "male",
+                "female"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "birth_date": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Date"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -10858,6 +11085,20 @@
         },
         "person_id": {
           "$ref": "#/$defs/FtkUuid"
+        },
+        "preferred_role": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "leader",
+                "follower"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -11654,7 +11895,6 @@
         "interval",
         "resources",
         "assignments",
-        "capacity",
         "discipline_id",
         "format"
       ],
@@ -11991,6 +12231,9 @@
         },
         "reason": {
           "$ref": "#/$defs/Text"
+        },
+        "notify_members": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -19228,6 +19471,12 @@
         },
         "bytes": {
           "$ref": "#/$defs/Count"
+        },
+        "requirements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DocumentRequirement"
+          }
         }
       },
       "required": [
@@ -27797,6 +28046,9 @@
         },
         "presentation": {
           "$ref": "#/$defs/DisciplinePresentationView"
+        },
+        "studio": {
+          "$ref": "#/$defs/StudioDiscipline"
         }
       },
       "required": [
@@ -27860,6 +28112,9 @@
               "type": "null"
             }
           ]
+        },
+        "include_studio": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -27995,6 +28250,31 @@
         "deactivation_proof": {
           "type": "string",
           "pattern": "^[a-f0-9]{32}$"
+        },
+        "paired": {
+          "type": "boolean"
+        },
+        "duration_minutes": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "default_room_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -29645,6 +29925,29 @@
         },
         "capacity": {
           "$ref": "#/$defs/SessionCapacity"
+        },
+        "room_warning": {
+          "type": "object",
+          "properties": {
+            "room_capacity": {
+              "$ref": "#/$defs/Count"
+            },
+            "held": {
+              "$ref": "#/$defs/Count"
+            },
+            "total": {
+              "$ref": "#/$defs/Count"
+            }
+          },
+          "required": [
+            "room_capacity",
+            "held",
+            "total"
+          ],
+          "additionalProperties": false
+        },
+        "outside_weekly_hours": {
+          "$ref": "#/$defs/StudioInstructorIds"
         }
       },
       "required": [
@@ -29732,6 +30035,49 @@
               "type": "null"
             }
           ]
+        },
+        "document_status": {
+          "type": "string",
+          "enum": [
+            "accepted",
+            "pending",
+            "invalidated"
+          ]
+        },
+        "weekly_estimate": {
+          "type": "object",
+          "properties": {
+            "currency": {
+              "$ref": "#/$defs/Currency"
+            },
+            "session_count": {
+              "$ref": "#/$defs/Count"
+            },
+            "reservation_count": {
+              "$ref": "#/$defs/Count"
+            },
+            "unknown_sessions": {
+              "$ref": "#/$defs/Count"
+            },
+            "total_minor": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/AggregateMinorTotal"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "currency",
+            "session_count",
+            "reservation_count",
+            "unknown_sessions",
+            "total_minor"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -29974,6 +30320,12 @@
         },
         "automation_run": {
           "$ref": "#/$defs/AutomationRunSummary"
+        },
+        "outside_weekly_hours": {
+          "type": "boolean"
+        },
+        "instructor_classes": {
+          "$ref": "#/$defs/StudioInvitationClasses"
         }
       },
       "required": [
@@ -35561,6 +35913,12 @@
           "minItems": 1,
           "maxItems": 50,
           "uniqueItems": true
+        },
+        "week_start": {
+          "$ref": "#/$defs/Date"
+        },
+        "include_acceptance": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -36183,6 +36541,20 @@
                   "type": "null"
                 }
               ]
+            },
+            "gender": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "male",
+                    "female"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [],
@@ -36485,6 +36857,14 @@
             },
             "deactivation_effects": {
               "$ref": "#/$defs/RoomDeactivationEffects"
+            },
+            "usage_preference": {
+              "type": "string",
+              "enum": [
+                "group",
+                "private",
+                "both"
+              ]
             }
           },
           "required": [],
@@ -36543,7 +36923,7 @@
           "type": "object",
           "properties": {
             "resource": {
-              "$ref": "#/$defs/ResourceRef"
+              "$ref": "#/$defs/StudioResource"
             },
             "interval": {
               "$ref": "#/$defs/Interval"
@@ -41566,16 +41946,19 @@
           "type": "object",
           "properties": {
             "resource": {
-              "$ref": "#/$defs/ResourceRef"
+              "$ref": "#/$defs/StudioResource"
             },
             "resources": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/ResourceRef"
+                "$ref": "#/$defs/StudioResource"
               },
               "minItems": 1,
               "maxItems": 50,
               "uniqueItems": true
+            },
+            "impact_interval": {
+              "$ref": "#/$defs/Interval"
             }
           },
           "required": [],
@@ -46788,6 +47171,12 @@
           "items": {
             "$ref": "#/$defs/AutomationEmailTemplate"
           }
+        },
+        "availability_impact": {
+          "$ref": "#/$defs/StudioImpact"
+        },
+        "center_version": {
+          "$ref": "#/$defs/PositiveInt"
         }
       },
       "required": [
@@ -49202,6 +49591,15 @@
             },
             "preserves_reservations": {
               "const": true
+            },
+            "pending_members": {
+              "$ref": "#/$defs/Count"
+            },
+            "active_members": {
+              "$ref": "#/$defs/Count"
+            },
+            "protected_sessions": {
+              "$ref": "#/$defs/Count"
             }
           },
           "required": [
@@ -50680,6 +51078,24 @@
                           },
                           {
                             "type": "null"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "leader": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "follower": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "required": [
+                              "leader",
+                              "follower"
+                            ],
+                            "additionalProperties": false
                           }
                         ]
                       }
@@ -52081,6 +52497,24 @@
                           },
                           {
                             "type": "null"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "leader": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "follower": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "required": [
+                              "leader",
+                              "follower"
+                            ],
+                            "additionalProperties": false
                           }
                         ]
                       }
@@ -53464,7 +53898,7 @@
           ]
         },
         "catalog_version": {
-          "const": 25
+          "const": 26
         },
         "fields": {
           "type": "array",
@@ -53519,7 +53953,7 @@
               "$ref": "#/$defs/UserSettingsValues"
             },
             "catalog_version": {
-              "const": 25
+              "const": 26
             }
           },
           "required": [
@@ -53537,7 +53971,7 @@
               "$ref": "#/$defs/MemberSettingsValues"
             },
             "catalog_version": {
-              "const": 25
+              "const": 26
             }
           },
           "required": [
@@ -53555,7 +53989,7 @@
               "$ref": "#/$defs/CenterSettingsValues"
             },
             "catalog_version": {
-              "const": 25
+              "const": 26
             }
           },
           "required": [
@@ -53573,7 +54007,7 @@
               "$ref": "#/$defs/OrganizationSettingsValues"
             },
             "catalog_version": {
-              "const": 25
+              "const": 26
             }
           },
           "required": [
@@ -53591,7 +54025,7 @@
               "$ref": "#/$defs/PlatformSettingsValues"
             },
             "catalog_version": {
-              "const": 25
+              "const": 26
             }
           },
           "required": [
@@ -55014,24 +55448,46 @@
       "type": "string",
       "enum": [
         "male",
-        "female"
+        "female",
+        "leader",
+        "follower"
       ]
     },
     "CategoryCapacities": {
-      "type": "object",
-      "properties": {
-        "male": {
-          "$ref": "#/$defs/Count"
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "male": {
+              "$ref": "#/$defs/Count"
+            },
+            "female": {
+              "$ref": "#/$defs/Count"
+            }
+          },
+          "required": [
+            "male",
+            "female"
+          ],
+          "additionalProperties": false
         },
-        "female": {
-          "$ref": "#/$defs/Count"
+        {
+          "type": "object",
+          "properties": {
+            "leader": {
+              "$ref": "#/$defs/Count"
+            },
+            "follower": {
+              "$ref": "#/$defs/Count"
+            }
+          },
+          "required": [
+            "leader",
+            "follower"
+          ],
+          "additionalProperties": false
         }
-      },
-      "required": [
-        "male",
-        "female"
-      ],
-      "additionalProperties": false
+      ]
     },
     "SessionCapacity": {
       "type": "object",
@@ -55864,6 +56320,20 @@
           ],
           "pattern": "^\\+[1-9][0-9]{7,14}$",
           "maxLength": 16
+        },
+        "gender": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "male",
+                "female"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -60968,6 +61438,13 @@
         },
         "assistant": {
           "type": "boolean"
+        },
+        "preferred_role": {
+          "type": "string",
+          "enum": [
+            "leader",
+            "follower"
+          ]
         }
       },
       "required": [
@@ -63506,16 +63983,51 @@
             "document",
             "report"
           ]
+        },
+        "page": {
+          "$ref": "#/$defs/Page"
         }
       },
       "required": [
         "client_api_version",
         "request_id",
-        "scope_key",
-        "code",
-        "channel"
+        "scope_key"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "code",
+            "channel"
+          ],
+          "not": {
+            "required": [
+              "page"
+            ]
+          }
+        },
+        {
+          "required": [
+            "page",
+            "org_id",
+            "center_id"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "code"
+                ]
+              },
+              {
+                "required": [
+                  "channel"
+                ]
+              }
+            ]
+          }
+        }
+      ]
     },
     "Request_content_catalog_save": {
       "type": "object",
@@ -63812,6 +64324,22 @@
         },
         "as_of": {
           "$ref": "#/$defs/Instant"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioContentRow"
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OpaqueToken"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -69608,6 +70136,26 @@
               "type": "null"
             }
           ]
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "file",
+            "digital"
+          ]
+        },
+        "draft_requirements": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/DocumentRequirement"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -69704,6 +70252,22 @@
               "type": "null"
             }
           ]
+        },
+        "required_version": {
+          "$ref": "#/$defs/PositiveInt"
+        },
+        "evidence_version": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PositiveInt"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "document_name": {
+          "$ref": "#/$defs/Text"
         }
       },
       "required": [
@@ -69946,10 +70510,7 @@
           "if": {
             "properties": {
               "view": {
-                "enum": [
-                  "versions",
-                  "acceptances"
-                ]
+                "const": "versions"
               }
             }
           },
@@ -75971,6 +76532,280 @@
       "required": [
         "operation",
         "values"
+      ],
+      "additionalProperties": false
+    },
+    "StudioLink": {
+      "type": "object",
+      "properties": {
+        "person_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "class_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "person_id",
+        "class_id"
+      ],
+      "additionalProperties": false
+    },
+    "StudioDiscipline": {
+      "type": "object",
+      "properties": {
+        "paired": {
+          "type": "boolean"
+        },
+        "duration_minutes": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "default_room_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "suggested_room_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "suggested_duration_minutes": {
+          "$ref": "#/$defs/PositiveInt"
+        },
+        "version": {
+          "$ref": "#/$defs/PositiveInt"
+        },
+        "state": {
+          "$ref": "#/$defs/RecordState"
+        },
+        "instructors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioLink"
+          }
+        }
+      },
+      "required": [
+        "paired",
+        "duration_minutes",
+        "default_room_id",
+        "suggested_room_id",
+        "suggested_duration_minutes",
+        "version",
+        "state",
+        "instructors"
+      ],
+      "additionalProperties": false
+    },
+    "StudioInstructorIds": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FtkUuid"
+      }
+    },
+    "StudioResource": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "room",
+            "person",
+            "center"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/FtkUuid"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "StudioImpactRow": {
+      "type": "object",
+      "properties": {
+        "session_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "starts_at": {
+          "$ref": "#/$defs/Instant"
+        },
+        "ends_at": {
+          "$ref": "#/$defs/Instant"
+        },
+        "reservations": {
+          "$ref": "#/$defs/Count"
+        },
+        "pending_offers": {
+          "$ref": "#/$defs/Count"
+        },
+        "confirmed": {
+          "type": "boolean"
+        },
+        "version": {
+          "$ref": "#/$defs/PositiveInt"
+        }
+      },
+      "required": [
+        "session_id",
+        "starts_at",
+        "ends_at",
+        "reservations",
+        "pending_offers",
+        "confirmed",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "StudioImpact": {
+      "type": "object",
+      "properties": {
+        "sessions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioImpactRow"
+          }
+        },
+        "total": {
+          "$ref": "#/$defs/Count"
+        },
+        "reservations": {
+          "$ref": "#/$defs/Count"
+        },
+        "pending_offers": {
+          "$ref": "#/$defs/Count"
+        },
+        "center_version": {
+          "$ref": "#/$defs/PositiveInt"
+        },
+        "proof": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "sessions",
+        "total",
+        "reservations",
+        "pending_offers",
+        "center_version",
+        "proof"
+      ],
+      "additionalProperties": false
+    },
+    "StudioClassIds": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FtkUuid"
+      },
+      "maxItems": 200,
+      "uniqueItems": true
+    },
+    "StudioInvitationClasses": {
+      "type": "object",
+      "properties": {
+        "requested": {
+          "$ref": "#/$defs/StudioClassIds"
+        },
+        "applied": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StudioClassIds"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "skipped": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StudioClassIds"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "requested",
+        "applied",
+        "skipped"
+      ],
+      "additionalProperties": false
+    },
+    "StudioContentRow": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/Text"
+        },
+        "name": {
+          "$ref": "#/$defs/Text"
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "document"
+          ]
+        },
+        "language": {
+          "$ref": "#/$defs/Text"
+        },
+        "revision": {
+          "$ref": "#/$defs/PositiveInt"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "published",
+            "draft",
+            "retired",
+            "invalidated"
+          ]
+        },
+        "version": {
+          "$ref": "#/$defs/PositiveInt"
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "channel",
+        "language",
+        "revision",
+        "state",
+        "version"
       ],
       "additionalProperties": false
     }
@@ -127670,6 +128505,66 @@
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_center_discipline_set/properties/default_room_id/anyOf/0",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/StudioLink/properties/person_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/StudioLink/properties/class_id/anyOf/0",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/StudioDiscipline/properties/default_room_id/anyOf/0",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/StudioInstructorIds/items",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/StudioResource/properties/id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/StudioImpactRow/properties/session_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/StudioClassIds/items",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_account_access_send/properties/instructor_class_ids/items",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/StudioDiscipline/properties/suggested_room_id/anyOf/0",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
       }
     ],
     "open_product_decisions": [],
@@ -128192,7 +129087,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 422,
+      "migration_count": 428,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {

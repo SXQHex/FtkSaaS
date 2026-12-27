@@ -745,6 +745,9 @@ test('XREQ027 resource selectors require an explicit version and keep discovery 
  const prior=JSON.parse(fs.readFileSync('database/settings-catalog-v17.sql','utf8').split("$fields$select '")[1].split("'::jsonb$fields$")[0].replaceAll("''","'"));
  const keys=['program_templates','event_templates','collection_templates','crm_templates','automation_templates'];
  assert.deepEqual(current.filter(f=>!keys.includes(f.key)),prior);assert.equal(current.filter(f=>keys.includes(f.key)).length,10);
+ for(const field of current.filter(f=>f.key==='program_templates')){
+  field.schema.items.properties.defaults.properties.capacity.properties.categories.anyOf.push({type:'object',properties:{leader:{type:'integer',minimum:0},follower:{type:'integer',minimum:0}},required:['leader','follower'],additionalProperties:false});
+ }
  for(const field of current.filter(f=>keys.includes(f.key))){assert.deepEqual(field.default,[]);assert.deepEqual(p.$defs[field.scope==='center'?'CenterSettingsValues':'OrganizationSettingsValues'].properties[field.key],field.schema);}
  const inherited=['report_templates','import_templates','agreement_templates','permission_templates','event_templates','collection_templates','crm_templates','automation_templates'];
  const request={client_api_version:1,request_id:id,org_id:id,center_id:id,operation_key:id,scope:'center',expected_version:0,patch:{},inherit_fields:inherited};
@@ -829,7 +832,13 @@ test('S10 shares unchanged large validators without changing scope-specific wire
   const scope={member:'Member',center:'Center',organization:'Organization'}[field.scope];
   assert.deepEqual(resolve(p.$defs[scope+'SettingsValues'].properties[field.key]),field.schema);
  }
- assert.equal(config.version,25);assert.equal(config.fields.length,122);
+ {
+  const source=fs.readFileSync(new URL('../supabase/migrations/20261129161554_route_settings_reads.sql',import.meta.url),'utf8');
+  const version=Number(source.match(/'catalog_version',(\d+)/)[1]);
+  const config={version,fields:JSON.parse(fs.readFileSync(new URL('../database/settings-catalog-v'+version+'.sql',import.meta.url),'utf8').split("$fields$select '")[1].split("'::jsonb$fields$")[0].replaceAll("''","'"))};
+  assert.equal(config.version,25);assert.equal(config.fields.length,122);
+ }
+ assert.equal(config.version,26);assert.equal(config.fields.length,122);
  const sql=['settings-catalog-v20','lesson-request-actionability','settings-negative-delegation','settings-work-alerts','settings-application-forms','settings-discipline-effects','settings-work-calendar'].map(n=>fs.readFileSync('database/'+n+'.sql','utf8').replace('begin;\n','').replace(/commit;\n$/,'')).join('');
  assert.equal(fs.readFileSync('supabase/migrations/20261111210453_s10_settings_completion.sql','utf8'),'-- S10 accepted settings consumers; existing migrations remain immutable.\nbegin;\n'+sql+'commit;\n');
 });

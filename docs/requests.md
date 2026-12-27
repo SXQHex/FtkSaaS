@@ -98,7 +98,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-098 | Frontend · Denetim | Backend | [Denetim ve işlem satırlarının bütün bilgi ihtiyacı](#xreq-098) · [WF00](workflows.md#wf00) | Merkez yöneticisi, kim yapmış olursa olsun merkezin bütün işlemlerini iki sekmede kişi, konu ve değişiklikle görür ve arar | Backend birinci dilimi [PR 652](https://github.com/SXQHex/FtkSaaS/pull/652) ile teslim edildi · ikinci dilim [PR 655](https://github.com/SXQHex/FtkSaaS/pull/655) ile teslim edildi · üçüncü dilim [PR 656](https://github.com/SXQHex/FtkSaaS/pull/656) ile teslim edildi · adsız konu [PR 657](https://github.com/SXQHex/FtkSaaS/pull/657) ile teslim edildi · Tamamlanan sayısı ve kayıt türü düzeltmesi adayda · [frontend işi](#xreq-098-backend) hazır | Frontend tarafı [PR 649](https://github.com/SXQHex/FtkSaaS/pull/649) · [Backend değerlendirmesi](#xreq-098-backend) |
 | XREQ-099 | Frontend · Denetim | Backend | [İşlemler listesini önizlemeli ve uzun süren işlerle sınırlama](#xreq-099) · [WF00](workflows.md#wf00) | İşlemler sekmesi yalnız önizlemeden geçen, onay bekleyen ve arka planda süren işleri, bitenleriyle birlikte listeler ve sayar | Backend [PR 660](https://github.com/SXQHex/FtkSaaS/pull/660) ile teslim edildi · frontend uygulaması [PR 659](https://github.com/SXQHex/FtkSaaS/pull/659) · kullanıcı 23 Aralık 2026'da gerçek ekranda kabul etti | [Kapsam ve kabul](#xreq-099) |
 | XREQ-100 | Frontend · Denetim | Backend | [Denetim kaydı okumasını yalnız istenen sayfayla sınırlama](#xreq-100) · [WF00](workflows.md#wf00) | Denetim kaydının ilk sayfası, kayıt sayısı artsa da aynı sürede gelir ve süre sınırına takılmaz | Backend [PR 663](https://github.com/SXQHex/FtkSaaS/pull/663) ile teslim edildi · frontend tarafı hazır | [Kapsam ve kabul](#xreq-100) |
-| XREQ-101 | Frontend · Belgeler | Backend | [Belgeler ekranının toplu okumaları](#xreq-101) · [WF11](workflows.md#wf11) · `document_directory_get_v1`, `document_publication_preview_v1`, `content_catalog_get_v1` | Kabul durumu ve İçerik kataloğu merkez genelinde sayfalı okunur; önizleme, kabul etmesi gereken üye sayısını verir | Backend değerlendirmesi bekliyor | [Kapsam ve kabul](#xreq-101) |
+| XREQ-101 | Frontend · Belgeler | Backend | [Belgeler ekranının toplu okumaları](#xreq-101) · [WF11](workflows.md#wf11) · `document_directory_get_v1`, `document_publication_preview_v1`, `content_catalog_get_v1` | Kabul durumu ve İçerik kataloğu merkez genelinde sayfalı okunur; önizleme, kabul etmesi gereken üye sayısını verir | Backend adayı · Frontend kabulü açık | [Backend değerlendirmesi](#backend-xreq-101) |
 | XREQ-102 | Frontend · Denetim | Backend | [Denetim kaydı ile İşlemler ayrımı](#xreq-102) · [WF00](workflows.md#wf00) · [WF10](workflows.md#wf10) | Her iş denetim kaydında tek satırla görünür; İşlemler yalnız yaşam döngüsü olan işleri gösterir | Backend [PR 667](https://github.com/SXQHex/FtkSaaS/pull/667) ile tamamlandı · frontend tüketimi hazır, kullanıcı kabulü bekleniyor | [Kapsam ve kabul](#xreq-102) · [Backend değerlendirmesi](#xreq-102-backend) |
 | XREQ-103 | Frontend · Denetim | Backend | [Ayrım kuralının kalanı ve yönetici görünümü](#xreq-103) · [WF00](workflows.md#wf00) · [WF10](workflows.md#wf10) | İçe aktarma İşlemler'de, belge yayını denetimde tek satırdır; kalan anlık işlemler bitince yalnız denetimde görünür; yönetici merkezinin giriş ve güvenlik olaylarını görür ve başarısız işi yeniden başlatır | Backend [PR 669](https://github.com/SXQHex/FtkSaaS/pull/669) ile teslim edildi · frontend tüketimi hazır, kullanıcı kabulü bekleniyor | [Kapsam ve kabul](#xreq-103) |
 | XREQ-104 | Frontend · Denetim | Backend | [Denetim ve İşlemler, tek ve son talep](#xreq-104) · [WF00](workflows.md#xreq-104) | İşlemler yalnız başlatıldıktan sonra süren işleri gösterir; bildirim, hesap ve organizasyon silme, veri dışa aktarma aynı kümededir; denetim satırı gerekçesini ve İşlemler karşılığını taşır | Backend main'de · frontend adayı PR 671'dedir, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-104) · [Backend değerlendirmesi](#xreq-104-backend) |
@@ -107,6 +107,8 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-107 | Backend · Varsayılan personel izinleri | Frontend | [Ekipte okuma izinleri, aday üstlenme ve tahsilatta borç](#xreq-107) · [WF02](workflows.md#wf02) · [WF16](workflows.md#wf16) | Ekip ekranı dört okuma iznini gösterir ve bağlı değişiklikleri yeniden okur; CRM'de yazılabilir adaylar ayrılır; tahsilat yapan personel borcu görür | Backend [PR 688](https://github.com/SXQHex/FtkSaaS/pull/688) ile main'de · frontend adayı hazır, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-107) |
 | XREQ-109 | Backend · Sahibin merkez yetkisi | Frontend | [Sahibi her merkezde yönetici olarak gösterme](#xreq-109) · [WF02](workflows.md#wf02) · `organizations_list_v1` | Sahip, kendisini merkez yöneticisi atamadan merkezin bütün ekranlarını kullanır; organizasyon yöneticisi görünümü değişmez | Backend tamamlandı (PR 691) · frontend adayı hazır, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-109) |
 | XREQ-110 | Backend · Plan satış durumu | Frontend | [Planları satışa açma ve kapatma](#xreq-110) · [WF17](workflows.md#wf17) · `platform_plan_sale_set_v1` · `platform_directory_get_v1(view:plan_sales)` | Platform yetkilisi her planın satış durumunu görür ve değiştirir; kapalı plan yeni kuruluşta ve plan geçişinde sunulmaz | Backend adayı hazır · frontend adayı hazır, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-110) |
+| XREQ-111 | Frontend · Stüdyo | Backend | [Stüdyo kaynakları, kapanış etkisi ve anlaşma tahmini](#xreq-111) · [WF02](workflows.md#wf02) · [WF03](workflows.md#wf03) · [WF14](workflows.md#wf14) | Yetkili kullanıcının hangi değerleri okuyup değiştirebileceği ve sonuçları nasıl doğrulayacağı belirlenir | Backend adayı · Frontend kabulü açık | [Backend değerlendirmesi](#backend-xreq-111) |
+| XREQ-112 | Frontend · Stüdyo | Backend | [Eğitmen davetinde ders atama](#xreq-112) · [WF04](workflows.md#wf04) · [WF03](workflows.md#wf03) | Yetkili yönetici dersleri davetle kaydeder. Eğitmen daveti kabul ettiğinde dersler otomatik atanır | Backend adayı · Frontend kabulü açık | [Backend değerlendirmesi](#backend-xreq-112) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -1788,6 +1790,12 @@ Talep kabul edildi ve üç dilime ayrıldı; açık iş ve kabul [backend planı
 
 **Kabul.** Kabul durumu sekmesi belge sayısından bağımsız sayıda istekle açılır, sayfalar arasında üye ve belge satırı tekrarlanmaz. İçerik kataloğu tek okumayla listelenir. Önizlemedeki üye sayısı, yayından sonra dizinin `pending_members` değeriyle eşittir.
 
+<a id="backend-xreq-101"></a>
+
+### Backend değerlendirmesi — XREQ-101
+
+[WF11](workflows.md#wf11) merkez listesinde kişi ve belgeyi tekilleştirir. Gereken ve kabul edilen sürüm numaraları, belge biçimi, taslak seçimleri, katalog sayfası ve yayının üye ve seans sayıları mevcut çağrılarda okunur. [Dizin kabulü](../apps/backend/tests/document-directory-acceptance.mjs) aynı kişinin birden çok bağlamını ve geçmişi ayrı sınar.
+
 ## XREQ-102
 
 **Frontend talebi, 23 Aralık 2026 · [Denetim](../apps/web/design-reference/index.html#denetim).** Kullanıcının ayrım kuralı: Denetim kaydı yapılmış her değişikliğin değişmez izidir. İşlemler yaşam döngüsü olan işleri gösterir: önizleme, onay, arka planda çalışma, kısmi tamamlanma, yeniden deneme ve hata. Denetimde ara durum geçişi tutulmaz; başlangıç satırı yeterlidir, sonuç yalnız başarısızlıkta eklenir.
@@ -2083,3 +2091,41 @@ F, `audit_center_export_v1` yanıtı `{"job_id":"01a2…61","state":"queued"}` b
 - **Seçenekler.** Kuruluş, yükseltme ve düşürme listeleri yalnız sunucunun döndürdüğü planları gösterir. Kapalı planı kullanan müşteriye uyarı çıkmaz.
 - **Denetim.** İşlem listesi ve Türkçe etiket eklendi.
 - **Kabul.** Sentetik veriyle doğrulandı. Gerçek ortam kabulü açık.
+
+<a id="xreq-111"></a>
+
+## XREQ-111
+
+**Frontend talebi · Stüdyo.** [Hedef çizim](../apps/web/design-reference/index.html#studyo) ile yayımlanmış işlemlerin ayrıldığı aşağıdaki noktalar için desteklenen okuma, yetki ve varsa yazma sırasını netleştirelim. Bu talep ürün kararı veya uygulama onayı içermez.
+
+- **Eğitmen daveti.** [XREQ-112](#xreq-112) kapsamında ayrı takip edilir.
+- **Ders ve salon.** Ders türüne kalıcı süre, kontenjan ve varsayılan salon, salona kullanım türü tanımlanabilir mi? Destekleniyorsa bu değerler yeni programda ön doldurma için kullanılabilir mi? Merkezin ders ve eğitmen bağları, tek tek kişi sorgulamadan topluca okunabilir mi?
+- **Uygunluk ve kapanış.** Kaynak ve dönem değişikliğinden önce etkilenen seansları ve rezervasyon sayılarını doğrulayacak bir önizleme var mı? Tüm merkezi kapatma, seans iptali, hak iadesi ve bildirim seçeneklerinden hangileri destekleniyor? [Mevcut kapanış okumasında](workflows.md#wf03) gizli gerekçe korunur.
+- **Anlaşmalar.** Yönetici için haftalık tahmin ve eğitmenin belge kabul durumu hangi kaynaktan okunabilir? Sürüm, ders formatı ve katılım değiştiğinde geçerli tutarın dayanağı belirlenmeli. Tahmin kesinleşmiş hakedişe eklenmez.
+
+<a id="backend-xreq-111"></a>
+
+### Backend değerlendirmesi — XREQ-111
+
+[WF02](workflows.md#wf02) Tatil ve İzinler için etki okumasını ve yönetici kararlarını, [WF03](workflows.md#wf03) salon ve kontenjan önerilerini, [WF04](workflows.md#wf04) isteğe bağlı kişi ve üye alanlarını, [WF14](workflows.md#wf14) haftalık tahmin ile belge durumunu tanımlar. [Seans kabulü](../apps/backend/tests/program-session-lifecycle.test.mjs) salon değişikliğini, haftalık uygunluğu, izin onayını, hak iadesini ve tahmini sınar.
+
+<a id="xreq-112"></a>
+
+## XREQ-112
+
+**Frontend talebi · Eğitmen davetinde ders atama.** Yetkili yönetici, **Eğitmen ekle** ekranında dersleri seçip daveti gönderir. Seçimler davete bağlı olarak sunucuda saklanır. Eğitmen daveti doğrulanmış hesabıyla kabul ettiğinde eğitmen rolü ve seçilen ders atamaları etkinleşir. Yönetici yeniden seçim, onay veya kayıt yapmaz.
+
+**Mevcut durum.** [WF04](workflows.md#wf04) bekleyen ekip rollerini davet kabulünde etkinleştirir. Davet isteği ders listesi taşımaz. Ders atamaları [WF03](workflows.md#wf03) kapsamındaki ayrı işlemlerle yapılır.
+
+**Kabul ölçütleri**
+
+- Davet başka cihazda veya yeni oturumda açıldığında ilk seçimler sunucuda korunur. Kabulden önce ders atamaları etkin değildir.
+- Geçerli davet kabul edildiğinde aynı merkezin seçilen dersleri eğitmene atanır. Yeniden deneme ikinci bir atama oluşturmaz.
+- İptal edilmiş, süresi geçmiş veya yenisiyle değiştirilmiş davet eski seçimleri uygulamaz.
+- Davet gönderme, rol ve ders atama yetkileri ile plan ve merkez sınırları korunur. Dersler kabulden önce değişirse uygulanamayan seçimin ve davetin durumu backend değerlendirmesinde netleştirilir.
+
+<a id="backend-xreq-112"></a>
+
+### Backend değerlendirmesi — XREQ-112
+
+[WF04](workflows.md#wf04) kapsamında eğitmen rolü ve sınıf seçimleri davete bağlıdır. Geçerli sınıflar doğrulanmış kabulde etkinleşir. Atlanan seçimler yöneticiye döner. Her seans görevi ayrıca teklif ve onay gerektirir. [Davet kabulü](../apps/backend/tests/team-invitation-and-manager-revocation-acceptance.mjs) seçimlerin kabul öncesi etkisizliğini ve kabul sırasında değişen sınıfı sınar.

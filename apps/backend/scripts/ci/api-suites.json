@@ -73,7 +73,7 @@
         {
           "line": 1,
           "path": "apps/backend/tests/starter-preparation-acceptance.mjs",
-          "sha256": "a9c5e22937d0c23c39faccb1ee066f036b9095743b036d3a69122f7b891c9a63"
+          "sha256": "21a7b4cfac115d77b9b209a169511ab696696d6f463da293dc6f44428e1e632f"
         }
       ],
       "estimated_seconds": 960.91
@@ -390,12 +390,12 @@
         {
           "line": 538,
           "path": "apps/backend/tests/report-finance-tracking-acceptance.mjs",
-          "sha256": "216fca073237f32380659e5e9e4811ec9bd74336e0fc1eb6783a639c9ba1a48c"
+          "sha256": "0f2b55802af8cf917bcc234bfed494ad57a2e834189c8bfc0bf8a105be0738a8"
         },
         {
           "line": 539,
           "path": "apps/backend/tests/document-directory-acceptance.mjs",
-          "sha256": "88f442b7bfc67d0d97318285b6e40562fd0572530de82391b56e6514d2aeda93"
+          "sha256": "ebad4be5de5104f289d979de456e19114834922d2de8781e83da548bd29d81f8"
         },
         {
           "line": 540,
@@ -713,7 +713,7 @@
     },
     {
       "path": "apps/backend/tests/program-session-lifecycle.test.mjs",
-      "sha256": "c41a370f6e44d4e993e2fab66d512926c42e70bb4a7b96275e38082fa8d25df1",
+      "sha256": "120dc60500269b80e5841f17c3a12088f5f1fc16a2ac88821e18925b79226e18",
       "shared": [
         [
           1,
@@ -743,7 +743,7 @@
           "ranges": [
             [
               609,
-              727
+              870
             ]
           ]
         }
@@ -1311,7 +1311,7 @@
         {
           "line": 323,
           "path": "apps/backend/tests/team-invitation-and-manager-revocation-acceptance.mjs",
-          "sha256": "0d10aa4b2e899c024b831341054262c73442e7cfaa208c1b6c3e9c3078696cfd"
+          "sha256": "26d486a0aa74aa10b6f0a637fb67bed24cfe1ab8aa6df4615dfd03f6956dad44"
         },
         {
           "line": 324,

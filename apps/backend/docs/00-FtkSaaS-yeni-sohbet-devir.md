@@ -1,5 +1,9 @@
 # Güncel kaynak ve kabul
 
+## Belgeler, Stüdyo ve eğitmen daveti
+
+[XREQ-101](../../../docs/requests.md#backend-xreq-101), [XREQ-111](../../../docs/requests.md#backend-xreq-111) ve [XREQ-112](../../../docs/requests.md#backend-xreq-112) aynı backend adayında. Altı migration mevcut işlemleri genişletir. Yerel kabul kapsamı belge listesi ve yayın sayımı, davet ve sınıf bağları, hesap ve üyelik tercihleri, salon geçişi, tatil, izin ve haftalık tahmindir. PR kontrolleri, geliştirme dağıtımı ve gerçek istemci kabulü ayrı izlenir.
+
 ## Davetten hesap açma
 
 Hesabı olmayan davetli, e-postadaki bağlantıdan yalnız parola belirleyerek katılır. Akışın sahibi [WF04](../../../docs/workflows.md#wf04). Migration `20261223210000_invitation_account_start` iki anonim işlem ekler; tablo değişikliği yoktur. Gerçek yerel Auth ile kabul testi `invitation-account-start-acceptance` dosyasındadır. Development ortamına dağıtım ve gerçek davet postasıyla deneme henüz yapılmadı. Yeni davet ekranı bu işlemleri çağırdığı için backend dağıtımı ekrandan önce gelir.
