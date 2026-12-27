@@ -717,6 +717,40 @@ test('Session capacity revision: total, categories, explicit override and physic
   await mut(operation,{resource,action:'cancel',expected_version:saved.version,reason:'Holiday lifted',exception_id:saved.primary_id});
   assert.equal(await state(),'cancelled');
  });
+ await t.test('one holiday cancels multiple booked sessions beyond the RPC UUID bank and replays once',async()=>{
+  const operation='availability_exception_save_v1',resource={kind:'center',id:center};
+  const start=+at+4*86400000,hour=3600000;
+  const interval={starts_at:new Date(start).toISOString(),ends_at:new Date(start+3*hour).toISOString()};
+  const sessions=[],reservations=[];
+  for(let i=0;i<3;i++){
+   const slot={starts_at:new Date(start+i*hour).toISOString(),ends_at:new Date(start+(i+1)*hour).toISOString()};
+   const session=(await mut('session_create_v1',{...input,interval:slot,capacity:{total:3}})).primary_id;
+   sessions.push(session);
+   for(const member of people.slice(0,2)){
+    reservations.push((await mut('reservation_create_v1',{session_id:session,person_id:member.p,mode:'flexible'})).primary_id);
+   }
+  }
+  const {availability_impact:impact}=await must(owner,'management_state_get_v1',scope({operation,selector:{operation,key:{resource,impact_interval:interval}}}));
+  assert.equal(impact.total,3);
+  assert.equal(impact.reservations,6);
+  const command={resource,interval,session_action:'cancel',reason:'Bulk holiday',expected_version:impact.center_version,impact_proof:impact.proof};
+  const operation_key=key(),request=scope({client_api_version:1,request_id:key(),operation_key,...command});
+  // Supply enough IDs for the command envelope, fewer than the former cancellation loop needed.
+  await db.query('begin');
+  let result;
+  try{
+   await db.query("set local request.jwt.claim.role='service_role'");
+   [{result}]=await rows('select api_v1.availability_exception_save_v1($1,$2,$3,$4,$5) result',[request,owner.id,owner.session_id,Array.from({length:32},key),{verified_aal:'aal1'}]);
+   assert.equal(result.ok,true,JSON.stringify(result));
+   await db.query('commit');
+  }catch(err){await db.query('rollback');throw err;}
+  const replay=await mut(operation,command,operation_key);
+  assert.equal(replay.replayed,true);
+  assert.equal(replay.primary_id,result.data.primary_id);
+  assert.equal((await rows("select count(*)::int n from core.sessions where id=any($1) and state='cancelled'",[sessions]))[0].n,3);
+  assert.equal((await rows("select count(*)::int n from core.entitlement_allocations where reservation_id=any($1) and state='released'",[reservations]))[0].n,6);
+  assert.equal((await rows("select count(*)::int n from core.notifications where org_id=$1 and subject_id=any($2) and kind='session_cancelled_by_center'",[org,sessions]))[0].n,6);
+ });
  await t.test('single total/category DTO and physical room validation',async()=>{
   const view=await must(owner,'session_get_v1',scope({session_id:sid}));assert.equal(view.capacity.total,2);assert.deepEqual(view.capacity.categories,input.capacity.categories);assert.equal(view.capacity.remaining,2);assert.equal(view.capacity.room_capacity,3);assert(!('nominal' in view));assert(!('maximum' in view));
   await fail('session_capacity_set_v1',{session_id:sid,expected_version:1,capacity:{total:4},reason:'Exceeds physical room'},'CAPACITY_FULL');

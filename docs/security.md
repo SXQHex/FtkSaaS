@@ -1,6 +1,6 @@
 # Güvenlik kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `cb71f978699684f833a8d88e16cca3a7b9bb9554cbbede5dc06670cd3d6727e6`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `6ce3e9438e508d29045f6fb28dfb887199a18e36a31b0d70112ebdf9ab090423`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 İnsan istemci native Auth ile JWT doğrulanan Edge yolunu, düz merkez listesi ise [istemci protokolündeki](client-integration.md) Data API yolunu kullanır. Canlı oturum/MFA/tenant/rol/plan denetlenir. İstemci erişimi core/private ve service-only RPC dışında kalır. Worker ve public credential transport ayrı yetki yollarıdır. [Teknik sözleşme](contracts/02-FtkSaaS-teknik-sozlesme.md) ve [iş akışları](workflows.md#wf00) normatif ayrıntıyı taşır.
 
@@ -616,7 +616,7 @@ Aşağıdaki liste güvenlik DDL içeren kaynak dosyalarıdır; son policy/grant
 | [20261226030000_audit_subject_scopes_by_table.sql](../apps/backend/supabase/migrations/20261226030000_audit_subject_scopes_by_table.sql) | `52d5d2b760d0f6fb3133371748f3fdf1aaae607c8ba80f92dd8533da62905402` |
 | [20261226123558_studio_session_defaults.sql](../apps/backend/supabase/migrations/20261226123558_studio_session_defaults.sql) | `670f6c63e33727c5be202c03ce1860d1c88e8e3a1a36b692a73be12815e8e477` |
 | [20261226124021_optional_person_details.sql](../apps/backend/supabase/migrations/20261226124021_optional_person_details.sql) | `6714a35aca985bb8f78b73d2b72e4c21b455f837823a7d48363b4d8fda4dd593` |
-| [20261226124343_studio_availability.sql](../apps/backend/supabase/migrations/20261226124343_studio_availability.sql) | `6f41c4752ce18c75e850290abc80ec2c02b120740615334bceeb7d1c87b03af6` |
+| [20261226124343_studio_availability.sql](../apps/backend/supabase/migrations/20261226124343_studio_availability.sql) | `454788f7d6830200075d2519a5de966998523f36f28e59432daa4a919d994232` |
 | [20261226124703_invitation_class_defaults.sql](../apps/backend/supabase/migrations/20261226124703_invitation_class_defaults.sql) | `0da3f5fa0221ecec6354c9bc5d59dfada36e69ec085fc84c3b003a307a54f134` |
 | [20261226174525_document_directory_studio.sql](../apps/backend/supabase/migrations/20261226174525_document_directory_studio.sql) | `8331aacfc1f3b9925729070ccffcc0fa6742d1be5769a6360071b58fcb5158c7` |
 | [20261226174802_weekly_agreement_signal.sql](../apps/backend/supabase/migrations/20261226174802_weekly_agreement_signal.sql) | `450d36d0ad811d6f3909263f1597fb2eb4f3d54a1baa968e367077c1dba69237` |

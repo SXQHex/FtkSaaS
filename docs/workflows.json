@@ -377,8 +377,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "c6962342bdcb1173ed2b44d4cf52138c794b2254cbd94d327754462ba52a6a6a",
-        "reason": "XREQ-098 ayar sıfırlama testi 75 dakikadan 50 dakikaya geçişi ve önizlemedeki grubun uygulama kaydını doğruluyor. Denetim davranışı aynı."
+        "fingerprint": "098c2031b3ee886b310b32e81885b05a25d51a82a1b91fad0f50fff9a8bb1fb9",
+        "reason": "Tatil iptalinde sunucu gerekli kimlikleri kayıt başına üretir. Yazma zarfı ve tekrar güvenliği korunur."
       }
     },
     {
@@ -644,8 +644,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "45a44a920ea4d88f5b2681beec7f5ebe663157529dac67e6cdb3833d2e319721",
-        "reason": "Haftalık öneri, yönetici tatili, eğitmen izni, kapsam önizlemesi ve hak iadesi sınırları açıklandı."
+        "fingerprint": "5dd7735e1e6af27180aba3aa7a6f1fbac232d2d03131a9df14400a8ef119587f",
+        "reason": "Tatil iptalinde doğrulanan kapsam, hak iadesi ve bildirim tercihi korunur. Kimlikler iptal sırasında üretilir."
       }
     },
     {
@@ -790,8 +790,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "12c520e479b2b27253b6e27d023c6db6dd3ef3758b9d932898f7332331581224",
-        "reason": "Ders varsayılanları, eşli kontenjan, yalnız salon değişimi ve mevcut görevlerin korunması incelendi."
+        "fingerprint": "9a5d8786a733138838b3f4fcde58d2d64301e9f9e731ffb12b3b1b227e8fc817",
+        "reason": "Toplu tatil iptali, RPC kimlik dizisine sığmayan seanslarda da aynı işlem içinde tamamlanır. Tekil seans iptali aynı yolu korur."
       }
     },
     {
@@ -1108,8 +1108,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "775b4f4e5fc8e08086b33d22e1fd9622dfa16f887ecd37c9fe138ba4bc89cb18",
-        "reason": "Satışa sabitlenmiş belge gereksinimleri korunur. Yeni yayın sayımı WF11 içindedir, hak kullanım akışı aynı."
+        "fingerprint": "e442f81e3c4b56bda094546528dbbab5833958fbadb1b49ca63753c05999ea38",
+        "reason": "Tatil iptali hak iadesi için mevcut tüketiciyi kullanır. Ek kimlikler kayıt başına üretildiğinde hak muhasebesi değişmez."
       }
     },
     {
@@ -1254,8 +1254,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "2bc6de954f123b6674e5231fdb1b5ff49dbd1fad3c2579193a936069af241f93",
-        "reason": "Kategoriler genişledi. Merkez tatili ile salon kısıtı rezervasyonu etkiler, eğitmen saati tercihi etkilemez."
+        "fingerprint": "4db9725f57662cf4660acdbc624105b7b0dda87ad1a4e340768c13524ca01d85",
+        "reason": "Toplu tatil iptalinde rezervasyon ve hak iadesi aynı işlemde tamamlanır. Mevcut rezervasyon koşulları korunur."
       }
     },
     {
@@ -2571,8 +2571,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "0803fdf387fe0cc4f22be67a2882407e4b72466c5d257c982621c0096fadfe72",
-        "reason": "Bekleme kaydı seçilen rolü taşır. Hak kontrolü ve kesin rezervasyona geçiş zamanı korunuyor."
+        "fingerprint": "615c6a10e5a5b25854d56eb1d04ba281f588bb1c53ed1d1f60d075ba8758cb87",
+        "reason": "Tatil iptalinde bekleme listesi ve teklif geçişleri aynı. Bildirim kimlikleri alıcı başına ayrılır."
       }
     },
     {

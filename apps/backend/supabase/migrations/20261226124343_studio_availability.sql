@@ -203,11 +203,15 @@ declare recipient record;v core.reservations;ver bigint;
 begin
  if notify_members then
   for recipient in select person_id from core.reservations where org_id=org and session_id=s.id and state='active' union select person_id from core.waitlist_entries where org_id=org and session_id=s.id and state in ('waiting','offered') union select person_id from core.seat_offers where org_id=org and session_id=s.id and state='active' loop
-   perform private.p02_notice(org,recipient.person_id,s.id,'session_cancelled_by_center',operation,ids,idx);idx:=idx+2;
+   perform private.p02_notice(org,recipient.person_id,s.id,'session_cancelled_by_center',operation,
+     coalesce(ids,private.ops_uuid_bank(2)),case when ids is null then 1 else idx end);
+   idx:=idx+2;
   end loop;
  end if;
   for v in select * from core.reservations where org_id=org and session_id=s.id and state='active' order by id for update loop
-   perform private.lesson_right(org,v.id,false,operation,ids,idx,true);idx:=idx+4;
+   perform private.lesson_right(org,v.id,false,operation,
+     coalesce(ids,private.ops_uuid_bank(4)),case when ids is null then 1 else idx end,true);
+   idx:=idx+4;
    update core.reservations set state='cancelled',cancellation_reason=reason,version=version+1 where org_id=org and id=v.id;
   end loop;
   update core.sessions set state='cancelled',version=version+1 where org_id=org and id=s.id returning version into ver;
@@ -255,19 +259,19 @@ $after$ when 'availability_exception_save_v1' then
    terms:=private.availability_lifecycle(p_operation,r,org,center,person);record_id:=(terms->>'primary_id')::uuid;
    version_n:=(terms->>'version')::bigint;subject:=terms->>'subject';audit_delta:=terms->'audit';
   else
-   terms:=private.studio_exception(org,center,person,r,record_id,operation_id,p_ids);
+   terms:=private.studio_exception(org,center,person,r,record_id,operation_id);
    record_id:=(terms->>'primary_id')::uuid;version_n:=(terms->>'version')::bigint;
    subject:='availability_exceptions';audit_delta:=terms-'primary_id'-'version';
   end if;
 $after$);
 
-create function private.studio_exception(o uuid,c uuid,actor uuid,r jsonb,id_in uuid,operation uuid,ids uuid[])
+create function private.studio_exception(o uuid,c uuid,actor uuid,r jsonb,id_in uuid,operation uuid)
 returns jsonb language plpgsql security invoker set search_path='' as $$
 declare res jsonb:=r->'resource';kind text:=res->>'kind';rid uuid:=(res->>'id')::uuid;
  act text:=coalesce(r->>'action','save');lo timestamptz:=(r#>>'{interval,starts_at}')::timestamptz;
  hi timestamptz:=(r#>>'{interval,ends_at}')::timestamptz;ver bigint;item core.availability_exceptions;
  new_state text:=case act when 'request' then 'pending' when 'reject' then 'rejected' else 'active' end;
- cancel_sessions boolean:=coalesce(r->>'session_action'='cancel',false);cur core.sessions;idx int:=20;affected uuid[];proof text;
+ cancel_sessions boolean:=coalesce(r->>'session_action'='cancel',false);cur core.sessions;affected uuid[];proof text;
 begin
  if act='request' then
   if not private.own_instructor_resource(o,c,actor,res) then perform private.fail('FORBIDDEN');end if;
@@ -306,7 +310,8 @@ begin
  if cancel_sessions then
   for cur in select * from core.sessions q where q.org_id=o and q.center_id=c and q.id=any(affected) order by q.id loop
    perform private.starter_request_guard('session_cancel_preview_v1',jsonb_build_object('center_id',c,'session_id',cur.id),o);
-   idx:=private.studio_cancel_session(o,cur,operation,'Tatil ve İzinler',ids,idx,coalesce((r->>'notify_members')::boolean,true));
+   -- Generate IDs per recipient and reservation without sizing a holiday-wide bank.
+   perform private.studio_cancel_session(o,cur,operation,'Tatil ve İzinler',null,1,coalesce((r->>'notify_members')::boolean,true));
   end loop;
  end if;
  return jsonb_build_object('primary_id',id_in,'version',ver,'state',new_state,'session_action',coalesce(r->>'session_action','keep'),
@@ -328,8 +333,8 @@ grant execute on function private.studio_impact(uuid,uuid,uuid,jsonb,jsonb,jsonb
 revoke all on function private.studio_cancel_session(uuid,core.sessions,uuid,text,uuid[],int,boolean) from public,anon,authenticated;
 grant execute on function private.studio_cancel_session(uuid,core.sessions,uuid,text,uuid[],int,boolean) to service_role;
 
-revoke all on function private.studio_exception(uuid,uuid,uuid,jsonb,uuid,uuid,uuid[]) from public,anon,authenticated;
-grant execute on function private.studio_exception(uuid,uuid,uuid,jsonb,uuid,uuid,uuid[]) to service_role;
+revoke all on function private.studio_exception(uuid,uuid,uuid,jsonb,uuid,uuid) from public,anon,authenticated;
+grant execute on function private.studio_exception(uuid,uuid,uuid,jsonb,uuid,uuid) to service_role;
 
 notify pgrst, 'reload schema';
 commit;
