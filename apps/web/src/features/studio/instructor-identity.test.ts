@@ -66,15 +66,44 @@ describe("instructor person field policy", () => {
       expect.objectContaining({ kind: "profile", version: 4, patch: { display_name: "Changed" } }),
     ]);
   });
-  it.each(["", "changed@example.invalid"])(
-    "discards email fields when preparing an edit (%s)",
-    (email) => {
+  it.each([
+    [0, ""],
+    [0, "changed@example.invalid"],
+    [1, "changed@example.invalid"],
+    [null, "new@example.invalid"],
+    [null, "native@example.invalid"],
+    [2, "changed@example.invalid"],
+    [99, "changed@example.invalid"],
+  ])(
+    "discards email fields when preparing an edit (contact %s, value %s)",
+    (emailContactIndex, email) => {
       const current = base();
-      const draft = { ...instructorEditDraft(current), emailContactIndex: 1, email };
+      const draft = { ...instructorEditDraft(current), emailContactIndex, email };
       expect(instructorEditIntent(scope, current, draft).steps).toEqual([]);
       expect(instructorEditIntent(scope, current, draft).draft).toEqual(
         instructorEditDraft(current),
       );
+    },
+  );
+  it.each(["missing list", "missing policy"])(
+    "sends only the name when the contact list or its policy is incomplete (%s)",
+    (scenario) => {
+      const current = base();
+      if (scenario === "missing list") delete current.person.contacts;
+      else delete current.person.contacts![1]!.field_policy;
+      const draft = {
+        ...instructorEditDraft(current),
+        name: "Changed",
+        emailContactIndex: scenario === "missing list" ? null : 1,
+        email: "changed@example.invalid",
+      };
+      expect(instructorEditIntent(scope, current, draft).steps).toEqual([
+        expect.objectContaining({
+          kind: "profile",
+          version: 4,
+          patch: { display_name: "Changed" },
+        }),
+      ]);
     },
   );
 });

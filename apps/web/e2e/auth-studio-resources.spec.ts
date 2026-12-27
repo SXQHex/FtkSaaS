@@ -216,6 +216,8 @@ test("Studio room availability preserves its resource across a lost acknowledgem
   expect(await page.evaluate("document.documentElement.scrollWidth > innerWidth")).toBe(false);
   expect((await scanAccessibility(page, "room-availability-saved-mobile")).violations).toEqual([]);
   await resource.selectOption(studioIds.instructor);
+  await activate(page.getByRole("button", { name: "Dönem işlemleri", exact: true }));
+  await activate(page.getByRole("menuitem", { name: "1 Kas 2026 – Bitiş yok", exact: true }));
   await expect(page.locator('input[id^="availability-monday-"][id$="-from"]')).toHaveValue("18:00");
   expect(writes).toHaveLength(2);
 });

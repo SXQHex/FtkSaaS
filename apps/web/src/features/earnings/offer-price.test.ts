@@ -23,7 +23,8 @@ it("converts the offer price exactly using the currency precision and rejects in
     "9007199254740993",
   );
   expect(fixedOfferTerms("450", "JPY")?.components[0].amount_minor).toBe("450");
-  for (const value of ["", "0", "-1", "123,456", "1000.25", "92233720368547758.08"])
+  expect(fixedOfferTerms("1.000,25", "TRY")?.components[0].amount_minor).toBe("100025");
+  for (const value of ["", "0", "-1", "123,456", "1000.25", "92233720368547758,08"])
     expect(fixedOfferTerms(value, "TRY")).toBeUndefined();
   expect(fixedOfferTerms("1.10", "JPY")).toBeUndefined();
   expect(fixedOfferTerms("500", "")).toBeUndefined();

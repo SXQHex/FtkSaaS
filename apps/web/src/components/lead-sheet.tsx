@@ -358,8 +358,11 @@ export function LeadSheet({
                     })
                   }
                   aria-invalid={Boolean(errors?.due)}
-                  aria-describedby={errors?.due ? "lead-due-error" : undefined}
+                  aria-describedby={errors?.due ? "lead-due-hint lead-due-error" : "lead-due-hint"}
                 />
+                <FieldDescription id="lead-due-hint" className="sr-only">
+                  {t(($) => $.leads.timezoneHint)}
+                </FieldDescription>
                 <FieldError id="lead-due-error">{errors?.due}</FieldError>
               </Field>
               {offsets.length > 0 && (

@@ -377,8 +377,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "098c2031b3ee886b310b32e81885b05a25d51a82a1b91fad0f50fff9a8bb1fb9",
-        "reason": "Tatil iptalinde sunucu gerekli kimlikleri kayıt başına üretir. Yazma zarfı ve tekrar güvenliği korunur."
+        "fingerprint": "0f25013a5160f20d74fb1336978e041e7d8973609ef285d941244a70d2ca3754",
+        "reason": "PR #709 için değişen frontend assertion satırlarının dosya ve parmak izi kapsamındaki 30 günlük kayıtları incelendi. Kalite kuralı, eşik, kaynak kanıtı ve WF00 rehberi aynı kalıyor."
       }
     },
     {

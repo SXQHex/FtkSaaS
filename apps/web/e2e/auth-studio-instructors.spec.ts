@@ -209,6 +209,9 @@ for (const width of [1440, 320]) {
     await expect(dialog.locator("#instructor-name")).toHaveAttribute("readonly", "");
     await expect(dialog.locator("#instructor-email")).toHaveAttribute("readonly", "");
     await expect(dialog.locator("#instructor-email")).toHaveValue("native@example.invalid");
+    await expect(dialog.locator("#instructor-email")).toHaveAccessibleDescription(
+      "Bu ekranda değiştirilemez",
+    );
     await expect(dialog.getByLabel("İletişim e-postası seç", { exact: true })).toHaveCount(0);
     await expect(dialog.getByRole("button", { name: "Geri al", exact: true })).toHaveCount(0);
     await expect(dialog.locator("#instructor-name-source")).toHaveCount(0);
