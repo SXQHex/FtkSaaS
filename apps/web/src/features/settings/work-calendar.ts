@@ -190,12 +190,4 @@ export async function readWorkCalendarResult(intent: WorkCalendarIntent, id?: st
   return source;
 }
 
-export const workCalendarDays = [
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-  "sunday",
-] as const;
+export { isoWeekdays as workCalendarDays } from "../../lib/iso-weekdays";

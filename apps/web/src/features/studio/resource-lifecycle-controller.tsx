@@ -1,5 +1,4 @@
 import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
-import { formatDisplayClock, formatDisplayDay } from "../../lib/display-date-time";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useBlocker, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -10,6 +9,7 @@ import { capturePrivateReadback, clearPrivateQueries } from "../../lib/cache-inv
 import { Button } from "@ftksaas/ui/components/button";
 import type { StudioScope } from "./studio";
 import { ResourceLifecycleDialog } from "./resource-lifecycle-dialog";
+import { formatAvailabilityHours, formatAvailabilityPeriod } from "./availability-presentation";
 import {
   readResourceLifecycle,
   canRunResourceLifecycle,
@@ -31,15 +31,6 @@ type Notice =
   | "rejected"
   | "saved-unread"
   | "saved";
-const weekdays = [
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-  "sunday",
-] as const;
 export function ResourceLifecycleController({
   scope,
   selection,
@@ -219,11 +210,11 @@ export function ResourceLifecycleController({
     const rule = current.values.rule;
     facts.push({
       label: t(($) => $.studio.period),
-      value: `${formatDisplayDay(rule.valid_from)} – ${rule.valid_until ? formatDisplayDay(rule.valid_until) : t(($) => $.studio.noEndDate)}`,
+      value: formatAvailabilityPeriod(t, rule.valid_from, rule.valid_until),
     });
     facts.push({
       label: t(($) => $.studio.availability),
-      value: `${rule.weekdays.map((day) => (weekdays[day - 1] ? t(($) => $.studio.days[weekdays[day - 1]!]) : "")).join(", ")} · ${formatDisplayClock(rule.local_start)}–${formatDisplayClock(rule.local_end)}`,
+      value: formatAvailabilityHours(t, rule),
     });
   } else if (
     current?.operation === "availability_exception_save_v1" &&

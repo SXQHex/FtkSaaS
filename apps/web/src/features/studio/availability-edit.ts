@@ -1,5 +1,6 @@
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
+import { isoWeekdays } from "../../lib/iso-weekdays";
 import { studioBackend, type StudioScope } from "./studio";
 import { readStudioAvailability, type AvailabilityRecord } from "./studio-reads";
 import type { AvailabilityRule, ResourceRef } from "@ftksaas/api-contracts";
@@ -28,7 +29,15 @@ export async function loadAvailability(
 }
 
 export function availabilityPeriod(record: AvailabilityRecord) {
-  return JSON.stringify([record.rule.valid_from, record.rule.valid_until ?? null]);
+  return availabilityPeriodKey(record.rule.valid_from, record.rule.valid_until ?? null);
+}
+
+function availabilityPeriodKey(from: string, until: string | null) {
+  return JSON.stringify([from, until]);
+}
+
+export function availabilityDraftPeriod({ validFrom, validUntil }: AvailabilityDates) {
+  return availabilityPeriodKey(validFrom, validUntil || null);
 }
 
 export function availabilityDraft(
@@ -38,7 +47,7 @@ export function availabilityDraft(
   return {
     validFrom: records[0]?.rule.valid_from ?? "",
     validUntil: records[0]?.rule.valid_until ?? "",
-    days: Array.from({ length: 7 }, (_, index) => {
+    days: isoWeekdays.map((_, index) => {
       const rules = records.filter((item) => item.rule.weekdays.includes(index + 1));
       const single = rules.length === 1 ? rules[0] : undefined;
       const fullDayRule =
@@ -85,7 +94,7 @@ const draftSchema = availabilityDatesSchema.safeExtend({
         ),
       }),
     )
-    .length(7),
+    .length(isoWeekdays.length),
 });
 
 export function availabilityIntent(

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { formatDisplayDay } from "../../lib/display-date-time";
+import { isoWeekdays } from "../../lib/iso-weekdays";
 import { Sheet, SheetHeader, SheetTitle, SheetFooter } from "@ftksaas/ui/components/sheet";
 import { Button } from "@ftksaas/ui/components/button";
 import { PendingButton } from "../../components/completion-notice";
@@ -50,15 +51,6 @@ export interface SchedulePreviewRow {
   detail: string;
   blocked: boolean;
 }
-const weekdays = [
-  ["1", "monday"],
-  ["2", "tuesday"],
-  ["3", "wednesday"],
-  ["4", "thursday"],
-  ["5", "friday"],
-  ["6", "saturday"],
-  ["7", "sunday"],
-] as const;
 export function ScheduleCreateSheet({
   open,
   scope,
@@ -489,11 +481,14 @@ export function ScheduleCreateSheet({
                   className="w-full flex-wrap"
                   onSelectionChange={(keys) => set("weekdays", [...keys].map(String))}
                 >
-                  {weekdays.map(([id, key]) => (
-                    <ToggleGroupItem id={id} key={id}>
-                      {t(($) => $.schedule.weekdays[key])}
-                    </ToggleGroupItem>
-                  ))}
+                  {isoWeekdays.map((day, index) => {
+                    const id = String(index + 1);
+                    return (
+                      <ToggleGroupItem id={id} key={id}>
+                        {t(($) => $.schedule.weekdays[day])}
+                      </ToggleGroupItem>
+                    );
+                  })}
                 </ToggleGroup>
               </Field>
             )}

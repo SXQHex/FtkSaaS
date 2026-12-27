@@ -7,6 +7,10 @@ import type { StudioViewData } from "./studio-view";
 
 import { formatMinorAmount as money } from "../../lib/money";
 
+function sortedUniqueNumbers(values: number[]) {
+  return [...new Set(values)].sort((left, right) => left - right);
+}
+
 export function studioViewData(
   snapshot: StudioSnapshot,
   t: TFunction,
@@ -43,12 +47,9 @@ export function studioViewData(
   const classInstructors = new Map<string, Set<string>>();
   for (const discipline of resources.disciplines) {
     for (const link of discipline.studio?.instructors ?? []) {
-      if (
-        !link.class_id ||
-        !classesById.get(link.class_id)?.active ||
-        classesById.get(link.class_id)?.disciplineId !== discipline.id
-      )
-        continue;
+      if (!link.class_id) continue;
+      const lesson = classesById.get(link.class_id);
+      if (!lesson?.active || lesson.disciplineId !== discipline.id) continue;
       const classes = assignedClasses.get(link.person_id) ?? new Set<string>();
       classes.add(link.class_id);
       assignedClasses.set(link.person_id, classes);
@@ -140,16 +141,23 @@ export function studioViewData(
       const discipline = disciplines.get(item.disciplineId);
       const defaults = discipline?.studio;
       const sessions = [...(weekly?.classes.get(item.id)?.values() ?? [])];
-      const durations = [
-        ...new Set(
-          schedules.flatMap(({ duration_minutes }) =>
-            duration_minutes === undefined ? [] : [duration_minutes],
-          ),
-        ),
-      ];
-      const capacities = [
-        ...new Set(schedules.flatMap(({ capacity }) => (capacity ? [capacity.total] : []))),
-      ];
+      let durations = schedules.flatMap(({ duration_minutes }) =>
+        duration_minutes === undefined ? [] : [duration_minutes],
+      );
+      if (!durations.length && sessions.length) {
+        durations = sessions.map(({ session }) =>
+          Math.round((Date.parse(session.ends_at) - Date.parse(session.starts_at)) / 60000),
+        );
+      }
+      if (!durations.length && defaults) {
+        durations = [defaults.duration_minutes ?? defaults.suggested_duration_minutes];
+      }
+      const programCapacities = schedules.flatMap(({ capacity }) =>
+        capacity ? [capacity.total] : [],
+      );
+      const capacities = programCapacities.length
+        ? programCapacities
+        : sessions.map(({ session }) => session.capacity.total);
       const roomIds = new Set(schedules.map((program) => program.room_id));
       if (!roomIds.size) {
         for (const entry of sessions) {
@@ -167,25 +175,8 @@ export function studioViewData(
         discipline: discipline?.name ?? null,
         hasProgram: programRows.length > 0 || sessions.length > 0,
         instructorsRead: defaults !== undefined && weekly !== undefined,
-        durations: durations.length
-          ? durations.sort((a, b) => a - b)
-          : sessions.length
-            ? [
-                ...new Set(
-                  sessions.map(({ session }) =>
-                    Math.round(
-                      (Date.parse(session.ends_at) - Date.parse(session.starts_at)) / 60000,
-                    ),
-                  ),
-                ),
-              ].sort((a, b) => a - b)
-            : defaults
-              ? [defaults.duration_minutes ?? defaults.suggested_duration_minutes]
-              : [],
-        capacities: (capacities.length
-          ? capacities
-          : [...new Set(sessions.map(({ session }) => session.capacity.total))]
-        ).sort((a, b) => a - b),
+        durations: sortedUniqueNumbers(durations),
+        capacities: sortedUniqueNumbers(capacities),
         room:
           resources.rooms
             .filter((room) =>
@@ -197,7 +188,7 @@ export function studioViewData(
             .join(", ") || null,
         instructor:
           [...instructors].flatMap((id) => people.get(id)?.display_name ?? []).join(", ") || null,
-        weeklySessions: weekly ? (weekly.classes.get(item.id)?.size ?? 0) : null,
+        weeklySessions: weekly ? sessions.length : null,
       };
     }),
     closures: snapshot.closures.map((item) => ({
@@ -251,7 +242,6 @@ export function studioViewData(
     disciplines: resources.disciplines
       .filter((item) => item.state === "active" && item.presentation?.center?.state === "active")
       .map(({ id, name }) => ({ id, name })),
-    availability: {},
     setup: [
       {
         key: "details",

@@ -51,7 +51,6 @@ const empty: StudioViewData = {
   closures: [],
   agreements: [],
   disciplines: [],
-  availability: {},
   setup: [],
 };
 

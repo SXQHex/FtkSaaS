@@ -1,4 +1,5 @@
 import { formatDisplayClock } from "../../lib/display-date-time";
+import { isoWeekdays } from "../../lib/iso-weekdays";
 import { bookingCategories, categoryCount } from "../../lib/booking-categories";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -38,15 +39,6 @@ const automationTriggers = [
   "lead_followup_due",
 ] as const;
 const emptyAutomation = { trigger: "", days: "", action: "", template: "" };
-const weekdays = [
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-  "sunday",
-] as const;
 const emptyProgram = {
   weekdays: [] as string[],
   start: "",
@@ -160,7 +152,7 @@ export function PreparationManagement({
     const terms = row.defaults;
     if ("weekdays" in terms) {
       const days = terms.weekdays
-        .map((day) => t(($) => $.schedule.weekdays[weekdays[day - 1]!]))
+        .map((day) => t(($) => $.schedule.weekdays[isoWeekdays[day - 1]!]))
         .join(", ");
       const counts = bookingCategories
         .flatMap((category) => {
@@ -438,7 +430,7 @@ export function PreparationManagement({
                       setProgram({ ...program, weekdays: Array.from(keys, String) })
                     }
                   >
-                    {weekdays.map((day, index) => (
+                    {isoWeekdays.map((day, index) => (
                       <ToggleGroupItem key={day} id={String(index + 1)}>
                         {t(($) => $.schedule.weekdays[day])}
                       </ToggleGroupItem>

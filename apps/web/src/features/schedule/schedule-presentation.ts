@@ -1,20 +1,11 @@
 import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
+import { isoWeekdays } from "../../lib/iso-weekdays";
 import type { TFunction } from "i18next";
 import { getTemporal } from "../../lib/temporal";
 import type { SessionView, ResourceRef } from "@ftksaas/api-contracts";
 import type { ScheduleReadItem, readScheduleSources } from "./schedule-read";
 import type { ScheduleEvent } from "./schedule-view";
 import type { ScheduleSessionDraft, ScheduleSessionPanel } from "./schedule-session-sheet";
-
-const weekdays = [
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-  "sunday",
-] as const;
 
 type Sources = Awaited<ReturnType<typeof readScheduleSources>>;
 export function scheduleEvents(
@@ -159,7 +150,7 @@ export function scheduleSessionPanel(
           label: t(($) => $.schedule.seriesFact),
           value: t(($) => $.schedule.seriesPattern, {
             days: series.weekdays
-              .map((weekday) => weekdays[weekday - 1])
+              .map((weekday) => isoWeekdays[weekday - 1])
               .filter((weekday) => weekday !== undefined)
               .map((weekday) => t(($) => $.schedule.weekdays[weekday]))
               .join(", "),

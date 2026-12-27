@@ -18,8 +18,7 @@ import { Avatar, AvatarFallback } from "@ftksaas/ui/components/avatar";
 import { Badge } from "@ftksaas/ui/components/badge";
 import { Progress } from "@ftksaas/ui/components/progress";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
-import { StudioSheets, type StudioSheetSelection } from "./studio-sheets";
-import { AvailabilityPanel, type AvailabilityDraft } from "./availability-panel";
+import type { StudioSheetSelection } from "./studio-sheets";
 import { studioSection, type StudioSection } from "./studio-section";
 
 export interface StudioInstructor {
@@ -86,7 +85,6 @@ export interface StudioViewData {
   agreements: StudioAgreement[];
   agreementsPlanBlocked?: boolean;
   disciplines: { id: string; name: string }[];
-  availability: Record<string, AvailabilityDraft>;
   weeklyPending?: boolean;
   weeklyRead?: boolean;
   setup: {
@@ -114,7 +112,7 @@ export function StudioView({
   onRetry,
   renderEditor,
   availabilityContent,
-  editorControl,
+  editorControl: { selection, onChange: setSelection },
   noticeContent,
   interactionLocked = false,
 }: {
@@ -125,14 +123,14 @@ export function StudioView({
   settingsHref: string;
   earningsHref: string;
   onRetry: () => void;
-  availabilityContent?: ReactNode;
+  availabilityContent: ReactNode;
   noticeContent?: ReactNode;
   interactionLocked?: boolean;
-  editorControl?: {
+  editorControl: {
     selection?: StudioSheetSelection;
     onChange: (selection?: StudioSheetSelection) => void;
   };
-  renderEditor?: (selection: StudioSheetSelection, onClose: () => void) => ReactNode;
+  renderEditor: (selection: StudioSheetSelection, onClose: () => void) => ReactNode;
 }) {
   const { t } = useTranslation();
   const weeklyStatus = data.weeklyPending
@@ -140,9 +138,6 @@ export function StudioView({
     : t(($) => $.studio.rowStatus.unread);
   const [filter, setFilter] = useState("all");
   const [setupHidden, setSetupHidden] = useState(false);
-  const [localSelection, setLocalSelection] = useState<StudioSheetSelection>();
-  const selection = editorControl ? editorControl.selection : localSelection;
-  const setSelection = editorControl ? editorControl.onChange : setLocalSelection;
   const instructors = data.instructors.filter(
     (item) => filter === "all" || item.active === (filter === "active"),
   );
@@ -624,15 +619,7 @@ export function StudioView({
             </Card>
           </div>
         </TabsContent>
-        <TabsContent id="availability">
-          {availabilityContent ?? (
-            <AvailabilityPanel
-              instructors={data.instructors}
-              rooms={data.rooms}
-              initialByInstructor={data.availability}
-            />
-          )}
-        </TabsContent>
+        <TabsContent id="availability">{availabilityContent}</TabsContent>
         <TabsContent id="closures">
           <Card className="gap-0 py-0">
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
@@ -798,11 +785,7 @@ export function StudioView({
           </Card>
         </TabsContent>
       </Tabs>
-      {selection && renderEditor ? (
-        renderEditor(selection, () => setSelection(undefined))
-      ) : (
-        <StudioSheets selection={selection} onClose={() => setSelection(undefined)} data={data} />
-      )}
+      {selection && renderEditor(selection, () => setSelection(undefined))}
     </div>
   );
 }

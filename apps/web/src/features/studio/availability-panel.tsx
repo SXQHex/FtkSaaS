@@ -1,4 +1,5 @@
 import { formatDisplayClock } from "../../lib/display-date-time";
+import { isoWeekdays } from "../../lib/iso-weekdays";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { PendingButton } from "../../components/completion-notice";
@@ -16,15 +17,6 @@ import { Switch } from "@ftksaas/ui/components/switch";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import type { StudioInstructor, StudioRoom } from "./studio-view";
 
-const weekdays = [
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-  "sunday",
-] as const;
 type Interval = { id: number | string; from: string; to: string };
 type DayDraft = { enabled: boolean; intervals: Interval[]; fullDayRuleId?: string };
 export interface AvailabilityDraft {
@@ -32,44 +24,42 @@ export interface AvailabilityDraft {
   validFrom: string;
   validUntil: string;
 }
-const emptyWeek = (): DayDraft[] => weekdays.map(() => ({ enabled: false, intervals: [] }));
+const emptyWeek = (): DayDraft[] => isoWeekdays.map(() => ({ enabled: false, intervals: [] }));
 
 export function AvailabilityPanel({
   instructors,
-  rooms = [],
-  initialByInstructor,
+  rooms,
+  baseline,
   readOnly = false,
   loading = false,
   pending = false,
-  onSelectInstructor,
+  onSelectResource,
   notice,
   periodControl,
   valuesKnown = true,
-  selectedInstructor,
+  selectedResourceKey,
   locked = false,
   onSave,
   footerContent,
   onDirtyChange,
 }: {
   instructors: StudioInstructor[];
-  rooms?: Pick<StudioRoom, "id" | "name" | "active">[];
-  initialByInstructor: Record<string, AvailabilityDraft>;
+  rooms: Pick<StudioRoom, "id" | "name" | "active">[];
+  baseline?: AvailabilityDraft;
   readOnly?: boolean;
   loading?: boolean;
   pending?: boolean;
-  onSelectInstructor?: (id: string) => void;
+  onSelectResource: (key: string) => void;
   notice?: string;
   periodControl?: ReactNode;
   valuesKnown?: boolean;
-  selectedInstructor?: string;
+  selectedResourceKey: string;
   locked?: boolean;
   onSave?: (draft: AvailabilityDraft) => void;
   footerContent?: ReactNode;
   onDirtyChange?: (value: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const [localInstructorId, setInstructorId] = useState("");
-  const instructorId = selectedInstructor ?? localInstructorId;
   const [edited, setEdited] = useState<AvailabilityDraft>();
   const [sequence, setSequence] = useState(0);
   const dirty = Boolean(edited);
@@ -77,16 +67,15 @@ export function AvailabilityPanel({
     onDirtyChange?.(dirty);
     return () => onDirtyChange?.(false);
   }, [dirty, onDirtyChange]);
-  const baseline = initialByInstructor[instructorId];
   const week = edited?.days ?? baseline?.days ?? emptyWeek();
   const validFrom = baseline?.validFrom ?? "";
   const validUntil = baseline?.validUntil ?? "";
   const resource =
-    instructors.find((item) => item.id === instructorId) ??
-    rooms.find((item) => `room:${item.id}` === instructorId);
+    instructors.find((item) => item.id === selectedResourceKey) ??
+    rooms.find((item) => `room:${item.id}` === selectedResourceKey);
   const enabled = Boolean(resource?.active) && !readOnly && !loading && !locked;
-  const setWeek = (next: DayDraft[] | ((current: DayDraft[]) => DayDraft[])) =>
-    setEdited({ days: typeof next === "function" ? next(week) : next, validFrom, validUntil });
+  const setWeek = (update: (current: DayDraft[]) => DayDraft[]) =>
+    setEdited({ days: update(week), validFrom, validUntil });
   const changeDay = (index: number, next: DayDraft) => {
     setWeek((current) => current.map((day, i) => (i === index ? next : day)));
   };
@@ -118,11 +107,10 @@ export function AvailabilityPanel({
               id="availability-instructor"
               name="resource"
               className="w-full"
-              value={instructorId}
+              value={selectedResourceKey}
               disabled={dirty || locked}
               onChange={(event) => {
-                setInstructorId(event.target.value);
-                onSelectInstructor?.(event.target.value);
+                onSelectResource(event.target.value);
                 setEdited(undefined);
               }}
             >
@@ -161,7 +149,7 @@ export function AvailabilityPanel({
             </Alert>
           )}
           <div className="flex flex-col divide-y divide-border">
-            {weekdays.map((day, index) => {
+            {isoWeekdays.map((day, index) => {
               const draft = week[index]!;
               function addInterval() {
                 const id =
@@ -206,7 +194,7 @@ export function AvailabilityPanel({
                     aria-labelledby={`availability-${day}`}
                     isDisabled={
                       !enabled ||
-                      (!instructorId.startsWith("room:") &&
+                      (!selectedResourceKey.startsWith("room:") &&
                         !baseline?.days[index]?.fullDayRuleId &&
                         !baseline?.days[index]?.intervals.length)
                     }
