@@ -638,6 +638,8 @@ export async function mockLeads(
     await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
     await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
     await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+    await expect(page).toHaveURL(`${origin}/o/${I.org}/c/${I.center}/overview`);
+    await page.goto(`${origin}/account`);
     await expect(page).toHaveURL(`${origin}/account`);
     await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
   } else {

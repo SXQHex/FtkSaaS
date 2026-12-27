@@ -29,7 +29,7 @@ export function MfaPage() {
       if (to === "/account" && next) await navigate({ href: next, replace: true });
       else if (to === "/account")
         await navigate({
-          to,
+          to: "/",
           replace: true,
           state: (current) => ({ ...current, chooseWorkspace: true }),
         });

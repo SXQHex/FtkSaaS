@@ -807,7 +807,9 @@ export function ScheduleContent({
     activeTeachers = teachers.filter((x) =>
       source.instructors.some((r) => r.person.id === x.id && r.assignable),
     );
-  const ready = calendar.isSuccess && !calendar.isFetching;
+  // Background refreshes keep the last verified range on screen. Commands read
+  // the current session again before their preview.
+  const ready = calendar.isSuccess;
   const format = (value: string) =>
     new Intl.DateTimeFormat("tr-TR", {
       timeZone: source.center.timezone,
@@ -939,6 +941,7 @@ export function ScheduleContent({
         room={room}
         instructor={instructor}
         state={calendar.isError ? "error" : ready ? "ready" : "loading"}
+        refreshing={calendar.isFetching}
         locked={locked}
         pending={draftRows.length}
         affectedMembers={countMembers(draftIds)}

@@ -288,8 +288,7 @@ export function LeadsContent({
     workSummary.error,
     router,
   ]);
-  const work =
-    current && !workSummary.isError && !workSummary.isFetching ? workSummary.data : undefined;
+  const work = current && !workSummary.isError ? workSummary.data : undefined;
   const activeTab = !advanced && tab === "board" ? "list" : tab;
 
   const receivedDate = new Intl.DateTimeFormat("tr-TR", {

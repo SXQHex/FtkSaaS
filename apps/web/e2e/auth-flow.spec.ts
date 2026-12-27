@@ -1094,6 +1094,8 @@ test("signup validates policy, stops existing accounts and requests native confi
   expect(signups).toBe(1);
   expect(scopeReads).toHaveLength(0);
   await page.goto("/auth/callback?code=fixture-signup-confirmed");
+  await expect(page).toHaveURL(`${origin}/o/${studioIds.org}/c/${studioIds.center}/overview`);
+  await page.goto(`${origin}/account`);
   await expect(page).toHaveURL(`${origin}/account`);
   await activate(page.getByRole("button", { name: "Menüyü aç veya kapat", exact: true }));
   const studioLink = page
@@ -1143,6 +1145,8 @@ test("signup validates policy, stops existing accounts and requests native confi
   await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
   await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
   await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+  await expect(page).toHaveURL(`${origin}/o/${studioIds.org}/c/${studioIds.center}/overview`);
+  await page.goto(`${origin}/account`);
   await expect(page).toHaveURL(`${origin}/account`);
   await activate(page.getByRole("button", { name: "Menüyü aç veya kapat", exact: true }));
   await expect(studioLink).toBeVisible();

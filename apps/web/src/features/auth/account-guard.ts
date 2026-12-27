@@ -4,6 +4,7 @@ import { getSupabaseClient } from "../../lib/supabase";
 import { BackendError } from "../../lib/backend";
 import { verifiedAccountProjection } from "./account-query";
 import { workspaceQuery } from "../workspace/workspace-query";
+import { entryHref } from "../workspace/workspace-home";
 import { hasDeletionReceipt } from "../account/deletion";
 import { takeInvitationReturn } from "../invitations/invitation";
 
@@ -66,6 +67,16 @@ export async function loadScopedAccount(
   includePlatformScope = false,
 ) {
   await prepareAccountAndWorkspace(context, includePlatformScope, organizationId);
+}
+
+/** Resolves the page that opens the app, so the account page is not shown on the way. */
+export async function loadEntryHref(context: AccountLoaderContext["context"], signedIn: boolean) {
+  const account = await loadAccountProjection(context, true);
+  const workspace = await context.queryClient
+    .query(workspaceQuery(context.queryClient, account.id))
+    .catch(() => undefined);
+  // The account page owns the failed-read state and its retry.
+  return workspace ? entryHref(account, workspace, signedIn) : "/account";
 }
 
 export async function loadAccount({ context }: AccountLoaderContext) {

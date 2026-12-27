@@ -11,6 +11,9 @@ async function signIn(page: Page) {
   await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
   await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
   await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+  // A fixture without a studio signs in to the account page itself.
+  await expect(page).toHaveURL(/\/(overview|account)$/);
+  await page.goto(`${origin}/account`);
   await expect(page).toHaveURL(`${origin}/account`);
   await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
 }

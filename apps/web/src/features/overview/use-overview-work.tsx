@@ -57,7 +57,7 @@ export function useOverviewWork({
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
-  const source = enabled && !query.isError && !query.isFetching ? query.data : undefined;
+  const source = enabled && !query.isError ? query.data : undefined;
   const tasks: OverviewTask[] | null =
     source && timezone
       ? source.items.map((task) => ({

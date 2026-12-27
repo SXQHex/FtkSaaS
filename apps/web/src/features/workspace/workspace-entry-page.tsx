@@ -10,6 +10,7 @@ import { AuthLayout } from "../auth/auth-layout";
 import { useAccountProjection } from "../auth/use-account-projection";
 import { WorkspaceEntry } from "./workspace-entry";
 import { refreshWorkspace, useWorkspaceQuery } from "./workspace-query";
+import { workspaceHome } from "./workspace-home";
 
 const route = getRouteApi("/account_/workspace");
 // Organization ids are UUIDs, so this option can never match a studio.
@@ -78,6 +79,7 @@ export function WorkspaceEntryPage() {
           key={selected.id}
           organizationId={selected.id}
           centers={centers}
+          home={centers.length === 1 ? workspaceHome(snapshot, centers[0]?.id) : undefined}
           onChoose={async (centerId) => {
             const verified = await refreshWorkspace(queries, account.id, selected.id).catch(
               () => undefined,
@@ -90,6 +92,11 @@ export function WorkspaceEntryPage() {
               )
             )
               return;
+            const home = workspaceHome(verified, centerId);
+            if (home) {
+              await navigate({ href: home, replace: true });
+              return;
+            }
             await navigate({
               to: "/account",
               search: { org: selected.id, center: centerId, personal: true },
@@ -157,12 +164,14 @@ export function WorkspaceEntryPage() {
 function WorkspaceCenterEntry({
   organizationId,
   centers,
+  home,
   onChoose,
   onBack,
   onAccount,
 }: {
   organizationId: string;
   centers: CenterView[];
+  home?: string;
   onChoose: (centerId: string) => Promise<void>;
   onBack?: () => void;
   onAccount: () => void;
@@ -173,6 +182,7 @@ function WorkspaceCenterEntry({
       <Navigate
         to="/account"
         search={{ org: organizationId, center: centers[0]?.id, personal: true }}
+        href={home}
         replace
       />
     );

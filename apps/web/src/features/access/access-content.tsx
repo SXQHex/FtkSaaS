@@ -161,12 +161,12 @@ export function AccessContent({
   }
   const invitationState = invitations.isError
     ? "error"
-    : invitations.isPending || invitations.isFetching
+    : invitations.isPending
       ? "loading"
       : "ready";
   const accountState = accounts.isError
     ? "error"
-    : accounts.isPending || accounts.isFetching || search.trim() !== queryText
+    : accounts.isPending || search.trim() !== queryText
       ? "loading"
       : "ready";
   if (nativeAccessLost) return null;
@@ -219,7 +219,7 @@ export function AccessContent({
           setEntryOpen(true);
         }}
         invitationPaging={{
-          busy: invitationState !== "ready",
+          busy: invitationState !== "ready" || invitations.isFetching,
           hasPrevious: invitationIndex > 0,
           hasNext: Boolean(invitations.data?.page.next_cursor),
           onPrevious: () => setInvitationIndex((value) => Math.max(0, value - 1)),
@@ -232,7 +232,7 @@ export function AccessContent({
           },
         }}
         accountPaging={{
-          busy: accountState !== "ready",
+          busy: accountState !== "ready" || accounts.isFetching,
           hasPrevious: accountIndex > 0,
           hasNext: Boolean(accounts.data?.page.next_cursor),
           onPrevious: () => setAccountIndex((value) => Math.max(0, value - 1)),

@@ -29,7 +29,7 @@ cross join lateral (
 ) scopes
 cross join lateral (
  select count(*) as total,count(*) filter(where j.active) as active,
-  count(*) filter(where j.username=r.rolname and j.database=current_database() and j.schedule=case l.lane when 'p01' then '5 seconds' when 'p05' then '15 seconds' when 'p06' then '30 seconds' when 'p07_privacy' then '*/5 0,1 * * *' else '*/5 * * * *' end
+  count(*) filter(where j.username=r.rolname and j.database=current_database() and j.schedule=case l.lane when 'p01' then '30 seconds' when 'p05' then '30 seconds' when 'p06' then '30 seconds' when 'p07_privacy' then '*/5 0,1 * * *' else '*/5 * * * *' end
    and j.command=private.ops_cron_command(l.lane)) as expected
  from cron.job j where j.jobname=case l.lane when 'p01' then 'ftksaas-gunluk-rezervasyon' when 'p05' then 'ftksaas-gunluk-bildirim'
   when 'p06' then 'ftksaas-aktarma-isleri' when 'p07' then 'ftksaas-zamanlanmis-isler' else 'ftksaas-veri-silme' end

@@ -41,7 +41,7 @@ export function useSettingsHistory({
   useEffect(() => {
     if (query.error) onAccessLost(query.error);
   }, [query.error, onAccessLost]);
-  const source = enabled && !query.isError && !query.isFetching ? query.data : undefined;
+  const source = enabled && !query.isError ? query.data : undefined;
   const repeated = !!source?.next_cursor && stack.includes(source.next_cursor);
   const table: SettingsTableData | undefined = source
     ? {
@@ -84,7 +84,7 @@ export function useSettingsHistory({
               <Button
                 variant="outline"
                 type="button"
-                isDisabled={locked || stack.length < 2}
+                isDisabled={locked || query.isFetching || stack.length < 2}
                 onPress={() =>
                   setStacks((previous) => ({ ...previous, [level]: previous[level].slice(0, -1) }))
                 }
@@ -94,7 +94,7 @@ export function useSettingsHistory({
               <Button
                 variant="outline"
                 type="button"
-                isDisabled={locked || !source.next_cursor || repeated}
+                isDisabled={locked || query.isFetching || !source.next_cursor || repeated}
                 onPress={() => {
                   const next = source.next_cursor;
                   if (next && !repeated)

@@ -38,8 +38,8 @@ export function useSettingsRooms({
   useEffect(() => {
     if (query.error) onAccessLost(query.error);
   }, [query.error, onAccessLost]);
-  const source = enabled && !query.isError && !query.isFetching ? query.data : undefined;
-  const canWrite = !!source && !readOnly;
+  const source = enabled && !query.isError ? query.data : undefined;
+  const canWrite = !!source && !query.isFetching && !readOnly;
   const table: SettingsTableData | undefined = source
     ? {
         columns: ["room", "capacity", "futureOperations", "active", "action"],

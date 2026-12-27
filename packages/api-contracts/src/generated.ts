@@ -448,6 +448,17 @@ export type AvailabilityStartTime = string
  */
 export type AvailabilityEndTime = string
 /**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "CategoryCapacities".
+ */
+export type CategoryCapacities = ({
+male: Count
+female: Count
+} | {
+leader: Count
+follower: Count
+})
+/**
  * Rows OR; dimensions AND. Same organization; plan/current center access and class/date/capacity gates remain mandatory. No pool per scope. Q-D01: narrow event scope requires exactly one matching label and explicit event eligibility; no event negative credit.
  *
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -693,6 +704,13 @@ collection_action?: CollectionActionImpact
 notify_member_count?: Count
 }
 /**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "StudioInstructorIds".
+ *
+ * Items: Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+export type StudioInstructorIds = string[]
+/**
  * Organization-scoped immutable student number, starting at 1001. Decimal string preserves bigint precision; never an authentication proof.
  *
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -904,7 +922,7 @@ kind: "unknown"
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "BookingCategory".
  */
-export type BookingCategory = ("male" | "female")
+export type BookingCategory = ("male" | "female" | "leader" | "follower")
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "ReservationSourceSummary".
@@ -1052,14 +1070,17 @@ center_id?: (string | null)
  */
 operation_key: string
 expected_version: PositiveInt
-resource: ResourceRef
+resource: StudioResource
 interval?: Interval
 reason: Text
-action?: ("save" | "cancel")
+action?: ("save" | "request" | "approve" | "reject" | "cancel")
 /**
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 exception_id?: string
+session_action?: ("keep" | "cancel")
+notify_members?: boolean
+impact_proof?: string
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -1181,6 +1202,7 @@ include_member_summary?: boolean
  * Include total credit and timed package dates on authorized member summaries. Requires include_member_summary and an explicit selected center. Bound to the list cursor.
  */
 include_member_rights_display?: boolean
+include_person_details?: boolean
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -1211,6 +1233,7 @@ profile_payment_page?: {
 limit?: number
 cursor?: OpaqueToken
 }
+include_person_details?: boolean
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -2586,6 +2609,13 @@ registration_id?: string
 }
 })
 /**
+ * Exact arbitrary precision aggregate of minor units; never a JavaScript floating point number.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "AggregateMinorTotal".
+ */
+export type AggregateMinorTotal = string
+/**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "ManagementProjection".
  */
@@ -2683,6 +2713,15 @@ offer_block_reason: (null | "OFFER_UNAVAILABLE" | "POLICY_NOT_CONFIGURED" | "FOR
  * via the `definition` "CrmDiscovery".
  */
 export type CrmDiscovery = (CrmAssigneeDiscovery | CrmFollowupDiscovery | CrmTrialHistoryDiscovery | CrmTrialProductDiscovery)
+/**
+ * @maxItems 200
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "StudioClassIds".
+ *
+ * Items: Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+export type StudioClassIds = string[]
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "Target_policy_publish_protected".
@@ -2829,6 +2868,8 @@ page: Page
  * Items: Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 person_ids?: [string, ...(string)[]]
+week_start?: Date
+include_acceptance?: boolean
 } & RequestInstructorAgreementsList1)
 export type RequestInstructorAgreementsList1 = {
 [k: string]: unknown
@@ -3182,7 +3223,7 @@ export type SettingsFieldKey = ("accent_color" | "ad_measurement" | "ad_personal
  */
 export type SettingsCatalog = ({
 scope: ("user" | "member" | "center" | "organization" | "platform")
-catalog_version: 25
+catalog_version: 26
 fields: SettingsFieldDescriptor[]
 defaults: unknown
 /**
@@ -3262,23 +3303,23 @@ center_id: string
 export type SettingsCatalog1 = ({
 scope: "user"
 defaults: UserSettingsValues
-catalog_version: 25
+catalog_version: 26
 } | {
 scope: "member"
 defaults: MemberSettingsValues
-catalog_version: 25
+catalog_version: 26
 } | {
 scope: "center"
 defaults: CenterSettingsValues
-catalog_version: 25
+catalog_version: 26
 } | {
 scope: "organization"
 defaults: OrganizationSettingsValues
-catalog_version: 25
+catalog_version: 26
 } | {
 scope: "platform"
 defaults: PlatformSettingsValues
-catalog_version: 25
+catalog_version: 26
 })
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -4184,6 +4225,29 @@ intake: CrmIntake
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "Request_content_catalog_get".
+ */
+export type RequestContentCatalogGet = ({
+client_api_version: 1
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+request_id: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+org_id?: string
+center_id?: (string | null)
+scope_key: string
+code?: string
+channel?: ("email" | "in_app" | "document" | "report")
+page?: Page
+} & RequestContentCatalogGet1)
+export type RequestContentCatalogGet1 = {
+[k: string]: unknown
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "Request_content_catalog_save".
  */
 export type RequestContentCatalogSave = {
@@ -4216,13 +4280,6 @@ text: string
 })
 expected_revision?: number
 }
-/**
- * Exact arbitrary precision aggregate of minor units; never a JavaScript floating point number.
- *
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "AggregateMinorTotal".
- */
-export type AggregateMinorTotal = string
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "Request_products_management_list".
@@ -6354,6 +6411,15 @@ Request_platform_plan_sale_set?: RequestPlatformPlanSaleSet
 Success_platform_plan_sale_set?: SuccessPlatformPlanSaleSet
 ManagementSelector_platform_plan_sale_set_v1?: ManagementSelectorPlatformPlanSaleSetV1
 ManagementProjection_platform_plan_sale_set_v1?: ManagementProjectionPlatformPlanSaleSetV1
+StudioLink?: StudioLink
+StudioDiscipline?: StudioDiscipline
+StudioInstructorIds?: StudioInstructorIds
+StudioResource?: StudioResource
+StudioImpactRow?: StudioImpactRow
+StudioImpact?: StudioImpact
+StudioClassIds?: StudioClassIds
+StudioInvitationClasses?: StudioInvitationClasses
+StudioContentRow?: StudioContentRow
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -6432,6 +6498,9 @@ value: Text
 export interface PersonPatch {
 display_name?: Text
 contacts?: ContactInput[]
+gender?: (("male" | "female") | null)
+birth_date?: (Date | null)
+preferred_role?: (("leader" | "follower") | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -6548,7 +6617,7 @@ starts_on: Date
 ends_on: Date
 room_id?: (string | null)
 assignments: DutyInput[]
-capacity: SessionCapacity
+capacity?: SessionCapacity
 offset_choices?: LocalOffsetChoice[]
 inherit_class_assignments?: Bool
 }
@@ -6559,14 +6628,6 @@ inherit_class_assignments?: Bool
 export interface SessionCapacity {
 total: Count
 categories?: (CategoryCapacities | null)
-}
-/**
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "CategoryCapacities".
- */
-export interface CategoryCapacities {
-male: Count
-female: Count
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -7117,6 +7178,12 @@ interval: Interval
 resources: ResourceRef[]
 assignments: DutyInput[]
 capacity: SessionCapacity
+room_warning?: {
+room_capacity: Count
+held: Count
+total: Count
+}
+outside_weekly_hours?: StudioInstructorIds
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -8854,6 +8921,7 @@ pending_phone: (string | null)
 email_verified_at: (Instant | null)
 phone_verified_at: (Instant | null)
 unverified_phone: (string | null)
+gender?: (("male" | "female") | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -8937,6 +9005,7 @@ center_id: string
 student: boolean
 instructor: boolean
 assistant: boolean
+preferred_role?: ("leader" | "follower")
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -9061,6 +9130,10 @@ family_name?: (string | null)
 subscriber_number?: (SubscriberNumber | null)
 field_policy?: PersonNameFieldPolicy
 member_summary?: MemberPageSummary
+gender?: (("male" | "female") | null)
+birth_date?: (Date | null)
+preferred_role?: (("leader" | "follower") | null)
+gender_source?: ("person" | "account")
 }
 /**
  * Separate given_name/family_name have no person_update_v1 input and remain false even for local persons.
@@ -9140,6 +9213,10 @@ member_summary?: MemberPageSummary
  */
 membership_started_at?: (Instant | null)
 profile_payments?: MemberProfilePayments
+gender?: (("male" | "female") | null)
+birth_date?: (Date | null)
+preferred_role?: (("leader" | "follower") | null)
+gender_source?: ("person" | "account")
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -12140,6 +12217,7 @@ given_name?: (string | null)
 family_name?: (string | null)
 unverified_phone?: (string | null)
 photo?: (SettingsImageUpload | null)
+gender?: (("male" | "female") | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -12629,10 +12707,11 @@ operation_key: string
 expected_version?: PositiveInt
 room_id?: (string | null)
 name: Text
-capacity: Count
+capacity?: Count
 description?: string
 location?: string
 state?: RecordState
+usage_preference?: ("group" | "private" | "both")
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -12657,6 +12736,17 @@ data: Mutation
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 trace_id: string
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "StudioResource".
+ */
+export interface StudioResource {
+kind: ("room" | "person" | "center")
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+id: string
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -12973,6 +13063,13 @@ operation_key: string
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 person_id: string
+/**
+ * @minItems 1
+ * @maxItems 200
+ *
+ * Items: Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+instructor_class_ids?: [string, ...(string)[]]
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -13134,6 +13231,8 @@ center_id?: (string | null)
 operation_key: string
 display_name: Text
 contacts: ContactInput[]
+gender?: (("male" | "female") | null)
+birth_date?: (Date | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -13208,6 +13307,7 @@ operation_key: string
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 person_id: string
+preferred_role?: (("leader" | "follower") | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -13502,7 +13602,7 @@ class_id?: (string | null)
 interval: Interval
 resources: ResourceRef[]
 assignments: DutyInput[]
-capacity: SessionCapacity
+capacity?: SessionCapacity
 /**
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
@@ -13706,6 +13806,7 @@ center_id?: (string | null)
  */
 session_id: string
 reason: Text
+notify_members?: boolean
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -16782,6 +16883,7 @@ operation_key: string
 name: Text
 mime: Text
 bytes: Count
+requirements?: DocumentRequirement[]
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -20586,6 +20688,7 @@ name: Text
 state: RecordState
 version: PositiveInt
 presentation?: DisciplinePresentationView
+studio?: StudioDiscipline
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -20602,6 +20705,31 @@ state: RecordState
 version: PositiveInt
 presentation: CenterDisciplinePresentation
 } | null)
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "StudioDiscipline".
+ */
+export interface StudioDiscipline {
+paired: boolean
+duration_minutes: (number | null)
+default_room_id: (string | null)
+suggested_room_id: (string | null)
+suggested_duration_minutes: PositiveInt
+version: PositiveInt
+state: RecordState
+instructors: StudioLink[]
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "StudioLink".
+ */
+export interface StudioLink {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+person_id: string
+class_id: (string | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -20628,6 +20756,7 @@ org_id: string
 page: Page
 include_presentation?: boolean
 center_id?: (string | null)
+include_studio?: boolean
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -20720,6 +20849,9 @@ state: RecordState
 expected_version?: PositiveInt
 presentation?: CenterDisciplinePresentationPatch
 deactivation_proof?: string
+paired?: boolean
+duration_minutes?: (number | null)
+default_room_id?: (string | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -21108,6 +21240,14 @@ supersedes_id: (string | null)
 terms: PayTerms
 published_at: (Instant | null)
 subscriber_number?: (SubscriberNumber | null)
+document_status?: ("accepted" | "pending" | "invalidated")
+weekly_estimate?: {
+currency: Currency
+session_count: Count
+reservation_count: Count
+unknown_sessions: Count
+total_minor: (AggregateMinorTotal | null)
+}
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -21169,6 +21309,8 @@ automation_job?: AutomationJobView
 crm_discovery?: CrmDiscovery
 automation_run_target?: AutomationRunTarget
 automation_run?: AutomationRunSummary
+outside_weekly_hours?: boolean
+instructor_classes?: StudioInvitationClasses
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -21182,6 +21324,7 @@ given_name?: (string | null)
 family_name?: (string | null)
 unverified_phone?: (string | null)
 photo?: (SettingsMediaAsset | null)
+gender?: (("male" | "female") | null)
 }
 }
 /**
@@ -21318,6 +21461,7 @@ description?: string
 location?: string
 state?: RecordState
 deactivation_effects?: RoomDeactivationEffects
+usage_preference?: ("group" | "private" | "both")
 }
 }
 /**
@@ -21360,7 +21504,7 @@ rule?: AvailabilityRule
 export interface ManagementProjectionAvailabilityExceptionSaveV1 {
 operation: "availability_exception_save_v1"
 values: {
-resource?: ResourceRef
+resource?: StudioResource
 interval?: Interval
 /**
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
@@ -23792,6 +23936,8 @@ values: ContentCatalogView
 export interface ContentCatalogView {
 items: ContentTemplateView[]
 as_of: Instant
+entries?: StudioContentRow[]
+next_cursor?: (OpaqueToken | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -23822,6 +23968,19 @@ created_at: Instant
 published_at: (Instant | null)
 retired: boolean
 invalidated: boolean
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "StudioContentRow".
+ */
+export interface StudioContentRow {
+code: Text
+name: Text
+channel: "document"
+language: Text
+revision: PositiveInt
+state: ("published" | "draft" | "retired" | "invalidated")
+version: PositiveInt
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -24382,6 +24541,15 @@ email_effect?: AutomationEmailEffect
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "StudioInvitationClasses".
+ */
+export interface StudioInvitationClasses {
+requested: StudioClassIds
+applied: (StudioClassIds | null)
+skipped: (StudioClassIds | null)
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "ReservationProtectionPreview".
  */
 export interface ReservationProtectionPreview {
@@ -24766,12 +24934,13 @@ operation: "availability_exception_save_v1"
 key: ({
 [k: string]: unknown
 } & {
-resource?: ResourceRef
+resource?: StudioResource
 /**
  * @minItems 1
  * @maxItems 50
  */
-resources?: [ResourceRef, ...(ResourceRef)[]]
+resources?: [StudioResource, ...(StudioResource)[]]
+impact_interval?: Interval
 })
 }
 /**
@@ -27069,6 +27238,8 @@ automation_run_preview?: AutomationRunPreview
  * @maxItems 100
  */
 automation_templates?: AutomationEmailTemplate[]
+availability_impact?: StudioImpact
+center_version?: PositiveInt
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -27174,6 +27345,34 @@ template_key: string
 scope: ("platform" | "organization")
 title: Text
 language: ContentLanguage
+version: PositiveInt
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "StudioImpact".
+ */
+export interface StudioImpact {
+sessions: StudioImpactRow[]
+total: Count
+reservations: Count
+pending_offers: Count
+center_version: PositiveInt
+proof: Text
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "StudioImpactRow".
+ */
+export interface StudioImpactRow {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+session_id: string
+starts_at: Instant
+ends_at: Instant
+reservations: Count
+pending_offers: Count
+confirmed: boolean
 version: PositiveInt
 }
 /**
@@ -27767,6 +27966,9 @@ data: {
 preview: Preview
 affected: DocumentPublicationAffected[]
 preserves_reservations: true
+pending_members?: Count
+active_members?: Count
+protected_sessions?: Count
 }
 /**
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
@@ -28074,7 +28276,10 @@ total: number
 categories?: ({
 male: number
 female: number
-} | null)
+} | null | {
+leader: number
+follower: number
+})
 }
 }
 }[]
@@ -30082,7 +30287,10 @@ total: number
 categories?: ({
 male: number
 female: number
-} | null)
+} | null | {
+leader: number
+follower: number
+})
 }
 }
 }[]
@@ -33459,25 +33667,6 @@ trace_id: string
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "Request_content_catalog_get".
- */
-export interface RequestContentCatalogGet {
-client_api_version: 1
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-request_id: string
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-org_id?: string
-center_id?: (string | null)
-scope_key: string
-code: string
-channel: ("email" | "in_app" | "document" | "report")
-}
-/**
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "Success_content_catalog_get".
  */
 export interface SuccessContentCatalogGet {
@@ -34641,6 +34830,8 @@ version_count: (Count | null)
 required_members: Count
 pending_members: Count
 acceptance_records: (Count | null)
+format?: ("file" | "digital")
+draft_requirements?: (DocumentRequirement[] | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -34669,6 +34860,9 @@ evidence_id: (string | null)
 evidence_version_id: (string | null)
 evidence_at: (Instant | null)
 evidence_matches_version: (boolean | null)
+required_version?: PositiveInt
+evidence_version?: (PositiveInt | null)
+document_name?: Text
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema

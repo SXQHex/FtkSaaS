@@ -25,7 +25,7 @@ export const Route = createFileRoute("/mfa")({
       if (next && !hasDeletionReceipt(data.session.user.id))
         throw redirect({ href: next, replace: true });
       throw redirect({
-        to: "/account",
+        to: "/",
         state: (current) => ({ ...current, chooseWorkspace: true }),
       });
     }

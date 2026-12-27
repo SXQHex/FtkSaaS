@@ -5,6 +5,7 @@ import {
   closeWorkspaceNavigation,
   openWorkspaceNavigation,
   openWorkspaceSearch,
+  restoreAuthState,
   mockNative,
   origin,
 } from "./auth-fixture.js";
@@ -115,6 +116,8 @@ async function openReadyWorkspace(page: Page, colorScheme: "light" | "dark") {
   await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
   await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
   await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+  await expect(page).toHaveURL(`${origin}/o/${org}/c/${center}/overview`);
+  await page.goto(`${origin}/account`);
   await expect(page).toHaveURL(`${origin}/account`);
   await expect(page.getByRole("button", { name: /Fixture Studio Fixture Center/ })).toContainText(
     "Fixture Studio",
@@ -286,6 +289,8 @@ test("Starter self management opens the native owner navigation and removes it a
   await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
   await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
   await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+  await expect(page).toHaveURL(`${origin}/o/${org}/c/${center}/overview`);
+  await page.goto(`${origin}/account`);
   await expect(page).toHaveURL(`${origin}/account`);
   await openWorkspaceNavigation(page);
   const studio = page.locator("nav a[href$='/studio']");
@@ -400,6 +405,8 @@ test("workspace entry offers authorized studios and keeps the selected center on
   expect((await scanAccessibility(page, "workspace-entry-center")).violations).toEqual([]);
   assertLayoutFit(await readLayoutFit(page));
   await activate(page.getByRole("button", { name: "Merkezi aç" }), "Enter");
+  await expect(page).toHaveURL(`${origin}/o/${org}/c/${otherCenter}/overview`);
+  await page.goto(`${origin}/account?org=${org}&center=${otherCenter}&personal=true`);
   await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeFocused();
   await activate(page.getByRole("button", { name: "Menüyü aç veya kapat" }));
   await expect(page.getByRole("button", { name: /Açık stüdyo Seçilen merkez/ })).toBeVisible();
@@ -531,3 +538,82 @@ test("workspace entry rereads a selected center and rejects a removed studio add
   await activate(page.getByRole("link", { name: "Girişe dön", exact: true }));
   await expect(page).toHaveURL(`${origin}/login`);
 });
+
+for (const { role, centers, destination } of [
+  { role: "owner", centers: [center], destination: `/o/${org}/c/${center}/overview` },
+  {
+    role: "instructor",
+    centers: [center],
+    destination: `/instructor/today?org=${org}&center=${center}`,
+  },
+  {
+    role: "student",
+    centers: [center],
+    destination: `/member/classes?org=${org}&center=${center}`,
+  },
+] as const)
+  test(`opening the app as ${role} with ${centers.length} centers leads to ${destination.split("?")[0]?.split("/").at(-1)}`, async ({
+    page,
+  }) => {
+    await mockStudio(page);
+    const pagination = { next_cursor: null, as_of: "2026-11-14T06:00:00Z" };
+    await page.route("**/functions/v1/backend-v1/organizations_list_v1", (route) =>
+      route.fulfill({
+        json: {
+          ok: true,
+          trace_id: org,
+          data: {
+            ...pagination,
+            items: [
+              {
+                id: org,
+                name: "Fixture Studio",
+                state: "active",
+                access_mode: "normal",
+                version: 1,
+                self_context: {
+                  person_id: person,
+                  subscriber_number: null,
+                  centers: [
+                    {
+                      center_id: center,
+                      instructor: role === "instructor",
+                      student: role === "student",
+                      assistant: false,
+                    },
+                  ],
+                },
+                ...(role === "owner" ? selfScope("owner", undefined, [...centers]) : {}),
+              },
+            ],
+          },
+        } satisfies SuccessOrganizationsList,
+      }),
+    );
+    await page.route("**/functions/v1/backend-v1/centers_list_v1", (route) =>
+      route.fulfill({
+        json: {
+          ok: true,
+          trace_id: org,
+          data: {
+            ...pagination,
+            items: centers.map((id) => ({
+              id,
+              name: "Fixture Center",
+              timezone: "Europe/Istanbul",
+              state: "active" as const,
+              accessible: true,
+              version: 1,
+            })),
+          },
+        } satisfies SuccessCentersList,
+      }),
+    );
+    await restoreAuthState(page);
+    const visited: string[] = [];
+    page.on("framenavigated", (frame) => visited.push(new URL(frame.url()).pathname));
+    await page.goto(`${origin}/`);
+    await expect(page).toHaveURL(`${origin}${destination}`);
+    await expect(page.locator("main")).toBeVisible();
+    expect(visited).not.toContain("/account");
+  });

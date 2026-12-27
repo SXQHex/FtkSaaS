@@ -84,6 +84,7 @@ export function ScheduleView({
   room,
   instructor,
   state,
+  refreshing = false,
   locked = false,
   pending = 0,
   affectedMembers,
@@ -110,6 +111,8 @@ export function ScheduleView({
   room: string;
   instructor: string;
   state: "loading" | "ready" | "error";
+  /** Rows stay visible while a background read replaces them. */
+  refreshing?: boolean;
   locked?: boolean;
   pending?: number;
   affectedMembers?: number;
@@ -325,7 +328,7 @@ export function ScheduleView({
         )}
       </header>
       <Card className="min-w-0 gap-0 rounded-[0.75rem] pt-0">
-        <CardContent className="px-0">
+        <CardContent className="px-0" aria-busy={state === "loading" || refreshing}>
           {state === "error" && (
             <Empty>
               <EmptyDescription role="status">{t(($) => $.schedule.readError)}</EmptyDescription>

@@ -17,7 +17,14 @@ test('ST-03 program defaults, copy, concurrency and reset',{timeout:600000},asyn
   await t.test('new center copies approved org proposal; subsequent template edits do not move it',async()=>{
    const v=await read('center');assert.equal(v.values.program_duration_minutes,45);assert.equal(v.program_duration_source.kind,'organization_copy');assert.equal(v.program_duration_source.organization_version,(await read('organization')).version);
    await change('organization',{program_duration_minutes:90});assert.equal((await read('center')).values.program_duration_minutes,45);
-   const catalog=await must(owner,'settings_catalog_get_v1',q('center'));assert.equal(catalog.catalog_version,settingsCatalogVersion);assert.equal(catalog.defaults.program_duration_minutes,60);assert.equal(catalog.fields.find(x=>x.key==='program_duration_minutes').consumer,'schedule_build_program');
+   const catalog=await must(owner,'settings_catalog_get_v1',q('center'));assert.equal(catalog.catalog_version,settingsCatalogVersion);assert.equal(catalog.defaults.program_duration_minutes,50);assert.equal(catalog.fields.find(x=>x.key==='program_duration_minutes').consumer,'schedule_build_program');
+  });
+  await t.test('a single active room supplies its capacity without an extra program read',async()=>{
+   const result=await api('program_preview_v1',{class_id:classId,schedule:{weekdays:[1,2,3,4,5,6,7],local_start:'10:00:00',starts_on:day(1),ends_on:day(2),assignments:[{person_id:person,duty:'instructor'}]}});
+   assert.deepEqual(result.blockers,[]);
+   assert.equal(duration(result),45);
+   assert.equal(result.sessions[0].capacity.total,10);
+   assert(result.sessions[0].resources.some(r=>r.kind==='room'&&r.id===room));
   });
   await t.test('an explicit local selection equal to the copy records local provenance',async()=>{
    await change('center',{program_duration_minutes:45});assert.equal((await read('center')).program_duration_source.kind,'center_local');
@@ -34,10 +41,39 @@ test('ST-03 program defaults, copy, concurrency and reset',{timeout:600000},asyn
    assert.equal(Number((await rows('select duration_minutes from core.program_versions where org_id=$1',[org]))[0].duration_minutes),45);
    assert.equal((await read('center')).program_duration_source.kind,'center_local');assert.equal(duration(await preview('11')),75);
   });
+  await t.test('v25 catalog and reset preserve the original 60-minute behavior before the v26 change',async()=>{
+   // Install the frozen catalog and consumers only in this transaction. The native
+   // dispatcher sees the existing tenant, 75-minute override and 45-minute program.
+   await db.query('begin');
+   try{
+    await db.query("set local request.jwt.claim.role='service_role'");
+    const settingsCatalogVersion=25;
+    await db.query(fs.readFileSync('database/settings-catalog-v25.sql','utf8').split('\n')[1]);
+    for(const [file,name] of [['20261129161554_route_settings_reads','frontend_settings_read'],['20261027212401_starter_preparation_settings','program_preparation_duration']]){
+     const source=fs.readFileSync('supabase/migrations/'+file+'.sql','utf8');
+     const start=source.indexOf('create function private.'+name+'(');
+     assert(start>=0);
+     await db.query(source.slice(start,source.indexOf('$$;',start)+3).replace('create function','create or replace function'));
+    }
+    const must=async(user,operation,body,operation_key)=>{
+     const request={client_api_version:1,request_id:key(),...body,operation_key};
+     const [{result}]=await rows('select private.execute_operation($1,$2,$3,$4,private.ops_uuid_bank(256),$5) result',[operation,request,user.id,user.session_id,{verified_aal:'aal1',token:createHash('sha256').update(key()).digest('hex')}]);
+     assert.equal(result.ok,true,operation+' '+result.error?.code);
+     return result.data;
+    };
+    const read=scope=>must(owner,'settings_get_v1',q(scope));
+    const preview=hour=>must(owner,'program_preview_v1',scoped({class_id:classId,schedule:{room_id:room,weekdays:[1,2,3,4,5,6,7],local_start:hour+':00:00',starts_on:day(1),ends_on:day(2),assignments:[{person_id:person,duty:'instructor'}],capacity:{total:10}}}),key());
+    const catalog=await must(owner,'settings_catalog_get_v1',q('center'));assert.equal(catalog.catalog_version,settingsCatalogVersion);assert.equal(catalog.defaults.program_duration_minutes,60);assert.equal(catalog.fields.find(x=>x.key==='program_duration_minutes').consumer,'schedule_build_program');
+    const p=await must(owner,'settings_reset_preview_v1',{...q('center'),fields:['program_duration_minutes']});assert.equal(p.after.program_duration_minutes,60);
+    await must(owner,'settings_reset_apply_v1',{...q('center'),expected_version:p.version,preview:{id:p.id,token:p.token}},key());
+    assert.equal((await read('center')).program_duration_source.kind,'system_default');assert.equal(duration(await preview('13')),60);assert.equal(Number((await rows('select duration_minutes from core.program_versions where org_id=$1',[org]))[0].duration_minutes),45);
+   }finally{await db.query('rollback');}
+   assert.equal((await read('center')).values.program_duration_minutes,75);
+  });
   await t.test('selected reset restores system proposal, not current org template, and consumes it in a new preview',async()=>{
-   const p=await must(owner,'settings_reset_preview_v1',{...q('center'),fields:['program_duration_minutes']});assert.equal(p.after.program_duration_minutes,60);
+   const p=await must(owner,'settings_reset_preview_v1',{...q('center'),fields:['program_duration_minutes']});assert.equal(p.after.program_duration_minutes,50);
    await must(owner,'settings_reset_apply_v1',{...q('center'),expected_version:p.version,preview:{id:p.id,token:p.token}},key());
-   assert.equal((await read('center')).program_duration_source.kind,'system_default');assert.equal(duration(await preview('13')),60);assert.equal(Number((await rows('select duration_minutes from core.program_versions where org_id=$1',[org]))[0].duration_minutes),45);
+   assert.equal((await read('center')).program_duration_source.kind,'system_default');assert.equal(duration(await preview('13')),50);assert.equal(Number((await rows('select duration_minutes from core.program_versions where org_id=$1',[org]))[0].duration_minutes),45);
   });
  }finally{await db.end();}
 });

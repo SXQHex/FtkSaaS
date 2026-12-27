@@ -41,6 +41,8 @@ test("staff person.manage permits creation only while the native grant is active
   await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
   await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
   await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+  await expect(page).toHaveURL(`${origin}/o/${I.org}/c/${I.center}/overview`);
+  await page.goto(`${origin}/account`);
   await expect(page).toHaveURL(`${origin}/account`);
   await clickWorkspaceLink(page, "Üyeler");
   const open = async (name: string) => {
@@ -90,6 +92,8 @@ test("staff open only their permitted sections and lose one after its permission
   await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
   await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
   await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
+  await expect(page).toHaveURL(`${origin}/o/${I.org}/c/${I.center}/overview`);
+  await page.goto(`${origin}/account`);
   await expect(page).toHaveURL(`${origin}/account`);
   await openWorkspaceNavigation(page);
   const section = (path: string) =>

@@ -1,6 +1,6 @@
 # Güvenlik kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `473a4d07f9721a35d10eaffd6d3e076e7cd3a8f90fe78410990d8047e210a7dc`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `6ce3e9438e508d29045f6fb28dfb887199a18e36a31b0d70112ebdf9ab090423`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 İnsan istemci native Auth ile JWT doğrulanan Edge yolunu, düz merkez listesi ise [istemci protokolündeki](client-integration.md) Data API yolunu kullanır. Canlı oturum/MFA/tenant/rol/plan denetlenir. İstemci erişimi core/private ve service-only RPC dışında kalır. Worker ve public credential transport ayrı yetki yollarıdır. [Teknik sözleşme](contracts/02-FtkSaaS-teknik-sozlesme.md) ve [iş akışları](workflows.md#wf00) normatif ayrıntıyı taşır.
 
@@ -272,7 +272,7 @@ Aşağıdaki liste güvenlik DDL içeren kaynak dosyalarıdır; son policy/grant
 | [user-settings-context.sql](../apps/backend/database/user-settings-context.sql) | `5e8db303c5e326ca40e18a7dd232b4c27cbbf4007eef0dcbbf987ac95784f183` |
 | [wrappers.sql](../apps/backend/database/wrappers.sql) | `ff1b4e487ff5aba58483f7f1e2c8c6a3412ab4fd6d3916e51caa5fd6c766b592` |
 | [invitation-cron-install.sql](../apps/backend/scripts/invitation-cron-install.sql) | `f2e0756db1f26608566cbf852e15e08865bcf8a19a19b8af0ee2895bff31895b` |
-| [ops-cron-install.sql](../apps/backend/scripts/ops-cron-install.sql) | `58cb06159c2dda55fceb388716b6c172bcbf1bcb2774435f3dbbe70aaee830e3` |
+| [ops-cron-install.sql](../apps/backend/scripts/ops-cron-install.sql) | `79ee578325ab586ee4a30306ed5d71310cfa3ee63bd62fef521a14f34075a063` |
 | [20261015152146_discipline_uuidv7_baseline.sql](../apps/backend/supabase/migrations/20261015152146_discipline_uuidv7_baseline.sql) | `4b6353fa9c5052f8fe597edce6f0b81ff2d8320c60822dae24e2044241504874` |
 | [20261015160836_event_discipline_scope.sql](../apps/backend/supabase/migrations/20261015160836_event_discipline_scope.sql) | `ab684d302c508eba33ec665bf2c3e91bf7034073b2b21884add7412f3de4794c` |
 | [20261015172815_runtime_foundation.sql](../apps/backend/supabase/migrations/20261015172815_runtime_foundation.sql) | `215115eb7e66f8ea23cfd33dffd15b0155f4511dd3fea62107000fbf201fec06` |
@@ -612,6 +612,14 @@ Aşağıdaki liste güvenlik DDL içeren kaynak dosyalarıdır; son policy/grant
 | [20261225130000_ops_idle_tick_single_transaction.sql](../apps/backend/supabase/migrations/20261225130000_ops_idle_tick_single_transaction.sql) | `eb966d7e7aa145d86afce87196e4ffa2fd4139da3dac0811f1b6b74bcf961ae3` |
 | [20261225140000_people_page_single_pass.sql](../apps/backend/supabase/migrations/20261225140000_people_page_single_pass.sql) | `0952ae6b036779b2b07dc4bd891e7a4a88eccd12607402293d3fb580c3e2e3f9` |
 | [20261225150000_audit_row_detail_plans.sql](../apps/backend/supabase/migrations/20261225150000_audit_row_detail_plans.sql) | `2356c1d991e2942c6b9384a5f3f59a83580454e66712a13d7b47241c48d19211` |
+| [20261226020000_ops_thirty_second_lanes.sql](../apps/backend/supabase/migrations/20261226020000_ops_thirty_second_lanes.sql) | `09cdc3104f561d910f98c786e05c05d88862298a75704272dabd38407fb02fc4` |
+| [20261226030000_audit_subject_scopes_by_table.sql](../apps/backend/supabase/migrations/20261226030000_audit_subject_scopes_by_table.sql) | `52d5d2b760d0f6fb3133371748f3fdf1aaae607c8ba80f92dd8533da62905402` |
+| [20261226123558_studio_session_defaults.sql](../apps/backend/supabase/migrations/20261226123558_studio_session_defaults.sql) | `670f6c63e33727c5be202c03ce1860d1c88e8e3a1a36b692a73be12815e8e477` |
+| [20261226124021_optional_person_details.sql](../apps/backend/supabase/migrations/20261226124021_optional_person_details.sql) | `6714a35aca985bb8f78b73d2b72e4c21b455f837823a7d48363b4d8fda4dd593` |
+| [20261226124343_studio_availability.sql](../apps/backend/supabase/migrations/20261226124343_studio_availability.sql) | `454788f7d6830200075d2519a5de966998523f36f28e59432daa4a919d994232` |
+| [20261226124703_invitation_class_defaults.sql](../apps/backend/supabase/migrations/20261226124703_invitation_class_defaults.sql) | `0da3f5fa0221ecec6354c9bc5d59dfada36e69ec085fc84c3b003a307a54f134` |
+| [20261226174525_document_directory_studio.sql](../apps/backend/supabase/migrations/20261226174525_document_directory_studio.sql) | `8331aacfc1f3b9925729070ccffcc0fa6742d1be5769a6360071b58fcb5158c7` |
+| [20261226174802_weekly_agreement_signal.sql](../apps/backend/supabase/migrations/20261226174802_weekly_agreement_signal.sql) | `450d36d0ad811d6f3909263f1597fb2eb4f3d54a1baa968e367077c1dba69237` |
 | [member-profile-lifecycle.sql](../apps/backend/tests/fixtures/member-profile-lifecycle.sql) | `50068e452081b97145e70ef3811e40cbd62b42dae8c0fb9f155151935ac51217` |
 | [product-class-management-acceptance.sql](../apps/backend/tests/fixtures/product-class-management-acceptance.sql) | `4b56786abaea1b795abf3060365e4c3a1bd5cd06b4aefe9698f376c35009adf2` |
 | [sale-discount-acceptance.sql](../apps/backend/tests/fixtures/sale-discount-acceptance.sql) | `aa10a2d25d56b1f6dd2d0540f0b4ca93746932b5bed1a14294280190bf0d0d8c` |

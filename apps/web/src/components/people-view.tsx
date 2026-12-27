@@ -91,6 +91,7 @@ function PeopleRightsCell({ row }: { row: PeopleRow }) {
 export function PeopleView({
   rows,
   state,
+  refreshing = false,
   search,
   filter,
   showMemberSummary,
@@ -118,6 +119,8 @@ export function PeopleView({
 }: {
   rows: PeopleRow[];
   state: "loading" | "ready" | "error";
+  /** Rows stay visible while a background read replaces them. */
+  refreshing?: boolean;
   search: string;
   filter: PeopleFilter;
   showMemberSummary: boolean;
@@ -308,10 +311,12 @@ export function PeopleView({
               </ToggleGroupItem>
             </ToggleGroup>
           </CardHeader>
-          <CardContent className="min-w-0 px-0 pb-1 *:data-[slot=table-container]:@container *:data-[slot=table-container]:px-(--card-spacing)">
+          <CardContent
+            className="min-w-0 px-0 pb-1 *:data-[slot=table-container]:@container *:data-[slot=table-container]:px-(--card-spacing)"
+            aria-busy={state === "loading" || refreshing}
+          >
             <Table
               aria-label={t(($) => $.people.title)}
-              aria-busy={state === "loading"}
               className="min-w-136 table-fixed"
               scrollRegionLabel={t(($) => $.people.title)}
               selectionMode={showMemberSummary ? "single" : "none"}
@@ -479,7 +484,7 @@ export function PeopleView({
                     variant="outline-subtle"
                     size="icon-sm"
                     className="size-8"
-                    isDisabled={!hasPrevious || state === "loading"}
+                    isDisabled={!hasPrevious || state === "loading" || refreshing}
                     onPress={onPrevious}
                   />
                 </PaginationItem>
@@ -491,7 +496,7 @@ export function PeopleView({
                     variant="outline-subtle"
                     size="icon-sm"
                     className="size-8"
-                    isDisabled={!hasNext || state === "loading"}
+                    isDisabled={!hasNext || state === "loading" || refreshing}
                     onPress={onNext}
                   />
                 </PaginationItem>
