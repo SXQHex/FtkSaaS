@@ -377,8 +377,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "c278307d45d9b6c7bb9de48a884f765d76d3e7ce6523207729ad2e1f29d2701f",
-        "reason": "Yeni işlem yok. Ek seçiciler kapalı istek şemasında, mevcut kimlik, sürüm ve hata zarfı korunuyor."
+        "fingerprint": "c6962342bdcb1173ed2b44d4cf52138c794b2254cbd94d327754462ba52a6a6a",
+        "reason": "XREQ-098 ayar sıfırlama testi 75 dakikadan 50 dakikaya geçişi ve önizlemedeki grubun uygulama kaydını doğruluyor. Denetim davranışı aynı."
       }
     },
     {
@@ -1438,8 +1438,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "c2abfbee19c3bef2c8ed2535e75fc81a86ab7ff1769f6a4b8d8f7c1f538f4e0d",
-        "reason": "Denetim listesi konuların merkezini tablo başına tek sorguyla okur, satır başına çağrılan yardımcılar yeniden derlenmez; yanıt, yetki ve rehber değişmedi, migration ve test okundu"
+        "fingerprint": "258944902fcdd1718d656b032a17a248f2ce93cd06fc33a8bf4ff6000e8ad79b",
+        "reason": "Ortak denetim testinde yalnız ders süresi sıfırlama örneği değişti. Borç, tahsilat ve alacak kontrolleri aynı."
       }
     },
     {
@@ -1669,8 +1669,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "f2ce76f8950979897d3d5a7b571cf9e67c7001b4342ef98faedf7864bcfa73cc",
-        "reason": "Denetim listesi konuların merkezini tablo başına tek sorguyla okur, satır başına çağrılan yardımcılar yeniden derlenmez; yanıt, yetki ve rehber değişmedi, migration ve test okundu"
+        "fingerprint": "993deda1dd2da0a4556aeb81e5a3cb1ecd139b8cc7a3d07897359f15178446bc",
+        "reason": "Ortak testte merkez ayarının varsayılana dönüşü doğrulandı. Rapor ve içe aktarma işlemleri değişmedi."
       }
     },
     {
@@ -2092,8 +2092,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "173904fea898305d9280e226583c18c7cf442fb3ea23ddbdb033ce046beec97e",
-        "reason": "Belge kabulü ve haftalık tahmin yalnız okuma yapar. Salon değişimi eğitmen onayını korur."
+        "fingerprint": "8b4e84d6ff03386553812af160f0c377978d3aab0f420823e73d109fef3daf59",
+        "reason": "Ortak testteki süre değişikliği ayar sıfırlama önizlemesiyle sınırlı. Anlaşma, tahmin ve hakediş kuralları aynı."
       }
     },
     {
