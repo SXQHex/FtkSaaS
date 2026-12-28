@@ -12,12 +12,35 @@
 
 Bu liste her sayfaya aynı sırayla, tek tek uygulanır. Amaç hantallık hissini gidermektir. Görsel ve işlevsel kabul [ortak sayfa kabul kontrolünde](#ortak-sayfa-kabul-kontrolu), veri okuma kuralları [geliştirme rehberinde](development.md#minimum-sorgu-ile-doğruluk-kabulü) kalır.
 
+Önce [ortak işler](#ortak-acilis-isleri) bir kez yapılır, sonra maddeler sayfalara uygulanır.
+
 **Nasıl uygulanır**
 
 1. Sayfayı bütün sekmeleri, yan panelleri ve çekmeceleriyle aç. Kontrolleri her birinde yap.
 2. Düzeltmeden önce ölç: ilk görünür tepki, son verinin gelişi, istek sayısı ve içeriğin kaybolduğu süre.
 3. Kalan maddeleri düzelt, aynı koşulda yeniden ölç.
 4. Bütün maddeler geçince [sayfa sırasındaki](#sayfa-akicilik-sirasi) kutuyu işaretle, yanına PR bağlantısını ekle. Sayfada karşılığı olmayan maddeyi gerekçesiyle "yok" yaz.
+
+<a id="ortak-acilis-isleri"></a>
+
+### Sayfalardan önce: ortak işler
+
+Bu işler bütün korumalı ekranları etkiler ve bir kez yapılır. Talep, ekran başına hedef istek sayısı ve sınırlar [XREQ-114](../../../docs/requests.md#xreq-114), toplu okuma kuralları [WF00](../../../docs/workflows.md#wf00) sahibindedir.
+
+- [ ] **G1 · Ortak açılış.** Hesap, organizasyon, merkez, kullanıcı ayarları ve abonelik okumaları art arda beklemez. Adreste organizasyon varsa tek istekte, yoksa en çok iki istekte gelir. Merkez listesinin ayrı Data API denemesi ve Edge'e ikinci isteği [taşıma katmanından](../src/lib/backend-read-transport.ts) kaldırılır ([karar](../../../docs/client-integration.md)). 28 Aralık 2026 canlı kaydında izinli site adresi tanımlı olmadığı için tarayıcıdan giden beş denemenin beşi 403 aldı. Kabul: normal açılışta merkez listesi için 403 oluşmaz ve aynı liste ikinci kez istenmez.
+- [ ] **G2 · Hesap doğrulaması.** Aynı yanıttaki hesap beklenen hesap değilse veya hesap okuması herhangi bir nedenle başarısızsa diğer sonuçlar kullanılmaz, gösterilmez ve önbelleğe yazılmaz. Hesap ya da organizasyon değişince önceki kapsamın yanıtı atılır.
+- [ ] **G3 · Saat dilimi.** Hesabın saat dilimi tercihi ortak açılışla birlikte gelir. Tarihli ekranlar bu tercih için ek bir adım beklemez.
+- [ ] **G4 · Kısmi hata.** Toplu istekte bir okumanın reddi veya hatası yalnız kendi bölümünde görünür. Hesap okuması bu kuralın istisnasıdır, G2 uygulanır. Normal açılışta `TEMPORARY_FAILURE` görülürse istek bölünür.
+- [ ] **G5 · Ölçüm.** Aynı gezinti önce ve sonra ölçülür. İstek sayısı, ilk içeriğin ve son verinin geliş süresi yan yana yazılır. Süresi uzayan ekranda birleştirme yeniden değerlendirilir.
+- [ ] **G6 · Hata sonrası deneme.** Bütün ekran okumaları [geçici hata kuralını](development.md#minimum-sorgu-ile-doğruluk-kabulü) ortak bir tanımdan kullanır: bütün katmanların toplamında bir otomatik deneme, korunan içerik ve satır sonunda kırmızı yineleme ikonu. `readTogether` içindeki ayrı yineleme kaldırılır. Testler geçici hatada içeriğin kaldığını, aynı okumanın en çok iki kez istendiğini, güncel veri gerektiren işlemin kapalı kaldığını ve yetki reddinde içeriğin hemen gizlendiğini doğrular.
+- [ ] **G7 · Bir kez oku.** Ortak açılış verisi [tazelik kuralına](development.md#minimum-sorgu-ile-doğruluk-kabulü) uyar. Kabul: ilk açılıştan sonraki 5 dakikada on sayfa arasında gezinince bu okumalar için yeni istek gitmez ve sayfa onları beklemez. Testler süre dolunca arka planda tek yenilemeyi, yetki reddi ve rol değişiminde hemen yeniden okumayı, hesap değişiminde eski verinin gizlendiğini doğrular.
+- [ ] **G8 · Tarih, saat ve para.** Bütün ekranlar [ortak gösterim ve giriş kuralına](development.md#tarih-saat-ve-tutar-görünümü) geçer. Sayfalardaki doğrudan biçimleyiciler, elle yazılmış dil ve bölge kodları, ayrı "bugün" ve hafta hesapları kaldırılır. i18next dili Hesabım'daki İçerik dili tercihinden, tercih otomatikse tarayıcıdan alır. Kabul: ortak yardımcılar dışında doğrudan biçimleyici veya `tr-TR` gibi bir dil ve bölge kodu yazılınca lint hata verir. Testlerde dil, tarayıcı ayarından gelir, her teste ayrıca yazılmaz.
+  - Saat dilimi: gösterim yapan bileşenlere ayrıca verilmez, ortak yardımcı kendisi bilir. Sayfalardaki "kullanıcınınki yoksa merkezinki" seçimleri kalkar. Merkez saat dilimi yalnız tekrarlayan ders ve kapanış günü gibi merkez kurallarında kullanılır.
+  - Girilen saat: UTC'ye çeviren dört ayrı kod (Ders Programı, Etkinlikler, Stüdyo kapanışı, ortak yardımcı) teke iner. Saatin ileri veya geri alındığı günlerin denetimi korunur.
+  - Sayı ve yüzde: ortak yardımcıdan gelir. Stüdyo'daki `12%` gösterimi Türkçede `%12` olur.
+  - Ham tarih: İşletme mahsup listesindeki UTC'den kesilen tarih, kullanıcının saat diliminde gösterilir.
+  - Para: Finans listesindeki `,00` gizleme ve hakediş ortalamasındaki tam liraya yuvarlama kalkar.
+  - Sıralama ve arama: Türkçe harf kuralı korunur, dili elle yazılmaz, i18next'ten gelir.
 
 ### İçerik kaybolmuyor
 
@@ -31,7 +54,7 @@ Bu liste her sayfaya aynı sırayla, tek tek uygulanır. Amaç hantallık hissin
 - **B1 · Tıklama.** Her düğme, sekme, satır ve filtre 100 ms içinde görünür tepki verir. Kaydetme sürerken düğme bunu gösterir ve ikinci kez basılamaz.
 - **B2 · Kısa bekleme.** 400 ms'den kısa süren okumada yükleniyor görünümü yanıp sönmez.
 - **B3 · Yerleşim.** Yükleniyor görünümü gerçek içerikle aynı yeri kaplar. Veri gelince başlık, düğme ve satırlar kaymaz.
-- **B4 · Bağımsız bölümler.** Yavaş veya hatalı bir bölüm diğerlerini bekletmez. Hata yalnız kendi bölümünde ve yeniden dene düğmesiyle görünür.
+- **B4 · Bağımsız bölümler.** Yavaş veya hatalı bir bölüm diğerlerini bekletmez. Hata [geçici hata kuralına](development.md#minimum-sorgu-ile-doğruluk-kabulü) göre yalnız kendi bölümünde ve yineleme ikonuyla görünür.
 
 ### Yalnız gereken istek gidiyor
 
@@ -41,6 +64,7 @@ Bu liste her sayfaya aynı sırayla, tek tek uygulanır. Amaç hantallık hissin
 - **C4 · Tazelik.** `staleTime: 0`, `refetchOnMount: "always"` ve süreli yenileme yalnız gerekçesi varsa kalır. Salon, eğitmen, paket ve disiplin gibi seyrek değişen listeler sayfalar arasında aynı sorguyu paylaşır.
 - **C5 · İptal.** Hızlı yazınca veya sayfadan çıkınca eski okuma iptal edilir. Geç gelen sonuç yenisinin üstüne yazmaz.
 - **C6 · Reddedilen istek.** Normal açılışta 4xx veya 5xx dönen istek olmaz.
+- **C7 · Toplu okuma.** Aynı anda başlayan izinli okumalar [tek istekte](../src/lib/page-reads.ts) gider ve istek sayısı [ekranın hedefini](../../../docs/requests.md#xreq-114) aşmaz. Yavaş bir okuma ilk görünümü ayrı isteklere göre geciktiriyorsa toplu istekten ayrılır. İstek sayısı hedefi bu ayrımı engellemez, aşan ekranın ölçümü ve gerekçesi yazılır.
 
 ### Zayıf koşulda da akıcı
 
@@ -50,7 +74,7 @@ Bu liste her sayfaya aynı sırayla, tek tek uygulanır. Amaç hantallık hissin
 ### Güvenlik korunuyor
 
 - **E1 · Erişim kaybı.** Yetki reddi, çıkış, hesap değişimi ve merkez değişiminde eski içerik hemen gizlenir. A maddeleri bu kuralı gevşetmez.
-- **E2 · Eski veriyle işlem.** Yenileme sürerken başlatılan işlem kaynağı yeniden okur ya da yenileme bitene kadar kapalı kalır.
+- **E2 · Eski veriyle işlem.** Yenileme sürerken veya başarısızken başlatılan işlem kaynağı yeniden okur ya da başarılı yeniden okumaya kadar kapalı kalır. Eski içerik görünmeye devam eder.
 
 ### Kanıt
 
