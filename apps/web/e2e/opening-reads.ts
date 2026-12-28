@@ -31,15 +31,20 @@ function matches(matcher: Matcher, url: string) {
   return new RegExp(`^${pattern}$`).test(url);
 }
 
-/** Hesapla başlayan toplu istek ortak açılıştır; ekranların kendi toplu istekleri senaryosunda kalır. */
+/**
+ * Senaryonun tek tek yazdığı okumalardan oluşan toplu istek. Finans özeti ve Denetim satır adları
+ * toplu isteği kendi senaryolarında karşılar.
+ */
 function openingReads(request: Request): PageRead[] | undefined {
   if (request.method() !== "POST" || !new URL(request.url()).pathname.endsWith(endpoint))
     return undefined;
   const { reads } = request.postDataJSON() as { reads?: PageRead[] };
-  const opening = reads?.some(({ operation }) =>
-    ["account_get_v1", "centers_list_v1"].includes(operation),
-  );
-  return opening ? reads : undefined;
+  const own = (operation: string) => reads?.some((read) => read.operation === operation);
+  if (own("account_get_v1") || own("centers_list_v1")) return reads;
+  return reads?.every(({ operation }) => operation === "finance_get_v1") ||
+    new URL(request.frame().url()).pathname.endsWith("/audit")
+    ? undefined
+    : reads;
 }
 
 /** İstekteki API okumaları; ortak açılışın toplu isteği taşıdığı okumalar olarak sayılır. */
@@ -50,6 +55,10 @@ export function backendReads(request: Request): { operation: string; request: un
   if (!operation || request.method() !== "POST") return [];
   return openingReads(request) ?? [{ operation, request: request.postDataJSON() as unknown }];
 }
+
+/** İstek, tek başına veya toplu istek içinde, bu okumayı taşıyor mu? */
+export const carriesRead = (request: Request, operation: string) =>
+  backendReads(request).some((read) => read.operation === operation);
 
 /** Yanıtın, tek başına veya ortak açılış içinde, bu okuma için taşıdığı zarf. */
 export async function backendReadResult(response: Response, operation: string): Promise<unknown> {

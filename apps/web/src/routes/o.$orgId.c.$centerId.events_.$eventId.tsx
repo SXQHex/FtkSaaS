@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { workspacePanel, PanelError, panelLoading } from "../features/workspace/panel-routes";
 import { createFileRoute } from "@tanstack/react-router";
-import { requireAccountSession, loadManagementAccount } from "../features/auth/account-guard";
+import { requireAccountSession, loadScopedAccount } from "../features/auth/account-guard";
 import { EventDetailRoutePage } from "../features/events/event-detail-page";
 export const Route = createFileRoute("/o/$orgId/c/$centerId/events_/$eventId")({
   validateSearch: z.object({
@@ -10,7 +10,7 @@ export const Route = createFileRoute("/o/$orgId/c/$centerId/events_/$eventId")({
   staticData: workspacePanel,
   ...panelLoading,
   beforeLoad: requireAccountSession,
-  loader: ({ context, params }) => loadManagementAccount(context, params.orgId),
+  loader: ({ context, params }) => loadScopedAccount(context, params.orgId),
   component: EventDetailRoutePage,
   errorComponent: PanelError,
 });

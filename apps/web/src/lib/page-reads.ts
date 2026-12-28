@@ -7,6 +7,8 @@ interface PendingRead {
   read: PageRead;
   signal: AbortSignal;
   retried: boolean;
+  /** Buluşacağı başka okuma çıkmazsa toplu istek yerine kendi adresinden okunur. */
+  aloneDirectly?: boolean;
   resolve: (data: unknown) => void;
   reject: (error: unknown) => void;
 }
@@ -31,16 +33,78 @@ export function readTogether<K extends PageReadOperation>(
   operation: K,
   request: Operations[K]["request"],
   context: AccountReadContext,
+  aloneDirectly = false,
 ): Promise<Operations[K]["response"]["data"]> {
   return new Promise((resolve, reject) => {
     enqueue(scope, context.client, {
       read: { operation, request } as PageRead,
       signal: context.signal,
       retried: false,
+      aloneDirectly,
       resolve: (data) => resolve(data as Operations[K]["response"]["data"]),
       reject,
     });
   });
+}
+
+// The published PageRead list; the type keeps it complete when the contract grows.
+const gatheredOperations: Record<PageReadOperation, true> = {
+  account_get_v1: true,
+  organizations_list_v1: true,
+  centers_list_v1: true,
+  roles_list_v1: true,
+  subscription_get_v1: true,
+  settings_get_v1: true,
+  settings_catalog_get_v1: true,
+  policies_get_v1: true,
+  disciplines_list_v1: true,
+  people_list_v1: true,
+  person_get_v1: true,
+  calendar_get_v1: true,
+  session_get_v1: true,
+  reservation_list_v1: true,
+  attendance_get_v1: true,
+  products_list_v1: true,
+  products_management_list_v1: true,
+  finance_get_v1: true,
+  management_state_get_v1: true,
+  notifications_list_v1: true,
+};
+
+function gathers(operation: string, request: object) {
+  // The source refuses the whole request when this selector travels with others.
+  return (
+    Object.hasOwn(gatheredOperations, operation) &&
+    !("operation" in request && request.operation === "waitlist_join_v1")
+  );
+}
+
+/**
+ * Query okuyucusu için `scopedBackend`: aynı anda başlayan hızlı okumalar tek istekte gider, diğerleri
+ * tek başına. Bağlamı olmayan okuma (komut hazırlığı, yazma sonrası yeniden okuma) hiç toplanmaz.
+ */
+export async function gatheringBackend(
+  scope: Pick<ClientScope, "accountId">,
+  signal?: AbortSignal,
+  context?: AccountReadContext,
+): Promise<Awaited<ReturnType<typeof scopedBackend>>> {
+  const backend = await scopedBackend(scope, signal, context);
+  if (!context) return backend;
+  const call: typeof backend.call = (operation, request) =>
+    gathers(operation, request)
+      ? (readTogether(
+          scope,
+          operation as PageReadOperation,
+          request as Operations[PageReadOperation]["request"],
+          context,
+          true,
+        ) as ReturnType<typeof backend.call<typeof operation>>)
+      : backend.call(operation, request);
+  const read: typeof backend.read = (operation, request, requestSignal) =>
+    gathers(operation, request)
+      ? call(operation, request)
+      : backend.read(operation, request, requestSignal);
+  return { ...backend, call, read };
 }
 
 function enqueue(
@@ -70,6 +134,12 @@ async function send({ scope, client, pending }: Batch) {
   if (!live.length) return;
   try {
     const signal = new AbortController().signal;
+    const [first] = live;
+    if (live.length === 1 && first?.aloneDirectly) {
+      const backend = await scopedBackend(scope, undefined, { client, signal: first.signal });
+      first.resolve(await backend.call(first.read.operation, first.read.request));
+      return;
+    }
     const backend = await scopedBackend(scope, undefined, { client, signal });
     const results = await callPageReads(
       (operation, request) => backend.call(operation, request),

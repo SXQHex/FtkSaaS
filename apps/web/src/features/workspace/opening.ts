@@ -5,7 +5,6 @@ import { appearanceReads } from "../account/appearance";
 import { accountAppearanceKey } from "../account/use-account-appearance";
 import { knownAccountForUser } from "../auth/account-query";
 import { invitationReturnPending } from "../invitations/invitation";
-import { settingsSubscriptionKey, subscriptionRead } from "../settings/settings-subscription";
 import { centersRead, organizationsRead } from "./workspace";
 import { workspaceQuery } from "./workspace-query";
 
@@ -14,18 +13,17 @@ interface Opening {
   organizationId?: string;
   /** Platform ekranı çalışma alanı okumaz. */
   workspace?: boolean;
-  /** Yönetim kabuğu aboneliği gösterir. */
-  subscription?: boolean;
 }
 
 /**
  * Hesapla aynı istekte gidecek ortak açılış okumaları. Önbellekte kullanılabilir veya zaten okunan
- * kaynak yeniden istenmez. Sonuçlar hesap doğrulanmadan hiçbir sorguya verilmez.
+ * kaynak yeniden istenmez. Sonuçlar hesap doğrulanmadan hiçbir sorguya verilmez. Abonelik burada yer
+ * almaz: yalnız sahibine açıktır ve kişinin rolü organizasyon listesi gelmeden bilinmez.
  */
 export function openingReads(
   queries: QueryClient,
   nativeUserId: string,
-  { organizationId, workspace = true, subscription = false }: Opening = {},
+  { organizationId, workspace = true }: Opening = {},
 ): PageRead[] {
   const accountId = knownAccountForUser(queries, nativeUserId);
   const missing = (key: (accountId: string) => QueryKey) => {
@@ -46,8 +44,6 @@ export function openingReads(
     if (orgId) reads.push(centersRead(orgId));
   }
   if (missing(accountAppearanceKey)) reads.push(...appearanceReads());
-  if (subscription && orgId && missing((id) => settingsSubscriptionKey(id, orgId)))
-    reads.push(subscriptionRead(orgId));
   return reads;
 }
 

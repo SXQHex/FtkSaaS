@@ -2,6 +2,7 @@ import { z } from "zod";
 import { v7 as uuidv7 } from "uuid";
 import { queryOptions } from "@tanstack/react-query";
 import type { PlanLimitKey, PlanLimitRejection, SubscriptionView } from "@ftksaas/api-contracts";
+import { gatheringBackend } from "../../lib/page-reads";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import { BackendError, temporaryReadRetry } from "../../lib/backend";
 import { takeOpeningRead } from "../auth/account-query";
@@ -25,7 +26,7 @@ export async function readSettingsSubscription(
   const subscription =
     (readContext &&
       (await takeOpeningRead(readContext.client, scope.accountId, operation, scope.orgId))) ??
-    (await (await scopedBackend(scope, undefined, readContext)).call(operation, request));
+    (await (await gatheringBackend(scope, undefined, readContext)).call(operation, request));
   z.enum(["starter", "pro", "business"]).parse(subscription.plan);
   z.enum(["pending_payment", "active", "grace", "suspended", "ended"]).parse(subscription.state);
   z.boolean().parse(subscription.cancel_at_period_end);

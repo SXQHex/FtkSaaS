@@ -46,12 +46,8 @@ async function prepareAccountAndWorkspace(
   context: AccountLoaderContext["context"],
   includePlatformScope: boolean,
   organizationId?: string,
-  subscription = false,
 ) {
-  const account = await loadAccountProjection(context, includePlatformScope, {
-    organizationId,
-    subscription,
-  });
+  const account = await loadAccountProjection(context, includePlatformScope, { organizationId });
   const query = workspaceQuery(context.queryClient, account.id, organizationId);
   const selected = context.queryClient.getQueryState(query.queryKey);
   if (
@@ -75,14 +71,6 @@ export async function loadScopedAccount(
   includePlatformScope = false,
 ) {
   await prepareAccountAndWorkspace(context, includePlatformScope, organizationId);
-}
-
-/** Yönetim ekranları: kabuğun gösterdiği abonelik de ortak açılışla gelir. */
-export async function loadManagementAccount(
-  context: AccountLoaderContext["context"],
-  organizationId: string,
-) {
-  await prepareAccountAndWorkspace(context, false, organizationId, true);
 }
 
 /** Resolves the page that opens the app, so the account page is not shown on the way. */

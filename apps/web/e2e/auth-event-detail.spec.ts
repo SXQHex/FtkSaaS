@@ -1,3 +1,4 @@
+import { backendReadResult, backendReads, carriesRead } from "./opening-reads.js";
 import { expectCompletion } from "./completion.js";
 import { activate, closeWithDevice, newPageForCurrentDevice } from "./device-input.js";
 import { test, expect } from "./test.js";
@@ -19,11 +20,12 @@ test("event detail uses the active room projection and respects an inactive room
   state.event.venue_active_room_name = "Sentetik etkinlik salonu";
   const roomReads: string[] = [];
   page.on("request", (request) => {
-    if (
-      request.url().endsWith("/management_state_get_v1") &&
-      request.postDataJSON().operation === "room_save_v1"
-    )
-      roomReads.push(request.url());
+    for (const read of backendReads(request))
+      if (
+        read.operation === "management_state_get_v1" &&
+        (read.request as { operation?: string }).operation === "room_save_v1"
+      )
+        roomReads.push(request.url());
   });
   await page.reload();
   await expect(page.getByText("Sentetik etkinlik salonu", { exact: true })).toBeVisible();
@@ -215,9 +217,12 @@ test("event details never pair a new revision with the previous times while duty
     if (route.request().postDataJSON().person_id === I.instructor) await waitForDuty;
     await route.fallback();
   });
-  const dutyRead = page.waitForRequest(
-    (request) =>
-      request.url().endsWith("/person_get_v1") && request.postDataJSON().person_id === I.instructor,
+  const dutyRead = page.waitForRequest((request) =>
+    backendReads(request).some(
+      (read) =>
+        read.operation === "person_get_v1" &&
+        (read.request as { person_id?: string }).person_id === I.instructor,
+    ),
   );
   await page.route("**/functions/v1/backend-v1/event_get_v1", async (route) => {
     if (state.effects && !state.event.duties?.length) {
@@ -510,10 +515,12 @@ test("event cancellation exposes server effects before its separately reviewed a
     `movements:${D.cash}:10000`,
   ]);
   const calendarRead = page.waitForResponse((response) =>
-    response.url().endsWith("/calendar_get_v1"),
+    carriesRead(response.request(), "calendar_get_v1"),
   );
   await clickWorkspaceLink(page, "Ders programı");
-  const calendar = await (await calendarRead).json();
+  const calendar = (await backendReadResult(await calendarRead, "calendar_get_v1")) as {
+    data: { items: unknown[] };
+  };
   expect(calendar.data.items).toMatchObject([{ id: state.event.id, resources: [] }]);
   const eventRead = page.waitForResponse(
     (response) =>

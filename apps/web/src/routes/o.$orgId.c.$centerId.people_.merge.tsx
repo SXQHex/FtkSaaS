@@ -1,7 +1,7 @@
 import { workspacePanel, PanelError, panelLoading } from "../features/workspace/panel-routes";
 import { z } from "zod";
 import { createFileRoute } from "@tanstack/react-router";
-import { requireAccountSession, loadManagementAccount } from "../features/auth/account-guard";
+import { requireAccountSession, loadScopedAccount } from "../features/auth/account-guard";
 import { MergeRoutePage } from "../components/merge-workspace";
 
 export const Route = createFileRoute("/o/$orgId/c/$centerId/people_/merge")({
@@ -12,7 +12,7 @@ export const Route = createFileRoute("/o/$orgId/c/$centerId/people_/merge")({
   staticData: workspacePanel,
   ...panelLoading,
   beforeLoad: requireAccountSession,
-  loader: ({ context, params }) => loadManagementAccount(context, params.orgId),
+  loader: ({ context, params }) => loadScopedAccount(context, params.orgId),
   component: MergeRoutePage,
   errorComponent: PanelError,
 });

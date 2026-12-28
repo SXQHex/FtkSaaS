@@ -7,7 +7,7 @@ const { native } = vi.hoisted(() => ({ native: { getSession: vi.fn() } }));
 vi.mock("../../lib/supabase", () => ({ getSupabaseClient: () => ({ auth: native }) }));
 
 import { readAppearance } from "../account/appearance";
-import { loadEntryHref, loadManagementAccount, loadScopedAccount } from "../auth/account-guard";
+import { loadEntryHref, loadScopedAccount } from "../auth/account-guard";
 import { accountQueryKeys, takeOpeningRead } from "../auth/account-query";
 import {
   captureInvitation,
@@ -120,13 +120,13 @@ afterEach(() => {
 });
 
 it("opens a management address with one request for all shared reads", async () => {
-  await loadManagementAccount(context(), orgId);
+  await loadScopedAccount(context(), orgId);
   expect(workspace(orgId)?.data).toMatchObject({
     selected: { id: orgId },
     centers: [{ id: centerId }],
   });
   expect((await settings()).values.timezone_name).toBe("Asia/Tokyo");
-  expect((await subscription()).subscription.plan).toBe("pro");
+  // The role is unknown before this answer, so the owner's subscription is not asked for here.
   expect(requests).toEqual([
     {
       operation: "page_reads_get_v1",
@@ -136,7 +136,6 @@ it("opens a management address with one request for all shared reads", async () 
         "centers_list_v1",
         "settings_get_v1",
         "settings_catalog_get_v1",
-        "subscription_get_v1",
       ],
     },
   ]);
@@ -154,24 +153,26 @@ it("needs only a second request when the address has no organization", async () 
 });
 
 it("uses each arrived read once, so an explicit refresh asks the source again", async () => {
-  await loadManagementAccount(context(), orgId);
+  await loadScopedAccount(context(), orgId);
   await subscription();
   await refreshWorkspace(queries, accountId, orgId);
   expect(requests.map(({ operation }) => operation)).toEqual([
     "page_reads_get_v1",
+    "subscription_get_v1",
     "organizations_list_v1",
     "centers_list_v1",
   ]);
 });
 
 it("does not ask again for what the cache already holds", async () => {
-  await loadManagementAccount(context(), orgId);
+  await loadScopedAccount(context(), orgId);
   queries.setQueryData(["account-appearance", accountId], await settings());
   await subscription();
   await queries.invalidateQueries({ queryKey: accountQueryKeys.all(), refetchType: "none" });
-  await loadManagementAccount(context(), orgId);
+  await loadScopedAccount(context(), orgId);
   expect(requests.map(({ operation }) => operation)).toEqual([
     "page_reads_get_v1",
+    "subscription_get_v1",
     "account_get_v1",
   ]);
 });
@@ -180,7 +181,7 @@ it.each(["FORBIDDEN", "TEMPORARY_FAILURE", "INTEGRITY_VIOLATION"])(
   "uses and caches nothing when the account in the same answer fails with %s",
   async (code) => {
     answers.account_get_v1 = () => failure(code);
-    await expect(loadManagementAccount(context(), orgId)).rejects.toMatchObject({ code });
+    await expect(loadScopedAccount(context(), orgId)).rejects.toMatchObject({ code });
     expect(workspace(orgId)).toBeUndefined();
     expect(await takeOpeningRead(queries, accountId, "organizations_list_v1")).toBeUndefined();
     expect(requests).toHaveLength(1);
@@ -189,13 +190,14 @@ it.each(["FORBIDDEN", "TEMPORARY_FAILURE", "INTEGRITY_VIOLATION"])(
 
 it("drops the whole answer when the actor changes while it is on the way", async () => {
   onRequest = () => signIn("native-b", "token-b");
-  await expect(loadManagementAccount(context(), orgId)).rejects.toThrow("ACCOUNT_CHANGED");
+  await expect(loadScopedAccount(context(), orgId)).rejects.toThrow("ACCOUNT_CHANGED");
   expect(workspace(orgId)).toBeUndefined();
   expect(await takeOpeningRead(queries, accountId, "organizations_list_v1")).toBeUndefined();
 });
 
 it("never hands an arrived read to another account, organization or session", async () => {
-  await loadManagementAccount(context(), orgId);
+  await loadScopedAccount(context());
+  await vi.waitFor(() => expect(workspace()?.status).toBe("success"));
   expect(await takeOpeningRead(queries, uid(8), "subscription_get_v1", orgId)).toBeUndefined();
   expect(await takeOpeningRead(queries, accountId, "subscription_get_v1", uid(9))).toBeUndefined();
   signIn(authUserId, "token-of-a-new-session");
@@ -218,7 +220,7 @@ it("opens the first screen from the entry address with two requests", async () =
   answers.account_get_v1 = () =>
     success({ id: accountId, state: "active", display_name: "Fixture", platform_scope: denied });
   await loadEntryHref(context(), false);
-  await loadManagementAccount(context(), orgId);
+  await loadScopedAccount(context(), orgId);
   await settings();
   await subscription();
   expect(requests.map(({ reads }) => reads)).toEqual([
@@ -239,7 +241,7 @@ it("reads the account again when the platform view belongs to another session", 
   await loadEntryHref(context(), false);
   requests = [];
   signIn(authUserId, "token-of-a-new-session");
-  await loadManagementAccount(context(), orgId);
+  await loadScopedAccount(context(), orgId);
   expect(requests[0]?.reads[0] ?? requests[0]?.operation).toBe("account_get_v1");
 });
 
@@ -256,11 +258,11 @@ it("carries nothing at sign-in while an invitation is waiting to change the orga
 
 it("keeps a refused read in its own section", async () => {
   answers.subscription_get_v1 = () => failure("FORBIDDEN");
-  await loadManagementAccount(context(), orgId);
-  expect(workspace(orgId)?.status).toBe("success");
+  await loadScopedAccount(context());
+  await vi.waitFor(() => expect(workspace()?.status).toBe("success"));
   await settings();
   await expect(subscription()).rejects.toMatchObject({ code: "FORBIDDEN" });
-  expect(requests).toHaveLength(1);
+  expect(requests).toHaveLength(2);
 });
 
 it("repeats only the unanswered read, once and in its own request", async () => {
@@ -269,7 +271,7 @@ it("repeats only the unanswered read, once and in its own request", async () => 
   const organizations = answers.organizations_list_v1!;
   answers.organizations_list_v1 = () =>
     reads++ ? organizations() : failure("TEMPORARY_FAILURE", true);
-  const opening = loadManagementAccount(context(), orgId);
+  const opening = loadScopedAccount(context(), orgId);
   await vi.waitFor(() => expect(workspace(orgId)?.fetchFailureCount).toBe(1));
   await vi.advanceTimersByTimeAsync(2_000);
   await opening;
@@ -281,7 +283,7 @@ it("repeats only the unanswered read, once and in its own request", async () => 
 });
 
 it("does not let an unreadable organization address reject the account", async () => {
-  await loadManagementAccount(context(), "not-an-id");
+  await loadScopedAccount(context(), "not-an-id");
   expect(requests[0]?.reads).toEqual([
     "account_get_v1",
     "organizations_list_v1",

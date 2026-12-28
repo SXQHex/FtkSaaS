@@ -1,3 +1,4 @@
+import { backendReads, carriesRead } from "./opening-reads.js";
 import { hasTouchInput } from "./device-input.js";
 import { closeWorkspaceNavigation, openWorkspaceNavigation } from "./auth-fixture.js";
 import { test as base, expect } from "./test.js";
@@ -154,9 +155,12 @@ test("production artifact reads the center calendar in its own timezone after a 
       ["settings_catalog_get_v1", "settings_get_v1"].map(async (operation) => {
         const response = await page.waitForResponse(
           (response) =>
-            response.url() === `${authOrigin}/functions/v1/backend-v1/${operation}` &&
-            response.request().method() === "POST" &&
-            response.request().postDataJSON().scope === "user" &&
+            response.url().startsWith(`${authOrigin}/functions/v1/backend-v1/`) &&
+            backendReads(response.request()).some(
+              (read) =>
+                read.operation === operation &&
+                (read.request as { scope?: string }).scope === "user",
+            ) &&
             response.ok(),
         );
         expect(await response.finished()).toBeNull();
@@ -166,8 +170,8 @@ test("production artifact reads the center calendar in its own timezone after a 
   const [workspaceRead, state] = await Promise.all([
     page.waitForResponse(
       (response) =>
-        response.url() === `${authOrigin}/functions/v1/backend-v1/organizations_list_v1` &&
-        response.request().method() === "POST" &&
+        response.url().startsWith(`${authOrigin}/functions/v1/backend-v1/`) &&
+        carriesRead(response.request(), "organizations_list_v1") &&
         response.ok(),
     ),
     mockSessionDetail(page, {

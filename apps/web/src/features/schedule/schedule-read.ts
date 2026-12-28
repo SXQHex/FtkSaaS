@@ -1,4 +1,5 @@
 import { v7 as uuidv7 } from "uuid";
+import { gatheringBackend } from "../../lib/page-reads";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import { getTemporal } from "../../lib/temporal";
 import { managementStateRequest } from "../../lib/management-state-request";
@@ -127,7 +128,7 @@ export async function readScheduleRange(
   const start = temporal.Instant.from(interval.starts_at),
     end = temporal.Instant.from(interval.ends_at);
   if (temporal.Instant.compare(start, end) >= 0) throw new Error("SCHEDULE_RANGE_INVALID");
-  const backend = await scopedBackend(scope, signal, readContext);
+  const backend = await gatheringBackend(scope, signal, readContext);
   const resource: ResourceRef | null = filters.roomId
     ? { kind: "room", id: filters.roomId }
     : filters.instructorId

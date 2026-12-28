@@ -2225,7 +2225,7 @@ Sıra: önce bütün ekranları etkileyen ortak açılış, sonra Stüdyo, Ayarl
 
 ### Frontend değerlendirmesi — XREQ-114, 28 Aralık 2026
 
-Talep kabul edildi. Ortak açılış [PR 722](https://github.com/SXQHex/FtkSaaS/pull/722) adayında toplu okumaya geçti. Ekran listesindeki diğer birleştirmeler ve geliştirme ortamı süre ölçümü açık.
+Talep kabul edildi. Ortak açılış, Ders Programı ve Stüdyo [PR 722](https://github.com/SXQHex/FtkSaaS/pull/722) adayında toplu okumaya geçti. Abonelik yalnız sahibine açık olduğundan ilk istekte değil, rol belli olunca okunur. Ekran listesindeki diğer birleştirmeler ve geliştirme ortamı süre ölçümü açık.
 
 <a id="xreq-115"></a>
 
@@ -2233,7 +2233,7 @@ Talep kabul edildi. Ortak açılış [PR 722](https://github.com/SXQHex/FtkSaaS/
 
 **Frontend talebi, 28 Aralık 2026 · Stüdyo açılış okumaları.** Kullanıcı, Stüdyo açılışındaki okumaların birleştirilmesi için backend talebi açılmasını istedi.
 
-**Mevcut durum.** Stüdyo beş bölümünün verisini açılışta birlikte okur. PR 722 adayında, tek eğitmenli test verisiyle ortak açılış dahil 15 istek gider. Frontend aynı anda başlayan okumaları [XREQ-114](#xreq-114) ile birleştirebilir ve hedef 6 istektir. Birbirini bekleyen adımlar bu yolla kalkmaz:
+**Mevcut durum.** Stüdyo beş bölümünün verisini açılışta birlikte okur. PR 722 adayında aynı anda başlayan okumalar [XREQ-114](#xreq-114) ile birleşti; tek eğitmenli test verisiyle ortak açılış dahil 6 istek gider. Birbirini bekleyen adımlar bu yolla kalkmaz:
 
 1. `management_state_get_v1` (`role_assign_v1` seçicisi) eğitmen atamalarını verir, kişi bilgisini vermez.
 2. Her eğitmen için ayrı `person_get_v1` gider. Ekran ad, iletişim, alan izinleri, bağlı kişiler, merkez ilişkileri, disiplinler ve sürümü kullanır.

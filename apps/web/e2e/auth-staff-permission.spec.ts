@@ -1,3 +1,4 @@
+import { backendReads } from "./opening-reads.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import {
@@ -86,7 +87,8 @@ test("staff open only their permitted sections and lose one after its permission
   native.self = selfScope("staff");
   const ownRoleReads: unknown[] = [];
   page.on("request", (request) => {
-    if (request.url().endsWith("/roles_list_v1")) ownRoleReads.push(request.postDataJSON());
+    for (const read of backendReads(request))
+      if (read.operation === "roles_list_v1") ownRoleReads.push(read.request);
   });
   await page.goto(`${origin}/login`);
   await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
