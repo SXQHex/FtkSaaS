@@ -9,6 +9,7 @@ import { studioBackend, studioPages, type StudioResources, type StudioScope } fr
 import {
   readStudioAvailability,
   readStudioAvailabilityByResource,
+  type readStudioCenterAvailability,
   type InstructorRecord,
 } from "./studio-reads";
 
@@ -28,11 +29,15 @@ async function readable<T>(read: () => Promise<T>): Promise<SetupRead<T>> {
 }
 export async function readStudioSetup(
   scope: StudioScope,
-  resources: StudioResources,
-  instructors: InstructorRecord[],
+  resourcesRead: StudioResources | Promise<StudioResources>,
+  instructorsRead: InstructorRecord[] | Promise<InstructorRecord[]>,
   readPlan?: () => Promise<SubscriptionView>,
   readContext?: AccountReadContext,
+  /** Kimlik beklemeden başlayan merkez okuması; verilmezse kişiler tek tek seçilir. */
+  centerAvailability?: ReturnType<typeof readStudioCenterAvailability>,
 ) {
+  // It starts before this reader can await it; a refusal must not surface as an unhandled one.
+  centerAvailability?.catch(() => {});
   const backend = await studioBackend(scope, undefined, readContext);
   const common = {
     client_api_version: 1 as const,
@@ -40,15 +45,31 @@ export async function readStudioSetup(
     org_id: scope.orgId,
     center_id: scope.centerId,
   };
-  const people = [
-    ...new Set(instructors.filter((item) => item.active).map((item) => item.person.id)),
-  ];
   const availability: {
     personId: string;
     rules: SetupRead<Awaited<ReturnType<typeof readStudioAvailability>>>;
   }[] = [];
   let nextPerson = 0;
-  const [center, products, plan] = await Promise.all([
+  const planRead = readable(async () => {
+    if (!readPlan) return null;
+    // This reader is owner-scoped. A CM-only actor may get FORBIDDEN; that
+    // becomes unknown metadata, never an invented quota or a relaxed gate.
+    const value = await readPlan();
+    const limits = value.limits.entries.filter((item) => item.key === "rooms");
+    const limit = limits[0];
+    if (limits.length !== 1 || !limit) throw new Error("STUDIO_UNAVAILABLE");
+    if ("unlimited" in limit)
+      return { plan: value.plan, roomLimit: null, roomsUnlimited: true, state: value.state };
+    if (!Number.isSafeInteger(limit.value) || limit.value < 0)
+      throw new Error("STUDIO_UNAVAILABLE");
+    return {
+      plan: value.plan,
+      roomLimit: limit.value,
+      roomsUnlimited: false,
+      state: value.state,
+    };
+  });
+  const [center, products, plan, people, resources] = await Promise.all([
     readable(async () => {
       const [centers, catalog, settings] = await Promise.all([
         backend.call("centers_list_v1", {
@@ -110,26 +131,41 @@ export async function readStudioSetup(
           .map((item) => item.id),
       ).size;
     }),
-    readable(async () => {
-      if (!readPlan) return null;
-      // This reader is owner-scoped. A CM-only actor may get FORBIDDEN; that
-      // becomes unknown metadata, never an invented quota or a relaxed gate.
-      const value = await readPlan();
-      const limits = value.limits.entries.filter((item) => item.key === "rooms");
-      const limit = limits[0];
-      if (limits.length !== 1 || !limit) throw new Error("STUDIO_UNAVAILABLE");
-      if ("unlimited" in limit)
-        return { plan: value.plan, roomLimit: null, roomsUnlimited: true, state: value.state };
-      if (!Number.isSafeInteger(limit.value) || limit.value < 0)
-        throw new Error("STUDIO_UNAVAILABLE");
-      return {
-        plan: value.plan,
-        roomLimit: limit.value,
-        roomsUnlimited: false,
-        state: value.state,
-      };
-    }),
+    planRead,
     (async () => {
+      const instructors = (await instructorsRead).filter((item) => item.active);
+      const active = [...new Set(instructors.map((item) => item.person.id))];
+      let people = active;
+      if (centerAvailability) {
+        const [saved, planState] = await Promise.all([
+          readable(() => centerAvailability),
+          planRead,
+        ]);
+        if (saved.state === "known") {
+          const paid =
+            planState.state === "known" &&
+            planState.value !== null &&
+            planState.value.plan !== "starter";
+          // The center list omits a person it cannot open just like one without rules. Only a
+          // current person on a paid plan is surely the latter; the others are read exactly.
+          const open = new Set(
+            instructors
+              .filter(({ person }) =>
+                person.relationships.some(
+                  (entry) => entry.center_id === scope.centerId && entry.state === "active",
+                ),
+              )
+              .map(({ person }) => person.id),
+          );
+          people = active.filter((personId) => {
+            const rules =
+              saved.value.get("person/" + personId) ??
+              (paid && open.has(personId) ? [] : undefined);
+            if (rules) availability.push({ personId, rules: { state: "known", value: rules } });
+            return !rules;
+          });
+        }
+      }
       if (people.length > 1) {
         const batch = await readable(() =>
           readStudioAvailabilityByResource(
@@ -145,7 +181,7 @@ export async function readStudioSetup(
               personId,
               rules: { state: "known", value: batch.value.get("person/" + personId)! },
             });
-          return;
+          return active;
         }
       }
       // Preserve independent readiness evidence if an exact resource in the batch cannot be read.
@@ -167,7 +203,9 @@ export async function readStudioSetup(
           }
         }),
       );
+      return active;
     })(),
+    resourcesRead,
   ]);
   const knownRules = availability.filter((item) => item.rules.state === "known");
   const readyPeople = center.state === "known" ? knownRules.length : null;

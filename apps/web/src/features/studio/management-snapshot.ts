@@ -1,14 +1,21 @@
 import type { AccountReadContext } from "../../lib/scoped-backend";
 import { readStudioResources, type readStudioRooms, type StudioScope } from "./studio";
 import {
+  closuresOf,
   readStudioAgreements,
-  readStudioClosures,
+  readStudioCenterAvailability,
+  readStudioCenterClosures,
+  readStudioCenterPrograms,
   readStudioInstructors,
-  readStudioPrograms,
+  type InstructorRecord,
 } from "./studio-reads";
 import { readStudioSetup } from "./setup";
 import { BackendError } from "../../lib/backend";
 import type { StudioResource, SubscriptionView } from "@ftksaas/api-contracts";
+
+function peopleOf(instructors: InstructorRecord[]) {
+  return [...new Set(instructors.map((item) => item.person.id))];
+}
 
 export async function readStudioSnapshot(
   scope: StudioScope,
@@ -16,11 +23,39 @@ export async function readStudioSnapshot(
   readContext?: AccountReadContext,
   readRooms?: () => ReturnType<typeof readStudioRooms>,
 ) {
-  const [resources, instructors] = await Promise.all([
-    readStudioResources(scope, readContext, readRooms),
-    readStudioInstructors(scope, undefined, readContext),
-  ]);
-  const personIds = [...new Set(instructors.map((item) => item.person.id))];
+  // None of these needs an identifier from another, so an opening sends them together.
+  const resourcesRead = readStudioResources(scope, readContext, readRooms);
+  const instructorsRead = readStudioInstructors(scope, undefined, readContext);
+  const setupRead = readStudioSetup(
+    scope,
+    resourcesRead,
+    instructorsRead,
+    readPlan,
+    readContext,
+    readStudioCenterAvailability(scope, readContext),
+  );
+  const agreementRead = Promise.all([setupRead, instructorsRead]).then(([{ center }, people]) => {
+    const value = center.state === "known" ? center.value : undefined;
+    const weekStart = value
+      ? new Intl.DateTimeFormat("sv-SE", { timeZone: value.timezone }).format(
+          new Date(value.week.starts_at),
+        )
+      : undefined;
+    return readStudioAgreements(scope, peopleOf(people), readContext, undefined, weekStart);
+  });
+  const [resources, instructors, agreements, programRows, centerClosures, setup] =
+    await Promise.all([
+      resourcesRead,
+      instructorsRead,
+      agreementRead.catch((error: unknown) => {
+        if (error instanceof BackendError && error.code === "PLAN_FEATURE_UNAVAILABLE") return null;
+        throw error;
+      }),
+      readStudioCenterPrograms(scope, readContext),
+      readStudioCenterClosures(scope, readContext),
+      setupRead,
+    ]);
+  const personIds = peopleOf(instructors);
   const closureResources: StudioResource[] = [
     { kind: "center", id: scope.centerId },
     ...resources.rooms.map((item) => ({ kind: "room" as const, id: item.id })),
@@ -37,29 +72,6 @@ export async function readStudioSnapshot(
       )
       .map((id) => ({ kind: "person" as const, id })),
   ];
-  const setupRead = readStudioSetup(scope, resources, instructors, readPlan, readContext);
-  const agreementRead = setupRead.then(({ center }) => {
-    const value = center.state === "known" ? center.value : undefined;
-    const weekStart = value
-      ? new Intl.DateTimeFormat("sv-SE", { timeZone: value.timezone }).format(
-          new Date(value.week.starts_at),
-        )
-      : undefined;
-    return readStudioAgreements(scope, personIds, readContext, undefined, weekStart);
-  });
-  const [agreements, programRows, closures, setup] = await Promise.all([
-    agreementRead.catch((error: unknown) => {
-      if (error instanceof BackendError && error.code === "PLAN_FEATURE_UNAVAILABLE") return null;
-      throw error;
-    }),
-    readStudioPrograms(
-      scope,
-      resources.classes.map(({ id }) => id),
-      readContext,
-    ),
-    readStudioClosures(scope, closureResources, readContext),
-    setupRead,
-  ]);
   const programs = resources.classes.map(({ id: classId }) => ({
     classId,
     items: programRows.filter(
@@ -77,7 +89,7 @@ export async function readStudioSnapshot(
     agreements: agreementsPlanBlocked ? [] : agreements,
     programs,
     closureResources,
-    closures,
+    closures: closuresOf(closureResources, centerClosures),
   };
 }
 export type StudioSnapshot = Awaited<ReturnType<typeof readStudioSnapshot>>;

@@ -74,10 +74,12 @@ export async function readStudioInstructors(
         role: "instructor",
         scope: { center_id: scope.centerId },
         ...(personId ? { person_id: personId } : {}),
+        include_person: true,
       },
     },
     backend,
   );
+  const people = new Map<string, PersonView>();
   const records = assignments.map((item) => {
     const version = versionOf(item, "role_assignments");
     if (
@@ -89,6 +91,10 @@ export async function readStudioInstructors(
       (item.state !== "active" && item.state !== "inactive")
     )
       throw new Error("STUDIO_UNAVAILABLE");
+    if (item.person) {
+      if (item.person.id !== item.current.values.person_id) throw new Error("STUDIO_UNAVAILABLE");
+      people.set(item.person.id, item.person);
+    }
     return {
       assignmentId: item.entity!.id,
       version,
@@ -97,21 +103,22 @@ export async function readStudioInstructors(
       personId: item.current.values.person_id,
     };
   });
-  // Read each person once even when the role history contains several records.
-  const people = new Map(
-    await Promise.all(
-      [...new Set(records.map((item) => item.personId))].map(async (personId) => {
-        const person = await backend.call("person_get_v1", {
-          client_api_version: 1,
-          request_id: uuidv7(),
-          org_id: scope.orgId,
-          center_id: scope.centerId,
-          person_id: personId,
-        });
-        if (person.id !== personId) throw new Error("STUDIO_UNAVAILABLE");
-        return [personId, person] as const;
-      }),
-    ),
+  // The source leaves out a person it cannot open; the person's own read gives the reason.
+  const missing = new Set(
+    records.map((item) => item.personId).filter((personId) => !people.has(personId)),
+  );
+  await Promise.all(
+    [...missing].map(async (personId) => {
+      const person = await backend.call("person_get_v1", {
+        client_api_version: 1,
+        request_id: uuidv7(),
+        org_id: scope.orgId,
+        center_id: scope.centerId,
+        person_id: personId,
+      });
+      if (person.id !== personId) throw new Error("STUDIO_UNAVAILABLE");
+      people.set(personId, person);
+    }),
   );
   return records.map(({ personId, ...record }) => ({ ...record, person: people.get(personId)! }));
 }
@@ -170,6 +177,26 @@ function resourceSelector<T extends StudioResource>([resource, ...rest]: T[]) {
   return rest.length ? { resources: [resource, ...rest] as [T, ...T[]] } : { resource };
 }
 
+/** Merkezin bütün programları; sınıf listesini beklemez. */
+export async function readStudioCenterPrograms(
+  scope: StudioScope,
+  readContext?: AccountReadContext,
+) {
+  const items = await management(
+    scope,
+    { operation: "program_preview_v1", key: { all_classes: true } },
+    undefined,
+    readContext,
+  );
+  if (
+    items.some(
+      ({ current }) => current?.operation !== "program_preview_v1" || !current.values.class_id,
+    )
+  )
+    throw new Error("STUDIO_UNAVAILABLE");
+  return items;
+}
+
 export async function readStudioPrograms(
   scope: StudioScope,
   classId: string | string[],
@@ -214,6 +241,45 @@ export async function readStudioAvailability(
   )!;
 }
 
+function availabilityRecord(item: ManagementStateView) {
+  if (item.state !== "active" && item.state !== "inactive") throw new Error("STUDIO_UNAVAILABLE");
+  if (item.state !== "active") return undefined;
+  if (
+    item.current?.operation !== "availability_save_v1" ||
+    !item.current.values.resource ||
+    !item.current.values.rule ||
+    item.current.values.rule_id !== item.entity?.id
+  )
+    throw new Error("STUDIO_UNAVAILABLE");
+  return {
+    key: resourceKey(item.current.values.resource),
+    record: {
+      id: item.entity!.id,
+      version: versionOf(item, "availability_rules"),
+      rule: item.current.values.rule,
+    },
+  };
+}
+
+/** Merkezin kayıtlı uygunlukları. Listede olmayan kaynak, kuralı olmayan veya açılamayan kaynaktır. */
+export async function readStudioCenterAvailability(
+  scope: StudioScope,
+  readContext?: AccountReadContext,
+) {
+  const grouped = new Map<string, AvailabilityRecord[]>();
+  const items = await management(
+    scope,
+    { operation: "availability_save_v1", key: { all_resources: true } },
+    undefined,
+    readContext,
+  );
+  for (const item of items) {
+    const entry = availabilityRecord(item);
+    if (entry) grouped.set(entry.key, [...(grouped.get(entry.key) ?? []), entry.record]);
+  }
+  return grouped;
+}
+
 export async function readStudioAvailabilityByResource(
   scope: StudioScope,
   resources: ResourceRef[],
@@ -233,26 +299,56 @@ export async function readStudioAvailabilityByResource(
         readContext,
       );
       for (const item of items) {
-        if (item.state !== "active" && item.state !== "inactive")
-          throw new Error("STUDIO_UNAVAILABLE");
-        if (item.state !== "active") continue;
-        if (
-          item.current?.operation !== "availability_save_v1" ||
-          !item.current.values.resource ||
-          !requested.has(resourceKey(item.current.values.resource)) ||
-          !item.current.values.rule ||
-          item.current.values.rule_id !== item.entity?.id
-        )
-          throw new Error("STUDIO_UNAVAILABLE");
-        grouped.get(resourceKey(item.current.values.resource))!.push({
-          id: item.entity!.id,
-          version: versionOf(item, "availability_rules"),
-          rule: item.current.values.rule,
-        });
+        const entry = availabilityRecord(item);
+        if (!entry) continue;
+        if (!requested.has(entry.key)) throw new Error("STUDIO_UNAVAILABLE");
+        grouped.get(entry.key)!.push(entry.record);
       }
     }),
   );
   return grouped;
+}
+
+function closureRecord(item: ManagementStateView): ClosureRecord {
+  if (
+    (item.state !== "active" &&
+      item.state !== "pending" &&
+      item.state !== "rejected" &&
+      item.state !== "cancelled") ||
+    !item.exists ||
+    item.entity?.type !== "availability_exceptions" ||
+    item.current?.operation !== "availability_exception_save_v1" ||
+    !item.current.values.resource ||
+    !item.current.values.interval
+  )
+    throw new Error("STUDIO_UNAVAILABLE");
+  return {
+    id: item.entity.id,
+    resource: item.current.values.resource,
+    interval: item.current.values.interval,
+    state: item.state,
+  };
+}
+
+/** Merkezin bütün kapanışları; salon ve eğitmen listesini beklemez. */
+export async function readStudioCenterClosures(
+  scope: StudioScope,
+  readContext?: AccountReadContext,
+) {
+  const items = await management(
+    scope,
+    { operation: "availability_exception_save_v1", key: { all_resources: true } },
+    undefined,
+    readContext,
+  );
+  return items.map(closureRecord);
+}
+
+/** Ekranın gösterdiği kaynakların kapanışları, kaynak sırasıyla. */
+export function closuresOf(resources: StudioResource[], closures: ClosureRecord[]) {
+  return resources.flatMap((resource) =>
+    closures.filter((closure) => resourceKey(closure.resource) === resourceKey(resource)),
+  );
 }
 
 export async function readStudioClosures(
@@ -272,25 +368,10 @@ export async function readStudioClosures(
         readContext,
       );
       for (const item of items) {
-        if (
-          (item.state !== "active" &&
-            item.state !== "pending" &&
-            item.state !== "rejected" &&
-            item.state !== "cancelled") ||
-          !item.exists ||
-          item.entity?.type !== "availability_exceptions" ||
-          item.current?.operation !== "availability_exception_save_v1" ||
-          !item.current.values.resource ||
-          !requested.has(resourceKey(item.current.values.resource)) ||
-          !item.current.values.interval
-        )
-          throw new Error("STUDIO_UNAVAILABLE");
-        grouped.get(resourceKey(item.current.values.resource))!.push({
-          id: item.entity.id,
-          resource: item.current.values.resource,
-          interval: item.current.values.interval,
-          state: item.state,
-        });
+        const closure = closureRecord(item);
+        const key = resourceKey(closure.resource);
+        if (!requested.has(key)) throw new Error("STUDIO_UNAVAILABLE");
+        grouped.get(key)!.push(closure);
       }
     }),
   );

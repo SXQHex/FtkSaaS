@@ -39,9 +39,11 @@ function isRoomClosureRead(payload: unknown) {
     payload.center_id === studioIds.center &&
     payload.selector.operation === "availability_exception_save_v1" &&
     !payload.selector.key.impact_interval &&
-    (payload.selector.key.resources ?? [payload.selector.key.resource]).some(
-      (resource) => resource?.kind === "room" && resource.id === studioIds.room,
-    )
+    // The center read covers every resource, this room included.
+    (payload.selector.key.all_resources === true ||
+      (payload.selector.key.resources ?? [payload.selector.key.resource]).some(
+        (resource) => resource?.kind === "room" && resource.id === studioIds.room,
+      ))
   );
 }
 

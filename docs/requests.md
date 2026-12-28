@@ -111,8 +111,8 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-112 | Frontend · Stüdyo | Backend | [Eğitmen davetinde ders atama](#xreq-112) · [WF04](workflows.md#wf04) · [WF03](workflows.md#wf03) | Yetkili yönetici dersleri davetle kaydeder. Eğitmen daveti kabul ettiğinde dersler otomatik atanır | Backend [PR 708](https://github.com/SXQHex/FtkSaaS/pull/708) ile main'de ve geliştirme ortamında · Frontend kabulü açık | [Backend değerlendirmesi](#backend-xreq-112) |
 | XREQ-113 | Frontend · Hesap saat dilimi | Backend | [Yerel saat ve yinelenen program sözleşmesi](#xreq-113) · [WF02](workflows.md#wf02) · [WF03](workflows.md#wf03) | Hesabım saat diliminden girilen yerel saat için IANA değeri ve yaz/kış saati dönüşümü açıkça taşınmalı. | Backend adayı · Frontend kabulü açık | [Backend değerlendirmesi](#backend-xreq-113) |
 | XREQ-114 | Backend · Sayfa açılışı | Frontend | [Açılış okumalarını tek istekte toplama](#xreq-114) · [WF00](workflows.md#wf00) · `page_reads_get_v1` | Ekran açılışında aynı anda başlayan izinli okumalar tek istekte gider; veri, yetki ve hata davranışı değişmez | Açık | [Ekran listesi ve kabul](#xreq-114) · [Frontend değerlendirmesi](#frontend-xreq-114) |
-| XREQ-115 | Frontend · Stüdyo | Backend | [Stüdyo açılışını daha az okumayla tamamlama](#xreq-115) · [WF02](workflows.md#wf02) · [WF03](workflows.md#wf03) | Eğitmen sayısı arttıkça açılıştaki kişi okuması artmaz; veri ve yetki sınırı değişmez | Açık | [İhtiyaç ve kabul](#xreq-115) · Backend değerlendirmesi bekleniyor |
-| XREQ-116 | Frontend · Merkez listesi taşıması | Backend | [`security.md` içindeki eski Data API anlatımını düzeltme](#xreq-116) · [İstemci protokolü](client-integration.md#gerçek-sözleşme) | Üretilen belge web istemcisinin merkez listesini Edge üzerinden okuduğunu söyler | Açık | [İhtiyaç ve kabul](#xreq-116) · Backend değerlendirmesi bekleniyor |
+| XREQ-115 | Frontend · Stüdyo | Backend | [Stüdyo açılışını daha az okumayla tamamlama](#xreq-115) · [WF02](workflows.md#wf02) · [WF03](workflows.md#wf03) | Eğitmen sayısı arttıkça açılıştaki kişi okuması artmaz; veri ve yetki sınırı değişmez | Backend [PR 723](https://github.com/SXQHex/FtkSaaS/pull/723) ile main'de · frontend adayı hazır, gerçek ortam kabulü açık | [İhtiyaç ve kabul](#xreq-115) |
+| XREQ-116 | Frontend · Merkez listesi taşıması | Backend | [`security.md` içindeki eski Data API anlatımını düzeltme](#xreq-116) · [İstemci protokolü](client-integration.md#gerçek-sözleşme) | Üretilen belge web istemcisinin merkez listesini Edge üzerinden okuduğunu söyler | Backend [PR 723](https://github.com/SXQHex/FtkSaaS/pull/723) ile main'de | [İhtiyaç ve kabul](#xreq-116) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -2257,6 +2257,8 @@ Yeni işlem, seçici veya alan adını backend belirler. Bu talep sözleşme de�
 - Eğitmen sayısı birden ona çıktığında açılıştaki kişi okuması sayısı artmaz.
 - Dönen kişi alanları, sürümler ve gizlenen bilgiler `person_get_v1` ile aynıdır. Yetkisiz kişi veya yabancı merkez kaydı dönmez.
 - Sayfalama ve plan retleri korunur. Bir bölümün reddi diğer bölümleri kapatmaz.
+
+**Frontend kabulü.** Backend seçicileri [PR 723](https://github.com/SXQHex/FtkSaaS/pull/723) ile main'e geldi ve PR 722 adayında kullanıldı. Aynı test verisiyle Stüdyo 4 istekle açılır; istek sayısı eğitmen sayısıyla artmaz. Uygunluk listesinde görünmeyen eğitmen Starter planında, plan bilinmediğinde veya merkez ilişkisi bittiğinde ayrıca okunur, okunamazsa hazır sayılmaz. Gerçek ortam kabulü açık.
 
 <a id="xreq-116"></a>
 
