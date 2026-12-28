@@ -1402,6 +1402,10 @@
         },
         "inherit_class_assignments": {
           "$ref": "#/$defs/Bool"
+        },
+        "timezone": {
+          "$ref": "#/$defs/IanaZone",
+          "description": "Zone of the weekdays, local times, date range and repeated-hour choices. Omitted: the center zone."
         }
       },
       "required": [
@@ -30326,6 +30330,9 @@
         },
         "instructor_classes": {
           "$ref": "#/$defs/StudioInvitationClasses"
+        },
+        "person": {
+          "$ref": "#/$defs/PersonView"
         }
       },
       "required": [
@@ -35919,6 +35926,9 @@
         },
         "include_acceptance": {
           "type": "boolean"
+        },
+        "all_people": {
+          "const": true
         }
       },
       "required": [
@@ -35938,6 +35948,11 @@
         {
           "required": [
             "person_ids"
+          ]
+        },
+        {
+          "required": [
+            "all_people"
           ]
         }
       ]
@@ -41912,6 +41927,9 @@
               "minItems": 1,
               "maxItems": 50,
               "uniqueItems": true
+            },
+            "all_resources": {
+              "const": true
             }
           },
           "required": [],
@@ -41925,6 +41943,11 @@
             {
               "required": [
                 "resources"
+              ]
+            },
+            {
+              "required": [
+                "all_resources"
               ]
             }
           ]
@@ -41959,6 +41982,9 @@
             },
             "impact_interval": {
               "$ref": "#/$defs/Interval"
+            },
+            "all_resources": {
+              "const": true
             }
           },
           "required": [],
@@ -41972,6 +41998,11 @@
             {
               "required": [
                 "resources"
+              ]
+            },
+            {
+              "required": [
+                "all_resources"
               ]
             }
           ]
@@ -42025,6 +42056,9 @@
             },
             "scope": {
               "$ref": "#/$defs/RoleScope"
+            },
+            "include_person": {
+              "type": "boolean"
             }
           },
           "required": [
@@ -42711,6 +42745,9 @@
               "minItems": 1,
               "maxItems": 50,
               "uniqueItems": true
+            },
+            "all_classes": {
+              "const": true
             }
           },
           "required": [],
@@ -42724,6 +42761,11 @@
             {
               "required": [
                 "class_ids"
+              ]
+            },
+            {
+              "required": [
+                "all_classes"
               ]
             }
           ]
@@ -129087,7 +129129,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 428,
+      "migration_count": 429,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {

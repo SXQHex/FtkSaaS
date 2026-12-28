@@ -2870,6 +2870,7 @@ page: Page
 person_ids?: [string, ...(string)[]]
 week_start?: Date
 include_acceptance?: boolean
+all_people?: true
 } & RequestInstructorAgreementsList1)
 export type RequestInstructorAgreementsList1 = {
 [k: string]: unknown
@@ -6620,6 +6621,10 @@ assignments: DutyInput[]
 capacity?: SessionCapacity
 offset_choices?: LocalOffsetChoice[]
 inherit_class_assignments?: Bool
+/**
+ * Zone of the weekdays, local times, date range and repeated-hour choices. Omitted: the center zone.
+ */
+timezone?: string
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -21311,6 +21316,7 @@ automation_run_target?: AutomationRunTarget
 automation_run?: AutomationRunSummary
 outside_weekly_hours?: boolean
 instructor_classes?: StudioInvitationClasses
+person?: PersonView
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -24923,6 +24929,7 @@ resource?: ResourceRef
  * @maxItems 50
  */
 resources?: [ResourceRef, ...(ResourceRef)[]]
+all_resources?: true
 })
 }
 /**
@@ -24941,6 +24948,7 @@ resource?: StudioResource
  */
 resources?: [StudioResource, ...(StudioResource)[]]
 impact_interval?: Interval
+all_resources?: true
 })
 }
 /**
@@ -24966,6 +24974,7 @@ key: {
 person_id?: string
 role: OperationalRole
 scope: RoleScope
+include_person?: boolean
 }
 }
 /**
@@ -25272,6 +25281,7 @@ program_id?: string
  * Items: Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 class_ids?: [string, ...(string)[]]
+all_classes?: true
 })
 }
 /**

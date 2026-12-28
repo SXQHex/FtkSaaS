@@ -362,7 +362,8 @@
         "apps/backend/supabase/migrations/20261223053000_long_running_work.sql",
         "apps/backend/supabase/migrations/20261225150000_audit_row_detail_plans.sql",
         "apps/backend/supabase/migrations/20261225160000_share_remaining_screen_reads.sql",
-        "apps/backend/supabase/migrations/20261226030000_audit_subject_scopes_by_table.sql"
+        "apps/backend/supabase/migrations/20261226030000_audit_subject_scopes_by_table.sql",
+        "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -377,8 +378,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "c3a2e1220a055144c77d549d3e3b20f57ff1c8bdecb2e4fc5d65b24c2d2ff7ef",
-        "reason": "PR #711. floor-exceptions.json dosyasına alacak listesinin toplu borç okuması için onaylı tek test istisnası eklendi. Rehberde anlatılan ortak API davranışı değişmedi."
+        "fingerprint": "d2ea80460a5e34806da5cc5776f5673713e157f2451582fa4d89393913c1d5e9",
+        "reason": "XREQ-113, 115 ve 116. İsteğe bağlı seçici ve saat dilimi alanları makine sözleşmesine, web istemcisinin merkez listesini Edge üzerinden okuduğu bilgisi belge üreticisine eklendi. Mevcut isteklerin ortak yanıt ve yetki kuralı değişmedi."
       }
     },
     {
@@ -511,7 +512,8 @@
         "apps/backend/tests/starter-studio-acceptance.mjs",
         "apps/backend/tests/student-status-filter-acceptance.mjs",
         "apps/backend/tests/schedule-reads.test.mjs",
-        "apps/backend/tests/owner-center-authority-acceptance.mjs"
+        "apps/backend/tests/owner-center-authority-acceptance.mjs",
+        "apps/backend/tests/program-session-lifecycle.test.mjs"
       ],
       "sources": [
         "apps/backend/supabase/migrations/20261205010624_typed_plan_limit_rejections.sql",
@@ -616,7 +618,8 @@
         "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql",
         "apps/backend/supabase/migrations/20261225090000_owner_center_authority.sql",
         "apps/backend/supabase/migrations/20261226123558_studio_session_defaults.sql",
-        "apps/backend/supabase/migrations/20261226124343_studio_availability.sql"
+        "apps/backend/supabase/migrations/20261226124343_studio_availability.sql",
+        "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql"
       ],
       "operations": [
         "organizations_list_v1",
@@ -644,8 +647,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "8fe50a11f92ecd54dcfe041dbb5e578a9b15206d0f5135974ed3b7dde3ba3276",
-        "reason": "Personel olay okumasında izinli etkinlik ücreti ve yasak eğitmen ücreti yanıt alanlarında doğrulanır."
+        "fingerprint": "ab86ab5beca49144de8f0c5ab5ff5a4aa6393453d815580d6a484e183e351cfe",
+        "reason": "XREQ-115. Eğitmen atamaları isteğe bağlı kişi kaydıyla, uygunluk ve kapanışlar kimlik vermeden merkez genelinde okunur. Yönetici yetkisi, kişi görünürlüğü, Starter seçimi ve sayfalama kabul testleriyle incelendi."
       }
     },
     {
@@ -767,7 +770,8 @@
         "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql",
         "apps/backend/supabase/migrations/20261226123558_studio_session_defaults.sql",
         "apps/backend/supabase/migrations/20261226124343_studio_availability.sql",
-        "apps/backend/supabase/migrations/20261226124703_invitation_class_defaults.sql"
+        "apps/backend/supabase/migrations/20261226124703_invitation_class_defaults.sql",
+        "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql"
       ],
       "operations": [
         "availability_save_v1",
@@ -790,8 +794,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "9a5d8786a733138838b3f4fcde58d2d64301e9f9e731ffb12b3b1b227e8fc817",
-        "reason": "Toplu tatil iptali, RPC kimlik dizisine sığmayan seanslarda da aynı işlem içinde tamamlanır. Tekil seans iptali aynı yolu korur."
+        "fingerprint": "bda491b414d034eedf84bf8c73d5dd7ad536d5d897ebb9570abd08ee60d95d2c",
+        "reason": "XREQ-113 ve 115. Program isteğe bağlı IANA saat dilimiyle kurulur ve merkez genelinde okunur. Yaz/kış saati, yeniden okuma, seri değişikliği ve Starter disiplin sınırı incelendi."
       }
     },
     {
@@ -1108,8 +1112,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "e442f81e3c4b56bda094546528dbbab5833958fbadb1b49ca63753c05999ea38",
-        "reason": "Tatil iptali hak iadesi için mevcut tüketiciyi kullanır. Ek kimlikler kayıt başına üretildiğinde hak muhasebesi değişmez."
+        "fingerprint": "da8a9483e4df252888ffb4def55e4f9c2554c770b4c02b9f5dd6b470117b259c",
+        "reason": "Ortak program test dosyasına Stüdyo okuması ve saat dilimi senaryoları eklendi. Paket ve hak kuralları ile mevcut beklentiler değişmedi."
       }
     },
     {
@@ -1254,8 +1258,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "4db9725f57662cf4660acdbc624105b7b0dda87ad1a4e340768c13524ca01d85",
-        "reason": "Toplu tatil iptalinde rezervasyon ve hak iadesi aynı işlemde tamamlanır. Mevcut rezervasyon koşulları korunur."
+        "fingerprint": "aebea381c6db9b545cf45f66f60ee61cf324a1586113b4182e7909c23f44f2cb",
+        "reason": "Ortak program test dosyasına Stüdyo okuması ve saat dilimi senaryoları eklendi. Rezervasyon kuralları ve mevcut beklentiler değişmedi."
       }
     },
     {
@@ -2010,8 +2014,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "06a6525404a0ccf68d836b6d2d1ac7bb67bec528654e313363d704edff182002",
-        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
+        "fingerprint": "3ce2bf3cfdabcdce14546e72752599a2f295e9f97798c1a6bf52b457a1e8cab2",
+        "reason": "Starter plan testine merkez genelinde okumanın seçilmemiş kaynakları dışarıda bıraktığı senaryo eklendi. Abonelik ve plan geçişi kuralları değişmedi."
       }
     },
     {
@@ -2032,7 +2036,8 @@
         "apps/backend/tests/ledger-inbox-automation-unit.mjs",
         "apps/backend/tests/ledger-inbox-automation-acceptance.mjs",
         "apps/backend/tests/report-finance-tracking-unit.mjs",
-        "apps/backend/tests/report-finance-tracking-acceptance.mjs"
+        "apps/backend/tests/report-finance-tracking-acceptance.mjs",
+        "apps/backend/tests/program-session-lifecycle.test.mjs"
       ],
       "sources": [
         "apps/backend/database/cross-center-settlement-wrappers.sql",
@@ -2074,7 +2079,8 @@
         "apps/backend/supabase/migrations/20261130220108_batch_earning_chains_and_settlement_lookups.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261220011735_instructor_finance_and_offers.sql",
-        "apps/backend/supabase/migrations/20261226174802_weekly_agreement_signal.sql"
+        "apps/backend/supabase/migrations/20261226174802_weekly_agreement_signal.sql",
+        "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql"
       ],
       "operations": [
         "instructor_agreement_publish_v1",
@@ -2092,8 +2098,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "eea4c799549fa34092e7b7e1171829b2bfea729c1992252b28ff68026d9655ee",
-        "reason": "W1-BE-30 seansı mevcut rapor dönemine sabitlendi. Eğitmen hakedişi test verileri ve rapor beklentileri korundu."
+        "fingerprint": "65091cdb0c574cd2e3435d293777ed2fdae759872a636299b52ca6fc420f8624",
+        "reason": "XREQ-115. Anlaşma listesi kişi kimliği vermeden merkez genelinde okunur. earnings.manage izni, sayfalama ve satır içeriği değişmedi."
       }
     },
     {
@@ -2778,8 +2784,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "06f0326bad18329a67ad7893edf5e657c2d6b253a1b20ce0532df3b6980c40db",
-        "reason": "Rezervasyon ve bildirim lane'leri 30 saniyeye çekildi; p01 tick bütçesi 10 saniye; kurulum ve kabul betikleri güncellendi"
+        "fingerprint": "63a829ed34b809726529d517e7810fc99558f612036ef1bee9887c1c82dd4382",
+        "reason": "Starter plan testine merkez genelinde okuma senaryosu eklendi. İşçi, silme ve saklama davranışı değişmedi."
       }
     }
   ]

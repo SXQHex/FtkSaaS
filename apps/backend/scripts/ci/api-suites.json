@@ -713,7 +713,7 @@
     },
     {
       "path": "apps/backend/tests/program-session-lifecycle.test.mjs",
-      "sha256": "120dc60500269b80e5841f17c3a12088f5f1fc16a2ac88821e18925b79226e18",
+      "sha256": "b51fea2c720030a6e44b0bed15e3f67f6c8666a9384c179ef8579166c7703b6f",
       "shared": [
         [
           1,
@@ -724,8 +724,8 @@
           10
         ],
         [
-          608,
-          608
+          690,
+          690
         ]
       ],
       "parts": [
@@ -734,7 +734,7 @@
           "ranges": [
             [
               11,
-              607
+              689
             ]
           ]
         },
@@ -742,8 +742,8 @@
           "id": "program-session-lifecycle-root-2",
           "ranges": [
             [
-              609,
-              870
+              691,
+              952
             ]
           ]
         }
@@ -1036,7 +1036,7 @@
         {
           "line": 145,
           "path": "apps/backend/tests/starter-plan-gates-acceptance.mjs",
-          "sha256": "99fa87b72e572390133bede13558771881931158906a657ae3e726ca5cd4a14a",
+          "sha256": "aa1acd866e131008ac663ce579d87c65eaba312372a10689273d321645ca38bf",
           "shared": [
             [
               1,
@@ -1067,7 +1067,7 @@
               "ranges": [
                 [
                   157,
-                  400
+                  415
                 ]
               ]
             }
