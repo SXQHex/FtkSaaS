@@ -138,6 +138,14 @@ Cloudflare sürüm yüklemesi ile sürümün okunabilir olması aynı anda tamam
 
 ## Tarih, saat ve tutar görünümü
 
+Aşağıdaki kural kullanıcı kararıdır (28 Aralık 2026). Bütün ekranlara uygulanması [G8](remaining-work.md#ortak-acilis-isleri) kapsamında izlenir.
+
+- **Veri.** API'ye giden ve gelen anlar UTC'dir. Sayfa kendi saat dilimi dönüşümünü yapmaz. İki anı karşılaştırmak için `Date.now()` yeterlidir.
+- **Tek yardımcı.** Gösterim, giriş ve "bugün" veya "bu hafta" aralığı yalnız ortak yardımcılardan gelir. Sayfa doğrudan biçimleyici kurmaz, dil ve bölge kodu yazmaz.
+- **Dil ve saat dilimi.** İkisi de önce Hesabım'daki tercihten, tercih otomatikse tarayıcıdan alınır. Dil tercihi İçerik dilidir. Çevirisi olmayan dilde i18next Türkçeye döner, metin ve biçim aynı dilde kalır.
+- **Biçim.** Tarih ve saat biçimini i18next'in seçtiği dil belirler. Saniye yalnız geri sayım gibi gereken yerde görünür.
+- **Para.** Türkçede `1800` veya `1800,50` yazılır, `1.800,00` ve `1.800,50` gösterilir. Küsurat sıfırken de gizlenmez.
+
 Tarih ve saat gösterimi [ortak biçimleyiciden](../src/lib/display-date-time.ts) gelir. Türkçe görünümde tam tarih `23 Şub 2026`, saat `17:26` biçimindedir. Dil, ay adları ve saat döngüsü için aktif i18n yerelleştirmesi kullanılır. Zaman damgaları Hesabım sayfasındaki saat dilimine göre gösterilir. Otomatik seçim tarayıcının saat dilimini kullanır. Tarih ve saat etiketleri saniye, IANA adı veya UTC farkı göstermez. Salt tarihler takvim günü olarak kalır.
 
 Takvimde gösterilen gün veya haftanın sınırlarını aynı saat dilimiyle hesaplayıp API'ye UTC aralığı olarak gönder. Hesap saat dilimindeki saatli girişleri seçilen tarihte geçerli saat farkıyla API'nin yayımlanmış alanına dönüştür. Etkinlik kaydı gibi IANA alanı olan komutlarda saat dilimini de gönder. Merkez takvimine bağlı haftalık seri ve tüm gün kurallarında geçerli sözleşme [XREQ-113](../../../docs/requests.md#xreq-113) kapsamında izlenir.
