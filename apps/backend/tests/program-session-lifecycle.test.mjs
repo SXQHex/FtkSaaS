@@ -204,6 +204,15 @@ test('Program lifecycle through real Auth -> Edge -> RPC',async t=>{
   await fail('management_state_get_v1',combinedRequest(selected,{center_id:c2}),'NOT_FOUND');
   await fail('management_state_get_v1',combinedRequest({class_ids:[class1,key()]}),'NOT_FOUND');
   await fail('management_state_get_v1',combinedRequest({class_id:class1,...selected}),'VALIDATION_FAILED');
+  const everyClass={all_classes:true},centerPrograms=[];let pageCursor;
+  do{const page=await management(programOperation,everyClass,{page:{limit:2,...(pageCursor?{cursor:pageCursor}:{})}});centerPrograms.push(...page.items);pageCursor=page.next_cursor;}while(pageCursor);
+  const classPages=await Promise.all(ids.map(class_id=>management(programOperation,{class_id},{page:{limit:200}})));
+  assert.deepEqual(entries(centerPrograms),entries(classPages.flatMap(page=>page.items)));
+  await fail('management_state_get_v1',combinedRequest({...everyClass,...selected}),'VALIDATION_FAILED');
+  await fail('management_state_get_v1',combinedRequest({all_classes:false}),'VALIDATION_FAILED');
+  await fail('management_state_get_v1',combinedRequest(everyClass),'FORBIDDEN',i1.u);
+  await fail('management_state_get_v1',combinedRequest(everyClass),'NOT_FOUND',outsider);
+  assert.deepEqual((await management(programOperation,everyClass,{center_id:c2})).items,[]);
   const originalFeatures=(await rows('select features from core.saas_plan_versions where id=$1',[plan]))[0].features;
   try{
    await db.query("update core.saas_plan_versions set features=array_remove(features,'F10') where id=$1",[plan]);
@@ -211,6 +220,54 @@ test('Program lifecycle through real Auth -> Edge -> RPC',async t=>{
    await db.query("update core.saas_plan_versions set features=array_remove($2::text[],'F08') where id=$1",[plan,originalFeatures]);
    await fail('management_state_get_v1',{operation:'program_preview_v1',selector:{operation:'program_preview_v1',key:{class_id:discoveredClass}}},'PLAN_FEATURE_UNAVAILABLE');
   }finally{await db.query('update core.saas_plan_versions set features=$2 where id=$1',[plan,originalFeatures]);}
+ });
+ await t.test('Studio opening reads instructors with people, center availability and agreements without knowing identifiers',async()=>{
+  const read=(op,k,extra={},u=owner)=>must(u,'management_state_get_v1',scope({operation:op,selector:{operation:op,key:k},page:{},...extra}));
+  const rejects=(op,k,code,extra={},u=owner)=>fail('management_state_get_v1',{operation:op,selector:{operation:op,key:k},page:{},...extra},code,u);
+  const plainItem=({as_of,...item})=>item,byId=items=>items.map(plainItem).sort((a,b)=>a.entity.id.localeCompare(b.entity.id));
+  const roles={role:'instructor',scope:{center_id:c1}},role='role_assign_v1';
+  const plain=await read(role,roles),full=await read(role,{...roles,include_person:true});
+  assert(plain.items.length>=2);assert(plain.items.every(item=>!('person' in item)));
+  assert.deepEqual(byId(full.items.map(({person:_person,...item})=>item)),byId(plain.items));
+  for(const reader of [owner,cm.u])for(const item of (await read(role,{...roles,include_person:true},{},reader)).items){
+   assert.deepEqual(item.person,await must(reader,'person_get_v1',scope({person_id:item.current.values.person_id})));
+  }
+  const first=await read(role,{...roles,include_person:true},{page:{limit:1}});assert(first.next_cursor);assert.equal(first.items[0].person.id,first.items[0].current.values.person_id);
+  await rejects(role,roles,'VALIDATION_FAILED',{page:{cursor:first.next_cursor}});
+  await rejects(role,{...roles,include_person:true},'FORBIDDEN',{},i1.u);
+  await rejects(role,{...roles,include_person:true},'NOT_FOUND',{},outsider);
+
+  const closed=await person('program-closed-resource');await available('person',closed.p);
+  await db.query("update core.center_relationships set state='inactive' where org_id=$1 and person_id=$2",[org,closed.p]);
+  const slot=n=>interval(`2029-03-0${n}T09:00:00Z`,`2029-03-0${n}T10:00:00Z`);
+  const centerVersion=async()=>Number((await rows('select version from core.centers where id=$1',[c1]))[0].version);
+  const owned=[{kind:'center',id:c1},{kind:'room',id:room},{kind:'person',id:i1.p}];
+  for(const [n,resource] of owned.entries())await mut('availability_exception_save_v1',{resource,interval:slot(n+1),reason:'Center read',expected_version:await centerVersion()});
+  for(const op of ['availability_save_v1','availability_exception_save_v1']){
+   const table=op==='availability_save_v1'?'availability_rules':'availability_exceptions';
+   const resources=(await rows(`select distinct resource_kind kind,resource_id id from core.${table} where org_id=$1 and center_id=$2 and resource_id<>$3`,[org,c1,closed.p]));
+   const expected=await Promise.all(resources.map(resource=>read(op,{resource},{page:{limit:200}}))),gathered=[];let cursor;
+   do{const page=await read(op,{all_resources:true},{page:{limit:2,...(cursor?{cursor}:{})}});gathered.push(...page.items);cursor=page.next_cursor;}while(cursor);
+   assert(gathered.length>=3);assert.deepEqual(byId(gathered),byId(expected.flatMap(page=>page.items)));
+   assert(gathered.every(item=>item.current.values.resource.id!==closed.p));
+   await rejects(op,{all_resources:true,resource:owned[1]},'VALIDATION_FAILED');
+   await rejects(op,{all_resources:false},'VALIDATION_FAILED');
+   await rejects(op,{all_resources:true},'FORBIDDEN',{},i1.u);
+   await rejects(op,{all_resources:true},'NOT_FOUND',{},outsider);
+   assert.deepEqual((await read(op,{all_resources:true},{center_id:c2})).items,[]);
+  }
+  await rejects('availability_exception_save_v1',{all_resources:true,impact_interval:slot(1)},'VALIDATION_FAILED');
+
+  const list='instructor_agreements_list_v1',agreements=(body,u=owner)=>must(u,list,scope({page:{},...body}));
+  const selected=await agreements({person_ids:[i1.p,i2.p]}),everyone=await agreements({all_people:true});
+  assert.deepEqual(everyone.items,selected.items);assert.equal(everyone.items.length,2);
+  const agreementPage=await agreements({all_people:true,page:{limit:1}});assert(agreementPage.next_cursor);
+  assert.deepEqual((await agreements({all_people:true,page:{limit:1,cursor:agreementPage.next_cursor}})).items,everyone.items.slice(1));
+  await fail(list,{person_ids:[i1.p,i2.p],page:{limit:1,cursor:agreementPage.next_cursor}},'VALIDATION_FAILED');
+  await fail(list,{all_people:true,person_id:i1.p,page:{}},'VALIDATION_FAILED');
+  await fail(list,{all_people:true,page:{}},'FORBIDDEN',i1.u);
+  await fail(list,{all_people:true,page:{}},'NOT_FOUND',outsider);
+  assert.deepEqual((await agreements({all_people:true,center_id:c2})).items,[]);
  });
  await t.test('role/tenant scopes, wrong actor and wrong center cannot apply or replay a program',async()=>{
   const cl=await cls('Authority'),p=await preview(cl,spec({local_start:'18:00:00'}));
@@ -402,6 +459,31 @@ test('Program lifecycle through real Auth -> Edge -> RPC',async t=>{
   const limited=await person('program-finite-agreement');await available('person',limited.p);
   await db.query("insert into core.instructor_agreements(id,org_id,center_id,person_id,discipline_id,format,valid_from,valid_until,model,terms,state) select $1,org_id,center_id,$2,discipline_id,format,valid_from,'2027-02-01',model,terms,state from core.instructor_agreements where id=$3",[key(),limited.p,i1.agreement]);
   const p4=await preview(cl,spec({starts_on:'2027-02-01',ends_on:'2027-02-02',assignments:[{person_id:limited.p,duty:'instructor'}]}));assert.equal(p4.blockers[0].code,'POLICY_NOT_CONFIGURED');
+ });
+ await t.test('a program keeps its own IANA zone across DST, repeated hours, saved reads and series changes',async()=>{
+  const cl=await cls('New York series'),zone={timezone:'America/New_York'};
+  const week=spec({...zone,weekdays:[7],local_start:'20:00:00',starts_on:'2027-10-31',ends_on:'2027-11-15'});
+  const starts=p=>p.sessions.map(x=>new Date(x.interval.starts_at).toISOString());
+  const p=await preview(cl,week);assert.deepEqual(p.blockers,[]);
+  assert.deepEqual(starts(p),['2027-11-01T00:00:00.000Z','2027-11-08T01:00:00.000Z','2027-11-15T01:00:00.000Z']);
+  const {timezone:_zone,...centerWeek}=week;
+  assert.deepEqual(starts(await preview(cl,centerWeek)),['2027-10-31T17:00:00.000Z','2027-11-07T17:00:00.000Z','2027-11-14T17:00:00.000Z']);
+  for(const timezone of ['America/Nowhere','+03:00',''])await fail('program_preview_v1',{class_id:cl,schedule:{...week,timezone}},'VALIDATION_FAILED');
+  const fold={...week,local_start:'01:30:00',starts_on:'2027-11-07',ends_on:'2027-11-08'};
+  await fail('program_preview_v1',{class_id:cl,schedule:fold},'VALIDATION_FAILED');
+  assert.deepEqual(starts(await preview(cl,{...fold,offset_choices:[{date:'2027-11-07',offset_minutes:-300}]})),['2027-11-07T06:30:00.000Z']);
+  await fail('program_preview_v1',{class_id:cl,schedule:{...fold,local_start:'02:30:00',starts_on:'2027-03-14',ends_on:'2027-03-15'}},'VALIDATION_FAILED');
+  const planned=async schedule=>(await rows("select private.audit_preview_details('program_preview_v1',$1,$2,$3,'{}') detail",[org,c1,{class_id:cl,schedule}]))[0].detail;
+  assert.match(JSON.stringify(await planned(week)),/New_York/);assert.doesNotMatch(JSON.stringify(await planned(centerWeek)),/timezone/);
+  await apply(p);
+  const saved=(await management('program_preview_v1',{class_id:cl})).items[0].current.values;
+  assert.equal(saved.timezone,zone.timezone);assert.deepEqual(saved.schedule,week);
+  const history=async id=>(await rows("select private.audit_row_state($1,'program_versions',$2) detail",[org,id]))[0].detail;
+  assert.equal((await history(saved.program_id)).timezone,zone.timezone);assert(!('timezone' in await history(discoveredProgram)));
+  const moved=await change(p.sessions[0].session_id,{interval:interval('2027-11-01T01:00:00Z','2027-11-01T02:00:00Z')},'this_and_future');
+  assert.deepEqual(moved.blockers,[]);
+  assert.deepEqual(starts(moved),['2027-11-01T01:00:00.000Z','2027-11-08T02:00:00.000Z','2027-11-15T02:00:00.000Z']);
+  await applyChange(moved);
  });
  await t.test('late default conflict leaves no partial class duty or earlier occurrence update',async()=>{
   const cl=await cls('Late class blocker'),p=await preview(cl,spec({local_start:'05:00:00'}));await apply(p);

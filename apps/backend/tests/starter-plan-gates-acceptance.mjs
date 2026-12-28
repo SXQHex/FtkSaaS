@@ -316,6 +316,21 @@ test('Starter versioned downgrade, preserved history and canonical replacement',
    await db.query("insert into core.role_assignments(id,org_id,scope_center_id,person_id,role,state,account_link_id) values($1,$2,$3,$4,'instructor','inactive',null)",[key(),org,center,selected[1]]);
    await invoke('availability_save_v1',{resource:{kind:'person',id:selected[1]},rule:{weekdays:[1],local_start:'09:00:00',local_end:'10:00:00',valid_from:'2020-01-01'}});
    for(const resource of [{kind:'room',id:room},{kind:'person',id:staffPerson}])await invoke('availability_save_v1',{resource,rule:{weekdays:[1,2,3,4,5,6,7],local_start:'00:00:00',local_end:'24:00:00',valid_from:'2020-01-01'}});
+   // Center-wide Studio reads show the kept choice and leave out, not reject, the rest.
+   for(const [kind,id] of [['room',extraRoom],['person',excluded]]){
+    await db.query("insert into core.availability_rules(id,org_id,center_id,resource_kind,resource_id,weekdays,local_start,local_end,valid_from) values($1,$2,$3,$4,$5,array[1],'09:00','10:00','2020-01-01')",[key(),org,center,kind,id]);
+    await db.query("insert into core.availability_exceptions(id,org_id,center_id,resource_kind,resource_id,starts_at,ends_at,reason,state) values($1,$2,$3,$4,$5,'2032-02-01','2032-02-02','Hidden closure','active')",[key(),org,center,kind,id]);
+   }
+   const visible=async operation=>(await discover(operation,{all_resources:true})).items.map(item=>item.current.values.resource.id).sort();
+   assert.deepEqual(await visible('availability_save_v1'),[room,staffPerson,selected[1]].sort());
+   assert.deepEqual(await visible('availability_exception_save_v1'),[room]);
+   const keptClass=key(),hiddenClass=key(),keptProgram=key();
+   for(const [id,discipline] of [[keptClass,disc],[hiddenClass,extraDisc]]){
+    await db.query("insert into core.classes(id,org_id,center_id,discipline_id,name,state,external_open) values($1,$2,$3,$4,'Center read','active',false)",[id,org,center,discipline]);
+    await db.query("insert into core.program_versions(id,org_id,center_id,class_id,weekdays,local_start,duration_minutes,starts_on,ends_on,state) values($1,$2,$3,$4,array[1],'09:00',60,'2026-01-01','2026-02-01','active')",[id===keptClass?keptProgram:key(),org,center,id]);
+   }
+   await reject('management_state_get_v1',{operation:'program_preview_v1',selector:{operation:'program_preview_v1',key:{class_id:hiddenClass}}},'NOT_FOUND');
+   assert.deepEqual((await discover('program_preview_v1',{all_classes:true})).items.map(item=>item.entity.id),[keptProgram]);
    const start=new Date(+legacyStart+4*3600000);
    const validSession=(await invoke('session_create_v1',{discipline_id:disc,format:'group',interval:{starts_at:start.toISOString(),ends_at:new Date(+start+3600000).toISOString()},resources:[{kind:'room',id:room}],assignments:[{person_id:staffPerson,duty:'instructor'}],capacity:{total:10}})).primary_id;
    const cancelPreview=await invoke('session_cancel_preview_v1',{session_id:validSession,reason:'Selected historical session remains readable'});

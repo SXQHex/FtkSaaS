@@ -287,7 +287,7 @@ Ret/süre dolumunda yer serbest kalır, önceki kişinin liste kaydı kapanır, 
 
 ### Takvim ve kayıt pencereleri
 
-Her merkezin saat dilimi vardır; tekrarlayan program merkez yerel saatiyle oluşturulur. Tek seans değişikliği kalan programı değiştirmez. “Yalnız bu seans” ve “bu seans ve sonrası” ayrı kapsamlardır; geçmiş/sonuçlanmış seanslar korunur. Erteleme aynı seansın tarih/saat değişikliğidir; geçmiş değerler izlenir.
+Her merkezin saat dilimi vardır; tekrarlayan program, başka bir IANA saat dilimi seçilmedikçe merkez yerel saatiyle oluşturulur. Seçilen dilim programla saklanır ve seri değişikliklerinde korunur; tatil, uygunluk ve çalışma takvimi merkez saat diliminde kalır. Tek seans değişikliği kalan programı değiştirmez. “Yalnız bu seans” ve “bu seans ve sonrası” ayrı kapsamlardır; geçmiş/sonuçlanmış seanslar korunur. Erteleme aynı seansın tarih/saat değişikliğidir; geçmiş değerler izlenir.
 
 Gelecek seanslarda kaynak ve hak uygunluğu kontrol edilir; çakışmalar çözülmeden değişiklik kesinleşmez, rezervasyonlar otomatik iptal edilmez. Esnek rezervasyon, öğrenci iptali ve özel ders talebinin açılış/kapanış ayarları ayrıdır; backend merkez saat dilimini uygular. Yönetici süre dışı işlemleri ayrıca yetkilendirilip kaydedilir. Geçersiz yerel saat sessiz kaydırılmaz; çift saat açık offset doğrulaması ister. Saat dilimi ve tarih normalizasyonu04/08 teknik sözleşmesindedir.
 
