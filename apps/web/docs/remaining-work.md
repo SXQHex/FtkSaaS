@@ -27,7 +27,7 @@ Bu liste her sayfaya aynı sırayla, tek tek uygulanır. Amaç hantallık hissin
 
 Bu işler bütün korumalı ekranları etkiler ve bir kez yapılır. Talep, ekran başına hedef istek sayısı ve sınırlar [XREQ-114](../../../docs/requests.md#xreq-114), toplu okuma kuralları [WF00](../../../docs/workflows.md#wf00) sahibindedir.
 
-- [ ] **G1 · Ortak açılış.** Hesap, organizasyon, merkez, kullanıcı ayarları ve abonelik okumaları art arda beklemez. Adreste organizasyon varsa tek istekte, yoksa en çok iki istekte gelir.
+- [ ] **G1 · Ortak açılış.** Hesap, organizasyon, merkez, kullanıcı ayarları ve abonelik okumaları art arda beklemez. Adreste organizasyon varsa tek istekte, yoksa en çok iki istekte gelir. Merkez listesinin ayrı Data API denemesi ve Edge'e ikinci isteği [taşıma katmanından](../src/lib/backend-read-transport.ts) kaldırılır ([karar](../../../docs/client-integration.md)). 28 Aralık 2026 canlı kaydında izinli site adresi tanımlı olmadığı için tarayıcıdan giden beş denemenin beşi 403 aldı. Kabul: normal açılışta merkez listesi için 403 oluşmaz ve aynı liste ikinci kez istenmez.
 - [ ] **G2 · Hesap doğrulaması.** Aynı yanıttaki hesap beklenen hesap değilse veya hesap okuması herhangi bir nedenle başarısızsa diğer sonuçlar kullanılmaz, gösterilmez ve önbelleğe yazılmaz. Hesap ya da organizasyon değişince önceki kapsamın yanıtı atılır.
 - [ ] **G3 · Saat dilimi.** Hesabın saat dilimi tercihi ortak açılışla birlikte gelir. Tarihli ekranlar bu tercih için ek bir adım beklemez.
 - [ ] **G4 · Kısmi hata.** Toplu istekte bir okumanın reddi veya hatası yalnız kendi bölümünde görünür. Hesap okuması bu kuralın istisnasıdır, G2 uygulanır. Normal açılışta `TEMPORARY_FAILURE` görülürse istek bölünür.
