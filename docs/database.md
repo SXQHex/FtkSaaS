@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `f239892dd33eae28c483dfc0cf96b3d3b473d894b26e5c03f13f778b64fbe178`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `0228f4dcc87cc647bea8a7d3e0ce3805ca6f3e5b3179d276aef1357ad67d919d`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 428. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 429. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -436,3 +436,4 @@ Sıralı migration: 428. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261226124703_invitation_class_defaults.sql](../apps/backend/supabase/migrations/20261226124703_invitation_class_defaults.sql) | `0da3f5fa0221ecec6354c9bc5d59dfada36e69ec085fc84c3b003a307a54f134` |
 | [20261226174525_document_directory_studio.sql](../apps/backend/supabase/migrations/20261226174525_document_directory_studio.sql) | `8331aacfc1f3b9925729070ccffcc0fa6742d1be5769a6360071b58fcb5158c7` |
 | [20261226174802_weekly_agreement_signal.sql](../apps/backend/supabase/migrations/20261226174802_weekly_agreement_signal.sql) | `450d36d0ad811d6f3909263f1597fb2eb4f3d54a1baa968e367077c1dba69237` |
+| [20261228190000_studio_center_reads.sql](../apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql) | `c181c08d906232970f7f1d9e3c2df9eaffbdcd13b480ea21cf16bae889c7a2b9` |

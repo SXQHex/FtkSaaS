@@ -47,6 +47,13 @@ Bu dosya **Starter, Pro ve Business’ın tamamı için backend görevlerinin te
 - [ ] **Tek ve son Denetim talebi (XREQ-104).** İşlemler yalnız başlatıldıktan sonra süren işleri verir; seans ve etkinlik bildirimi, hesap ve organizasyon silme, organizasyon verisi ve denetim dışa aktarma bu kümeye girer; denetim satırı gerekçesini, bildirim tercihini, otomasyon çalışmasını ve İşlemler karşılığını taşır ([WF00](../../../docs/workflows.md#xreq-104)). Kabul: aday CI, main, development ve gerçek merkezde kart sayılarının listeye, denetim dosyasının ekrandaki satırlara eşitliği.
 - [ ] **Hesap bağlantısı ve son kullanım tarihi (XREQ-105).** Hesap bağlantısı dizini bağlantının kurulduğu anı ve bu organizasyondaki son kullanım gününü verir ([WF04](../../../docs/workflows.md#xreq-105)). Kabul: aday CI, main, development ve gerçek merkezde tarihlerin okunması.
 
+<a id="xreq-113-115-backend"></a>
+## XREQ-113, XREQ-115 ve XREQ-116 — Program saat dilimi, Stüdyo açılışı ve güvenlik belgesi
+
+- [ ] **Program saat dilimi (XREQ-113).** Haftalık program isteğe bağlı IANA saat dilimi taşır ([WF03](../../../docs/workflows.md#xreq-113)). Kabul: aday CI, main ve development teslimi.
+- [ ] **Stüdyo açılış okumaları (XREQ-115).** Eğitmen atamaları kişi kaydıyla, uygunluk, kapanış, program ve anlaşmalar kimlik verilmeden okunur ([WF02](../../../docs/workflows.md#xreq-115)). Kabul: aday CI, main ve development teslimi.
+- [ ] **Güvenlik belgesi (XREQ-116).** Üretici, web istemcisinin merkez listesini Edge üzerinden okuduğunu ve Data API ucunun açık kaldığını yazar. [PR 722](https://github.com/SXQHex/FtkSaaS/pull/722) main'e girmeden bu metin main'e alınmaz.
+
 <a id="ortak-izin-modeli-backend"></a>
 ## Yönetici ve personel için ortak izin modeli
 
