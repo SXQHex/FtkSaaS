@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useMemo, useRef, type KeyboardEvent } from "react";
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import { getTemporal } from "../../lib/temporal";
 import { useTranslation } from "react-i18next";
 import { PlusIcon } from "lucide-react";
@@ -278,7 +279,7 @@ export function ScheduleView({
     });
   }
   const dayOfMonth = useMemo(
-    () => new Intl.DateTimeFormat(locale, { day: "numeric", timeZone: timezone }),
+    () => createDisplayDateTimeFormat({ day: "numeric", timeZone: timezone }, locale),
     [locale, timezone],
   );
   const dayHeader = useCallback(

@@ -1,3 +1,4 @@
+import { formatDisplayRate } from "../../lib/display-number";
 import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import type { StudioWeek } from "./studio-week";
 import type { InstructorEditState } from "./instructor-edit";
@@ -225,7 +226,7 @@ export function studioViewData(
           component.kind === "percentage"
             ? component.rate_bps == null
               ? "—"
-              : `${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(component.rate_bps / 100)}%`
+              : formatDisplayRate(component.rate_bps)
             : component.amount_minor == null
               ? "—"
               : money(component.amount_minor, item.terms.currency),

@@ -10,7 +10,7 @@ import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Card, CardContent } from "@ftksaas/ui/components/card";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
-import { BackendError } from "../../lib/backend";
+import { BackendError, temporaryReadRetry } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { getTemporal } from "../../lib/temporal";
 import type { Interval, SessionPatch } from "@ftksaas/api-contracts";
@@ -221,7 +221,7 @@ export function ScheduleContent({
       }
     },
     enabled: !!center && !!displayTimeZone,
-    retry: false,
+    ...temporaryReadRetry,
   });
   const initialOpened = useRef(false);
   useEffect(() => {

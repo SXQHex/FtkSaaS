@@ -6,7 +6,7 @@ import type { SessionView, InstructorOffer } from "@ftksaas/api-contracts";
 import { Sheet, SheetHeader, SheetTitle, SheetDescription } from "@ftksaas/ui/components/sheet";
 import { Button } from "@ftksaas/ui/components/button";
 import { Badge } from "@ftksaas/ui/components/badge";
-import { BackendError } from "../../lib/backend";
+import { BackendError, temporaryReadRetry } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { invalidateCachedFamilies } from "../../lib/cache-invalidation";
 import { useCompletion } from "@/lib/completion-notice";
@@ -83,7 +83,7 @@ function OfferSheet(props: Props & { title: string; close: () => void }) {
     queryKey: [...prefix, "people"],
     queryFn: (ctx) => readStudioInstructors(scope, undefined, ctx),
     enabled: !!props.canManage,
-    retry: false,
+    ...temporaryReadRetry,
   });
   const roster = !people.isError ? (people.data ?? []) : [];
   const active = roster

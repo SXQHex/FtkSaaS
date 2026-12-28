@@ -27,7 +27,7 @@ import { offersAction, workspaceRoles } from "../workspace/workspace";
 import { readPeoplePage } from "../people/people";
 import { CancelReservation } from "../member-profile/cancel-reservation";
 import { readProfileDisciplines } from "../member-profile/profile-read";
-import { BackendError } from "../../lib/backend";
+import { BackendError, temporaryReadRetry } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { Permission } from "@ftksaas/api-contracts";
 import { capturePrivateReadback } from "../../lib/cache-invalidation";
@@ -159,7 +159,7 @@ export function SessionDetailContent({
         ),
       ),
     enabled: Boolean(liveNative && canReadRooms && header.data && !header.isError),
-    retry: false,
+    ...temporaryReadRetry,
   });
   const instructors = useQuery({
     queryKey: [...prefix, "instructors", liveNative?.version],

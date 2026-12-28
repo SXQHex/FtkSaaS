@@ -50,3 +50,8 @@ export function formatDisplayLocalMinute(value: string) {
   const [day, clock] = value.split("T");
   return day && clock ? `${formatDisplayDay(day)} ${formatDisplayClock(clock)}` : "—";
 }
+
+/** Bir anın verilen saat dilimindeki takvim günü (`YYYY-AA-GG`); gösterim değil, API ve form değeridir. */
+export function localDay(instant: string | Date, timeZone: string) {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone }).format(new Date(instant));
+}

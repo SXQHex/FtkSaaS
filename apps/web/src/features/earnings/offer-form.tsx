@@ -1,3 +1,4 @@
+import { temporaryReadRetry } from "../../lib/backend";
 import { useDisplayTimeZone } from "../../lib/display-time-zone";
 import { useState } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
@@ -144,7 +145,7 @@ export function OfferForm({
     queryKey: [...offerKey(scope), "agreements", values.person],
     queryFn: (ctx) => readStudioAgreements(scope, values.person, ctx),
     enabled: !!values.person,
-    retry: false,
+    ...temporaryReadRetry,
   });
   const valid = agreements.isError
     ? []
@@ -171,7 +172,7 @@ export function OfferForm({
     queryKey: [...offerKey(scope), "day", session.id, session.version, timezone, values.day],
     queryFn: (ctx) => offerDay(scope, session, values.day, timezone, ctx),
     enabled: !!values.day,
-    retry: false,
+    ...temporaryReadRetry,
   });
   const products = useQuery({
     queryKey: [...offerKey(scope), "products"],

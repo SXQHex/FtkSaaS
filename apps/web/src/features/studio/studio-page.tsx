@@ -38,7 +38,7 @@ import { NewInstructorPerson } from "./new-instructor-person";
 import { InstructorEnrollmentSheet } from "./instructor-enrollment-sheet";
 import type { JobRef } from "@ftksaas/api-contracts";
 import type { AccountView } from "@ftksaas/api-contracts";
-import { BackendError } from "../../lib/backend";
+import { BackendError, temporaryReadRetry } from "../../lib/backend";
 import { getSupabaseClient } from "../../lib/supabase";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
@@ -230,16 +230,19 @@ function StudioContent({
   const queryKey = ["studio", scope.accountId, scope.orgId, scope.centerId, canReadPlan] as const;
   const query = useQuery({
     queryKey,
+    // The snapshot repeats a temporary failure itself, so the reads inside it must not.
     queryFn: (readContext) =>
       readStudioSnapshot(
         scope,
         canReadPlan
-          ? async () => (await queries.fetchQuery(settingsSubscriptionQuery(scope))).subscription
+          ? async () =>
+              (await queries.fetchQuery({ ...settingsSubscriptionQuery(scope), retry: false }))
+                .subscription
           : undefined,
         readContext,
-        () => queries.query(studioRoomsQuery(scope)),
+        () => queries.query({ ...studioRoomsQuery(scope), retry: false }),
       ),
-    retry: false,
+    ...temporaryReadRetry,
   });
   async function refreshStudio() {
     const assertCurrent = capturePrivateReadback(queries);

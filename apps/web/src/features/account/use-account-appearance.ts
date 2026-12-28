@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { takeOpeningRead } from "../auth/account-query";
+import { sharedStaleTime, takeOpeningRead } from "../auth/account-query";
 import { readAppearance } from "./appearance";
 
 export const accountAppearanceKey = (accountId?: string) =>
@@ -10,6 +10,7 @@ export function useAccountAppearanceQuery(accountId?: string) {
   return useQuery({
     queryKey: accountAppearanceKey(accountId),
     enabled: Boolean(accountId),
+    staleTime: sharedStaleTime,
     queryFn: ({ client, signal }) =>
       readAppearance(signal, (operation) => takeOpeningRead(client, accountId ?? "", operation)),
   });

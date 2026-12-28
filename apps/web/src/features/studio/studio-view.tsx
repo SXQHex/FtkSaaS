@@ -1,3 +1,4 @@
+import { personInitials } from "../../lib/person-initials";
 import { StudioList } from "../../components/studio-list";
 import { Link as AriaLink } from "react-aria-components";
 import { useState, type ReactNode } from "react";
@@ -430,13 +431,7 @@ export function StudioView({
                       >
                         <Avatar className="size-6">
                           <AvatarFallback className="text-[0.625rem]">
-                            {item.name
-                              .trim()
-                              .split(/\s+/)
-                              .slice(0, 2)
-                              .map((part) => part[0])
-                              .join("")
-                              .toLocaleUpperCase("tr")}
+                            {personInitials(item.name)}
                           </AvatarFallback>
                         </Avatar>
                         <span className="grid min-w-0 leading-[1.3] font-normal">

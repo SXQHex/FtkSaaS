@@ -33,7 +33,27 @@ import {
   prepareTeamRole,
 } from "./settings-team";
 const call = vi.hoisted(() => vi.fn());
-vi.mock("../../lib/scoped-backend", () => ({ scopedBackend: async () => ({ call }) }));
+type PageReads = { reads: { operation: string; request: object }[] };
+vi.mock("../../lib/scoped-backend", () => ({
+  scopedBackend: async () => ({
+    // A page request answers each read exactly as its own endpoint would.
+    call: async (operation: string, request: object) =>
+      operation === "page_reads_get_v1"
+        ? {
+            results: await Promise.all(
+              (request as PageReads).reads.map(async (read) => ({
+                operation: read.operation,
+                result: {
+                  ok: true,
+                  data: (await call(read.operation, read.request)) as unknown,
+                  trace_id: "",
+                },
+              })),
+            ),
+          }
+        : (call(operation, request) as unknown),
+  }),
+}));
 const id = (n: number) => `019ab7b0-0000-7000-8000-${String(n).padStart(12, "0")}`;
 const scope = { accountId: id(1), orgId: id(2), centerId: id(3) };
 it("shares native organization settings across centers and separates local settings", () => {

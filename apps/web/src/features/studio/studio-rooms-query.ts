@@ -1,4 +1,5 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
+import { temporaryReadRetry } from "../../lib/backend";
 import { invalidateAndReadFirstPage } from "../../lib/cache-invalidation";
 import { scheduleCacheKeys } from "../schedule/schedule-cache";
 import { sessionDetailKeys } from "../session-detail/session-detail-query";
@@ -8,7 +9,7 @@ export function studioRoomsQuery(scope: StudioScope) {
   return queryOptions({
     queryKey: ["studio-rooms", scope.accountId, scope.orgId, scope.centerId],
     queryFn: (context) => readStudioRooms(scope, context),
-    retry: false,
+    ...temporaryReadRetry,
   });
 }
 
@@ -21,7 +22,7 @@ export function studioRoomQuery(queries: QueryClient, scope: StudioScope, roomId
     queryFn: (context) => readStudioResource(scope, "room", roomId!, context),
     initialData: initial?.data?.find((room) => room.id === roomId),
     initialDataUpdatedAt: initial?.dataUpdatedAt,
-    retry: false,
+    ...temporaryReadRetry,
   });
 }
 

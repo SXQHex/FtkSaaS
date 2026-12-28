@@ -1,14 +1,11 @@
 import type { Operations, PageRead, PageReadResult } from "@ftksaas/api-contracts";
-import { BackendError, callPageReads, openEnvelope } from "./backend";
+import { callPageReads, openEnvelope } from "./backend";
 import { scopedBackend, type AccountReadContext, type ClientScope } from "./scoped-backend";
 
 type PageReadOperation = PageRead["operation"];
 interface PendingRead {
   read: PageRead;
   signal: AbortSignal;
-  retried: boolean;
-  /** Buluşacağı başka okuma çıkmazsa toplu istek yerine kendi adresinden okunur. */
-  aloneDirectly?: boolean;
   resolve: (data: unknown) => void;
   reject: (error: unknown) => void;
 }
@@ -33,14 +30,11 @@ export function readTogether<K extends PageReadOperation>(
   operation: K,
   request: Operations[K]["request"],
   context: AccountReadContext,
-  aloneDirectly = false,
 ): Promise<Operations[K]["response"]["data"]> {
   return new Promise((resolve, reject) => {
     enqueue(scope, context.client, {
       read: { operation, request } as PageRead,
       signal: context.signal,
-      retried: false,
-      aloneDirectly,
       resolve: (data) => resolve(data as Operations[K]["response"]["data"]),
       reject,
     });
@@ -80,8 +74,8 @@ function gathers(operation: string, request: object) {
 }
 
 /**
- * Query okuyucusu için `scopedBackend`: aynı anda başlayan hızlı okumalar tek istekte gider, diğerleri
- * tek başına. Bağlamı olmayan okuma (komut hazırlığı, yazma sonrası yeniden okuma) hiç toplanmaz.
+ * Query okuyucusu için `scopedBackend`: hızlı okumalar, tek kalsa bile, toplu istekle gider; diğerleri
+ * kendi adresinden okunur. Bağlamı olmayan okuma (komut hazırlığı, yazma sonrası yeniden okuma) hiç toplanmaz.
  */
 export async function gatheringBackend(
   scope: Pick<ClientScope, "accountId">,
@@ -97,7 +91,6 @@ export async function gatheringBackend(
           operation as PageReadOperation,
           request as Operations[PageReadOperation]["request"],
           context,
-          true,
         ) as ReturnType<typeof backend.call<typeof operation>>)
       : backend.call(operation, request);
   const read: typeof backend.read = (operation, request, requestSignal) =>
@@ -134,40 +127,22 @@ async function send({ scope, client, pending }: Batch) {
   if (!live.length) return;
   try {
     const signal = new AbortController().signal;
-    const [first] = live;
-    if (live.length === 1 && first?.aloneDirectly) {
-      const backend = await scopedBackend(scope, undefined, { client, signal: first.signal });
-      first.resolve(await backend.call(first.read.operation, first.read.request));
-      return;
-    }
     const backend = await scopedBackend(scope, undefined, { client, signal });
     const results = await callPageReads(
       (operation, request) => backend.call(operation, request),
       live.map(({ read }) => read),
     );
-    live.forEach((entry, index) => settle(scope, client, entry, results[index]!));
+    live.forEach((entry, index) => settle(entry, results[index]!));
   } catch (error) {
     for (const entry of live) entry.reject(error);
   }
 }
 
-function settle(
-  scope: Pick<ClientScope, "accountId">,
-  client: AccountReadContext["client"],
-  entry: PendingRead,
-  { result }: PageReadResult,
-) {
+/** Geçici hatayı yinelemek Query katmanının işidir; burada her sonuç olduğu gibi sahibine gider. */
+function settle(entry: PendingRead, { result }: PageReadResult) {
   try {
     entry.resolve(openEnvelope(result));
   } catch (error) {
-    // Kaynak, süresi yetmeyen okumayı hiç başlatmadan geri verir; o okuma bir kez daha istenir.
-    if (
-      !entry.retried &&
-      !entry.signal.aborted &&
-      error instanceof BackendError &&
-      error.code === "TEMPORARY_FAILURE"
-    )
-      enqueue(scope, client, { ...entry, retried: true });
-    else entry.reject(error);
+    entry.reject(error);
   }
 }

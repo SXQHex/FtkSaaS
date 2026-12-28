@@ -10,7 +10,10 @@ type Account = Awaited<ReturnType<typeof readAccount>>;
 
 // Never equate the native user UUID with the backend account UUID.
 // Bearer tokens must never appear in query keys or devtools.
-const accountStaleTime = 30_000;
+/** Hesap, çalışma alanı, kullanıcı ayarları ve abonelik bu süre dolunca arka planda bir kez yenilenir. */
+export const sharedStaleTime = 5 * 60_000;
+// An answer that travelled with the account seeds its owner only while it is this fresh.
+const openingLifetime = 30_000;
 
 type AccountSession = {
   userId: string;
@@ -33,7 +36,6 @@ function belongsToSession(account: Account, session: Session, includePlatformSco
   return (
     proof?.userId === session.user.id &&
     proof.includePlatformScope === includePlatformScope &&
-    Date.now() - proof.verifiedAt < accountStaleTime &&
     (proof.sessionId
       ? proof.sessionId === nativeSessionId(session)
       : proof.opaqueBearer === session.access_token)
@@ -100,7 +102,7 @@ export function accountQuery(
     // Structural sharing must not replace the newly verified DTO with an
     // identical DTO that was read in a previous native session.
     structuralSharing: false,
-    staleTime: accountStaleTime,
+    staleTime: sharedStaleTime,
     retry: false,
   });
 }
@@ -147,11 +149,15 @@ async function verifiedProjection(
     );
     if (!cached || cached.status !== "success") continue;
     if (cached.data === undefined || cached.isInvalidated) continue;
-    if (
-      Date.now() - cached.dataUpdatedAt < accountStaleTime &&
-      belongsToSession(cached.data, session, includePlatformScope)
-    )
-      return cached.data;
+    if (!belongsToSession(cached.data, session, includePlatformScope)) continue;
+    // Waiting for the refresh would hold the page; the source authorizes every read by itself.
+    // The proof's own age counts: reseeding a DTO does not renew it.
+    const age = Date.now() - accountSessions.get(cached.data)!.verifiedAt;
+    if (age >= sharedStaleTime && cached.fetchStatus === "idle")
+      void queries
+        .query({ ...accountQuery(nativeUserId, includePlatformScope), staleTime: 0 })
+        .catch(() => {});
+    return cached.data;
   }
   if (projections.length === 1 && !projections[0]) {
     const account = ordinaryFromPlatform(queries, nativeUserId, session);
@@ -228,7 +234,8 @@ async function openingAccounts(queries: QueryClient, accountId: string) {
     return account &&
       !state.isInvalidated &&
       account.id === accountId &&
-      belongsToSession(account, session, platform)
+      belongsToSession(account, session, platform) &&
+      Date.now() - accountSessions.get(account)!.verifiedAt < openingLifetime
       ? [account]
       : [];
   });

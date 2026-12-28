@@ -8,7 +8,12 @@ import {
 } from "@tanstack/react-query";
 import { temporaryReadRetry } from "../../lib/backend";
 import { readWorkspace } from "./workspace";
-import { keepOpeningRead, takeOpeningRead, verifiedWorkspaceAccount } from "../auth/account-query";
+import {
+  keepOpeningRead,
+  sharedStaleTime,
+  takeOpeningRead,
+  verifiedWorkspaceAccount,
+} from "../auth/account-query";
 import { settingsSubscriptionKey, subscriptionRead } from "../settings/settings-subscription";
 import { PrivateSessionRevision } from "../auth/private-session-revision";
 
@@ -65,6 +70,7 @@ export function workspaceQuery(queries: QueryClient, accountId: string, organiza
       ),
     initialData: initial?.data,
     initialDataUpdatedAt: initial?.dataUpdatedAt,
+    staleTime: sharedStaleTime,
     // The shell drops the page on an error; one slow moment at the source must not do that.
     ...temporaryReadRetry,
     // A loader prefetch error is shown by the workspace shell, not retried on mount.

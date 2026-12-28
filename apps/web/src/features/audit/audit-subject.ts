@@ -1,3 +1,4 @@
+import { temporaryReadRetry } from "../../lib/backend";
 import { useQueries } from "@tanstack/react-query";
 import { v7 as uuidv7 } from "uuid";
 import type { AuditView, FinanceDirectoryEntry, Role } from "@ftksaas/api-contracts";
@@ -381,7 +382,7 @@ export function useAuditSubjects(scope: ClientScope, refs: AuditSubjectRef[]) {
               context.signal.throwIfAborted();
               return readAuditSubject(scope, ref, context);
             }),
-      retry: false,
+      ...temporaryReadRetry,
       staleTime: subjectStaleTime,
       refetchOnWindowFocus: false,
     })),

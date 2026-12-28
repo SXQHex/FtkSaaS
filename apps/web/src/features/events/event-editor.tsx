@@ -2,7 +2,7 @@ import { productsKeys } from "../products/products-query";
 import { useEffect, useState } from "react";
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { BackendError } from "../../lib/backend";
+import { BackendError, temporaryReadRetry } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { EventView } from "@ftksaas/api-contracts";
 import { useMemberCommand } from "../member-profile/use-member-command";
@@ -146,7 +146,7 @@ function EventEditorForm({
     queryKey: [...prefix, "people", ...(canSetTerms ? [] : ["directory"])],
     queryFn: (readContext) => readEventPeople(scope, readContext, canSetTerms),
     enabled: !recoveryOnly,
-    retry: false,
+    ...temporaryReadRetry,
   });
   const disciplines = useQuery({
     queryKey: [...prefix, "disciplines"],

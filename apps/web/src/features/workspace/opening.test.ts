@@ -158,10 +158,11 @@ it("uses each arrived read once, so an explicit refresh asks the source again", 
   await refreshWorkspace(queries, accountId, orgId);
   expect(requests.map(({ operation }) => operation)).toEqual([
     "page_reads_get_v1",
-    "subscription_get_v1",
+    "page_reads_get_v1",
     "organizations_list_v1",
     "centers_list_v1",
   ]);
+  expect(requests[1]?.reads).toEqual(["subscription_get_v1"]);
 });
 
 it("does not ask again for what the cache already holds", async () => {
@@ -172,9 +173,10 @@ it("does not ask again for what the cache already holds", async () => {
   await loadScopedAccount(context(), orgId);
   expect(requests.map(({ operation }) => operation)).toEqual([
     "page_reads_get_v1",
-    "subscription_get_v1",
+    "page_reads_get_v1",
     "account_get_v1",
   ]);
+  expect(requests[1]?.reads).toEqual(["subscription_get_v1"]);
 });
 
 it.each(["FORBIDDEN", "TEMPORARY_FAILURE", "INTEGRITY_VIOLATION"])(

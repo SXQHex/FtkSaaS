@@ -7,7 +7,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { InstructorFinancePayment } from "@ftksaas/api-contracts";
-import { BackendError } from "../../lib/backend";
+import { BackendError, temporaryReadRetry } from "../../lib/backend";
 import { capturePrivateReadback, readIntoCurrentQuery } from "../../lib/cache-invalidation";
 
 import { instructorEarningMonths } from "../instructor/instructor-earnings-read";
@@ -186,7 +186,7 @@ export function EarningsContent({
     ],
     queryFn: (context) => readStudioAgreements(scope, agreementPeople, context),
     enabled: agreementPeople.length > 0,
-    retry: false,
+    ...temporaryReadRetry,
     refetchOnWindowFocus: false,
   });
   const mapped = readable

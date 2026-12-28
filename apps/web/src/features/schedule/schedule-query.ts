@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { Interval } from "@ftksaas/api-contracts";
+import { temporaryReadRetry } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { readScheduleRange } from "./schedule-read";
 import { scheduleCacheKeys } from "./schedule-cache";
@@ -32,6 +33,6 @@ export function scheduleRangeQuery(
         },
       );
     },
-    retry: false,
+    ...temporaryReadRetry,
   });
 }
