@@ -28,11 +28,11 @@ Bu liste her sayfaya aynı sırayla, tek tek uygulanır. Amaç hantallık hissin
 Bu işler bütün korumalı ekranları etkiler ve bir kez yapılır. Talep, ekran başına hedef istek sayısı ve sınırlar [XREQ-114](../../../docs/requests.md#xreq-114), toplu okuma kuralları [WF00](../../../docs/workflows.md#wf00) sahibindedir.
 
 - [ ] **G1 · Ortak açılış.** Hesap, organizasyon, merkez, kullanıcı ayarları ve abonelik okumaları art arda beklemez. Adreste organizasyon varsa tek istekte, yoksa en çok iki istekte gelir.
-- [ ] **G2 · Hesap doğrulaması.** Aynı yanıttaki hesap beklenen hesap değilse veya hesap okuması reddedilirse diğer sonuçlar kullanılmaz ve gösterilmez. Hesap ya da organizasyon değişince önceki kapsamın yanıtı atılır.
+- [ ] **G2 · Hesap doğrulaması.** Aynı yanıttaki hesap beklenen hesap değilse veya hesap okuması herhangi bir nedenle başarısızsa diğer sonuçlar kullanılmaz, gösterilmez ve önbelleğe yazılmaz. Hesap ya da organizasyon değişince önceki kapsamın yanıtı atılır.
 - [ ] **G3 · Saat dilimi.** Hesabın saat dilimi tercihi ortak açılışla birlikte gelir. Tarihli ekranlar bu tercih için ek bir adım beklemez.
-- [ ] **G4 · Kısmi hata.** Toplu istekte bir okumanın reddi veya hatası yalnız kendi bölümünde görünür. Normal açılışta `TEMPORARY_FAILURE` görülürse istek bölünür.
+- [ ] **G4 · Kısmi hata.** Toplu istekte bir okumanın reddi veya hatası yalnız kendi bölümünde görünür. Hesap okuması bu kuralın istisnasıdır, G2 uygulanır. Normal açılışta `TEMPORARY_FAILURE` görülürse istek bölünür.
 - [ ] **G5 · Ölçüm.** Aynı gezinti önce ve sonra ölçülür. İstek sayısı, ilk içeriğin ve son verinin geliş süresi yan yana yazılır. Süresi uzayan ekranda birleştirme yeniden değerlendirilir.
-- [ ] **G6 · Hata sonrası deneme.** Bütün ekran okumaları [geçici hata kuralını](development.md#minimum-sorgu-ile-doğruluk-kabulü) ortak bir tanımdan kullanır: bir otomatik deneme, korunan içerik ve satır sonunda kırmızı yineleme ikonu. Tarayıcı testi geçici hatada içeriğin kaldığını, yetki reddinde hemen gizlendiğini doğrular.
+- [ ] **G6 · Hata sonrası deneme.** Bütün ekran okumaları [geçici hata kuralını](development.md#minimum-sorgu-ile-doğruluk-kabulü) ortak bir tanımdan kullanır: bütün katmanların toplamında bir otomatik deneme, korunan içerik ve satır sonunda kırmızı yineleme ikonu. `readTogether` içindeki ayrı yineleme kaldırılır. Testler geçici hatada içeriğin kaldığını, aynı okumanın en çok iki kez istendiğini, güncel veri gerektiren işlemin kapalı kaldığını ve yetki reddinde içeriğin hemen gizlendiğini doğrular.
 
 ### İçerik kaybolmuyor
 
@@ -56,7 +56,7 @@ Bu işler bütün korumalı ekranları etkiler ve bir kez yapılır. Talep, ekra
 - **C4 · Tazelik.** `staleTime: 0`, `refetchOnMount: "always"` ve süreli yenileme yalnız gerekçesi varsa kalır. Salon, eğitmen, paket ve disiplin gibi seyrek değişen listeler sayfalar arasında aynı sorguyu paylaşır.
 - **C5 · İptal.** Hızlı yazınca veya sayfadan çıkınca eski okuma iptal edilir. Geç gelen sonuç yenisinin üstüne yazmaz.
 - **C6 · Reddedilen istek.** Normal açılışta 4xx veya 5xx dönen istek olmaz.
-- **C7 · Toplu okuma.** Aynı anda başlayan izinli okumalar [tek istekte](../src/lib/page-reads.ts) gider ve istek sayısı [ekranın hedefini](../../../docs/requests.md#xreq-114) aşmaz. İlk görünümün okuması istekte önce gelir. Hedefi aşan veya ilk içeriği geciken ekranın gerekçesi yazılır.
+- **C7 · Toplu okuma.** Aynı anda başlayan izinli okumalar [tek istekte](../src/lib/page-reads.ts) gider ve istek sayısı [ekranın hedefini](../../../docs/requests.md#xreq-114) aşmaz. Yavaş bir okuma ilk görünümü ayrı isteklere göre geciktiriyorsa toplu istekten ayrılır. İstek sayısı hedefi bu ayrımı engellemez, aşan ekranın ölçümü ve gerekçesi yazılır.
 
 ### Zayıf koşulda da akıcı
 
@@ -66,7 +66,7 @@ Bu işler bütün korumalı ekranları etkiler ve bir kez yapılır. Talep, ekra
 ### Güvenlik korunuyor
 
 - **E1 · Erişim kaybı.** Yetki reddi, çıkış, hesap değişimi ve merkez değişiminde eski içerik hemen gizlenir. A maddeleri bu kuralı gevşetmez.
-- **E2 · Eski veriyle işlem.** Yenileme sürerken başlatılan işlem kaynağı yeniden okur ya da yenileme bitene kadar kapalı kalır.
+- **E2 · Eski veriyle işlem.** Yenileme sürerken veya başarısızken başlatılan işlem kaynağı yeniden okur ya da başarılı yeniden okumaya kadar kapalı kalır. Eski içerik görünmeye devam eder.
 
 ### Kanıt
 
