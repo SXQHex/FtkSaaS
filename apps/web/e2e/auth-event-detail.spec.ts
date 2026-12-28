@@ -16,6 +16,8 @@ test("event detail uses the active room projection and respects an inactive room
   page,
 }) => {
   const state = await mockEventDetail(page);
+  // The first page has no projected name and reads the room; let it finish before counting.
+  await expect(page.getByText("Ana salon", { exact: true })).toBeVisible();
   state.event.venue = { kind: "internal", room_id: I.room, timezone: state.event.timezone };
   state.event.venue_active_room_name = "Sentetik etkinlik salonu";
   const roomReads: string[] = [];
