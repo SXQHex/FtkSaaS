@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { cacheVerifiedReadback } from "../../lib/cache-invalidation";
 import { ProfilePagination } from "../../components/profile-pagination";
 import { invalidateProductSalesViews } from "../products/products-query";
@@ -41,6 +42,7 @@ export function FinanceDirectoryContent({
   onLockChange: (locked: boolean) => void;
   preservePending?: boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient();
@@ -228,12 +230,13 @@ export function FinanceDirectoryContent({
   const person = (row: FinanceDirectoryEntry) => row.display_name ?? unknown;
   const amount = (row: FinanceDirectoryEntry) =>
     formatFinanceDirectoryAmount(row.amount_minor, row.currency);
-  const movementDate = new Intl.DateTimeFormat("tr-TR", {
+  const movementDate = displayDateTime({
     day: "numeric",
     month: "short",
     timeZone: center?.timezone,
+    year: "numeric",
   });
-  const fullMovementDate = new Intl.DateTimeFormat("tr-TR", {
+  const fullMovementDate = displayDateTime({
     dateStyle: "short",
     timeStyle: "short",
     timeZone: center?.timezone,

@@ -1,3 +1,4 @@
+import { formatMajorAmountInput } from "../../lib/money";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -51,10 +52,11 @@ export function EventTermsFields({
               <Input
                 id="event-fee"
                 name="fee"
-                inputMode="numeric"
+                inputMode="decimal"
                 value={draft.kind === "practice" ? "0" : draft.fee}
                 disabled={disabled || draft.kind === "practice"}
                 onChange={(event) => set("fee", event.target.value)}
+                onBlur={() => set("fee", formatMajorAmountInput(draft.fee, draft.currency))}
               />
               <FieldDescription>{t(($) => $.events.editor.moneyHint)}</FieldDescription>
             </Field>
@@ -181,10 +183,13 @@ export function EventTermsFields({
                 <Input
                   id="event-used-unit"
                   name="used_unit"
-                  inputMode="numeric"
+                  inputMode="decimal"
                   value={draft.usedUnit}
                   disabled={disabled}
                   onChange={(event) => set("usedUnit", event.target.value)}
+                  onBlur={() =>
+                    set("usedUnit", formatMajorAmountInput(draft.usedUnit, draft.currency))
+                  }
                 />
               </Field>
             )}

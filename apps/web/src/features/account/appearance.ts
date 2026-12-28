@@ -17,6 +17,19 @@ export interface AppearanceSnapshot {
   version: number;
   writable: Record<keyof AppearanceValues, boolean>;
 }
+export function accountTimeZone(snapshot?: AppearanceSnapshot) {
+  const values = snapshot?.values;
+  const timeZone = values?.timezone_mode === "manual" ? values.timezone_name : null;
+  return timeZone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+export function settledAccountTimeZone(appearance?: {
+  data?: AppearanceSnapshot;
+  isPending?: boolean;
+}) {
+  return appearance?.isPending ? undefined : accountTimeZone(appearance?.data);
+}
+
 export type AppearanceChange = {
   [K in Exclude<keyof AppearanceValues, "timezone_mode">]: { field: K; value: AppearanceValues[K] };
 }[Exclude<keyof AppearanceValues, "timezone_mode">];
@@ -86,6 +99,8 @@ export async function readAppearance(signal?: AbortSignal): Promise<AppearanceSn
     (timezone_mode === "manual" && !timezone_name)
   )
     throw new Error("APPEARANCE_UNAVAILABLE");
+  if (timezone_mode === "manual" && timezone_name)
+    new Intl.DateTimeFormat(undefined, { timeZone: timezone_name });
   function writable(key: keyof AppearanceValues) {
     const fields = catalog.fields.filter((field) => field.key === key);
     return (

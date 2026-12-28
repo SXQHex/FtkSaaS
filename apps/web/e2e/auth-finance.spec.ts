@@ -560,12 +560,12 @@ test("an unknown collection keeps the frozen key after receipt validation failur
   expect(state.writes[0]!.amount_minor).toBe(state.writes[1]!.amount_minor);
 });
 
-async function fillCorrection(page: Page, amount = "10000") {
+async function fillCorrection(page: Page, amount = "100") {
   await activate(page.getByRole("button", { name: "Düzelt", exact: true }));
   const panel = page.getByRole("dialog");
   await expect(panel).toHaveAccessibleName("Tahsilatı düzelt");
-  await expect(panel.getByLabel("Düzeltme farkı (alt birim)", { exact: true })).toBeEnabled();
-  await panel.getByLabel("Düzeltme farkı (alt birim)", { exact: true }).fill(amount);
+  await expect(panel.getByLabel("Düzeltme farkı", { exact: true })).toBeEnabled();
+  await panel.getByLabel("Düzeltme farkı", { exact: true }).fill(amount);
   await panel.getByLabel("İşlem tarihi ve saati", { exact: true }).fill("2026-11-15T15:00");
   await panel.getByLabel("Gerekçe", { exact: true }).fill("Sentetik tahsilat farkı");
   return panel;
@@ -713,7 +713,7 @@ test("a full collection correction restores the same debt in the cached profile 
 }) => {
   const state = await setup(page, { withCollection: true, openProfileFirst: true });
   const documentStartedAt = await page.evaluate(() => performance.timeOrigin);
-  const panel = await fillCorrection(page, "40000");
+  const panel = await fillCorrection(page, "400");
   await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
   await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(panel.getByRole("button", { name: "Düzeltmeyi uygula", exact: true }));
@@ -865,7 +865,9 @@ lockShots("finans-tahsilat-al", {
     const debtGrid = page.getByRole("grid", { name: "Açık borçlar", exact: true });
     await activate(debtGrid.getByRole("button", { name: "Tahsilat al", exact: true }));
     const sheet = page.getByRole("dialog", { name: "Tahsilat al", exact: true });
-    await expect(sheet.getByRole("textbox", { name: "Tutar (₺)", exact: true })).toHaveValue("600");
+    await expect(sheet.getByRole("textbox", { name: "Tutar (₺)", exact: true })).toHaveValue(
+      "600,00",
+    );
     await expect(sheet.getByText("Açık borç ₺600", { exact: true })).toBeVisible();
     const occurredAt = sheet.getByLabel("İşlem tarihi ve saati", { exact: true });
     await expect(occurredAt).toHaveValue("");

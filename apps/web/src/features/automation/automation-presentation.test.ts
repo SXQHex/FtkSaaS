@@ -58,10 +58,12 @@ const segment = (n: number, name: string): SegmentRecord => ({
 
 describe("automation row presentation", () => {
   it("formats native instants as day, short month and 24h time in the center zone", () => {
-    expect(formatAutomationJobTime("2026-11-04T05:02:00.200000Z", timeZone)).toBe("4 Kas 08:02");
-    expect(formatAutomationJobTime("2026-11-04T05:00:00Z", timeZone)).toBe("4 Kas 08:00");
-    expect(formatAutomationJobTime("2026-11-01T06:15:00Z", timeZone)).toBe("1 Kas 09:15");
-    expect(formatAutomationJobTime("2026-11-03T21:30:00Z", "UTC")).toBe("3 Kas 21:30");
+    expect(formatAutomationJobTime("2026-11-04T05:02:00.200000Z", timeZone)).toBe(
+      "4 Kas 2026 08:02",
+    );
+    expect(formatAutomationJobTime("2026-11-04T05:00:00Z", timeZone)).toBe("4 Kas 2026 08:00");
+    expect(formatAutomationJobTime("2026-11-01T06:15:00Z", timeZone)).toBe("1 Kas 2026 09:15");
+    expect(formatAutomationJobTime("2026-11-03T21:30:00Z", "UTC")).toBe("3 Kas 2026 21:30");
   });
   it("maps every native job state to a tone without inventing a partial state", () => {
     expect(automationJobTone).toEqual({
@@ -138,7 +140,7 @@ describe("automation row presentation", () => {
       kind: "job",
       state: "succeeded",
       tone: "ok",
-      at: "4 Kas 08:00",
+      at: "4 Kas 2026 08:00",
       retryAvailable: false,
     });
   });

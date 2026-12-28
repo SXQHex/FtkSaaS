@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { invalidatePeoplePages } from "../people/people-query";
@@ -213,6 +214,7 @@ function LeadEditorForm({
   onSaved: () => Promise<void>;
   onLockChange: (locked: boolean) => void;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation(),
     router = useRouter();
   const [before, setBefore] = useState(initial),
@@ -619,7 +621,7 @@ function LeadEditorForm({
     kind: t(($) => $.leads.activityKinds[row.values.kind ?? "contact"]),
     note: row.values.note ?? null,
     due: row.values.due_at
-      ? new Intl.DateTimeFormat("tr-TR", {
+      ? displayDateTime({
           dateStyle: "medium",
           timeStyle: "short",
           timeZone: timezone,

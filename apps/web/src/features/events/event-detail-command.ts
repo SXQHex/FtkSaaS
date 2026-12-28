@@ -166,6 +166,7 @@ export async function prepareEventAction(
   before: EventView,
   input: EventActionInput,
   reviewed: boolean,
+  timezone = before.timezone,
 ): Promise<EventActionIntent> {
   if (!reviewed) throw new Error("EVENT_REVIEW_REQUIRED");
   const current = await freshEvent(scope, before),
@@ -213,7 +214,7 @@ export async function prepareEventAction(
     case "clear_start": {
       const T = await getTemporal();
       const priorLocal = current.actual_started_at
-        ? T.Instant.from(current.actual_started_at).toZonedDateTimeISO(current.timezone)
+        ? T.Instant.from(current.actual_started_at).toZonedDateTimeISO(timezone)
         : undefined;
       const unchanged =
         priorLocal &&
@@ -224,7 +225,7 @@ export async function prepareEventAction(
           ? null
           : unchanged
             ? current.actual_started_at!
-            : await eventWallInstant(current.timezone, input.actual, input.offset);
+            : await eventWallInstant(timezone, input.actual, input.offset);
       const operation =
         input.action === "record_start"
           ? "event_actual_start_record_v1"

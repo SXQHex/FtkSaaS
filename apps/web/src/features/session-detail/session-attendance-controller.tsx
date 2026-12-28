@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
@@ -89,6 +90,7 @@ export function SessionAttendanceController({
   onRetry: () => void;
   children: (view: { panel: ReactNode; overlays: ReactNode; onStart?: () => void }) => ReactNode;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const queries = useQueryClient();
   const window = attendance?.attendance_window;
@@ -336,7 +338,7 @@ export function SessionAttendanceController({
     !disabled &&
     canRequestAttendanceCorrection(session, attendance, correctionRequesterId),
   );
-  const dateLabel = new Intl.DateTimeFormat("tr-TR", {
+  const dateLabel = displayDateTime({
     dateStyle: "short",
     timeStyle: "short",
     timeZone: timezone,
@@ -575,13 +577,12 @@ export function SessionAttendanceController({
           open={startOpen}
           actualLabel={
             startTime && timezone
-              ? new Intl.DateTimeFormat("tr-TR", {
+              ? displayDateTime({
                   year: "numeric",
                   month: "short",
                   day: "numeric",
                   hour: "2-digit",
                   minute: "2-digit",
-                  timeZoneName: "shortOffset",
                   timeZone: timezone,
                 }).format(new Date(startTime))
               : undefined

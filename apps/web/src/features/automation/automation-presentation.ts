@@ -1,3 +1,4 @@
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import type {
   AutomationEmailTemplate,
   AutomationJobView,
@@ -141,19 +142,12 @@ interface NativePage<T> {
 const unknownCount: ExactCount = { exact: false };
 const exact = (value: number): ExactCount => ({ exact: true, value });
 
-/** Formats a native instant as "4 Kas 08:00" (no year) in the given IANA time zone. */
 export function formatAutomationJobTime(instant: string, timeZone: string) {
-  const parts = new Intl.DateTimeFormat("tr-TR", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
+  return createDisplayDateTimeFormat({
+    dateStyle: "medium",
+    timeStyle: "short",
     timeZone,
-  }).formatToParts(new Date(instant));
-  const part = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((value) => value.type === type)?.value ?? "";
-  return `${part("day")} ${part("month")} ${part("hour")}:${part("minute")}`;
+  }).format(new Date(instant));
 }
 
 export type SegmentPageStatus = "idle" | "pending" | "error" | "success";

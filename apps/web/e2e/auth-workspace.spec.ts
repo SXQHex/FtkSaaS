@@ -557,6 +557,18 @@ for (const { role, centers, destination } of [
   }) => {
     await mockStudio(page);
     const pagination = { next_cursor: null, as_of: "2026-11-14T06:00:00Z" };
+    if (role === "student") {
+      await page.route("**/functions/v1/backend-v1/calendar_get_v1", async (route) => {
+        expect(route.request().postDataJSON()).toMatchObject({
+          org_id: org,
+          center_id: center,
+          member_discovery: true,
+        });
+        await route.fulfill({
+          json: { ok: true, trace_id: org, data: { ...pagination, items: [] } },
+        });
+      });
+    }
     await page.route("**/functions/v1/backend-v1/organizations_list_v1", (route) =>
       route.fulfill({
         json: {

@@ -189,7 +189,7 @@ async function review(page: import("@playwright/test").Page) {
       .getByRole("button", { name: "Çalışma takvimini incele", exact: true }),
   );
   const dialog = page.getByRole("dialog", { name: "Çalışma takvimini incele", exact: true });
-  await expect(dialog.getByText(/Pazartesi: 09:00:00–12:00:00/)).toBeVisible();
+  await expect(dialog.getByText(/Pazartesi: 09:00–12:00/)).toBeVisible();
   await activate(dialog.getByRole("checkbox"), "Space");
   return dialog;
 }
@@ -238,17 +238,19 @@ test("work calendar saves only after native impact and explicit review; local da
   await panel.locator("#schedule-create-capacity").fill("2");
   await panel.locator("#schedule-create-date").fill("2026-11-23");
   await panel.locator("#schedule-create-time").fill("12:30");
-  await expect(panel.locator("#schedule-create-duration")).toHaveValue("");
-  await expect(panel.locator("#schedule-create-duration")).toHaveAccessibleDescription(
+  const duration = panel.locator("#schedule-create-duration");
+  await expect(duration).toHaveValue("50");
+  await expect(duration).toHaveAccessibleDescription(
     "Dakika. Boş bırakırsanız merkezin program süresi kullanılır.",
   );
+  await duration.clear();
   await panel.locator("#schedule-create-weeks").fill("1");
   await activate(panel.getByRole("button", { name: "Pzt", exact: true }));
   await activate(panel.getByRole("button", { name: "Seansları önizle", exact: true }));
   await expect(panel.getByRole("alert")).toContainText("uygunluk kurallarını");
   await expect(panel.getByRole("button", { name: "Seriyi oluştur", exact: true })).toHaveCount(0);
   await panel.locator("#schedule-create-time").fill("11:30");
-  await panel.locator("#schedule-create-duration").fill("30");
+  await duration.fill("30");
   await activate(panel.getByRole("button", { name: "Seansları önizle", exact: true }));
   await expect(panel.getByRole("button", { name: "Seriyi oluştur", exact: true })).toBeEnabled();
   expect(f.state.previews).toBe(2);

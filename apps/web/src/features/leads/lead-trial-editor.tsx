@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useRouter } from "@tanstack/react-router";
@@ -48,6 +49,7 @@ export function LeadTrialEditor({
   onSaved: () => Promise<void>;
   onLockChange: (locked: boolean) => void;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient();
@@ -175,7 +177,7 @@ export function LeadTrialEditor({
         sessions.isFetched &&
         !sessions.isFetching));
   const date = (value: string) =>
-    new Intl.DateTimeFormat("tr-TR", {
+    displayDateTime({
       dateStyle: "short",
       timeStyle: "short",
       timeZone: timezone,

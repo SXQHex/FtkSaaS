@@ -402,7 +402,7 @@ export async function mockSettingsCompletion(
     if (op === "settings_catalog_get_v1" && (r.scope === "organization" || r.scope === "center"))
       await send({
         scope: r.scope,
-        catalog_version: 25,
+        catalog_version: 26,
         fields: [
           "address",
           "collection_templates",
@@ -1044,18 +1044,18 @@ export async function mockSettingsCompletion(
       });
     }
   };
+  const self = selfScope(options.billingOwner ? "owner" : "org_manager");
+  if (!options.ownerWithoutCenterManagement)
+    self.self_management_scope!.managed_center_ids = [I.center];
   const f = await mockCompletion(page, handle, {
     sessionDestination: directMemberEntry,
     centerPickerOrganization: options.businessDowngrade ? I.org : undefined,
+    self,
   });
   f.studio.people[0]!.display_name = "Sentetik personel";
   f.studio.people.push({ ...f.studio.people[0]!, id: I.self, display_name: "Sentetik hesap" });
   f.studio.people.push({ ...f.studio.people[0]!, id: uid(130), display_name: "Sentetik yönetici" });
   const studio = f.studio;
-  // This account leads the organization and, unless a scenario says otherwise, the center too.
-  studio.self = selfScope(options.billingOwner ? "owner" : "org_manager");
-  if (!options.ownerWithoutCenterManagement)
-    studio.self.self_management_scope!.managed_center_ids = [I.center];
   studio.people.push({
     ...studio.people[0]!,
     id: uid(768),

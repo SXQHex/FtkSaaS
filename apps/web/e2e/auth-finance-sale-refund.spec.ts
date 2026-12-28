@@ -152,9 +152,7 @@ test("mobile sale refund uses the actual sale and provider amount, then reads fi
 }) => {
   await page.setViewportSize({ width: 320, height: 950 });
   const state = await setup(page);
-  await expect(
-    state.panel.getByLabel("Tutar (para biriminin alt birimi)", { exact: true }),
-  ).toHaveCount(0);
+  await expect(state.panel.getByLabel("Tutar", { exact: true })).toHaveCount(0);
   await expect(state.panel.getByLabel("İşlem tarihi ve saati", { exact: true })).toHaveCount(0);
   await prepare(state);
   await expect(state.panel.getByText("₺100,00", { exact: true })).toBeVisible();

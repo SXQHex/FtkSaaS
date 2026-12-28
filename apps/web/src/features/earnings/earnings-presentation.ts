@@ -1,3 +1,4 @@
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import type { TFunction } from "i18next";
 import type {
   AgreementVersionView,
@@ -19,10 +20,11 @@ export function earningsName(name: string) {
 
 export function earningsDate(value: string, timezone: string, weekday = false) {
   const date = new Date(value);
-  const day = new Intl.DateTimeFormat("tr-TR", {
+  const day = createDisplayDateTimeFormat({
     day: "numeric",
     month: "short",
     timeZone: timezone,
+    year: "numeric",
   }).format(date);
   if (!weekday) return day;
   return (
@@ -126,7 +128,7 @@ export function earningsPresentation(
           .join(" · ")
       : "—";
   const date = (value: string) =>
-    new Intl.DateTimeFormat("tr-TR", {
+    createDisplayDateTimeFormat({
       timeZone: timezone,
       dateStyle: "short",
       timeStyle: "short",

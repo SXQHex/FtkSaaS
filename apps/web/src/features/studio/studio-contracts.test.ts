@@ -137,9 +137,9 @@ describe("availability contract boundaries", () => {
 describe("immutable agreement contract", () => {
   it("keeps int64 amounts exact above JS safe integer and rejects overflow", () => {
     const draft = termsDraft(agreement.terms);
-    draft.components[0]!.amount = "9223372036854775807";
+    draft.components[0]!.amount = "92233720368547758,07";
     expect(payTerms(draft).components[0]!.amount_minor).toBe("9223372036854775807");
-    draft.components[0]!.amount = "9223372036854775808";
+    draft.components[0]!.amount = "92233720368547758,08";
     expect(() => payTerms(draft)).toThrow();
   });
   it("converts a comma percentage without rounding and requires a timed fixed basis", () => {
@@ -154,7 +154,7 @@ describe("immutable agreement contract", () => {
     };
     expect(() => payTerms(draft)).toThrow("AGREEMENT_INVALID");
     draft.components[0]!.basis = "fixed_unit";
-    draft.components[0]!.unit = "12345";
+    draft.components[0]!.unit = "123,45";
     expect(payTerms(draft).components[0]).toEqual({
       kind: "percentage",
       rate_bps: 1235,
@@ -178,30 +178,45 @@ describe("immutable agreement contract", () => {
     draft.components = [row, { ...row, key: "second", entitlement: "credits" }];
     expect(() => payTerms(draft)).toThrow("AGREEMENT_INVALID");
   });
-  it("binds a replacement to its exact predecessor and interprets input explicitly as UTC", async () => {
+  it("binds the exact predecessor and sends the center-local time with its offset", async () => {
     vi.stubEnv("TZ", "Pacific/Honolulu");
-    const draft = await agreementDraft(agreement);
+    const timezone = "Europe/Istanbul";
+    const draft = await agreementDraft(timezone, {
+      ...agreement,
+      valid: { ...agreement.valid, ends_at: "2028-03-13T23:30:00Z" },
+    });
+    expect(draft.until).toBe("2028-03-14T02:30");
     Object.assign(draft, {
       from: "2027-03-14T02:30:00",
       until: "2028-03-14T02:30:00",
       reason: "Fixture replacement",
       accepted: true,
     });
-    const intent = await agreementIntent(scope, draft, agreement);
+    const intent = await agreementIntent(scope, draft, timezone, agreement);
     expect(intent.payload).toMatchObject({
       supersedes_id: agreement.id,
       expected_version: 7,
-      valid: { starts_at: "2027-03-14T02:30:00Z", ends_at: "2028-03-14T02:30:00Z" },
+      valid: { starts_at: "2027-03-14T02:30:00+03:00", ends_at: "2028-03-14T02:30:00+03:00" },
     });
-    const fresh = await agreementIntent(scope, draft);
+    const fresh = await agreementIntent(scope, draft, timezone);
     expect(fresh.payload).not.toHaveProperty("supersedes_id");
     expect(fresh.payload).not.toHaveProperty("expected_version");
     await expect(
-      agreementIntent({ ...scope, centerId: discipline }, draft, agreement),
+      agreementIntent({ ...scope, centerId: discipline }, draft, timezone, agreement),
     ).rejects.toThrow("AGREEMENT_CHANGED");
-    await expect(agreementIntent(scope, { ...draft, accepted: false }, agreement)).rejects.toThrow(
-      "AGREEMENT_APPROVAL_REQUIRED",
-    );
+    await expect(
+      agreementIntent(scope, draft, "America/New_York", agreement),
+    ).rejects.toMatchObject({
+      issues: [expect.objectContaining({ path: ["from"], message: "invalid" })],
+    });
+    await expect(
+      agreementIntent(scope, { ...draft, until: draft.from }, timezone, agreement),
+    ).rejects.toMatchObject({
+      issues: [expect.objectContaining({ path: ["until"], message: "until" })],
+    });
+    await expect(
+      agreementIntent(scope, { ...draft, accepted: false }, timezone, agreement),
+    ).rejects.toThrow("AGREEMENT_APPROVAL_REQUIRED");
   });
 });
 
@@ -247,13 +262,13 @@ describe("closure calendar/instant boundaries", () => {
 
 it("retains a session minimum for variable compensation only", () => {
   const draft = termsDraft(agreement.terms);
-  draft.minimum = "15000";
+  draft.minimum = "150";
   expect(() => payTerms(draft)).toThrow("AGREEMENT_INVALID");
   draft.model = "per_person";
   draft.components[0] = { ...draft.components[0]!, kind: "per_person", entitlement: "all" };
   const result = payTerms(draft);
   expect(result.minimum_minor).toBe("15000");
-  expect(termsDraft(result).minimum).toBe("15000");
+  expect(termsDraft(result).minimum).toBe("150,00");
   draft.minimum = "-1";
   expect(() => payTerms(draft)).toThrow();
 });

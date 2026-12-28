@@ -205,6 +205,7 @@ export async function mockNative(
     themeWritable: true,
     fontScale: null as number | null,
     weekStart: "monday" as "monday" | "sunday",
+    timeZoneName: null as string | null,
     scaleWritable: true,
     settingsPatches: [] as { theme?: string; font_scale?: number | null }[],
     settingsWriteGate: undefined as Promise<void> | undefined,
@@ -478,7 +479,7 @@ export async function mockNative(
           trace_id: id,
           data: {
             scope: "user",
-            catalog_version: 25,
+            catalog_version: 26,
             fields: [
               {
                 key: "theme",
@@ -523,8 +524,8 @@ export async function mockNative(
               language: "tr",
               week_start: calls.weekStart,
               contrast: "system",
-              timezone_mode: "auto",
-              timezone_name: null,
+              timezone_mode: calls.timeZoneName ? "manual" : "auto",
+              timezone_name: calls.timeZoneName,
               optional_analytics: false,
             },
             overridden_fields: [],

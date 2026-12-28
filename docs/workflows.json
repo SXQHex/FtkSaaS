@@ -377,8 +377,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "098c2031b3ee886b310b32e81885b05a25d51a82a1b91fad0f50fff9a8bb1fb9",
-        "reason": "Tatil iptalinde sunucu gerekli kimlikleri kayıt başına üretir. Yazma zarfı ve tekrar güvenliği korunur."
+        "fingerprint": "0de73829405d530c409d081498bf55d04fd33925994dcf7b616d86759e82fff2",
+        "reason": "API test envanteri, W1-BE-30 takvimden bağımsız test verisinin kaynak parmak iziyle eşleştirildi. İstemci protokolü değişmedi."
       }
     },
     {
@@ -644,8 +644,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "5dd7735e1e6af27180aba3aa7a6f1fbac232d2d03131a9df14400a8ef119587f",
-        "reason": "Tatil iptalinde doğrulanan kapsam, hak iadesi ve bildirim tercihi korunur. Kimlikler iptal sırasında üretilir."
+        "fingerprint": "8fe50a11f92ecd54dcfe041dbb5e578a9b15206d0f5135974ed3b7dde3ba3276",
+        "reason": "Personel olay okumasında izinli etkinlik ücreti ve yasak eğitmen ücreti yanıt alanlarında doğrulanır."
       }
     },
     {
@@ -1438,8 +1438,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "258944902fcdd1718d656b032a17a248f2ce93cd06fc33a8bf4ff6000e8ad79b",
-        "reason": "Ortak denetim testinde yalnız ders süresi sıfırlama örneği değişti. Borç, tahsilat ve alacak kontrolleri aynı."
+        "fingerprint": "aa63106ccffe591bc816286bdcb63118e0448a2399b2523db61c4cfd8c31146b",
+        "reason": "W1-BE-30 seansı mevcut rapor dönemine sabitlendi. Satış, tahsilat, tarih aralığı ve denetimler değişmedi."
       }
     },
     {
@@ -1669,8 +1669,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "993deda1dd2da0a4556aeb81e5a3cb1ecd139b8cc7a3d07897359f15178446bc",
-        "reason": "Ortak testte merkez ayarının varsayılana dönüşü doğrulandı. Rapor ve içe aktarma işlemleri değişmedi."
+        "fingerprint": "8ad0789efc61c1f1fb33c3bdbcd885e52075988183927daf0ca1df000bfe98f7",
+        "reason": "W1-BE-30 seans kaydı mevcut rapor dönemine sabitlendi. Seans metrikleri, sayfa imleci ve yoklama kontrolleri korundu."
       }
     },
     {
@@ -2092,8 +2092,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "8b4e84d6ff03386553812af160f0c377978d3aab0f420823e73d109fef3daf59",
-        "reason": "Ortak testteki süre değişikliği ayar sıfırlama önizlemesiyle sınırlı. Anlaşma, tahmin ve hakediş kuralları aynı."
+        "fingerprint": "eea4c799549fa34092e7b7e1171829b2bfea729c1992252b28ff68026d9655ee",
+        "reason": "W1-BE-30 seansı mevcut rapor dönemine sabitlendi. Eğitmen hakedişi test verileri ve rapor beklentileri korundu."
       }
     },
     {

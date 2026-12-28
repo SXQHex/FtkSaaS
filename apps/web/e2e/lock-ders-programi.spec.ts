@@ -76,7 +76,7 @@ const FACTS: Record<string, FactLock> = {
       "21",
       "22 Kasım 2026 Paz 22",
       "22",
-      "09:00 - 10:00 ÖE Sentetik program seansı Ana salon · 1/12 Örnek Eğitmen Geçmiş",
+      "09:00 - 10:00 ÖE Tango · Sentetik program seansı Ana salon · 1/12 Örnek Eğitmen Geçmiş",
       "18:00 - 19:00 Etkinlik Tango atölyesi Etkinlik Ana salon",
       "Etkinlik",
       "",
@@ -110,7 +110,7 @@ const FACTS: Record<string, FactLock> = {
       {
         tag: "div",
         role: "button",
-        name: "09:00 - 10:00 ÖE Sentetik program seansı Ana salon · 1/12 Örnek Eğitmen Geçmiş",
+        name: "09:00 - 10:00 ÖE Tango · Sentetik program seansı Ana salon · 1/12 Örnek Eğitmen Geçmiş",
         href: null,
         disabled: false,
         checked: null,
@@ -181,7 +181,7 @@ const FACTS: Record<string, FactLock> = {
   events: [
     "takvim öğeleri (seans ve etkinlik)",
     [
-      "09:00 - 10:00 ÖE Sentetik program seansı Ana salon · 1/12 Örnek Eğitmen Geçmiş",
+      "09:00 - 10:00 ÖE Tango · Sentetik program seansı Ana salon · 1/12 Örnek Eğitmen Geçmiş",
       "18:00 - 19:00 Etkinlik Tango atölyesi Etkinlik Ana salon",
     ],
   ],

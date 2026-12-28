@@ -1,12 +1,12 @@
-import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
 import common from "../locales/tr/common.json";
+import { defaultLanguage, i18n } from "./instance";
 
-export const i18n = i18next.createInstance();
+export { i18n };
 
 await i18n.use(initReactI18next).init({
-  lng: "tr",
-  fallbackLng: "tr",
+  lng: defaultLanguage,
+  fallbackLng: defaultLanguage,
   supportedLngs: ["tr"],
   defaultNS: "common",
   ns: ["common"],

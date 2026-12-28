@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect, useRef, useState } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -51,6 +52,7 @@ export function ApplicationEditor({
   onSaved: () => Promise<void>;
   onLockChange: (locked: boolean) => void;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient(),
@@ -157,7 +159,7 @@ export function ApplicationEditor({
     }
   }
   const intake = before?.values.contact_intake ?? before?.values.intake;
-  const date = new Intl.DateTimeFormat("tr-TR", {
+  const date = displayDateTime({
     day: "numeric",
     month: "short",
     hour: "2-digit",

@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useRef, useState } from "react";
 import { useQuery, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -35,8 +36,12 @@ import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Skeleton } from "@ftksaas/ui/components/skeleton";
 
 export function SecurityPanel({ accountId }: { accountId: string }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
-  const eventTime = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeStyle: "short" });
+  const eventTime = displayDateTime({
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
   const router = useRouter();
   const queries = useQueryClient();
   const needsSessionsRead = useRef(false);

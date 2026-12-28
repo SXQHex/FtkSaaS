@@ -5,7 +5,13 @@ import { scanAccessibility } from "./accessibility.js";
 import { reviewStudioAccessibility } from "./studio-accessibility-review.js";
 import { writeFile } from "node:fs/promises";
 import { request_management_state_get_v1 } from "@ftksaas/api-contracts/validators";
-import { mockStudio, mockStudioCalendar, openStudio, studioIds } from "./studio-fixture.js";
+import {
+  mockStudio,
+  mockStudioCalendar,
+  openStudio,
+  openStudioClosureForm,
+  studioIds,
+} from "./studio-fixture.js";
 import common from "../src/locales/tr/common.json" with { type: "json" };
 
 async function newRoom(page: import("@playwright/test").Page) {
@@ -15,10 +21,9 @@ async function newRoom(page: import("@playwright/test").Page) {
 }
 
 async function newRoomClosure(page: import("@playwright/test").Page) {
-  await activate(page.getByRole("tab", { name: "Kapanışlar", exact: true }));
-  await activate(page.getByRole("button", { name: "Kapanış ekle", exact: true }));
-  const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText(/Europe\/Istanbul merkez saat dilimine/)).toBeVisible();
+  const dialog = await openStudioClosureForm(page);
+  await expect(dialog.getByRole("heading", { name: "Tatil ekle" })).toBeVisible();
+  await activate(dialog.getByRole("radio", { name: "Salon", exact: true }));
   await dialog.locator('[name="target"]').selectOption(studioIds.room);
   await dialog.locator('[name="from"]').fill("2030-06-01");
   await dialog.locator('[name="to"]').fill("2030-06-02");
@@ -32,6 +37,7 @@ function isRoomClosureRead(payload: unknown) {
     payload.org_id === studioIds.org &&
     payload.center_id === studioIds.center &&
     payload.selector.operation === "availability_exception_save_v1" &&
+    !payload.selector.key.impact_interval &&
     (payload.selector.key.resources ?? [payload.selector.key.resource]).some(
       (resource) => resource?.kind === "room" && resource.id === studioIds.room,
     )
@@ -157,6 +163,7 @@ test("Studio flow: stale room version needs an explicit fresh read and new inten
   const dialog = page.getByRole("dialog");
   const name = dialog.getByRole("textbox", { name: "Salon adı", exact: true });
   await expect(name).toBeEditable();
+  await expect(dialog.getByLabel("Kullanım", { exact: true })).toHaveCount(0);
   await name.fill("Yerel taslak");
   state.rooms[0]!.version = 3;
   state.rooms[0]!.name = "Sunucudaki son ad";
@@ -179,18 +186,23 @@ test("Studio flow: closure appends using the center version and inclusive local 
   const state = await mockStudio(page);
   await openStudio(page);
   const dialog = await newRoomClosure(page);
+  await expect(dialog.getByText("2 seans · 3 rezervasyon")).toBeVisible();
+  await activate(dialog.getByRole("switch", { name: common.studio.notifyMembers }), "Space");
   let roomClosureReads = 0;
   page.on("request", (request) => {
     if (!request.url().endsWith("/backend-v1/management_state_get_v1")) return;
     if (isRoomClosureRead(request.postDataJSON())) roomClosureReads++;
   });
-  await activate(dialog.getByRole("button", { name: "Kapanışı kaydet", exact: true }));
+  await activate(dialog.getByRole("button", { name: "Tatili kaydet", exact: true }));
   await expect(dialog).toHaveCount(0);
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]!.payload).toMatchObject({
     expected_version: 7,
     resource: { kind: "room", id: studioIds.room },
     interval: { starts_at: "2030-05-31T21:00:00Z", ends_at: "2030-06-02T21:00:00Z" },
+    session_action: "cancel",
+    impact_proof: "studio-impact-7",
+    notify_members: false,
   });
   expect(state.closures).toHaveLength(1);
   expect(state.effects).toEqual(["availability_exception_save_v1"]);
@@ -216,7 +228,7 @@ test("Studio flow: an acknowledged closure missing from the fresh source only re
       },
     });
   });
-  await activate(dialog.getByRole("button", { name: "Kapanışı kaydet", exact: true }));
+  await activate(dialog.getByRole("button", { name: "Tatili kaydet", exact: true }));
   await expect(dialog.getByRole("status")).toContainText(common.studio.closureSavedUnread);
   const retry = dialog.getByRole("button", { name: common.studio.retryRead, exact: true });
   await expect(retry).toBeEnabled();
@@ -336,18 +348,21 @@ test("Studio flow: replacement terms reset approval and unknown publication neve
   await activate(page.getByRole("tab", { name: "Anlaşmalar", exact: true }));
   await activate(page.getByRole("button", { name: /Örnek Eğitmen/ }));
   const dialog = page.getByRole("dialog");
-  const amount = dialog.getByLabel("Tutar (en küçük para birimi)", { exact: true });
-  await expect(amount).toHaveValue("12550");
-  await amount.fill("25000");
+  const amount = dialog.getByLabel("Tutar", { exact: true });
+  await expect(amount).toHaveValue("125,50");
+  await amount.fill("250");
   await dialog.locator("#agreement-from").fill("2030-01-01T09:00");
   await dialog.locator("#agreement-until").fill("2031-01-01T09:00");
   await dialog.locator("#agreement-reason").fill("Fixture ileri yürürlük sürümü");
   const approval = dialog.getByRole("checkbox");
   await activate(approval, "Space");
   await expect(approval).toBeChecked();
-  await amount.fill("26000");
+  await amount.fill("260");
   await expect(approval).not.toBeChecked();
+  await amount.blur();
+  await expect(amount).toHaveValue("260,00");
   await activate(approval, "Space");
+  await expect(approval).toBeChecked();
   state.nextWrite = "unknown";
   await activate(dialog.getByRole("button", { name: "Yeni sürümü yayınla", exact: true }));
   const retry = dialog.getByRole("button", { name: "Aynı isteği yeniden dene", exact: true });
@@ -420,7 +435,7 @@ test("Studio flow: a verified active assignment cannot submit a duplicate grant"
   await openStudio(page);
   await activate(page.getByRole("button", { name: "Eğitmen ekle", exact: true }));
   let dialog = page.getByRole("dialog");
-  await activate(dialog.getByRole("radio", { name: "Mevcut kişi", exact: true }));
+  await activate(dialog.getByRole("button", { name: "Mevcut kişi", exact: true }));
   await activate(dialog.getByRole("button", { name: "Kişi ara", exact: true }));
   await dialog.locator("#existing-instructor-person").selectOption(studioIds.instructor);
   await activate(dialog.getByRole("button", { name: "Kuruluma devam et", exact: true }));
@@ -444,54 +459,72 @@ test("Studio flow: a verified active assignment cannot submit a duplicate grant"
   expect(state.writes).toEqual([]);
 });
 
-test("Studio agreement: explicit new instructor/discipline/format terms create an independent immutable version", async ({
-  page,
-}) => {
-  const state = await mockStudio(page);
-  const original = structuredClone(state.agreements[0]);
-  await openStudio(page);
-  await activate(page.getByRole("tab", { name: "Anlaşmalar", exact: true }));
-  await activate(page.getByRole("button", { name: "Anlaşma hazırla", exact: true }));
-  const panel = page.getByRole("dialog", { name: "Anlaşma hazırla", exact: true });
-  await expect(panel.locator("#agreement-person")).toBeEnabled();
-  await panel.locator("#agreement-person").selectOption(studioIds.instructor);
-  await panel.locator("#agreement-discipline").selectOption(studioIds.discipline);
-  await panel.locator("#agreement-format").selectOption("private");
-  await activate(panel.getByRole("radio", { name: "Seans başı", exact: true }), "Space");
-  await panel.locator("#agreement-currency").fill("TRY");
-  await panel
-    .locator('select[id^="agreement-general-"][id$="-kind"]')
-    .selectOption("session_fixed");
-  await panel.getByLabel("Tutar (en küçük para birimi)", { exact: true }).fill("25000");
-  await panel.locator("#agreement-room-kind").selectOption("free");
-  await panel.locator("#agreement-room-order").selectOption("before_instructor_share");
-  await panel.locator("#agreement-from").fill("2030-01-01T09:00");
-  await panel.locator("#agreement-until").fill("2031-01-01T09:00");
-  await panel.locator("#agreement-reason").fill("Kontrollü yeni özel ders anlaşması");
-  expect(state.writes).toHaveLength(0);
-  await activate(panel.getByRole("checkbox"), "Space");
-  await activate(panel.getByRole("button", { name: "Yeni sürümü yayınla", exact: true }));
-  await expect(panel).toHaveCount(0);
-  expect(state.effects).toEqual(["instructor_agreement_publish_v1"]);
-  expect(state.agreements).toHaveLength(2);
-  expect(state.agreements[0]).toEqual(original);
-  expect(state.agreements[1]).toMatchObject({
-    person_id: studioIds.instructor,
-    discipline_id: studioIds.discipline,
-    center_id: studioIds.center,
-    format: "private",
-    supersedes_id: null,
-    version: 1,
-    valid: { starts_at: "2030-01-01T09:00:00Z", ends_at: "2031-01-01T09:00:00Z" },
-    terms: {
-      model: "session_fixed",
-      currency: "TRY",
-      components: [{ kind: "session_fixed", amount_minor: "25000" }],
-    },
+test.describe("studio uses the account timezone", () => {
+  test.use({ timezoneId: "Asia/Tokyo" });
+  test("Studio agreement: explicit new instructor/discipline/format terms create an independent immutable version", async ({
+    page,
+  }) => {
+    const state = await mockStudio(page);
+    state.native.timeZoneName = "America/New_York";
+    const original = structuredClone(state.agreements[0]);
+    await openStudio(page);
+    await activate(page.getByRole("tab", { name: "Anlaşmalar", exact: true }));
+    await activate(page.getByRole("button", { name: "Anlaşma hazırla", exact: true }));
+    const panel = page.getByRole("dialog", { name: "Anlaşma hazırla", exact: true });
+    await expect(panel.locator("#agreement-person")).toBeEnabled();
+    await panel.locator("#agreement-person").selectOption(studioIds.instructor);
+    await panel.locator("#agreement-discipline").selectOption(studioIds.discipline);
+    await panel.locator("#agreement-format").selectOption("private");
+    await activate(panel.getByRole("radio", { name: "Seans başı", exact: true }), "Space");
+    await panel.locator("#agreement-currency").fill("TRY");
+    await panel
+      .locator('select[id^="agreement-general-"][id$="-kind"]')
+      .selectOption("session_fixed");
+    const amount = panel.getByLabel("Tutar", { exact: true });
+    await amount.fill("180000");
+    await panel.locator("#agreement-room-kind").selectOption("free");
+    await panel.locator("#agreement-room-order").selectOption("before_instructor_share");
+    await panel.locator("#agreement-from").fill("2030-01-01T09:00");
+    await expect(amount).toHaveValue("180.000,00");
+    const until = panel.getByLabel("Yürürlük bitişi", { exact: true });
+    const approval = panel.getByRole("checkbox");
+    const publish = panel.getByRole("button", { name: "Yeni sürümü yayınla", exact: true });
+    await until.fill("2030-01-01T08:00");
+    await panel.locator("#agreement-reason").fill("Kontrollü yeni özel ders anlaşması");
+    await activate(approval, "Space");
+    await activate(publish);
+    await expect(until).toHaveAccessibleDescription("Bitiş, başlangıçtan sonra olmalı.");
+    await expect(until).toBeFocused();
+    expect(state.writes).toHaveLength(0);
+
+    await until.fill("2031-07-01T09:00");
+    await activate(approval, "Space");
+    await activate(publish);
+    await expect(panel).toHaveCount(0);
+    expect(state.effects).toEqual(["instructor_agreement_publish_v1"]);
+    expect(state.agreements).toHaveLength(2);
+    expect(state.agreements[0]).toEqual(original);
+    expect(state.writes[0]?.payload).toMatchObject({
+      valid: { starts_at: "2030-01-01T09:00:00-05:00", ends_at: "2031-07-01T09:00:00-04:00" },
+    });
+    expect(state.agreements[1]).toMatchObject({
+      person_id: studioIds.instructor,
+      discipline_id: studioIds.discipline,
+      center_id: studioIds.center,
+      format: "private",
+      supersedes_id: null,
+      version: 1,
+      valid: { starts_at: "2030-01-01T14:00:00Z", ends_at: "2031-07-01T13:00:00Z" },
+      terms: {
+        model: "session_fixed",
+        currency: "TRY",
+        components: [{ kind: "session_fixed", amount_minor: "18000000" }],
+      },
+    });
+    await activate(page.getByRole("button", { name: /Örnek Eğitmen/ }).last());
+    await expect(page.getByRole("dialog").locator("#agreement-format")).toHaveValue("private");
+    await expect(page.getByRole("dialog").getByLabel("Tutar", { exact: true })).toHaveValue(
+      "180.000,00",
+    );
   });
-  await activate(page.getByRole("button", { name: /Örnek Eğitmen/ }).last());
-  await expect(page.getByRole("dialog").locator("#agreement-format")).toHaveValue("private");
-  await expect(
-    page.getByRole("dialog").getByLabel("Tutar (en küçük para birimi)", { exact: true }),
-  ).toHaveValue("25000");
 });

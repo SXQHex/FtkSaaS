@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat, useReadyDisplayTimeZone } from "../../lib/display-time-zone";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { invalidateCachedFamilies } from "../../lib/cache-invalidation";
@@ -33,6 +34,7 @@ export function InstructorSessionContent({
   onLockChange: (value: boolean) => void;
   preservePending?: boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t, i18n } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient();
@@ -55,7 +57,7 @@ export function InstructorSessionContent({
     [day, setDay] = useState(""),
     [time, setTime] = useState(""),
     [offset, setOffset] = useState("");
-  const timezone = center?.timezone;
+  const timezone = useReadyDisplayTimeZone(center?.timezone);
   const wallKey = `${timezone ?? ""}|${day}|${time}`;
   const draftKey = `${wallKey}|${offset}`;
   const [startResult, setStartResult] = useState<{
@@ -183,16 +185,23 @@ export function InstructorSessionContent({
       : undefined;
   const starts = new Date(source.session.starts_at);
   const ends = new Date(source.session.ends_at);
-  const date = new Intl.DateTimeFormat(i18n.language, {
-    weekday: "long",
-    day: "numeric",
-    month: "short",
-    timeZone: center?.timezone,
-  });
-  const clock = new Intl.DateTimeFormat(i18n.language, {
-    timeStyle: "short",
-    timeZone: center?.timezone,
-  });
+  const date = displayDateTime(
+    {
+      weekday: "long",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: timezone,
+    },
+    i18n.language,
+  );
+  const clock = displayDateTime(
+    {
+      timeStyle: "short",
+      timeZone: timezone,
+    },
+    i18n.language,
+  );
   const seconds = (ends.getTime() - starts.getTime()) / 1000;
   const wholeMinutes = seconds % 60 === 0;
   const duration = new Intl.NumberFormat(i18n.language, {
@@ -219,7 +228,7 @@ export function InstructorSessionContent({
           id: row.person_id,
           name: source.names.get(row.person_id) ?? t(($) => $.instructorToday.unknown),
         }))}
-      timezone={center?.timezone}
+      timezone={timezone}
       disabled={error}
       recoveryOnly={sourceUnavailable}
       onLockChange={lock}
@@ -262,7 +271,6 @@ export function InstructorSessionContent({
               ),
             },
           ]}
-          timezone={t(($) => $.instructorToday.timezone, { timezone: center?.timezone ?? "" })}
           locked={locked}
           backLabel={backLabel}
           onBack={onBack}

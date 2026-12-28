@@ -1,3 +1,5 @@
+import { collectionAmountInMinorUnits } from "./finance";
+import { useDisplayDateTimeFormat, useDisplayTimeZone } from "../../lib/display-time-zone";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -31,7 +33,7 @@ export function CorrectionEditor({
   selection,
   id,
   cancel = false,
-  timezone,
+  timezone: centerTimezone,
   personLabel,
   sourceAvailable,
   onClose,
@@ -53,6 +55,8 @@ export function CorrectionEditor({
   onLockChange: (locked: boolean) => void;
   onAccessLost: (error: unknown) => boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
+  const timezone = useDisplayTimeZone() ?? centerTimezone;
   const { t } = useTranslation();
   const [base, setBase] = useState<CorrectionBase>(),
     [changeMethod, setChangeMethod] = useState(false),
@@ -128,7 +132,10 @@ export function CorrectionEditor({
               draft,
               cancel ? "cancel" : "change_method",
             )
-          : await previewCorrection(current, timezone, draft);
+          : await previewCorrection(current, timezone, {
+              ...draft,
+              amount: collectionAmountInMinorUnits(draft.amount, draft.currency),
+            });
       if (mounted.current) {
         setBase(current);
         setReview(next);
@@ -377,10 +384,11 @@ export function CorrectionEditor({
     const sourceLabel = movement
       ? [
           personLabel,
-          new Intl.DateTimeFormat("tr-TR", {
+          displayDateTime({
             day: "numeric",
             month: "short",
             timeZone: timezone,
+            year: "numeric",
           }).format(new Date(movement.occurred_at)),
           methodLabel(payment?.method),
           formatMinorAmount(movement.amount_minor, movement.currency, { trimZeroFraction: true }),
@@ -433,9 +441,6 @@ export function CorrectionEditor({
       pinnedSelection
       notice={
         <>
-          <p className="text-sm text-muted-foreground">
-            {t(($) => $.finance.timezone, { timezone })}
-          </p>
           {!review && (
             <ToggleGroup
               variant="segmented"

@@ -107,6 +107,23 @@ test("daily overview reads the center day and safe native member/package preview
     page.getByText("Bu kapsamda bekleyen yönetim işi yok.", { exact: true }),
   ).toHaveCount(0);
 });
+test("overview reads the account day when it differs from the center day", async ({ page }) => {
+  const state = await mockOverviewSession(page);
+  state.studio.native.timeZoneName = "America/New_York";
+  await page.clock.setFixedTime(new Date("2026-02-23T22:30:00Z"));
+  state.session.starts_at = "2026-02-23T23:00:00Z";
+  state.session.ends_at = "2026-02-24T00:00:00Z";
+  await gotoOverview(page);
+
+  await expect(page.getByText("23 Şub 2026 Pazartesi", { exact: true })).toBeVisible();
+  const next = page.getByRole("region", { name: "Sıradaki ders", exact: true });
+  await expect(next).toContainText("18:00");
+  expect(state.calendarReads[0]).toMatchObject({
+    org_id: I.org,
+    center_id: I.center,
+    interval: { starts_at: "2026-02-23T05:00:00Z", ends_at: "2026-02-24T05:00:00Z" },
+  });
+});
 test("overview attendance action opens the existing native attendance tab without a writer", async ({
   page,
 }) => {

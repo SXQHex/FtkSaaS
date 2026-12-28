@@ -1,3 +1,4 @@
+import { createDisplayDateTimeFormat, formatDisplayDay } from "../../lib/display-date-time";
 import type { TFunction } from "i18next";
 import { formatMinorAmount } from "../../lib/money";
 import { actionKey } from "./audit-labels";
@@ -8,12 +9,8 @@ export const shortCode = (id: string) => id.replaceAll("-", "").slice(-4).toUppe
 
 export function auditText(t: TFunction, timeZone: string | undefined, now: string) {
   const format = (value: string, options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat("tr-TR", { timeZone, ...options }).format(new Date(value));
-  const same = (value: string, options: Intl.DateTimeFormatOptions) =>
-    format(value, options) === format(now, options);
-  const year = (value: string) =>
-    same(value, { year: "numeric" }) ? {} : ({ year: "numeric" } as const);
-  const day = (value: string) => format(value, { day: "numeric", month: "short", ...year(value) });
+    createDisplayDateTimeFormat({ timeZone, ...options }).format(new Date(value));
+  const day = (value: string) => format(value, { dateStyle: "medium" });
   const time = (value: string) => format(value, { hour: "2-digit", minute: "2-digit" });
   const date = (value: string) => `${day(value)} ${time(value)}`;
   const join = (first: string, second?: string | null) =>
@@ -27,13 +24,7 @@ export function auditText(t: TFunction, timeZone: string | undefined, now: strin
     join,
     amount,
     /** Saat taşımayan takvim günü, saat diliminden etkilenmez. */
-    calendarDay: (value: string) =>
-      new Intl.DateTimeFormat("tr-TR", {
-        timeZone: "UTC",
-        day: "numeric",
-        month: "short",
-        ...(value.slice(0, 4) === format(now, { year: "numeric" }) ? {} : { year: "numeric" }),
-      }).format(new Date(`${value}T00:00:00Z`)),
+    calendarDay: formatDisplayDay,
     /** Aynı günde kalan taşımada gün bir kez yazılır. */
     range: (from: string, to: string) =>
       t(($) => $.audit.changed, {
@@ -47,10 +38,7 @@ export function auditText(t: TFunction, timeZone: string | undefined, now: strin
       return (date(Date.parse(to) - 1) - date(Date.parse(from))) / 86_400_000 + 1;
     },
     /** Bugünse yalnız saat. */
-    near: (value: string) =>
-      same(value, { year: "numeric", month: "numeric", day: "numeric" })
-        ? time(value)
-        : date(value),
+    near: (value: string) => (day(value) === day(now) ? time(value) : date(value)),
     subject(subject: AuditSubject, operation: string) {
       if (subject.kind === "name")
         return join(

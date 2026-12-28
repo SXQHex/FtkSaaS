@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -37,6 +38,7 @@ function HistoryPage({
   view: "versions" | "sales";
   onAccessLost: (error: unknown) => boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const [index, setIndex] = useState(0);
@@ -78,14 +80,8 @@ function HistoryPage({
           {rows.map((row) => {
             const created = new Date(row.created_at);
             // Matches the reference's short date; the year stays when it differs from the read time.
-            const year = (date: Date) =>
-              new Intl.DateTimeFormat("tr-TR", { year: "numeric", timeZone }).format(date);
-            const sameYear =
-              query.data !== undefined && year(created) === year(new Date(query.data.as_of));
-            const when = new Intl.DateTimeFormat("tr-TR", {
-              day: "numeric",
-              month: "short",
-              ...(sameYear ? {} : { year: "numeric" }),
+            const when = displayDateTime({
+              dateStyle: "medium",
               timeZone,
             }).format(created);
             // The history reader only returns version or sale rows for these views.

@@ -1,3 +1,7 @@
+import { formatDisplayClock } from "../../lib/display-date-time";
+import { formatMinorAmount } from "../../lib/money";
+import { isoWeekdays } from "../../lib/iso-weekdays";
+import { bookingCategories, categoryCount } from "../../lib/booking-categories";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@ftksaas/ui/components/button";
@@ -36,15 +40,6 @@ const automationTriggers = [
   "lead_followup_due",
 ] as const;
 const emptyAutomation = { trigger: "", days: "", action: "", template: "" };
-const weekdays = [
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-  "sunday",
-] as const;
 const emptyProgram = {
   weekdays: [] as string[],
   start: "",
@@ -131,8 +126,8 @@ export function PreparationManagement({
             start: terms.local_start,
             duration: String(terms.duration_minutes),
             total: String(terms.capacity.total),
-            male: terms.capacity.categories ? String(terms.capacity.categories.male) : "",
-            female: terms.capacity.categories ? String(terms.capacity.categories.female) : "",
+            male: String(categoryCount(terms.capacity.categories, "male") ?? ""),
+            female: String(categoryCount(terms.capacity.categories, "female") ?? ""),
           }
         : emptyProgram,
     );
@@ -158,12 +153,17 @@ export function PreparationManagement({
     const terms = row.defaults;
     if ("weekdays" in terms) {
       const days = terms.weekdays
-        .map((day) => t(($) => $.schedule.weekdays[weekdays[day - 1]!]))
+        .map((day) => t(($) => $.schedule.weekdays[isoWeekdays[day - 1]!]))
         .join(", ");
-      const counts = terms.capacity.categories
-        ? ` · ${t(($) => $.schedule.capacityCategories.male)} ${terms.capacity.categories.male} · ${t(($) => $.schedule.capacityCategories.female)} ${terms.capacity.categories.female}`
-        : "";
-      return `${row.name} · ${days} · ${terms.local_start} · ${terms.duration_minutes} dk · ${t(($) => $.schedule.capacity)} ${terms.capacity.total}${counts}`;
+      const counts = bookingCategories
+        .flatMap((category) => {
+          const count = categoryCount(terms.capacity.categories, category);
+          return count === undefined
+            ? []
+            : [` · ${t(($) => $.schedule.capacityCategories[category])} ${count}`];
+        })
+        .join("");
+      return `${row.name} · ${days} · ${formatDisplayClock(terms.local_start)} · ${terms.duration_minutes} dk · ${t(($) => $.schedule.capacity)} ${terms.capacity.total}${counts}`;
     }
     if ("terms" in terms) {
       const value = terms.terms;
@@ -185,7 +185,11 @@ export function PreparationManagement({
       const effects = [cancellation.before_cutoff, cancellation.after_cutoff, cancellation.no_show]
         .map((effect) => t(($) => $.settings.nativePolicies[effect]))
         .join(" / ");
-      return `${row.name} · ${kind} · ${capacity} · ${t(($) => $.events.editor.fee)} ${value.fee_minor} ${value.currency}${payment}${packages} · ${t(($) => $.events.editor.cancellation)} ${cancellation.cutoff_minutes ?? ""} ${effects} · ${t(($) => $.events.refunds[value.refund.method])}${value.refund.used_unit_minor ? ` (${value.refund.used_unit_minor} ${value.currency})` : ""}`;
+      const fee = formatMinorAmount(value.fee_minor, value.currency);
+      const refund = value.refund.used_unit_minor
+        ? ` (${formatMinorAmount(value.refund.used_unit_minor, value.currency)})`
+        : "";
+      return `${row.name} · ${kind} · ${capacity} · ${t(($) => $.events.editor.fee)} ${fee}${payment}${packages} · ${t(($) => $.events.editor.cancellation)} ${cancellation.cutoff_minutes ?? ""} ${effects} · ${t(($) => $.events.refunds[value.refund.method])}${refund}`;
     }
     if ("trigger" in terms)
       return `${row.name} · ${t(($) => $.automation.triggers[terms.trigger.kind])} · ${t(($) => $.automation.offsetDays)} ${terms.trigger.offset_days} · ${actionLabel(terms.action.kind)} · ${terms.action.template_key}`;
@@ -431,7 +435,7 @@ export function PreparationManagement({
                       setProgram({ ...program, weekdays: Array.from(keys, String) })
                     }
                   >
-                    {weekdays.map((day, index) => (
+                    {isoWeekdays.map((day, index) => (
                       <ToggleGroupItem key={day} id={String(index + 1)}>
                         {t(($) => $.schedule.weekdays[day])}
                       </ToggleGroupItem>

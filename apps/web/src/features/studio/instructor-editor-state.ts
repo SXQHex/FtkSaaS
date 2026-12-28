@@ -26,13 +26,9 @@ export async function readInstructorEditor(
   const roles = await readStudioInstructors(scope, personId, undefined, signal);
   const person = roles[0]?.person;
   if (person?.id !== personId) throw new Error("STUDIO_UNAVAILABLE");
-  const accessible = person.relationships.some(
-    (item) => item.center_id === scope.centerId && item.state === "active",
-  );
   const classes: ClassRecord[] = [];
   // Profile editing remains available when class assignments are unreadable.
-  if (!accessible || !roles.some((role) => role.active))
-    return { person, roles, classes, assignments: null };
+  if (!roles.some((role) => role.active)) return { person, roles, classes, assignments: null };
 
   const rows = await readStudioInstructorClasses(scope, personId, signal);
   const assignments: InstructorClassAssignment[] = [];

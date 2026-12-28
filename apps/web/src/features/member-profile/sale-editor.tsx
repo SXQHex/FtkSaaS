@@ -1,3 +1,4 @@
+import { formatDisplayDateRange } from "../../lib/display-date-time";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -16,7 +17,7 @@ import { writeSale, readSaleReceipt, readSaleResult } from "./sale";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { ProductView } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
-import { formatMinorAmount } from "../../lib/money";
+import { formatMinorAmount, parseMajorAmount } from "../../lib/money";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 export function SaleEditor({
@@ -98,12 +99,20 @@ export function SaleEditor({
         setErrors({ productVersionId: t(($) => $.memberProfile.saleErrors.productVersionId) });
         return;
       }
+      const input = packageTerms ? operatorSaleDraft(draft, product) : draft;
+      const netMinor =
+        input.netMinor === "" ? "" : parseMajorAmount(input.netMinor, product.terms.currency);
+      if (netMinor === undefined) {
+        setErrors({ netMinor: t(($) => $.memberProfile.saleErrors.netMinor) });
+        setError(t(($) => $.memberProfile.saleInvalid));
+        return;
+      }
       const next = await previewSale(
         scope,
         personId,
         timezone,
         product,
-        packageTerms ? operatorSaleDraft(draft, product) : draft,
+        { ...input, netMinor },
         purchase.current,
         canCollect,
       );
@@ -171,7 +180,10 @@ export function SaleEditor({
         {
           id: "dates",
           label: t(($) => $.memberProfile.saleDates),
-          value: `${review.preview.sale.start_date} – ${review.preview.sale.end_date}`,
+          value: formatDisplayDateRange(
+            review.preview.sale.start_date,
+            review.preview.sale.end_date,
+          ),
           detail: review.preview.sale.timezone,
         },
         ...(review.request.net_minor != null
@@ -250,6 +262,7 @@ export function SaleEditor({
       personLabel={personLabel}
       sourceLabel=""
       draft={draft}
+      priceCurrency={selected?.terms.currency}
       products={products.map((row) => ({
         id: row.version_id,
         name: row.terms.name,

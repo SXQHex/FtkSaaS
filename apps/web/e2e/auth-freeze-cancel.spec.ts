@@ -218,7 +218,7 @@ test("mobile planned freeze cancellation reviews exact native extension removal 
   await expect(state.panel.getByLabel("Bitiş", { exact: true })).toHaveCount(0);
   await expect(state.panel.getByLabel("Başlangıç", { exact: true })).toHaveCount(0);
   await review(state);
-  await expect(state.panel.getByText("2099-01-31 → 2099-01-29", { exact: true })).toBeVisible();
+  await expect(state.panel.getByText("31 Oca 2099 → 29 Oca 2099", { exact: true })).toBeVisible();
   await expect(state.panel.getByText(/Kaldırılan uzatma: 2 gün/)).toBeVisible();
   await expect(state.panel.getByRole("button", { name: "Uygula", exact: true })).toBeDisabled();
   expect(state.writes).toHaveLength(0);

@@ -1,3 +1,4 @@
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
 import { useMemo, useState } from "react";
 import { getRouteApi } from "@tanstack/react-router";
 import { infiniteQueryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -32,9 +33,10 @@ export function PublicCalendarPage({ slug, centerId }: { slug: string; centerId?
     () => temporal.data && publicCalendarIntervalAt(temporal.data, openedAt),
     [openedAt, temporal.data],
   );
+  const displayTimeZone = useDisplayTimeZone();
   const programOptions = (discipline: string) =>
     infiniteQueryOptions({
-      queryKey: ["public-calendar", slug, centerId, interval, discipline],
+      queryKey: ["public-calendar", slug, centerId, interval, discipline, displayTimeZone],
       enabled: !!interval,
       initialPageParam: null as string | null,
       queryFn: ({ pageParam, signal }) =>
@@ -48,6 +50,7 @@ export function PublicCalendarPage({ slug, centerId }: { slug: string; centerId?
             cursor: pageParam,
           },
           signal,
+          displayTimeZone,
         ),
       getNextPageParam: (page) => page.nextCursor ?? undefined,
       retry: false,
@@ -91,8 +94,6 @@ export function PublicCalendarPage({ slug, centerId }: { slug: string; centerId?
       ? (allProgram.data?.rows ?? []).filter((row) => row.kind === "event")
       : [];
   const rows = (presentation.data?.rows ?? []).filter((row) => row.kind === "lesson");
-  const timezones = new Set([...rows, ...events].map(({ timezone }) => timezone));
-  const timezone = timezones.size === 1 ? [...timezones][0] : undefined;
   const disciplines = [...(allLatest?.disciplines ?? [])].sort((a, b) =>
     a.name.localeCompare(b.name, "tr"),
   );
@@ -111,7 +112,6 @@ export function PublicCalendarPage({ slug, centerId }: { slug: string; centerId?
           rows={rows}
           events={events}
           address={profile?.address}
-          timezone={timezone}
           disciplines={disciplines}
           selected={disciplineId}
           onSelect={setDisciplineId}

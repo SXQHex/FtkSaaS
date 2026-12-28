@@ -1,3 +1,4 @@
+import { collectionAmountInMinorUnits } from "./finance";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -75,7 +76,10 @@ export function DebtEditor({
     setErrors({});
     try {
       const base = await readDebtBase(scope, selection, id, action);
-      const intent = debtIntent(base, draft);
+      const intent = debtIntent(base, {
+        ...draft,
+        amount: collectionAmountInMinorUnits(draft.amount, draft.currency),
+      });
       if (!mounted.current) return;
       setReview({ intent, base });
       setAccepted(false);

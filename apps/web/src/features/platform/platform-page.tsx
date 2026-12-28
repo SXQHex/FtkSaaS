@@ -23,6 +23,8 @@ import {
 } from "./platform-directory";
 import { PlatformOrganizationDetail } from "./platform-organization-detail";
 import { PlatformGrace } from "./platform-grace";
+import { accountTimeZone } from "../account/appearance";
+import { useAccountAppearanceQuery } from "../account/use-account-appearance";
 import { paymentHref } from "./platform-payment";
 import { PlatformPaymentDetail, PlatformPayments } from "./platform-payments";
 import { PlatformStudioQueue } from "./platform-studio-queue";
@@ -64,6 +66,8 @@ function PlatformPage({
   studioRequestId?: string;
 }) {
   const { t } = useTranslation();
+  const appearance = useAccountAppearanceQuery(account.id);
+  const timezone = accountTimeZone(appearance.data);
   const [denied, setDenied] = useState(false);
   const allowed = !denied && account.platform_scope?.organizations === true;
   const canVerify = allowed && account.platform_scope?.payment_verify === true;
@@ -139,6 +143,7 @@ function PlatformPage({
                 key={organizationId + paymentId}
                 accountId={account.id}
                 orgId={organizationId}
+                timezone={timezone}
                 paymentId={paymentId}
                 onDenied={deny}
               />
@@ -152,6 +157,7 @@ function PlatformPage({
               key={organizationId ?? "all"}
               accountId={account.id}
               orgId={organizationId}
+              timezone={timezone}
             />
           )
         ) : organizationId ? (
@@ -160,15 +166,17 @@ function PlatformPage({
               key={organizationId}
               accountId={account.id}
               organizationId={organizationId}
+              timezone={timezone}
               canSuspend={account.platform_scope?.organization_suspend === true}
               paymentsHref={canVerify ? paymentHref(organizationId) : undefined}
               onDenied={deny}
             />
-            {canGrace && (
+            {canGrace && !appearance.isPending && (
               <PlatformGrace
                 key={"grace-" + organizationId}
                 accountId={account.id}
                 orgId={organizationId}
+                timezone={timezone}
                 onDenied={deny}
               />
             )}

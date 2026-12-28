@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { formatDisplayClock } from "../../lib/display-date-time";
 import { getTemporal } from "../../lib/temporal";
 import type { Interval, LocalOffsetChoice } from "@ftksaas/api-contracts";
 import type { ScheduleChoice } from "./schedule-view";
@@ -50,6 +51,10 @@ export async function scheduleTimeChoices(timezone: string, date: string, time: 
       earlier.epochNanoseconds === later.epochNanoseconds ? [] : [earlier.offset, later.offset],
   };
 }
+export function scheduleOffsetDisplayChoices(offsets: string[], time: string): ScheduleChoice[] {
+  return offsets.map((id, index) => ({ id, label: `${index + 1}. ${formatDisplayClock(time)}` }));
+}
+
 export async function scheduleInterval(
   timezone: string,
   date: string,
@@ -63,7 +68,7 @@ export async function scheduleInterval(
   const { local, offsets } = await scheduleTimeChoices(timezone, date, time);
   if (offsets.length && !offsets.includes(offset))
     throw new ScheduleTimeError("SCHEDULE_TIME_AMBIGUOUS", [
-      { date, choices: offsets.map((value) => ({ id: value, label: `UTC${value}` })) },
+      { date, choices: scheduleOffsetDisplayChoices(offsets, time) },
     ]);
   const start = temporal.ZonedDateTime.from(
     {
@@ -138,7 +143,7 @@ export async function programOffsetChoices(input: {
     if (!chosen || !offsets.includes(chosen)) {
       requests.push({
         date: candidate,
-        choices: offsets.map((value) => ({ id: value, label: `UTC${value}` })),
+        choices: scheduleOffsetDisplayChoices(offsets, input.time),
       });
       continue;
     }

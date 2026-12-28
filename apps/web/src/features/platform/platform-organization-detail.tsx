@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useId, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -28,16 +29,19 @@ import {
 export function PlatformOrganizationDetail({
   accountId,
   organizationId,
+  timezone,
   canSuspend,
   paymentsHref,
   onDenied,
 }: {
   accountId: string;
   organizationId: string;
+  timezone: string;
   canSuspend: boolean;
   paymentsHref?: string;
   onDenied: () => void;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const queries = useQueryClient();
   const { record } = usePlatformActivity();
@@ -157,9 +161,10 @@ export function PlatformOrganizationDetail({
                   </dt>
                   <dd>
                     <time dateTime={row.grace_until}>
-                      {new Intl.DateTimeFormat("tr-TR", {
+                      {displayDateTime({
                         dateStyle: "medium",
                         timeStyle: "short",
+                        timeZone: timezone,
                       }).format(new Date(row.grace_until))}
                     </time>
                   </dd>

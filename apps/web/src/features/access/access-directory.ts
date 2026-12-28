@@ -1,3 +1,4 @@
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import { v7 as uuidv7 } from "uuid";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import type { ManagementStateView, ManagementStatePage } from "@ftksaas/api-contracts";
@@ -80,27 +81,27 @@ function currentVersion(
 }
 function label(instant: string | null, timezone?: string) {
   if (!instant || !timezone) return null;
-  return new Intl.DateTimeFormat("tr-TR", {
+  return createDisplayDateTimeFormat({
     timeZone: timezone,
     day: "numeric",
     month: "short",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    timeZoneName: "short",
   }).format(new Date(instant));
 }
 function shortDate(instant: string | null, timezone?: string) {
   if (!instant || !timezone) return null;
-  return new Intl.DateTimeFormat("tr-TR", {
+  return createDisplayDateTimeFormat({
     timeZone: timezone,
     day: "numeric",
     month: "short",
+    year: "numeric",
   }).format(new Date(instant));
 }
 function fullDate(instant: string | null, timezone?: string) {
   if (!instant || !timezone) return null;
-  return new Intl.DateTimeFormat("tr-TR", {
+  return createDisplayDateTimeFormat({
     timeZone: timezone,
     day: "numeric",
     month: "short",
@@ -131,6 +132,7 @@ export function invitationDirectoryRows(
   page: ManagementStatePage,
   centerId: string,
   timezone?: string,
+  displayTimeZone = timezone,
 ): AccessInvitationRow[] {
   const dayFormat = timezone
     ? new Intl.DateTimeFormat("en-CA", {
@@ -171,11 +173,11 @@ export function invitationDirectoryRows(
       personName: detail.display_name,
       email: null,
       state,
-      sentLabel: label(sentAt, timezone),
-      sentDate: shortDate(sentAt, timezone),
+      sentLabel: label(sentAt, displayTimeZone),
+      sentDate: shortDate(sentAt, displayTimeZone),
       sentAt,
-      expiresLabel: label(detail.expires_at, timezone),
-      expiresDate: shortDate(detail.expires_at, timezone),
+      expiresLabel: label(detail.expires_at, displayTimeZone),
+      expiresDate: shortDate(detail.expires_at, displayTimeZone),
       expiresAt: detail.expires_at,
       remainingDays: daysUntilExpiry !== null && daysUntilExpiry >= 0 ? daysUntilExpiry : null,
       canResend: detail.can_resend,

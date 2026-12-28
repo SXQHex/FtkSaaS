@@ -1,3 +1,4 @@
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import type { ReservationView } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
 import { getTemporal } from "../../lib/temporal";
@@ -17,25 +18,23 @@ export async function overviewDay(timezone: string, now: string) {
   const T = await getTemporal(),
     local = T.Instant.from(now).toZonedDateTimeISO(timezone),
     start = local.startOfDay();
-  const date = new Intl.DateTimeFormat("tr-TR", {
+  const date = createDisplayDateTimeFormat({
     weekday: "long",
     day: "numeric",
-    month: "long",
+    month: "short",
+    year: "numeric",
     timeZone: timezone,
-  }).formatToParts(new Date(now));
-  const weekday = date.find((part) => part.type === "weekday")?.value ?? "";
+  });
   return {
     interval: {
       starts_at: start.toInstant().toString(),
       ends_at: start.add({ days: 1 }).toInstant().toString(),
     },
-    date: `${weekday}, ${date
-      .filter((part) => part.type === "day" || part.type === "month")
-      .map((part) => part.value)
-      .join(" ")}`,
-    now: new Intl.DateTimeFormat("tr-TR", { timeStyle: "short", timeZone: timezone }).format(
-      new Date(now),
-    ),
+    date: date.format(new Date(now)),
+    now: createDisplayDateTimeFormat({
+      timeStyle: "short",
+      timeZone: timezone,
+    }).format(new Date(now)),
   };
 }
 export async function readOverviewDay(

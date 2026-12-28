@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect, useRef, useState } from "react";
 import { useBlocker } from "@tanstack/react-router";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
@@ -54,6 +55,7 @@ type Notice =
 export function InstructorRevoke({
   scope,
   target,
+  timezone,
   onRefresh,
   onComplete,
   onLockChange,
@@ -61,12 +63,21 @@ export function InstructorRevoke({
 }: {
   scope: StudioScope;
   target: InstructorRecord;
+  timezone?: string;
   onRefresh: () => Promise<StudioSnapshot>;
   onComplete: () => void;
   onLockChange: (value: boolean) => void;
   disabled?: boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
+  const sessionTime = timezone
+    ? displayDateTime({
+        timeZone: timezone,
+        dateStyle: "medium",
+        timeStyle: "short",
+      })
+    : undefined;
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>("ready");
@@ -263,12 +274,7 @@ export function InstructorRevoke({
                     <ItemContent>
                       <ItemTitle>
                         <time dateTime={session.starts_at}>
-                          {new Intl.DateTimeFormat("tr-TR", {
-                            timeZone: "UTC",
-                            dateStyle: "short",
-                            timeStyle: "short",
-                          }).format(new Date(session.starts_at))}{" "}
-                          UTC
+                          {sessionTime?.format(new Date(session.starts_at)) ?? "—"}
                         </time>
                       </ItemTitle>
                       <ItemDescription>

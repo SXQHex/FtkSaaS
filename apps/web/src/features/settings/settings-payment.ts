@@ -1,29 +1,22 @@
+import { parseMajorAmount } from "../../lib/money";
 import { z } from "zod";
 import { v7 as uuidv7 } from "uuid";
 import { BackendError } from "../../lib/backend";
 import type { SettingsUpgradeQuote } from "./settings-upgrade";
 import { scopedBackend } from "../../lib/scoped-backend";
-import { getTemporal } from "../../lib/temporal";
+import { localDateTimeWithOffset } from "../../lib/local-date-time";
 import { readSettingsSubscription, type SettingsSubscriptionSource } from "./settings-subscription";
 import type { PaymentDraft } from "./payment-sheet";
 
 function amountMinor(value: string, currency: string, allowZero: boolean) {
-  const digits =
-    new Intl.NumberFormat("tr-TR", { style: "currency", currency }).resolvedOptions()
-      .maximumFractionDigits ?? 0;
-  const match = /^([0-9]+)(?:[.,]([0-9]+))?$/.exec(value.trim());
-  const whole = match?.[1]?.replace(/^0+(?=[0-9])/, "");
-  if (!match || !whole || whole.length > 19 || (match[2]?.length ?? 0) > digits)
-    throw Error("PAYMENT_AMOUNT");
-  const minor =
-    BigInt(whole) * 10n ** BigInt(digits) + BigInt((match[2] ?? "").padEnd(digits, "0") || "0");
-  if (minor < 0n || (!allowZero && minor === 0n) || minor > 9223372036854775807n)
-    throw Error("PAYMENT_AMOUNT");
-  return minor.toString();
+  const amount = parseMajorAmount(value, currency);
+  if (amount === undefined || (!allowZero && amount === "0")) throw Error("PAYMENT_AMOUNT");
+  return amount;
 }
 export async function settingsPaymentIntent(
   before: SettingsSubscriptionSource,
   draft: PaymentDraft,
+  timezone: string,
   quoted?: SettingsUpgradeQuote,
 ) {
   if (
@@ -44,11 +37,7 @@ export async function settingsPaymentIntent(
   if (!reference) throw Error("PAYMENT_REFERENCE");
   let occurred_at: string;
   try {
-    z.string()
-      .regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(?::[0-9]{2})?$/)
-      .parse(draft.occurredAtUtc);
-    const temporal = await getTemporal();
-    occurred_at = temporal.Instant.from(`${draft.occurredAtUtc}Z`).toString();
+    occurred_at = await localDateTimeWithOffset(draft.occurredAt, timezone);
   } catch {
     throw Error("PAYMENT_TIME");
   }

@@ -571,7 +571,7 @@ async function confirm(page: Page, title: string, message: string) {
 async function reviewSettlement(page: Page) {
   await page.getByLabel(common.platform.reason, { exact: true }).fill("Sentetik ödeme gerekçesi");
   await page.getByLabel(text.settlement.debit, { exact: true }).selectOption(movement);
-  await page.getByLabel(text.settlement.minor, { exact: true }).fill("12000");
+  await page.getByLabel(text.settlement.minor, { exact: true }).fill("120,00");
   await page.getByLabel(text.settlement.occurred, { exact: true }).fill("2026-01-10T10:00");
   await activate(
     page

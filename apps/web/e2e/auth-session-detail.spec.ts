@@ -296,6 +296,7 @@ test("schedule detail opens the protected session route without requiring editin
   await activate(panel.getByRole("button", { name: "Seans sayfasını aç", exact: true }));
   await expect(page).toHaveURL(new RegExp(`/sessions/${S.session}$`));
   await expect(page.getByRole("heading", { name: "Sentetik seans", exact: true })).toBeVisible();
+  await expect(page.getByText("Tango", { exact: true })).toBeVisible();
   expect(state.writes).toHaveLength(0);
 });
 

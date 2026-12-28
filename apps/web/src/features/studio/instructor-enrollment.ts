@@ -1,26 +1,63 @@
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { BackendError } from "../../lib/backend";
+import { managementStateRequest } from "../../lib/management-state-request";
 import { studioBackend, studioPages, type StudioScope } from "./studio";
 import { readStudioInstructors } from "./studio-reads";
 import type { JobRef, ManagementSelector } from "@ftksaas/api-contracts";
 
-export const newInstructorSchema = (messages: { name: string; email: string }) =>
+export const newInstructorSchema = (messages: { name: string; email: string; classes: string }) =>
   z.object({
     name: z.string().trim().min(1, messages.name),
-    email: z.email(messages.email),
+    email: z.string().trim().pipe(z.email(messages.email)),
+    classIds: z
+      .array(z.uuid())
+      .min(1, messages.classes)
+      .max(200)
+      .refine((ids) => new Set(ids).size === ids.length, messages.classes),
   });
+
+// Hold pre-send lesson selections across local navigation. The invitation owns them after send.
+const proposals = z.array(
+  z.object({
+    personId: z.uuid(),
+    classIds: z.array(z.uuid()).min(1),
+  }),
+);
+
+export function readInstructorProposals(key: string) {
+  try {
+    return proposals.parse(JSON.parse(sessionStorage.getItem(key) ?? "[]"));
+  } catch {
+    return [];
+  }
+}
+
+export function saveInstructorProposals(key: string, drafts: z.input<typeof proposals>) {
+  try {
+    if (drafts.length) sessionStorage.setItem(key, JSON.stringify(drafts));
+    else sessionStorage.removeItem(key);
+  } catch {
+    // Private browsing may disallow storage. The open page still holds the draft.
+  }
+}
+
 export interface NewInstructorIntent {
   scope: StudioScope;
   name: string;
   email: string;
+  classIds: string[];
   key: string;
 }
 export function newInstructorIntent(
   scope: StudioScope,
-  draft: { name: string; email: string },
+  draft: { name: string; email: string; classIds: string[] },
 ): NewInstructorIntent {
-  const value = newInstructorSchema({ name: "NAME_REQUIRED", email: "EMAIL_INVALID" }).parse(draft);
+  const value = newInstructorSchema({
+    name: "NAME_REQUIRED",
+    email: "EMAIL_INVALID",
+    classes: "CLASS_REQUIRED",
+  }).parse(draft);
   return { ...value, scope: { ...scope }, key: uuidv7() };
 }
 export async function createInstructorPerson(intent: NewInstructorIntent) {
@@ -46,15 +83,10 @@ export async function readInstructorEnrollment(
   const backend = await studioBackend(scope, signal);
   const management = (selector: ManagementSelector) =>
     studioPages((cursor) =>
-      backend.call("management_state_get_v1", {
-        client_api_version: 1,
-        request_id: uuidv7(),
-        org_id: scope.orgId,
-        center_id: scope.centerId,
-        operation: selector.operation,
-        selector,
-        page: { limit: 50, ...(cursor ? { cursor } : {}) },
-      }),
+      backend.call(
+        "management_state_get_v1",
+        managementStateRequest(scope, selector, { limit: 50, cursor }),
+      ),
     );
   const [roles, links, invitations] = await Promise.all([
     readStudioInstructors(scope, personId, undefined, signal),
@@ -66,7 +98,10 @@ export async function readInstructorEnrollment(
         throw error;
       },
     ),
-    management({ operation: "account_access_revoke_v1", key: { person_id: personId } }),
+    management({
+      operation: "account_access_revoke_v1",
+      key: { person_id: personId, include_pending_team_roles: true },
+    }),
   ]);
   const person =
     roles[0]?.person ??
@@ -105,6 +140,9 @@ export async function readInstructorEnrollment(
     roles,
     activeLink: links === null ? null : links.some((item) => item.state === "active"),
     pendingInvitations: invitations.filter((item) => item.state === "pending").length,
+    instructorClasses: invitations.find(
+      (item) => (item.state === "pending" || item.state === "accepted") && item.instructor_classes,
+    )?.instructor_classes,
     // This is duty membership, not proof of native access for a legacy offline row.
     activeRole: roles.some((item) => item.active),
     accountAccessGranted: roles.some((item) => item.active && item.accountAccessGranted === true)
@@ -119,17 +157,27 @@ export interface EnrollmentIntent {
   scope: StudioScope;
   personId: string;
   kind: "invite" | "grant";
+  classIds?: [string, ...string[]];
   key: string;
 }
 export function enrollmentIntent(
   state: InstructorEnrollment,
   kind: EnrollmentIntent["kind"],
+  selectedClassIds?: string[],
 ): EnrollmentIntent {
   if (kind === "grant" && state.accountAccessGranted === true)
     throw new Error("ENROLLMENT_CHANGED");
   if ((kind === "invite" && state.activeLink) || (kind === "grant" && state.activeLink === false))
     throw new Error("ENROLLMENT_CHANGED");
-  return { scope: { ...state.scope }, personId: state.person.id, kind, key: uuidv7() };
+  const [first, ...rest] =
+    kind === "invite" ? [...(selectedClassIds ?? state.instructorClasses?.requested ?? [])] : [];
+  return {
+    scope: { ...state.scope },
+    personId: state.person.id,
+    kind,
+    ...(first ? { classIds: [first, ...rest] } : {}),
+    key: uuidv7(),
+  };
 }
 export type EnrollmentReceipt = { kind: "invite"; job: JobRef } | { kind: "grant"; roleId: string };
 export async function writeInstructorEnrollment(
@@ -145,7 +193,10 @@ export async function writeInstructorEnrollment(
     operation_key: intent.key,
   };
   if (intent.kind === "invite") {
-    const job = await backend.call("account_access_send_v1", common);
+    const job = await backend.call("account_access_send_v1", {
+      ...common,
+      ...(intent.classIds ? { instructor_class_ids: intent.classIds } : {}),
+    });
     if (!job.job_id) throw new Error("STUDIO_ACK_UNAVAILABLE");
     return { kind: "invite", job };
   }

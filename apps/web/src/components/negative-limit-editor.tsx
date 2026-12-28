@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../lib/display-time-zone";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -47,6 +48,7 @@ export function NegativeLimitEditor({
   onLockChange: (value: boolean) => void;
   onAccessLost: (error: unknown) => boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const [input, setInput] = useState<Omit<MemberDraft, "quantity"> & { quantity?: string }>(() => ({
       ...emptyMemberDraft(),
@@ -175,7 +177,7 @@ export function NegativeLimitEditor({
         ...review.affected.map((x) => ({
           id: x.id,
           label: t(($) => $.memberProfile.negativeProtectedReservation),
-          value: new Intl.DateTimeFormat("tr-TR", {
+          value: displayDateTime({
             timeZone: timezone,
             dateStyle: "medium",
             timeStyle: "short",

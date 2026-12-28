@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { OfferPanel } from "../earnings/offer-panel";
 import { workspaceQuery } from "../workspace/workspace-query";
 import { invalidateSessionDetailViews, sessionDetailKeys } from "./session-detail-query";
@@ -25,6 +26,7 @@ import { readStudioResource } from "../studio/studio";
 import { offersAction, workspaceRoles } from "../workspace/workspace";
 import { readPeoplePage } from "../people/people";
 import { CancelReservation } from "../member-profile/cancel-reservation";
+import { readProfileDisciplines } from "../member-profile/profile-read";
 import { BackendError } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { Permission } from "@ftksaas/api-contracts";
@@ -58,6 +60,7 @@ export function SessionDetailContent({
   onLockChange: (value: boolean) => void;
   preservePending?: boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation(),
     router = useRouter(),
     navigate = useNavigate(),
@@ -137,6 +140,12 @@ export function SessionDetailContent({
     queryKey: [...prefix, "header", liveNative?.version],
     queryFn: (readContext) => guardedRead(() => readSessionHeader(scope, liveNative!, readContext)),
     enabled: Boolean(liveNative),
+    retry: false,
+  });
+  const disciplines = useQuery({
+    queryKey: ["session-detail", scope.accountId, scope.orgId, scope.centerId, "disciplines"],
+    queryFn: (readContext) => guardedRead(() => readProfileDisciplines(scope, readContext)),
+    enabled: Boolean(liveNative?.discipline_id),
     retry: false,
   });
   const rooms = useQuery({
@@ -268,9 +277,8 @@ export function SessionDetailContent({
   const startsAt = new Date(native.starts_at);
   const date = center
     ? [
-        new Intl.DateTimeFormat("tr-TR", {
-          day: "numeric",
-          month: "long",
+        displayDateTime({
+          dateStyle: "medium",
           timeZone: center.timezone,
         }).format(startsAt),
         new Intl.DateTimeFormat("tr-TR", { weekday: "long", timeZone: center.timezone }).format(
@@ -279,7 +287,7 @@ export function SessionDetailContent({
       ].join(", ")
     : unknown;
   const time = center
-    ? new Intl.DateTimeFormat("tr-TR", { timeStyle: "short", timeZone: center.timezone })
+    ? displayDateTime({ timeStyle: "short", timeZone: center.timezone })
     : undefined;
   const title = !header.isError
     ? (header.data?.title ?? t(($) => $.sessionDetail.title))
@@ -381,6 +389,13 @@ export function SessionDetailContent({
               scheduleHref={`/o/${scope.orgId}/c/${scope.centerId}/schedule`}
               capacity={native.capacity}
               facts={[
+                {
+                  label: t(($) => $.studio.discipline),
+                  value: disciplines.isError
+                    ? unknown
+                    : (disciplines.data?.find((row) => row.id === native.discipline_id)?.name ??
+                      unknown),
+                },
                 { label: t(($) => $.sessionDetail.date), value: date },
                 {
                   label: t(($) => $.sessionDetail.time),

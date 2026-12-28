@@ -6,12 +6,55 @@ import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { formatMajorAmountInput } from "../../lib/money";
+import { formatDisplayLocalMinute } from "../../lib/display-date-time";
 
 import type { EventCollectionDraft } from "./event-registration-draft";
+
+export function EventCollectionReviewRows({
+  draft,
+  currency,
+}: {
+  draft: EventCollectionDraft;
+  currency?: string | null;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <div>
+        <dt>{t(($) => $.eventDetail.registration.amount)}</dt>
+        <dd>
+          {draft.amount} {currency}
+        </dd>
+      </div>
+      <div>
+        <dt>{t(($) => $.eventDetail.registration.method)}</dt>
+        <dd>
+          {draft.method === "cash"
+            ? t(($) => $.eventDetail.registration.cash)
+            : draft.method === "bank_transfer"
+              ? t(($) => $.eventDetail.registration.bank)
+              : t(($) => $.events.unknown)}
+        </dd>
+      </div>
+      <div>
+        <dt>{t(($) => $.eventDetail.registration.collectedAt)}</dt>
+        <dd>{formatDisplayLocalMinute(draft.occurredAt)}</dd>
+      </div>
+      {draft.reference && (
+        <div>
+          <dt>{t(($) => $.eventDetail.registration.reference)}</dt>
+          <dd>{draft.reference}</dd>
+        </div>
+      )}
+    </>
+  );
+}
 
 export function EventPaymentPanel({
   facts,
   draft,
+  currency,
   onDraft,
   prepared,
   onPrepare,
@@ -23,6 +66,7 @@ export function EventPaymentPanel({
 }: {
   facts: { label: string; value: string }[];
   draft: EventCollectionDraft;
+  currency?: string | null;
   onDraft: (value: EventCollectionDraft) => void;
   prepared: boolean;
   onPrepare: () => void;
@@ -99,11 +143,16 @@ export function EventPaymentPanel({
             </FieldLabel>
             <Input
               id="event-collection-amount"
-              name="amount_minor"
-              inputMode="numeric"
+              name="amount"
+              inputMode="decimal"
               value={draft.amount}
               disabled={locked}
               onChange={(event) => set("amount", event.target.value)}
+              onBlur={(event) => {
+                if (!currency) return;
+                const normalized = formatMajorAmountInput(event.target.value, currency);
+                if (normalized !== draft.amount) set("amount", normalized);
+              }}
             />
             <FieldDescription>{t(($) => $.events.editor.moneyHint)}</FieldDescription>
           </Field>

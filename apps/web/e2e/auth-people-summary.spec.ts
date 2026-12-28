@@ -181,7 +181,7 @@ test("Members: rights display uses the API credit ratio and the recorded timed e
   await expect(
     grid.getByRole("progressbar", { name: "Kredili üye kullanılabilir hak" }),
   ).toHaveAttribute("aria-valuetext", "5 / 8");
-  await expect(grid.getByText("Süreli, 30 Kas'e kadar", { exact: true })).toBeVisible();
+  await expect(grid.getByText("Süreli, 30 Kas 2026 tarihine kadar", { exact: true })).toBeVisible();
 });
 
 test("Members: creation recovers one person, invitation acknowledgement only rereads its job", async ({

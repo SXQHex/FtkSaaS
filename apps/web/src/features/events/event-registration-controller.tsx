@@ -1,3 +1,5 @@
+import { formatDisplayDateRange } from "../../lib/display-date-time";
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -14,7 +16,7 @@ import { MemberDocumentsPanel } from "../member-documents/member-documents-panel
 import { LeadPersonPicker } from "../leads/lead-person-picker";
 import { scheduleBackendError } from "../schedule/schedule-presentation";
 import { EventRegistrationSheet } from "./event-registration-sheet";
-import { EventPaymentPanel } from "./event-payment-panel";
+import { EventCollectionReviewRows, EventPaymentPanel } from "./event-payment-panel";
 import { EventActionDialog } from "./event-action-dialog";
 import { EventCommandNotice, EventCommandRecovery } from "./event-command-notice";
 import { eventDetailKey } from "./event-query";
@@ -88,6 +90,7 @@ function NewEventRegistrationController({
   onAccessLost: (error: unknown) => boolean;
 }) {
   const { t } = useTranslation();
+  const collectionTimeZone = useDisplayTimeZone() ?? before.timezone;
   const queries = useQueryClient();
   const sessionRevision = useContext(PrivateSessionRevision);
   const [person, setPerson] = useState<PersonSummary | null>(null),
@@ -305,7 +308,13 @@ function NewEventRegistrationController({
         );
       } else {
         if (!payment) throw new Error("EVENT_PAYMENT_UNAVAILABLE");
-        const intent = await prepareEventCollection(scope, payment, before.timezone, draft, true);
+        const intent = await prepareEventCollection(
+          scope,
+          payment,
+          collectionTimeZone,
+          draft,
+          true,
+        );
         if (active.current) await collectionCommand.start(intent);
       }
     } catch (cause) {
@@ -402,6 +411,7 @@ function NewEventRegistrationController({
       <EventPaymentPanel
         facts={facts}
         draft={draft}
+        currency={payment?.currency}
         onDraft={(value) => {
           setDraft(value);
           setPreview(undefined);
@@ -498,7 +508,7 @@ function NewEventRegistrationController({
               <NativeSelectOption value="">{t(($) => $.eventDetail.noSale)}</NativeSelectOption>
               {rights.data?.map((row) => (
                 <NativeSelectOption key={row.sale_id} value={row.sale_id}>
-                  {row.start_date} – {row.end_date} ·{" "}
+                  {formatDisplayDateRange(row.start_date, row.end_date)} ·{" "}
                   {t(($) => $.eventDetail.availableRights, { count: row.available })}
                 </NativeSelectOption>
               ))}
@@ -616,36 +626,7 @@ function NewEventRegistrationController({
                 </div>
               ))}
               {confirmation === "collect" && (
-                <>
-                  <div>
-                    <dt>{t(($) => $.eventDetail.registration.amount)}</dt>
-                    <dd>
-                      {draft.amount} {payment?.currency}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t(($) => $.eventDetail.registration.method)}</dt>
-                    <dd>
-                      {draft.method === "cash"
-                        ? t(($) => $.eventDetail.registration.cash)
-                        : draft.method === "bank_transfer"
-                          ? t(($) => $.eventDetail.registration.bank)
-                          : t(($) => $.events.unknown)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t(($) => $.eventDetail.registration.collectedAt)}</dt>
-                    <dd>
-                      {draft.occurredAt} · {before.timezone}
-                    </dd>
-                  </div>
-                  {draft.reference && (
-                    <div>
-                      <dt>{t(($) => $.eventDetail.registration.reference)}</dt>
-                      <dd>{draft.reference}</dd>
-                    </div>
-                  )}
-                </>
+                <EventCollectionReviewRows draft={draft} currency={payment?.currency} />
               )}
             </dl>
           }

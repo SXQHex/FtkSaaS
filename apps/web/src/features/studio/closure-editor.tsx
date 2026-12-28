@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useBlocker } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import type { ResourceRef } from "@ftksaas/api-contracts";
+import type { StudioImpact, StudioResource } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
 import { showCompletionNotice } from "../../lib/completion-notice";
 import { StudioSheets } from "./studio-sheets";
@@ -26,6 +26,8 @@ type Notice =
   | "ready"
   | "read-error"
   | "invalid"
+  | "impact-unavailable"
+  | "impact-stale"
   | "ambiguous"
   | "date-unavailable"
   | "unknown"
@@ -52,6 +54,7 @@ export function StudioClosureEditor({
   const [busy, setBusy] = useState(false);
   const [mutating, setMutating] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [previewRevision, setPreviewRevision] = useState(0);
   const [offsets, setOffsets] = useState<{ startOffsets: string[]; endOffsets: string[] }>();
   const pending = useRef<ClosureIntent | undefined>(undefined);
   const acknowledged = useRef<string | undefined>(undefined);
@@ -59,6 +62,14 @@ export function StudioClosureEditor({
   const mounted = useRef(true);
   const summary = useRef<HTMLDivElement>(null);
   const preventClose = mutating || notice === "unknown" || notice === "saved-unread";
+  const canEdit = [
+    "ready",
+    "invalid",
+    "ambiguous",
+    "date-unavailable",
+    "impact-unavailable",
+    "impact-stale",
+  ].includes(notice);
   useLayoutEffect(() => {
     mounted.current = true;
     return () => {
@@ -100,7 +111,7 @@ export function StudioClosureEditor({
     const intent = pending.current;
     if (!intent || !acknowledged.current) return;
     const snapshot = await onRefresh();
-    const matchesResource = (resource: ResourceRef) =>
+    const matchesResource = (resource: StudioResource) =>
       resource.kind === intent.resource.kind && resource.id === intent.resource.id;
     const items = snapshot.closureResources.some(matchesResource)
       ? snapshot.closures
@@ -114,27 +125,25 @@ export function StudioClosureEditor({
       onClose();
     }
   }
-  async function write(draft?: ClosureDraft) {
+  async function write(draft?: ClosureDraft, impact?: StudioImpact) {
     if (lock.current || acknowledged.current) return;
     lock.current = true;
     setBusy(true);
     try {
       if (draft) {
-        if (!context || !["ready", "invalid", "ambiguous", "date-unavailable"].includes(notice))
-          return;
+        if (!context || !canEdit) return;
         try {
-          pending.current = await closureIntent(context, draft);
+          pending.current = await closureIntent(context, draft, impact);
         } catch (error) {
           if (!mounted.current) return;
           if (error instanceof ClosureTimeError) {
             setOffsets({ startOffsets: error.startOffsets, endOffsets: error.endOffsets });
             setNotice("ambiguous");
-          } else
-            setNotice(
-              error instanceof Error && error.message === "CLOSURE_DATE_UNAVAILABLE"
-                ? "date-unavailable"
-                : "invalid",
-            );
+          } else if (error instanceof Error && error.message === "CLOSURE_IMPACT_UNAVAILABLE") {
+            setNotice("impact-unavailable");
+          } else if (error instanceof Error && error.message === "CLOSURE_DATE_UNAVAILABLE") {
+            setNotice("date-unavailable");
+          } else setNotice("invalid");
           requestAnimationFrame(() => summary.current?.focus());
           return;
         }
@@ -146,7 +155,11 @@ export function StudioClosureEditor({
     } catch (error) {
       if (!mounted.current) return;
       if (acknowledged.current) setNotice("saved-unread");
-      else if (
+      else if (error instanceof BackendError && error.code === "PREVIEW_STALE") {
+        pending.current = undefined;
+        setPreviewRevision((value) => value + 1);
+        setNotice("impact-stale");
+      } else if (
         (error instanceof BackendError &&
           error.code !== "TRANSPORT_ERROR" &&
           (!error.retryable || error.code === "VERSION_CONFLICT")) ||
@@ -192,25 +205,29 @@ export function StudioClosureEditor({
     }
   }
   const message =
-    notice === "loading"
-      ? t(($) => $.studio.loading)
-      : notice === "read-error"
-        ? t(($) => $.studio.resourceReadError)
-        : notice === "invalid"
-          ? t(($) => $.studio.closureInvalid)
-          : notice === "ambiguous"
-            ? t(($) => $.studio.closureAmbiguous)
-            : notice === "date-unavailable"
-              ? t(($) => $.studio.closureDateUnavailable)
-              : notice === "unknown"
-                ? t(($) => $.studio.resourceUnknown)
-                : notice === "conflict"
-                  ? t(($) => $.studio.closureConflict)
-                  : notice === "rejected"
-                    ? t(($) => $.studio.closureRejected)
-                    : notice === "saved-unread"
-                      ? t(($) => $.studio.closureSavedUnread)
-                      : undefined;
+    notice === "impact-unavailable"
+      ? t(($) => $.studio.closureImpactUnavailable)
+      : notice === "impact-stale"
+        ? t(($) => $.studio.closureImpactStale)
+        : notice === "loading"
+          ? t(($) => $.studio.loading)
+          : notice === "read-error"
+            ? t(($) => $.studio.resourceReadError)
+            : notice === "invalid"
+              ? t(($) => $.studio.closureInvalid)
+              : notice === "ambiguous"
+                ? t(($) => $.studio.closureAmbiguous)
+                : notice === "date-unavailable"
+                  ? t(($) => $.studio.closureDateUnavailable)
+                  : notice === "unknown"
+                    ? t(($) => $.studio.resourceUnknown)
+                    : notice === "conflict"
+                      ? t(($) => $.studio.closureConflict)
+                      : notice === "rejected"
+                        ? t(($) => $.studio.closureRejected)
+                        : notice === "saved-unread"
+                          ? t(($) => $.studio.closureSavedUnread)
+                          : undefined;
   return (
     <StudioSheets
       key={revision}
@@ -219,16 +236,13 @@ export function StudioClosureEditor({
       onClose={close}
       preventClose={preventClose}
       closureControl={{
-        enabled: Boolean(
-          context &&
-          !busy &&
-          ["ready", "invalid", "ambiguous", "date-unavailable"].includes(notice),
-        ),
+        enabled: Boolean(context && !busy && canEdit),
+        context,
+        previewRevision,
         pending: mutating,
-        onSubmit: (draft) => {
-          void write(draft);
+        onSubmit: (draft, impact) => {
+          void write(draft, impact);
         },
-        timezone: context?.center.timezone,
         offsets,
         notice: message && (
           <Alert

@@ -7,14 +7,7 @@ import {
   SheetDescription,
   SheetFooter,
 } from "@ftksaas/ui/components/sheet";
-import {
-  Field,
-  FieldGroup,
-  FieldLabel,
-  FieldDescription,
-  FieldSet,
-  FieldLegend,
-} from "@ftksaas/ui/components/field";
+import { Field, FieldGroup, FieldLabel, FieldSet, FieldLegend } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { Textarea } from "@ftksaas/ui/components/textarea";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
@@ -193,28 +186,6 @@ export function EventSheet({
                 />
               </Field>
             ))}
-            <Field className="sm:col-span-2">
-              <FieldLabel htmlFor="event-timezone">{t(($) => $.events.editor.timezone)}</FieldLabel>
-              <Input
-                id="event-timezone"
-                name="timezone"
-                autoCapitalize="none"
-                spellCheck={false}
-                value={draft.timezone}
-                disabled={disabled}
-                onChange={(event) =>
-                  onDraft({
-                    ...draft,
-                    timezone: event.target.value,
-                    startOffset: "",
-                    endOffset: "",
-                    reviewed: false,
-                  })
-                }
-                required
-              />
-              <FieldDescription>{t(($) => $.events.editor.timezoneHint)}</FieldDescription>
-            </Field>
             {(
               [
                 { key: "startOffset", choices: startOffsets },
@@ -340,7 +311,7 @@ export function EventSheet({
                   <Input
                     id={`event-${key}`}
                     name={key}
-                    inputMode="numeric"
+                    inputMode="decimal"
                     value={draft[key]}
                     disabled={disabled}
                     onChange={(event) => set(key, event.target.value)}

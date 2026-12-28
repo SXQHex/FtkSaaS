@@ -278,7 +278,7 @@ async function review(page: Page, options: Parameters<typeof setup>[1] = {}) {
   await panel.getByLabel("Başlangıç", { exact: true }).fill("2026-11-15");
   await panel.getByLabel("Bitiş", { exact: true }).fill("2026-11-22");
   if (options?.discounted)
-    await panel.getByLabel("Satış bedeli (alt birim, isteğe bağlı)", { exact: true }).fill("75000");
+    await panel.getByLabel("Satış bedeli (isteğe bağlı)", { exact: true }).fill("750");
   await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
   await expect(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true })).toBeVisible();
   return state;
@@ -318,7 +318,7 @@ test("mobile native sale reviews exact debt/rights even with empty effects then 
   await activate(page.getByRole("tab", { name: "Ödemeler", exact: true }));
   const saleRow = page.getByRole("row").filter({ hasText: "Paket satışı" });
   await expect(saleRow.locator("td")).toHaveText([
-    "15 Kas",
+    "15 Kas 2026",
     "Paket satışı",
     "Sentetik 8 ders",
     "₺1.000",
@@ -430,7 +430,7 @@ test("discounted timed sale reviews native debt, resets approval on edit and dis
   await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await expect(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true })).toBeChecked();
   await activate(panel.getByRole("button", { name: "Geri", exact: true }));
-  const price = panel.getByLabel("Satış bedeli (alt birim, isteğe bağlı)", { exact: true });
+  const price = panel.getByLabel("Satış bedeli (isteğe bağlı)", { exact: true });
   await price.fill("-1");
   await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
   await expect(price).toBeFocused();
@@ -441,7 +441,7 @@ test("discounted timed sale reviews native debt, resets approval on edit and dis
   );
   expect(previews).toHaveLength(1);
   expect(writes).toHaveLength(0);
-  await price.fill("75000");
+  await price.fill("750");
   await expect(price).toHaveAttribute("aria-invalid", "false");
   await expect(price).toHaveAttribute("aria-describedby", "member-netMinor-hint");
   await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
@@ -474,7 +474,7 @@ test("a native forbidden custom price cannot become an apply or bypass the provi
   ).toBeChecked();
   await panel.getByLabel("Başlangıç", { exact: true }).fill("2026-11-15");
   await panel.getByLabel("Bitiş", { exact: true }).fill("2026-11-22");
-  await panel.getByLabel("Satış bedeli (alt birim, isteğe bağlı)", { exact: true }).fill("75000");
+  await panel.getByLabel("Satış bedeli (isteğe bağlı)", { exact: true }).fill("750");
   await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
   await expect(
     panel.getByText("Bu kişi için satış yetkisi doğrulanamadı.", { exact: true }),
@@ -1668,8 +1668,8 @@ test("freeze review validates dates and preserves native reserved rights and tim
     .getByRole("tabpanel", { name: "Haklar" })
     .locator('time[datetime="2026-11-24"]')
     .locator("..");
-  await expect(updatedPeriod).toHaveText("· 15 Kas - 24 Kas");
-  await expect(updatedPeriod.getByText("15 Kas", { exact: true })).toHaveAttribute(
+  await expect(updatedPeriod).toHaveText("· 15 Kas 2026 - 24 Kas 2026");
+  await expect(updatedPeriod.getByText("15 Kas 2026", { exact: true })).toHaveAttribute(
     "datetime",
     "2026-11-15",
   );
@@ -1778,9 +1778,7 @@ test("a staff sale uses the package's own length and list price, and shows the d
   const end = panel.getByLabel("Bitiş", { exact: true });
   await expect(end).toHaveValue("2026-11-22");
   await expect(end).not.toBeEditable();
-  await expect(
-    panel.getByLabel("Satış bedeli (alt birim, isteğe bağlı)", { exact: true }),
-  ).toHaveCount(0);
+  await expect(panel.getByLabel("Satış bedeli (isteğe bağlı)", { exact: true })).toHaveCount(0);
   await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
   await approve(panel);
   await expect.poll(() => writes.length).toBe(1);

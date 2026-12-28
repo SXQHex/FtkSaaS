@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -21,6 +22,7 @@ export function useSettingsSubscription({
   locked: boolean;
   onAccessLost: (cause: unknown) => boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const query = useQuery({ ...settingsSubscriptionQuery(scope), enabled });
   useEffect(() => {
@@ -34,7 +36,7 @@ export function useSettingsSubscription({
   const date = (value: string | null) =>
     value === null
       ? t(($) => $.settings.unsetHint)
-      : new Intl.DateTimeFormat("tr-TR", {
+      : displayDateTime({
           dateStyle: "short",
           timeStyle: "short",
           timeZone: timezone,

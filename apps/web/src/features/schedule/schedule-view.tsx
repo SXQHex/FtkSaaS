@@ -57,6 +57,7 @@ export interface ScheduleEvent {
   id: string;
   kind: "session" | "event";
   title: string;
+  discipline?: string;
   start: string;
   end: string;
   room: string | null;

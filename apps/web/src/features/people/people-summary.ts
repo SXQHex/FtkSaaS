@@ -1,3 +1,4 @@
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import type { TFunction } from "i18next";
 import type { EntitlementView, PersonSummary, ProductView } from "@ftksaas/api-contracts";
 import { formatMinorAmount } from "../../lib/money";
@@ -29,10 +30,11 @@ export function peopleRow(
     ? timed.status === "expired"
       ? t(($) => $.people.rowSummary.timedExpired)
       : t(($) => $.people.rowSummary.timedUntil, {
-          date: new Intl.DateTimeFormat("tr-TR", {
+          date: createDisplayDateTimeFormat({
             timeZone: "UTC",
             day: "numeric",
             month: "short",
+            year: "numeric",
           }).format(new Date(`${timed.ends_on}T00:00:00Z`)),
         })
     : undefined;
@@ -98,14 +100,13 @@ export function peopleRow(
         ? lesson.lesson === null
           ? t(($) => $.people.rowSummary.noLesson)
           : timezone
-            ? new Intl.DateTimeFormat("tr-TR", {
+            ? createDisplayDateTimeFormat({
                 timeZone: timezone,
                 day: "numeric",
                 month: "short",
                 year: "numeric",
                 hour: "2-digit",
                 minute: "2-digit",
-                timeZoneName: "short",
               }).format(new Date(lesson.lesson.starts_at))
             : null
         : unavailable(lesson.status)
@@ -114,7 +115,7 @@ export function peopleRow(
       lesson?.status === "available"
         ? lesson.lesson
           ? timezone
-            ? new Intl.DateTimeFormat("tr-TR", {
+            ? createDisplayDateTimeFormat({
                 timeZone: timezone,
                 weekday: "short",
                 hour: "2-digit",

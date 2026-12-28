@@ -23,10 +23,12 @@ export async function mockLeads(
     unboundManager?: boolean;
     starter?: boolean;
     paged?: boolean;
+    accountTimezone?: string;
     summary?: Partial<CrmLeadSummary>;
   } = {},
 ) {
   const studio = await mockStudio(page);
+  if (options.accountTimezone) studio.native.timeZoneName = options.accountTimezone;
   if (options.staff) studio.self = selfScope("staff");
   // A role that is not bound to the account gives the session no management scope.
   if (options.unboundManager)

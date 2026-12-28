@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -114,6 +115,7 @@ export function AutomationContent({
   onLockChange: (value: boolean) => void;
   preservePending?: boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation(),
     queries = useQueryClient(),
     router = useRouter();
@@ -332,7 +334,7 @@ export function AutomationContent({
     resetCursors();
   }
   const format = center
-    ? new Intl.DateTimeFormat("tr-TR", {
+    ? displayDateTime({
         day: "numeric",
         month: "short",
         hour: "2-digit",

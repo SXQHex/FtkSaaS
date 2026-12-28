@@ -17,7 +17,6 @@ import { Skeleton } from "@ftksaas/ui/components/skeleton";
 
 export interface InstructorTodayData {
   date: string;
-  timezone: string;
   metrics: {
     today: { value: string | null; detail: string };
     pending: { value: string | null; detail: string };
@@ -83,7 +82,6 @@ export function InstructorTodayView({
           </Card>
         ))}
       </div>
-      <p className="text-[0.8125rem] text-muted-foreground">{data.timezone}</p>
       {(["today", "next"] as const).map((key) => (
         <Card key={key} className="min-w-0 gap-2 pb-0">
           <CardHeader>

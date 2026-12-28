@@ -1,3 +1,5 @@
+import { useReadyDisplayTimeZone } from "../../lib/display-time-zone";
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import { useEffect, useState } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -38,7 +40,8 @@ import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 
 type RequestStep =
-  | { stage: Exclude<RequestStage, "approve"> }
+  | { stage: "view" | "reject" }
+  | { stage: "alternative"; timezone: string }
   | {
       stage: "approve";
       version: number;
@@ -62,7 +65,7 @@ export function LessonRequestEditor({
   scope,
   initial,
   row,
-  timezone,
+  timezone: centerTimezone,
   canResolveRequests = true,
   canCreateSession = true,
   onClose,
@@ -82,6 +85,7 @@ export function LessonRequestEditor({
   onAccessLost: (failure: unknown) => boolean;
   onRefresh: () => Promise<void>;
 }) {
+  const accountTimezone = useReadyDisplayTimeZone(centerTimezone);
   const { t } = useTranslation();
   const queries = useQueryClient();
   const [step, setStep] = useState<RequestStep>({ stage: "view" }),
@@ -90,6 +94,8 @@ export function LessonRequestEditor({
     [errors, setErrors] = useState<Partial<Record<keyof RequestDraft, string>>>({}),
     [offsets, setOffsets] = useState<{ id: string; label: string }[]>([]);
   const { stage } = step;
+  const timezone =
+    step.stage === "alternative" ? step.timezone : (accountTimezone ?? centerTimezone);
   const form = useForm({
     defaultValues: { draft: initialDraft() },
     onSubmit: ({ value }) => submit(value.draft),
@@ -190,16 +196,17 @@ export function LessonRequestEditor({
         setError(t(($) => $.lessonRequests.alternativeNotAccepted));
         return;
       }
-    } else {
-      nextStep = { stage: next };
-      if (current) {
-        const temporal = await getTemporal();
-        const local = temporal.Instant.from(current.requested_start).toZonedDateTimeISO(timezone);
-        fresh.day = local.toPlainDate().toString();
-        fresh.time = local.toPlainTime().toString({ smallestUnit: "minute" });
-        fresh.instructorId = current.preferred_instructor_id ?? "";
-      }
-    }
+    } else if (next === "alternative") {
+      if (!current || !accountTimezone) return;
+      const temporal = await getTemporal();
+      const local = temporal.Instant.from(current.requested_start).toZonedDateTimeISO(
+        accountTimezone,
+      );
+      fresh.day = local.toPlainDate().toString();
+      fresh.time = local.toPlainTime().toString({ smallestUnit: "minute" });
+      fresh.instructorId = current.preferred_instructor_id ?? "";
+      nextStep = { stage: next, timezone: accountTimezone };
+    } else nextStep = { stage: next };
     form.reset({ draft: fresh }, { keepDefaultValues: true });
     setStep(nextStep);
   }
@@ -288,7 +295,7 @@ export function LessonRequestEditor({
     }
   }
   const unknown = t(($) => $.lessonRequests.unknown),
-    format = new Intl.DateTimeFormat("tr-TR", {
+    format = createDisplayDateTimeFormat({
       dateStyle: "medium",
       timeStyle: "short",
       timeZone: timezone,
@@ -313,7 +320,8 @@ export function LessonRequestEditor({
           (alternative) => alternative.state === (accepted ? "accepted" : "offered"),
         )
       : [];
-  const available = current && unresolved && command.state !== "saved" && !command.unavailable;
+  const available =
+    current && accountTimezone && unresolved && command.state !== "saved" && !command.unavailable;
   const eligible: { id: string; label: string; value: string }[] = [
     {
       id: "native",

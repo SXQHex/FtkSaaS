@@ -1,6 +1,8 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useBlocker } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { z } from "zod";
 import { XIcon } from "lucide-react";
 import { BackendError } from "../../lib/backend";
 import { showCompletionNotice } from "../../lib/completion-notice";
@@ -29,6 +31,7 @@ import {
 import {
   Field,
   FieldDescription,
+  FieldError,
   FieldGroup,
   FieldLabel,
   FieldLegend,
@@ -54,6 +57,7 @@ type Notice =
   | "saved-unread";
 export function StudioAgreementEditor({
   scope,
+  timezone: preferredTimezone,
   selectedId,
   personId,
   data,
@@ -62,6 +66,7 @@ export function StudioAgreementEditor({
   onLockChange,
 }: {
   scope: StudioScope;
+  timezone?: string;
   selectedId?: string;
   personId?: string;
   data: Pick<StudioViewData, "disciplines"> & {
@@ -71,8 +76,12 @@ export function StudioAgreementEditor({
   onClose: () => void;
   onLockChange: (value: boolean) => void;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const [draft, setDraft] = useState<AgreementDraft>();
+  const [draftTimezone, setDraftTimezone] = useState<string>();
+  const timezone = draftTimezone ?? preferredTimezone;
+  const [dateErrors, setDateErrors] = useState<Partial<Record<"from" | "until", string>>>({});
   const [base, setBase] = useState<AgreementVersionView>();
   const [history, setHistory] = useState<AgreementVersionView[]>([]);
   const [historyPerson, setHistoryPerson] = useState("");
@@ -102,6 +111,7 @@ export function StudioAgreementEditor({
   useEffect(() => {
     const controller = new AbortController();
     async function start() {
+      if (!timezone) return;
       const versions = personId
         ? await readStudioAgreements(
             { accountId, orgId, centerId },
@@ -112,8 +122,9 @@ export function StudioAgreementEditor({
         : [];
       const selected = selectedId ? versions.find((item) => item.id === selectedId) : undefined;
       if (selectedId && !selected) throw new Error("STUDIO_UNAVAILABLE");
-      const next = await agreementDraft(selected);
+      const next = await agreementDraft(timezone, selected);
       if (!controller.signal.aborted && mounted.current) {
+        setDraftTimezone(timezone);
         setBase(selected);
         setHistory(versions);
         setHistoryPerson(personId ?? "");
@@ -127,7 +138,7 @@ export function StudioAgreementEditor({
     return () => {
       controller.abort();
     };
-  }, [accountId, orgId, centerId, personId, selectedId]);
+  }, [accountId, orgId, centerId, personId, selectedId, timezone]);
   useEffect(() => {
     onLockChange(preventClose);
     return () => onLockChange(false);
@@ -143,7 +154,8 @@ export function StudioAgreementEditor({
     onClose();
   }
   function change(patch: Partial<AgreementDraft>) {
-    if (editable)
+    if (editable) {
+      if ("from" in patch || "until" in patch) setDateErrors({});
       setDraft((current) =>
         current
           ? {
@@ -153,17 +165,19 @@ export function StudioAgreementEditor({
             }
           : current,
       );
+    }
   }
   async function choosePredecessor(id: string) {
-    if (lock.current || preventClose) return;
+    if (lock.current || preventClose || !timezone) return;
     const selected = id ? history.find((item) => item.id === id) : undefined;
     if (id && (!selected || history.some((item) => item.supersedes_id === id))) return;
     lock.current = true;
     setBusy(true);
     try {
-      const next = await agreementDraft(selected);
+      const next = await agreementDraft(timezone, selected);
       if (mounted.current) {
         setBase(selected);
+        setDateErrors({});
         setDraft({ ...next, personId: selected?.person_id ?? historyPerson });
         setNotice("ready");
         requestAnimationFrame(() => summary.current?.focus());
@@ -181,6 +195,7 @@ export function StudioAgreementEditor({
     lock.current = true;
     setBusy(true);
     try {
+      if (!timezone) throw new Error("STUDIO_UNAVAILABLE");
       const versions = target ? await readStudioAgreements(scope, target) : [];
       const currentBase = base
         ? versions.find((item) => item.id === base.id)
@@ -188,13 +203,16 @@ export function StudioAgreementEditor({
           ? versions.find((item) => item.id === selectedId)
           : undefined;
       if ((base || (!draft && selectedId)) && !currentBase) throw new Error("STUDIO_UNAVAILABLE");
-      const next = reset || !draft ? await agreementDraft(currentBase) : undefined;
+      const next = reset || !draft ? await agreementDraft(timezone, currentBase) : undefined;
       await onRefresh();
       if (!mounted.current) return;
       setHistory(versions);
       setHistoryPerson(target ?? "");
       setBase(currentBase);
-      if (next) setDraft({ ...next, personId: currentBase?.person_id ?? target ?? "" });
+      if (next) {
+        setDateErrors({});
+        setDraft({ ...next, personId: currentBase?.person_id ?? target ?? "" });
+      }
       setNotice("ready");
     } catch {
       if (mounted.current) setNotice("read-error");
@@ -240,9 +258,10 @@ export function StudioAgreementEditor({
             data.instructors.find((item) => item.id === published.person_id)?.name ??
             t(($) => $.studio.instructor),
           version: published.version,
-          date: new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeZone: "UTC" }).format(
-            new Date(published.valid.starts_at),
-          ),
+          date: displayDateTime({
+            dateStyle: "medium",
+            timeZone: timezone,
+          }).format(new Date(published.valid.starts_at)),
         }),
       );
       onClose();
@@ -254,9 +273,10 @@ export function StudioAgreementEditor({
     setBusy(true);
     try {
       if (newDraft) {
-        if (!editable) return;
+        if (!editable || !timezone) return;
+        setDateErrors({});
         try {
-          pending.current = await agreementIntent(scope, newDraft, base);
+          pending.current = await agreementIntent(scope, newDraft, timezone, base);
         } catch (error) {
           if (mounted.current) {
             setNotice(
@@ -264,7 +284,23 @@ export function StudioAgreementEditor({
                 ? "approval-required"
                 : "invalid",
             );
-            requestAnimationFrame(() => summary.current?.focus());
+            const errors: Partial<Record<"from" | "until", string>> = {};
+            for (const issue of error instanceof z.ZodError ? error.issues : []) {
+              const field = issue.path[0];
+              if (field !== "from" && field !== "until") continue;
+              errors[field] =
+                issue.message === "from"
+                  ? t(($) => $.studio.agreementStartAfterPrevious)
+                  : issue.message === "until"
+                    ? t(($) => $.studio.agreementEndAfterStart)
+                    : t(($) => $.studio.agreementTimeInvalid);
+            }
+            setDateErrors(errors);
+            const field = errors.from ? "from" : errors.until ? "until" : undefined;
+            requestAnimationFrame(() => {
+              if (field) document.getElementById(`agreement-${field}`)?.focus();
+              else summary.current?.focus();
+            });
           }
           return;
         }
@@ -345,11 +381,17 @@ export function StudioAgreementEditor({
         if (!open) close();
       }}
     >
-      <SheetHeader className="relative pr-14">
-        <SheetTitle>{t(($) => $.studio.prepareAgreement)}</SheetTitle>
-        <SheetDescription>{t(($) => $.studio.agreementSheetDescription)}</SheetDescription>
+      <SheetHeader className="relative pr-16">
+        <SheetTitle className="leading-[1.4] tracking-[-0.01em] break-words">
+          {(personId &&
+            data.instructors.find((item) => item.id === (draft?.personId ?? personId))?.name) ??
+            t(($) => $.studio.prepareAgreement)}
+        </SheetTitle>
+        <SheetDescription className="leading-normal">
+          {t(($) => $.studio.agreementSheetDescription)}
+        </SheetDescription>
         <SheetClose
-          className="absolute top-4 right-4"
+          className="absolute top-4 right-5"
           variant="ghost"
           size="icon-sm"
           aria-label={t(($) => $.studio.close)}
@@ -360,7 +402,7 @@ export function StudioAgreementEditor({
       </SheetHeader>
       <form
         id="studio-agreement"
-        className="min-h-0 flex-1 overflow-y-auto px-5 py-5"
+        className="min-h-0 flex-1 overflow-y-auto px-5 py-4"
         aria-label={t(($) => $.studio.prepareAgreement)}
         aria-busy={busy}
         noValidate
@@ -422,7 +464,7 @@ export function StudioAgreementEditor({
               <p className="text-xs text-muted-foreground">
                 {t(($) => $.studio.agreementRequiredFields)}
               </p>
-              <Field className="gap-1.5">
+              <Field className="gap-1">
                 <FieldLabel htmlFor="agreement-person">{t(($) => $.studio.instructor)}</FieldLabel>
                 <NativeSelect
                   id="agreement-person"
@@ -459,7 +501,7 @@ export function StudioAgreementEditor({
                 {t(($) => $.studio.loadAgreementVersions)}
               </Button>
               {knownHistory && (
-                <Field className="gap-1.5">
+                <Field className="gap-1">
                   <FieldLabel htmlFor="agreement-predecessor">
                     {t(($) => $.studio.agreementPredecessor)}
                   </FieldLabel>
@@ -505,7 +547,7 @@ export function StudioAgreementEditor({
               )}
               <FieldSet disabled={!editable} className="gap-4">
                 <FieldLegend className="sr-only">{t(($) => $.studio.agreementTerms)}</FieldLegend>
-                <Field className="gap-1.5">
+                <Field className="gap-1">
                   <FieldLabel htmlFor="agreement-discipline">
                     {t(($) => $.studio.discipline)}
                   </FieldLabel>
@@ -531,7 +573,7 @@ export function StudioAgreementEditor({
                     ))}
                   </NativeSelect>
                 </Field>
-                <Field className="gap-1.5">
+                <Field className="gap-1">
                   <FieldLabel htmlFor="agreement-format">
                     {t(($) => $.studio.lessonFormat)}
                   </FieldLabel>
@@ -560,8 +602,8 @@ export function StudioAgreementEditor({
                     void loadProducts();
                   }}
                 />
-                <FieldGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]">
-                  <Field className="gap-1.5">
+                <FieldGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]">
+                  <Field className="gap-1">
                     <FieldLabel htmlFor="agreement-from">
                       {t(($) => $.studio.effectiveDate)}
                     </FieldLabel>
@@ -569,33 +611,36 @@ export function StudioAgreementEditor({
                       id="agreement-from"
                       name="from"
                       type="datetime-local"
-                      step="1"
+                      aria-invalid={Boolean(dateErrors.from)}
+                      aria-describedby={dateErrors.from ? "agreement-from-error" : undefined}
                       value={draft.from}
                       onChange={(event) => change({ from: event.target.value })}
                       required
-                      aria-describedby="agreement-utc-hint"
                     />
+                    {dateErrors.from && (
+                      <FieldError id="agreement-from-error">{dateErrors.from}</FieldError>
+                    )}
                   </Field>
-                  <Field className="gap-1.5">
+                  <Field className="gap-1">
                     <FieldLabel htmlFor="agreement-until">
-                      {t(($) => $.studio.validUntilUtc)}
+                      {t(($) => $.studio.agreementValidUntil)}
                     </FieldLabel>
                     <Input
                       id="agreement-until"
                       name="until"
                       type="datetime-local"
-                      step="1"
+                      aria-invalid={Boolean(dateErrors.until)}
+                      aria-describedby={dateErrors.until ? "agreement-until-error" : undefined}
                       value={draft.until}
                       onChange={(event) => change({ until: event.target.value })}
                       required
-                      aria-describedby="agreement-utc-hint"
                     />
+                    {dateErrors.until && (
+                      <FieldError id="agreement-until-error">{dateErrors.until}</FieldError>
+                    )}
                   </Field>
                 </FieldGroup>
-                <FieldDescription id="agreement-utc-hint" variant="hint">
-                  {t(($) => $.studio.utcValidity)}
-                </FieldDescription>
-                <Field className="gap-1.5">
+                <Field className="gap-1">
                   <FieldLabel htmlFor="agreement-reason">
                     {t(($) => $.studio.publishReason)}
                   </FieldLabel>

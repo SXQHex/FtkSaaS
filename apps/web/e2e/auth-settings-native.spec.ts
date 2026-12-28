@@ -484,7 +484,7 @@ test("E42 edits event capacity, payment and cancellation defaults without creati
   await form.getByLabel("Şablon adı", { exact: true }).fill("Atölye koşulları");
   await form.getByLabel(common.events.editor.nominal, { exact: true }).fill("8");
   await form.getByLabel(common.events.editor.maximum, { exact: true }).fill("12");
-  await form.getByLabel(common.events.editor.fee, { exact: true }).fill("15000");
+  await form.getByLabel(common.events.editor.fee, { exact: true }).fill("150,00");
   await form.getByLabel(common.events.editor.currency, { exact: true }).fill("TRY");
   await activate(form.getByLabel(common.events.editor.fullPayment, { exact: true }), "Space");
   await form.getByLabel(common.events.editor.cutoff, { exact: true }).fill("120");
@@ -495,7 +495,7 @@ test("E42 edits event capacity, payment and cancellation defaults without creati
   await activate(form.getByRole("button", { name: "Şablonu incele", exact: true }));
   expect(f.writes).toHaveLength(0);
   const review = page.getByRole("dialog");
-  await expect(review.getByText(/Atölye koşulları.*15000 TRY/)).toBeVisible();
+  await expect(review.getByText(/Atölye koşulları.*₺150,00/)).toBeVisible();
   await confirm(page);
   await expectCompletion(page, common.settings.completed.changes, review);
   expect(f.writes).toHaveLength(1);
@@ -550,7 +550,7 @@ test("E42 saves a weekly program template with exact clock and category capacity
   await activate(form.getByRole("button", { name: "Şablonu incele", exact: true }));
   expect(f.writes).toHaveLength(0);
   const review = page.getByRole("dialog");
-  await expect(review.getByText(/Cmt, Paz · 10:20:30 · 75 dk/)).toBeVisible();
+  await expect(review.getByText(/Cmt, Paz · 10:20 · 75 dk/)).toBeVisible();
   await confirm(page);
   await expectCompletion(page, common.settings.completed.changes, review);
   expect(f.writes[0]?.r).toMatchObject({
@@ -676,7 +676,7 @@ test("downgrade preserves the selected scope and period, then a stale Pro editor
   await activate(editor.getByRole("button", { name: "Teklifi incele", exact: true }));
   const review = page.getByRole("dialog");
   await expect(review.getByText("Geçerlilik tarihi", { exact: true })).toBeVisible();
-  await expect(review.getByText("1.01.2099 03:00", { exact: true })).toBeVisible();
+  await expect(review.getByText("1 Oca 2099 03:00", { exact: true })).toBeVisible();
   await expect(
     review.getByText(
       "Salon: Ana salon · Disiplin: Tango · Eğitmen: Sentetik personel · 0 öğrenci",
@@ -709,7 +709,7 @@ test("downgrade preserves the selected scope and period, then a stale Pro editor
   await activate(page.getByRole("tab", { name: "Anlaşmalar", exact: true }));
   await activate(page.getByRole("button", { name: /Sentetik personel/ }));
   const staleEditor = page.getByRole("dialog");
-  await staleEditor.getByLabel("Tutar (en küçük para birimi)", { exact: true }).fill("25000");
+  await staleEditor.getByLabel("Tutar", { exact: true }).fill("250");
   await staleEditor.locator("#agreement-from").fill("2099-01-01T12:00");
   await staleEditor.locator("#agreement-until").fill("2100-01-01T12:00");
   await staleEditor.locator("#agreement-reason").fill("Sentetik eski Pro sekmesi");
@@ -781,7 +781,7 @@ for (const target of [
     ).toBeDisabled();
     await expect(dialog.getByText("Korunacak merkez", { exact: true })).toBeVisible();
     await expect(dialog.getByText("İkinci merkez", { exact: true })).toBeVisible();
-    await expect(dialog.getByText("1.01.2099 03:00", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("1 Oca 2099 03:00", { exact: true })).toBeVisible();
     expect(f.writes).toHaveLength(0);
     const review = await confirm(page);
     await expectCompletion(page, common.settings.completed.downgrade, review);

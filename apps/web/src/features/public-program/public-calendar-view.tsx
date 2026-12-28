@@ -93,7 +93,6 @@ export function PublicCalendarView({
   rows,
   events,
   address,
-  timezone,
   disciplines,
   selected,
   onSelect,
@@ -112,7 +111,6 @@ export function PublicCalendarView({
   rows: PublicProgramRow[];
   events: PublicProgramRow[];
   address?: string;
-  timezone?: string;
   disciplines: { id: string; name: string }[];
   selected: string;
   onSelect: (value: string) => void;
@@ -130,11 +128,8 @@ export function PublicCalendarView({
 }) {
   const { t } = useTranslation();
   const groups = Map.groupBy(rows, (row) => row.day);
-  const showTimezone = timezone ? timezone !== "Europe/Istanbul" : rows.length + events.length > 0;
   const showEmpty =
     rows.length === 0 && (events.length === 0 || disciplines.length > 0 || selected);
-  const localZone = (row: PublicProgramRow) =>
-    row.timezone === timezone ? undefined : row.timezone;
   const dayLabel = (row: PublicProgramRow) =>
     row.today
       ? t(($) => $.publicProgram.today, { date: row.shortDate })
@@ -180,13 +175,6 @@ export function PublicCalendarView({
             {t(($) => $.publicProgram.applicationUnavailableHint)}
           </AlertDescription>
         </Alert>
-      )}
-      {showTimezone && !error && (
-        <p className="text-sm text-muted-foreground">
-          {timezone
-            ? t(($) => $.publicProgram.timezone, { timezone })
-            : t(($) => $.publicProgram.mixedTimezones)}
-        </p>
       )}
       {loading ? (
         <div aria-busy="true" aria-label={t(($) => $.publicProgram.loading)} className="grid gap-4">
@@ -252,9 +240,7 @@ export function PublicCalendarView({
                           <div className="min-w-0 wrap-anywhere">
                             <h3 className="text-sm/normal font-medium">{row.title}</h3>
                             <p className="mt-0.5 text-[0.8125rem]/normal text-muted-foreground">
-                              {[row.venue, row.instructor, localZone(row)]
-                                .filter(Boolean)
-                                .join(" · ")}
+                              {[row.venue, row.instructor].filter(Boolean).join(" · ")}
                             </p>
                             {row.conditions && (
                               <p className="mt-0.5 text-[0.8125rem]/normal">{row.conditions}</p>
@@ -297,7 +283,7 @@ export function PublicCalendarView({
                       </time>
                       {" - "}
                       <time dateTime={event.endsAt}>{event.end}</time>
-                      {[event.venue, event.instructor, localZone(event)]
+                      {[event.venue, event.instructor]
                         .filter(Boolean)
                         .map((part) => " · " + part)
                         .join("")}

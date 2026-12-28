@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useBlocker, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -8,8 +9,10 @@ import { capturePrivateReadback, clearPrivateQueries } from "../../lib/cache-inv
 import { Button } from "@ftksaas/ui/components/button";
 import type { StudioScope } from "./studio";
 import { ResourceLifecycleDialog } from "./resource-lifecycle-dialog";
+import { formatAvailabilityHours, formatAvailabilityPeriod } from "./availability-presentation";
 import {
   readResourceLifecycle,
+  canRunResourceLifecycle,
   resourceLifecycleIntent,
   writeResourceLifecycle,
   rereadResourceLifecycle,
@@ -28,15 +31,6 @@ type Notice =
   | "rejected"
   | "saved-unread"
   | "saved";
-const weekdays = [
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-  "sunday",
-] as const;
 export function ResourceLifecycleController({
   scope,
   selection,
@@ -52,7 +46,9 @@ export function ResourceLifecycleController({
   onLockChange: (value: boolean) => void;
   onRefresh: () => Promise<void>;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
+  const decision = selection.kind === "closure" ? selection.decision : undefined;
   const router = useRouter();
   const queries = useQueryClient();
   const [base, setBase] = useState<ResourceLifecycleBase>();
@@ -104,7 +100,7 @@ export function ResourceLifecycleController({
         ).finally(assertCurrent);
         if (!controller.signal.aborted) {
           setBase(next);
-          setNotice(next.active ? "ready" : "closed");
+          setNotice(canRunResourceLifecycle(next) ? "ready" : "closed");
         }
       } catch (failure) {
         if (!controller.signal.aborted && !initialAccessLost(failure)) setNotice("read-error");
@@ -133,7 +129,7 @@ export function ResourceLifecycleController({
         setBase(next);
         setReason("");
         setError(undefined);
-        setNotice(next.active ? "ready" : "closed");
+        setNotice(canRunResourceLifecycle(next) ? "ready" : "closed");
       }
     } catch (failure) {
       if (mounted.current && !accessLost(failure)) {
@@ -196,11 +192,13 @@ export function ResourceLifecycleController({
   }
   useCompletion(
     notice === "saved"
-      ? t(($) =>
-          selection.kind === "rule"
+      ? t(($) => {
+          if (decision === "approve") return $.studio.completed.leaveApproved;
+          if (decision === "reject") return $.studio.completed.leaveRejected;
+          return selection.kind === "rule"
             ? $.studio.completed.ruleRetired
-            : $.studio.completed.closureCancelled,
-        )
+            : $.studio.completed.closureCancelled;
+        })
       : undefined,
     onClose,
   );
@@ -212,22 +210,25 @@ export function ResourceLifecycleController({
     const rule = current.values.rule;
     facts.push({
       label: t(($) => $.studio.period),
-      value: `${rule.valid_from} – ${rule.valid_until ?? t(($) => $.studio.noEndDate)}`,
+      value: formatAvailabilityPeriod(t, rule.valid_from, rule.valid_until),
     });
     facts.push({
       label: t(($) => $.studio.availability),
-      value: `${rule.weekdays.map((day) => (weekdays[day - 1] ? t(($) => $.studio.days[weekdays[day - 1]!]) : "")).join(", ")} · ${rule.local_start}–${rule.local_end}`,
+      value: formatAvailabilityHours(t, rule),
     });
-    if (timezone) facts.push({ label: t(($) => $.studio.lifecycle.timezone), value: timezone });
-  } else if (current?.operation === "availability_exception_save_v1" && current.values.interval) {
-    const format = new Intl.DateTimeFormat("tr-TR", {
-      timeZone: timezone ?? "UTC",
+  } else if (
+    current?.operation === "availability_exception_save_v1" &&
+    current.values.interval &&
+    timezone
+  ) {
+    const format = displayDateTime({
+      timeZone: timezone,
       dateStyle: "medium",
       timeStyle: "short",
     });
     facts.push({
       label: t(($) => $.studio.period),
-      value: `${format.format(new Date(current.values.interval.starts_at))} – ${format.format(new Date(current.values.interval.ends_at))} (${timezone ?? "UTC"})`,
+      value: `${format.format(new Date(current.values.interval.starts_at))} – ${format.format(new Date(current.values.interval.ends_at))}`,
     });
   }
   const message =
@@ -242,15 +243,19 @@ export function ResourceLifecycleController({
             : notice === "stale"
               ? t(($) => $.access.stale)
               : notice === "closed"
-                ? selection.kind === "rule"
-                  ? t(($) => $.studio.lifecycle.closed)
-                  : t(($) => $.studio.lifecycle.cancelled)
+                ? t(($) => {
+                    if (decision) return $.studio.lifecycle.leaveDecided;
+                    return selection.kind === "rule"
+                      ? $.studio.lifecycle.closed
+                      : $.studio.lifecycle.cancelled;
+                  })
                 : notice === "rejected"
                   ? t(($) => $.studio.resourceRejected)
                   : t(($) => $.studio.resourceReadError);
   return (
     <ResourceLifecycleDialog
       kind={selection.kind}
+      decision={decision}
       facts={facts}
       reason={reason}
       onReason={(value) => {

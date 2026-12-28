@@ -1,3 +1,4 @@
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -62,7 +63,7 @@ export function SettingsInvoiceHistory({
   const invalid =
     new Set(rows.map((row) => row.id)).size !== rows.length ||
     (!!cursor && history.data?.pageParams.includes(cursor));
-  const date = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeZone: "UTC" });
+  const date = createDisplayDateTimeFormat({ dateStyle: "medium", timeZone: "UTC" });
   return (
     <CardContent className="space-y-3 border-t pt-4">
       <h3 className="text-sm font-semibold">{t(($) => $.settings.invoices.history)}</h3>

@@ -1,3 +1,5 @@
+import { categoryCount } from "@/lib/booking-categories";
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useForm, useStore } from "@tanstack/react-form";
 import { memberReservationKeys } from "../member-reservations/member-reservations-query";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -53,6 +55,7 @@ export function MemberClassEditor({
   onLockChange: (locked: boolean) => void;
   onAccessLost: (cause: unknown) => boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const [initial] = useState<SessionBookingDraft>(() => ({
     query: "",
@@ -138,7 +141,7 @@ export function MemberClassEditor({
     action === "join" ||
     (action === "book" &&
       !!draft.category &&
-      before.capacity.category_remaining?.[draft.category] === 0);
+      categoryCount(before.capacity.category_remaining, draft.category) === 0);
   const targetAction = joining ? "join" : action;
   const label =
     targetAction === "book"
@@ -175,7 +178,7 @@ export function MemberClassEditor({
       if (mounted.current) setPreparing(false);
     }
   }
-  const date = new Intl.DateTimeFormat("tr-TR", {
+  const date = displayDateTime({
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: timezone,

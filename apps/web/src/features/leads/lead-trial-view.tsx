@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useTranslation } from "react-i18next";
 import type { CrmTrialProductDiscovery, CrmTrialHistoryDiscovery } from "@ftksaas/api-contracts";
 import { formatMinorAmount } from "../../lib/money";
@@ -96,9 +97,10 @@ export function TrialHistory({
   rows: CrmTrialHistoryDiscovery[];
   timezone: string;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const date = (value: string) =>
-    new Intl.DateTimeFormat("tr-TR", {
+    displayDateTime({
       dateStyle: "short",
       timeStyle: "short",
       timeZone: timezone,

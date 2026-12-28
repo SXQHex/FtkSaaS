@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { PendingButton } from "../../components/completion-notice";
 import { XIcon } from "lucide-react";
 import { resourceSchema, type ResourceDraft, type ResourceKind } from "./studio";
-import type { StudioClass } from "./studio-view";
 import {
   Sheet,
   SheetHeader,
@@ -34,7 +33,6 @@ export function StudioResourceForm({
   selection,
   initial,
   disciplines,
-  classMeta,
   busy = false,
   locked = false,
   preventClose = false,
@@ -48,7 +46,6 @@ export function StudioResourceForm({
   selection: ResourceSelection;
   initial: ResourceDraft;
   disciplines: { id: string; name: string; disabled?: boolean }[];
-  classMeta?: StudioClass;
   busy?: boolean;
   locked?: boolean;
   preventClose?: boolean;
@@ -101,11 +98,17 @@ export function StudioResourceForm({
       }}
       showCloseButton={false}
     >
-      <SheetHeader className="relative pr-14">
-        <SheetTitle>{title}</SheetTitle>
-        <SheetDescription>{t(($) => $.studio.sheetDescription)}</SheetDescription>
+      <SheetHeader className="relative pr-16">
+        <SheetTitle className="leading-[1.4] tracking-[-0.01em] break-words">
+          {selection.id ? initial.name || title : title}
+        </SheetTitle>
+        {kind === "class" && (
+          <SheetDescription className="leading-normal">
+            {t(($) => $.studio.programFieldsHint)}
+          </SheetDescription>
+        )}
         <SheetClose
-          className="absolute top-4 right-4"
+          className="absolute top-4 right-5"
           variant="ghost"
           size="icon-sm"
           aria-label={t(($) => $.studio.close)}
@@ -120,7 +123,7 @@ export function StudioResourceForm({
         aria-label={title}
         aria-busy={busy}
         noValidate
-        className="min-h-0 flex-1 overflow-y-auto px-5 py-5"
+        className="min-h-0 flex-1 overflow-y-auto px-5 py-4"
         onSubmit={(event) => {
           event.preventDefault();
           void form.handleSubmit();
@@ -131,7 +134,7 @@ export function StudioResourceForm({
           <form.Field name="name">
             {(field) => (
               <Field
-                className="gap-1.5"
+                className="gap-1"
                 data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
               >
                 <FieldLabel htmlFor={`${kind}-name`}>
@@ -162,49 +165,38 @@ export function StudioResourceForm({
           </form.Field>
           {kind === "room" ? (
             <>
-              <FieldGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))]">
-                <form.Field name="capacity">
-                  {(field) => (
-                    <Field
-                      className="gap-1.5"
-                      data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
-                    >
-                      <FieldLabel htmlFor="room-capacity">
-                        {t(($) => $.studio.capacity)} <span aria-hidden="true">*</span>
-                      </FieldLabel>
-                      <Input
-                        type="number"
-                        min={0}
-                        id="room-capacity"
-                        name="capacity"
-                        value={field.state.value}
-                        onChange={(event) => field.handleChange(event.target.value)}
-                        onBlur={field.handleBlur}
-                        required
-                        disabled={disabled}
-                        aria-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
-                        aria-describedby={
-                          field.state.meta.isTouched && !field.state.meta.isValid
-                            ? "room-capacity-error"
-                            : undefined
-                        }
-                      />
-                      {field.state.meta.isTouched && !field.state.meta.isValid && (
-                        <FieldError id="room-capacity-error" errors={field.state.meta.errors} />
-                      )}
-                    </Field>
-                  )}
-                </form.Field>
-                <Field className="gap-1.5">
-                  <FieldLabel htmlFor="room-usage">{t(($) => $.studio.usage)}</FieldLabel>
-                  <NativeSelect id="room-usage" className="w-full" disabled>
-                    <option>—</option>
-                  </NativeSelect>
-                  <FieldDescription variant="hint">
-                    {t(($) => $.studio.roomUsageHint)}
-                  </FieldDescription>
-                </Field>
-              </FieldGroup>
+              <form.Field name="capacity">
+                {(field) => (
+                  <Field
+                    className="gap-1"
+                    data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
+                  >
+                    <FieldLabel htmlFor="room-capacity">
+                      {t(($) => $.studio.capacity)} <span aria-hidden="true">*</span>
+                    </FieldLabel>
+                    <Input
+                      type="number"
+                      min={0}
+                      id="room-capacity"
+                      name="capacity"
+                      value={field.state.value}
+                      onChange={(event) => field.handleChange(event.target.value)}
+                      onBlur={field.handleBlur}
+                      required
+                      disabled={disabled}
+                      aria-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
+                      aria-describedby={
+                        field.state.meta.isTouched && !field.state.meta.isValid
+                          ? "room-capacity-error"
+                          : undefined
+                      }
+                    />
+                    {field.state.meta.isTouched && !field.state.meta.isValid && (
+                      <FieldError id="room-capacity-error" errors={field.state.meta.errors} />
+                    )}
+                  </Field>
+                )}
+              </form.Field>
               <form.Field name="active">
                 {(field) => (
                   <Field orientation="horizontal">
@@ -240,57 +232,10 @@ export function StudioResourceForm({
             </>
           ) : (
             <>
-              <FieldGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))]">
-                <Field className="gap-1.5">
-                  <FieldLabel htmlFor="class-duration">{t(($) => $.studio.duration)}</FieldLabel>
-                  <NativeSelect
-                    id="class-duration"
-                    className="w-full"
-                    value={classMeta?.duration ?? ""}
-                    disabled
-                  >
-                    <option value="">—</option>
-                    {[
-                      ...new Set([
-                        45,
-                        60,
-                        75,
-                        90,
-                        120,
-                        ...(classMeta?.duration ? [classMeta.duration] : []),
-                      ]),
-                    ]
-                      .sort((a, b) => a - b)
-                      .map((value) => (
-                        <option key={value} value={value}>
-                          {t(($) => $.studio.minutes, { count: value })}
-                        </option>
-                      ))}
-                  </NativeSelect>
-                </Field>
-                <Field className="gap-1.5">
-                  <FieldLabel htmlFor="class-capacity">{t(($) => $.studio.capacity)}</FieldLabel>
-                  <Input
-                    id="class-capacity"
-                    type="number"
-                    value={classMeta?.capacity ?? ""}
-                    disabled
-                  />
-                </Field>
-              </FieldGroup>
-              <Field className="gap-1.5">
-                <FieldLabel htmlFor="class-room">{t(($) => $.studio.defaultRoom)}</FieldLabel>
-                <NativeSelect className="w-full" id="class-room" disabled>
-                  <option>{classMeta?.room ?? t(($) => $.studio.chooseRoom)}</option>
-                </NativeSelect>
-                <FieldDescription variant="hint">
-                  {t(($) => $.studio.programFieldsHint)}
-                </FieldDescription>
-              </Field>
               <form.Field name="disciplineId">
                 {(field) => (
                   <Field
-                    className="gap-1.5"
+                    className="gap-1"
                     data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
                   >
                     <FieldLabel htmlFor="class-discipline">

@@ -873,11 +873,6 @@ export function SettingsView({
                                 (key) => card.key !== "plan-billing" || Boolean(data.fields?.[key]),
                               )
                             )}
-                            {card.key === "ay-genel" && (
-                              <p className="mt-4 text-xs text-muted-foreground">
-                                {t(($) => $.settings.timezoneHint)}
-                              </p>
-                            )}
                             {card.key === "ay-salon" && (
                               <p className="mt-4 text-xs text-muted-foreground">
                                 {t(($) => $.settings.roomHint)}

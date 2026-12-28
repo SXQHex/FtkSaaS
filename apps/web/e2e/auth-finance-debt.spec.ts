@@ -122,7 +122,7 @@ async function setup(
   await expect(panel).toHaveAccessibleName(
     action === "offset" ? "Üye alacağını kullan" : "Borcu düzelt",
   );
-  await panel.getByLabel("Tutar (para biriminin alt birimi)", { exact: true }).fill("10000");
+  await panel.getByLabel("Tutar", { exact: true }).fill("100");
   if (action === "adjust")
     await panel.getByLabel("Gerekçe", { exact: true }).fill("Synthetic debt correction");
   return { panel, writes, authorities };

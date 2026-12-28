@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { getTemporal } from "@/lib/temporal";
-import { scheduleTimeChoices, ScheduleTimeError } from "../schedule/schedule-time";
+import {
+  scheduleOffsetDisplayChoices,
+  scheduleTimeChoices,
+  ScheduleTimeError,
+} from "../schedule/schedule-time";
 
 export type LeadActivityAction = "add" | "complete" | "reschedule";
 /** Who the current person is for the center's leads; the server repeats every check. */
@@ -64,7 +68,7 @@ export async function resolveLeadActivityDue(timezone: string, due: string, dueO
     throw new ScheduleTimeError("SCHEDULE_TIME_AMBIGUOUS", [
       {
         date: day,
-        choices: choices.offsets.map((offset) => ({ id: offset, label: `UTC${offset}` })),
+        choices: scheduleOffsetDisplayChoices(choices.offsets, time),
       },
     ]);
   return selected.toInstant().toString();

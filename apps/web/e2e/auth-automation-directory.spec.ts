@@ -771,7 +771,7 @@ test("WF16 email effect shows distinct permissions and the published local cutof
   await activate(page.getByRole("button", { name: "Otomasyon ekle", exact: true }));
   const automation = page.getByRole("dialog", { name: "Otomasyon ekle" });
   await expect(automation).toContainText(
-    /Sentetik sessiz saat için sessiz saat bitişi.*15:00.*Europe\/Istanbul/,
+    "Sentetik sessiz saat için sessiz saat bitişi 4 Kas 2026 15:00.",
   );
   expect(
     state.reads.some(({ key }) => key.discovery === "preview" && key.include_email_effect === true),
