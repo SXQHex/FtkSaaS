@@ -33,6 +33,7 @@ Bu işler bütün korumalı ekranları etkiler ve bir kez yapılır. Talep, ekra
 - [ ] **G4 · Kısmi hata.** Toplu istekte bir okumanın reddi veya hatası yalnız kendi bölümünde görünür. Hesap okuması bu kuralın istisnasıdır, G2 uygulanır. Normal açılışta `TEMPORARY_FAILURE` görülürse istek bölünür.
 - [ ] **G5 · Ölçüm.** Aynı gezinti önce ve sonra ölçülür. İstek sayısı, ilk içeriğin ve son verinin geliş süresi yan yana yazılır. Süresi uzayan ekranda birleştirme yeniden değerlendirilir.
 - [ ] **G6 · Hata sonrası deneme.** Bütün ekran okumaları [geçici hata kuralını](development.md#minimum-sorgu-ile-doğruluk-kabulü) ortak bir tanımdan kullanır: bütün katmanların toplamında bir otomatik deneme, korunan içerik ve satır sonunda kırmızı yineleme ikonu. `readTogether` içindeki ayrı yineleme kaldırılır. Testler geçici hatada içeriğin kaldığını, aynı okumanın en çok iki kez istendiğini, güncel veri gerektiren işlemin kapalı kaldığını ve yetki reddinde içeriğin hemen gizlendiğini doğrular.
+- [ ] **G7 · Bir kez oku.** Ortak açılış verisi [tazelik kuralına](development.md#minimum-sorgu-ile-doğruluk-kabulü) uyar. Kabul: ilk açılıştan sonraki 5 dakikada on sayfa arasında gezinince bu okumalar için yeni istek gitmez ve sayfa onları beklemez. Testler süre dolunca arka planda tek yenilemeyi, yetki reddi ve rol değişiminde hemen yeniden okumayı, hesap değişiminde eski verinin gizlendiğini doğrular.
 
 ### İçerik kaybolmuyor
 
