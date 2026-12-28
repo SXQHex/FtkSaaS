@@ -14,8 +14,10 @@ async function fixture(
   page: Page,
   mode: "normal" | "unknown" | "denied" | "directory" | "mismatched-approval-ack" = "normal",
   requestOverrides: Partial<LessonRequestView> = {},
+  accountTimezone?: string,
 ) {
-  await mockStudio(page);
+  const { native } = await mockStudio(page);
+  if (accountTimezone) native.timeZoneName = accountTimezone;
   const detail: LessonRequestView = {
     id: requestId,
     center_id: I.center,
@@ -390,7 +392,7 @@ test("unknown request outcome locks closing and recovers receipt without another
   await expectCompletion(page, "Talep reddedildi, üyeye iletildi", sheet);
   expect(state.writes).toHaveLength(1);
 });
-test("alternative submission uses center timezone and never approves automatically", async ({
+test("offering an alternative waits for the member and never approves automatically", async ({
   page,
 }) => {
   const state = await fixture(page);
@@ -415,6 +417,29 @@ test("alternative submission uses center timezone and never approves automatical
   await expect(sheet.getByText(/Önerilen saat .*13:00.*14:00/)).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Onayla", exact: true })).toBeDisabled();
   expect(state.writes).toHaveLength(1);
+});
+test("alternative time is initialized and submitted in the account timezone", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-11-30T18:00:00Z"));
+  const state = await fixture(
+    page,
+    "normal",
+    { requested_start: "2026-12-01T02:00:00Z" },
+    "America/New_York",
+  );
+  const sheet = await open(page);
+  await activate(sheet.getByRole("button", { name: "Alternatif öner", exact: true }));
+  await expect(sheet.getByLabel("Gün", { exact: true })).toHaveValue("2026-11-30");
+  const start = sheet.getByLabel("Başlangıç", { exact: true });
+  await expect(start).toHaveValue("21:00");
+  await start.fill("22:00");
+  await activate(sheet.getByRole("button", { name: "Alternatifi gönder", exact: true }));
+  await expectCompletion(page, "Alternatif üyeye gönderildi", sheet);
+
+  expect(state.writes).toHaveLength(1);
+  expect(state.writes[0]?.alternatives).toEqual([
+    { interval: { starts_at: "2026-12-01T03:00:00Z", ends_at: "2026-12-01T04:00:00Z" } },
+  ]);
+  expect(state.detail.reservation_id).toBeNull();
 });
 test("new session approval shows the accepted alternative time and assigned instructor", async ({
   page,

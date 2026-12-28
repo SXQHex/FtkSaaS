@@ -387,7 +387,7 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 - [ ] **[Bugün](../design-reference/index.html#egt-bugun)** · `/instructor/today`.
   - [ ] Bugünkü seanslar ve haftanın sonraki seansları bölümlerini, seans satırı bilgilerini, durumları, boş listeleri ve Haftalık programım bağlantısını karşılaştır.
   - [ ] Stüdyo saatinde gün ayrımını, etkin dile göre hafta sınırını ve yalnız yetkili atamalara ait seansların doğru ayrıntıya açılmasını doğrula. [WF03](../../../docs/workflows.md#wf03)
-  - **Fark kaydı.** Gün sınırı merkez saatine, hafta başlangıcı etkin arayüz diline bağlı. Durum ve seans eylemi merkezde yayımlanan yoklama penceresi ile canlı okumadan gelir. [Tarayıcı regresyonu](../e2e/auth-instructor-flows.spec.ts)
+  - **Fark kaydı.** Görünen gün, seans grupları ve takvim sorgusu [hesap saat dilimini](development.md#tarih-saat-ve-tutar-görünümü) kullanır. Hafta başlangıcı etkin arayüz diline bağlı. Durum ve seans eylemi merkezde yayımlanan yoklama penceresi ile canlı okumadan gelir. [Tarayıcı regresyonu](../e2e/auth-instructor-flows.spec.ts)
 
 - [ ] **[Programım](../design-reference/index.html#egt-program)** · `/instructor/schedule`.
   - [ ] Hafta başlığı, gün sırası, önceki/sonraki ve Bu hafta eylemleri, seans kartları, boş gün ve mobil kaydırmayı karşılaştır.
@@ -409,7 +409,7 @@ Her sayfanın kontrol listesi [ortak kabul ölçütleriyle](#ortak-sayfa-kabul-k
 - [ ] **[Dersler](../design-reference/index.html#m-dersler)** · `/member/classes`.
   - [ ] Hafta gezinmesi ve gün grupları, sıradaki ders, rezervasyon kuralı notu ve ders satırındaki saat, eğitmen, salon, durum ve eylemleri karşılaştır.
   - [ ] Türkçe ve `en-US` hafta sınırlarını, kayıt, bekleme sırası ve yer teklifi durumlarını test et. Hak, borç, belge, zaman ve kapasite engellerini güncel yetkili sonuçla doğrula. [WF06](../../../docs/workflows.md#wf06) · [WF19](../../../docs/workflows.md#wf19)
-  - **Fark kaydı.** Hafta başlangıcı etkin arayüz dilinden, yerel sınırlar merkez saat diliminden gelir. Sıradaki ders, yetkili üye özeti ve eşleşen takvim kaydıyla gösterilir. Sayfanın altındaki kural notu her dersin güncel veya rezervasyona sabitlenmiş koşullarına yönlendirir. Genel bir saat veya gün eşiği varsayılmaz. [Tarayıcı regresyonu](../e2e/auth-member-classes.spec.ts)
+  - **Fark kaydı.** Hafta başlangıcı etkin arayüz dilinden, yerel sınırlar [hesap saat diliminden](development.md#tarih-saat-ve-tutar-görünümü) gelir. Sıradaki ders, yetkili üye özeti ve eşleşen takvim kaydıyla gösterilir. Sayfanın altındaki kural notu her dersin güncel veya rezervasyona sabitlenmiş koşullarına yönlendirir. Genel bir saat veya gün eşiği varsayılmaz. [Tarayıcı regresyonu](../e2e/auth-member-classes.spec.ts)
 
 - [ ] **[Rezervasyonlarım](../design-reference/index.html#m-rez)** · `/member/reservations`.
   - [ ] Yaklaşan, Bekleme listesi ve Geçmiş bölümlerindeki satır sırasını, tarih ve durumları, sıra/teklif bilgisini ve boş bölüm bağlantılarını karşılaştır.

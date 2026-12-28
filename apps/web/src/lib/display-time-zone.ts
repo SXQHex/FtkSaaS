@@ -1,10 +1,16 @@
 import { createContext, useCallback, useContext } from "react";
 import { createDisplayDateTimeFormat } from "./display-date-time";
 
-export const DisplayTimeZone = createContext<string | undefined>(undefined);
+// null means an authenticated account's preference is still loading.
+export const DisplayTimeZone = createContext<string | null | undefined>(undefined);
 
 export function useDisplayTimeZone() {
-  return useContext(DisplayTimeZone);
+  return useContext(DisplayTimeZone) ?? undefined;
+}
+
+export function useReadyDisplayTimeZone(fallback?: string) {
+  const timeZone = useContext(DisplayTimeZone);
+  return timeZone === null ? undefined : (timeZone ?? fallback);
 }
 
 export function useDisplayDateTimeFormat() {

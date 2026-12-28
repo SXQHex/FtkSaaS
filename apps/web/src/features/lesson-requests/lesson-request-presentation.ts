@@ -1,6 +1,6 @@
 import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 export function lessonRequestDateFormat(timeZone: string) {
-  const weekday = new Intl.DateTimeFormat("tr-TR", { weekday: "short", timeZone });
+  const weekday = createDisplayDateTimeFormat({ weekday: "short", timeZone });
   const day = createDisplayDateTimeFormat({
     day: "numeric",
     month: "short",

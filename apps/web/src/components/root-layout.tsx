@@ -15,7 +15,7 @@ import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { Outlet, useRouter, useRouterState } from "@tanstack/react-router";
 import { DisplayTimeZone } from "../lib/display-time-zone";
 import { accountQuery } from "../features/auth/account-query";
-import { accountTimeZone } from "../features/account/appearance";
+import { settledAccountTimeZone } from "../features/account/appearance";
 import { useAccountAppearanceQuery } from "../features/account/use-account-appearance";
 import { useAuthSession } from "../features/auth/use-auth-session";
 import { calendarSessionReturn } from "../features/auth/calendar-session-return";
@@ -75,7 +75,8 @@ export function RootLayout() {
     combine: (results) => results.find((result) => result.data)?.data?.id,
   });
   const appearance = useAccountAppearanceQuery(authReady && authUserId ? accountId : undefined);
-  const displayTimeZone = authUserId && accountId ? accountTimeZone(appearance.data) : undefined;
+  const displayTimeZone =
+    authUserId && accountId ? (settledAccountTimeZone(appearance) ?? null) : undefined;
   // These screens have no domain account Query; MFA/recovery still enforce
   // native session and assurance in their own Router beforeLoad guards.
   const unscopedRoute = isUnscopedPath(pathname);

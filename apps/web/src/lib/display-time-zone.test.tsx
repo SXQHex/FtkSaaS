@@ -1,6 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
-import { DisplayTimeZone, useDisplayDateTimeFormat } from "./display-time-zone";
+import {
+  DisplayTimeZone,
+  useDisplayDateTimeFormat,
+  useReadyDisplayTimeZone,
+} from "./display-time-zone";
 
 function Clock() {
   const display = useDisplayDateTimeFormat();
@@ -29,4 +33,27 @@ it("reformats mounted timestamp displays when the account timezone changes", () 
     </DisplayTimeZone>,
   );
   expect(screen.getByText("24 Şub 2026 07:26")).toBeVisible();
+});
+
+it("waits for the account timezone before using a fallback calendar boundary", () => {
+  function CalendarZone() {
+    return <output>{useReadyDisplayTimeZone("Europe/Istanbul") ?? "Bekleniyor"}</output>;
+  }
+
+  const { rerender } = render(
+    <DisplayTimeZone value={null}>
+      <CalendarZone />
+    </DisplayTimeZone>,
+  );
+  expect(screen.getByText("Bekleniyor")).toBeVisible();
+
+  rerender(
+    <DisplayTimeZone value="America/New_York">
+      <CalendarZone />
+    </DisplayTimeZone>,
+  );
+  expect(screen.getByText("America/New_York")).toBeVisible();
+
+  rerender(<CalendarZone />);
+  expect(screen.getByText("Europe/Istanbul")).toBeVisible();
 });

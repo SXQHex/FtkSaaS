@@ -14,7 +14,7 @@ import {
 } from "../session-detail/session-detail-read";
 import { readStudioResource } from "../studio/studio";
 export type OverviewSession = Extract<ScheduleReadItem, { type: "session" }>;
-export async function overviewDay(timezone: string, now: string, displayTimeZone = timezone) {
+export async function overviewDay(timezone: string, now: string) {
   const T = await getTemporal(),
     local = T.Instant.from(now).toZonedDateTimeISO(timezone),
     start = local.startOfDay();
@@ -23,7 +23,7 @@ export async function overviewDay(timezone: string, now: string, displayTimeZone
     day: "numeric",
     month: "short",
     year: "numeric",
-    timeZone: displayTimeZone,
+    timeZone: timezone,
   });
   return {
     interval: {
@@ -33,7 +33,7 @@ export async function overviewDay(timezone: string, now: string, displayTimeZone
     date: date.format(new Date(now)),
     now: createDisplayDateTimeFormat({
       timeStyle: "short",
-      timeZone: displayTimeZone,
+      timeZone: timezone,
     }).format(new Date(now)),
   };
 }
@@ -42,9 +42,8 @@ export async function readOverviewDay(
   timezone: string,
   now = new Date().toISOString(),
   context?: AccountReadContext,
-  displayTimeZone = timezone,
 ) {
-  const period = await overviewDay(timezone, now, displayTimeZone),
+  const period = await overviewDay(timezone, now),
     result = await readScheduleRange(scope, period.interval, undefined, undefined, context, {
       managementLabels: true,
     });

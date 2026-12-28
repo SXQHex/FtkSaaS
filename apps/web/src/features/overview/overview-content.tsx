@@ -1,4 +1,5 @@
-import { useDisplayDateTimeFormat, useDisplayTimeZone } from "../../lib/display-time-zone";
+import { useReadyDisplayTimeZone } from "../../lib/display-time-zone";
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -22,8 +23,6 @@ export function OverviewContent({
   onLockChange: (locked: boolean) => void;
   preservePending?: boolean;
 }) {
-  const displayDateTime = useDisplayDateTimeFormat();
-  const displayTimeZone = useDisplayTimeZone();
   const { t } = useTranslation(),
     navigate = useNavigate(),
     router = useRouter();
@@ -33,15 +32,18 @@ export function OverviewContent({
     (!workspace.isError || preservePending) && workspace.data?.selected?.id === scope.orgId
       ? workspace.data.centers.find((c) => c.id === scope.centerId && c.accessible)
       : undefined;
+  const timezone = useReadyDisplayTimeZone(center?.timezone);
   const program = useQuery({
-    queryKey: [...scheduleCacheKeys.overview(scope), center?.timezone, displayTimeZone],
-    queryFn: (context) =>
-      readOverviewDay(scope, center!.timezone, undefined, context, displayTimeZone),
-    enabled: !!center && hasCenterPermission(workspace.data, scope.centerId, "schedule.read"),
+    queryKey: [...scheduleCacheKeys.overview(scope), timezone],
+    queryFn: (context) => readOverviewDay(scope, timezone!, undefined, context),
+    enabled:
+      !!center &&
+      !!timezone &&
+      hasCenterPermission(workspace.data, scope.centerId, "schedule.read"),
     retry: false,
     refetchInterval: 60_000,
   });
-  const entries = !program.isError ? program.data?.sessions : undefined;
+  const entries = center && !program.isError ? program.data?.sessions : undefined;
   const selected =
     entries?.find((row) => row.session.id === chosen) ??
     entries?.find((row) => row.session.id === program.data?.nextId);
@@ -96,8 +98,8 @@ export function OverviewContent({
     for (const cause of [workspace.error, program.error, labels.error, members.error])
       if (cause) accessLost(cause);
   }, [workspace.error, program.error, labels.error, members.error, accessLost]);
-  const date = center
-      ? displayDateTime({ timeStyle: "short", timeZone: center.timezone })
+  const date = timezone
+      ? createDisplayDateTimeFormat({ timeStyle: "short", timeZone: timezone })
       : undefined,
     unknown = t(($) => $.sessionDetail.unknown);
   const rows = entries?.map((row) => {
@@ -145,7 +147,7 @@ export function OverviewContent({
         now={program.data?.now ?? ""}
         clockIndex={program.data?.clockIndex ?? 0}
         lessons={rows ?? null}
-        loading={!!center && program.isLoading}
+        loading={!!center && (!timezone || program.isLoading)}
         selected={active}
         participantCount={members.isError ? null : (members.data?.visibleCount ?? null)}
         participants={

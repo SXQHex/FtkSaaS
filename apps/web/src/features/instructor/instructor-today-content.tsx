@@ -1,4 +1,5 @@
-import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
+import { useReadyDisplayTimeZone } from "../../lib/display-time-zone";
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -33,7 +34,6 @@ export function InstructorTodayContent({
   onSchedule?: () => void;
   onOpen?: (id: string) => void;
 }) {
-  const displayDateTime = useDisplayDateTimeFormat();
   const { t, i18n } = useTranslation(),
     router = useRouter();
   const locale = i18n.language;
@@ -50,19 +50,19 @@ export function InstructorTodayContent({
   }, []);
   const { center, identity, self } = useInstructorScope(scope);
   const personId = self?.instructor ? identity?.person_id : undefined;
-  const enabled = Boolean(center && personId);
-  const timezone = center?.timezone;
+  const timezone = useReadyDisplayTimeZone(center?.timezone);
+  const enabled = Boolean(center && personId && timezone);
   const localDate = useMemo(
     () =>
-      center
+      timezone
         ? new Intl.DateTimeFormat("sv-SE", {
             year: "numeric",
             month: "2-digit",
             day: "2-digit",
-            timeZone: center.timezone,
+            timeZone: timezone,
           })
         : undefined,
-    [center],
+    [timezone],
   );
   const dateKey = localDate?.format(now);
   const period = useQuery({
@@ -149,32 +149,30 @@ export function InstructorTodayContent({
   const unknown = t(($) => $.instructorToday.unknown);
   const source =
     enabled && period.data && !period.isError && items ? { period: period.data, items } : undefined;
-  const time = center
-    ? displayDateTime(
+  const time = timezone
+    ? createDisplayDateTimeFormat(
         {
           hour: "2-digit",
           minute: "2-digit",
-          timeZone: center.timezone,
+          timeZone: timezone,
         },
         locale,
       )
     : undefined;
-  const date = center
-    ? displayDateTime(
+  const date = timezone
+    ? createDisplayDateTimeFormat(
         {
           weekday: "long",
           day: "numeric",
           month: "short",
           year: "numeric",
-          timeZone: center.timezone,
+          timeZone: timezone,
         },
         locale,
       ).format(now)
     : unknown;
-  const month = center
-    ? new Intl.DateTimeFormat(locale, { month: "long", timeZone: center.timezone }).format(
-        new Date(now),
-      )
+  const month = timezone
+    ? new Intl.DateTimeFormat(locale, { month: "long", timeZone: timezone }).format(now)
     : unknown;
   const today = source?.items.filter((row) => row.day === source.period.today);
   const next = source?.items.filter((row) => row.day > source.period.today);
@@ -222,7 +220,7 @@ export function InstructorTodayContent({
             ? ""
             : new Intl.DateTimeFormat(locale, {
                 weekday: "long",
-                timeZone: center!.timezone,
+                timeZone: timezone,
               }).format(new Date(session.starts_at)),
         ]
           .filter(Boolean)

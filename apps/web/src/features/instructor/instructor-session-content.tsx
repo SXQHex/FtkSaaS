@@ -1,4 +1,4 @@
-import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
+import { useDisplayDateTimeFormat, useReadyDisplayTimeZone } from "../../lib/display-time-zone";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { invalidateCachedFamilies } from "../../lib/cache-invalidation";
@@ -57,7 +57,7 @@ export function InstructorSessionContent({
     [day, setDay] = useState(""),
     [time, setTime] = useState(""),
     [offset, setOffset] = useState("");
-  const timezone = center?.timezone;
+  const timezone = useReadyDisplayTimeZone(center?.timezone);
   const wallKey = `${timezone ?? ""}|${day}|${time}`;
   const draftKey = `${wallKey}|${offset}`;
   const [startResult, setStartResult] = useState<{
@@ -191,14 +191,14 @@ export function InstructorSessionContent({
       day: "numeric",
       month: "short",
       year: "numeric",
-      timeZone: center?.timezone,
+      timeZone: timezone,
     },
     i18n.language,
   );
   const clock = displayDateTime(
     {
       timeStyle: "short",
-      timeZone: center?.timezone,
+      timeZone: timezone,
     },
     i18n.language,
   );
@@ -228,7 +228,7 @@ export function InstructorSessionContent({
           id: row.person_id,
           name: source.names.get(row.person_id) ?? t(($) => $.instructorToday.unknown),
         }))}
-      timezone={center?.timezone}
+      timezone={timezone}
       disabled={error}
       recoveryOnly={sourceUnavailable}
       onLockChange={lock}

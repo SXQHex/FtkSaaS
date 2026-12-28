@@ -1,4 +1,4 @@
-import { useDisplayDateTimeFormat, useDisplayTimeZone } from "../../lib/display-time-zone";
+import { useDisplayDateTimeFormat, useReadyDisplayTimeZone } from "../../lib/display-time-zone";
 import { OfferPanel } from "../earnings/offer-panel";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -34,8 +34,7 @@ export function InstructorScheduleContent({
   const router = useRouter();
   const { center, identity, self } = useInstructorScope(scope);
   const personId = self?.instructor ? identity?.person_id : undefined;
-  const displayTimeZone = useDisplayTimeZone();
-  const timezone = center ? (displayTimeZone ?? center.timezone) : undefined;
+  const timezone = useReadyDisplayTimeZone(center?.timezone);
   const enabled = Boolean(timezone && personId);
   const [now] = useState(() => new Date().toISOString());
   const period = useQuery({

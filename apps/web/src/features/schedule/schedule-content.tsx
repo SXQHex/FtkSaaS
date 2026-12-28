@@ -1,4 +1,4 @@
-import { useDisplayDateTimeFormat, useDisplayTimeZone } from "../../lib/display-time-zone";
+import { useDisplayDateTimeFormat, useReadyDisplayTimeZone } from "../../lib/display-time-zone";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { offersAction } from "../workspace/workspace";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
@@ -98,7 +98,6 @@ export function ScheduleContent({
   initialMode?: SchedulePanelMode;
 }) {
   const displayDateTime = useDisplayDateTimeFormat();
-  const displayTimeZone = useDisplayTimeZone();
   const { t, i18n } = useTranslation(),
     router = useRouter(),
     navigate = useNavigate(),
@@ -196,6 +195,7 @@ export function ScheduleContent({
     !workspace.isError && workspace.data?.selected?.id === scope.orgId
       ? workspace.data.centers.find((row) => row.id === scope.centerId && row.accessible)
       : undefined;
+  const displayTimeZone = useReadyDisplayTimeZone(center?.timezone);
   const canDecide = offersAction(workspace.data, scope.centerId, "center.manage"),
     canPlan = offersAction(workspace.data, scope.centerId, "schedule.manage"),
     canBook = offersAction(workspace.data, scope.centerId, "reservation.write");
@@ -207,18 +207,20 @@ export function ScheduleContent({
       scope.orgId,
       scope.centerId,
       center?.version,
+      displayTimeZone,
       ...(access === "decide" ? [] : [access]),
     ],
     queryFn: async ({ queryKey, client, signal }) => {
       try {
         const source = await readScheduleSources(scope, { client, signal }, center, access);
-        return { ...source, initialDate: await scheduleLocalDate(now, source.center.timezone) };
+        const initialDate = await scheduleLocalDate(now, displayTimeZone ?? source.center.timezone);
+        return { ...source, initialDate };
       } catch (failure) {
         if (accessLost(failure, queryKey)) command.abandon();
         throw failure;
       }
     },
-    enabled: !!center,
+    enabled: !!center && !!displayTimeZone,
     retry: false,
   });
   const initialOpened = useRef(false);
