@@ -31,9 +31,9 @@ Hedef, ürünün bileşenleriyle uygulanır. Ekrandaki veri, yetki, plan ve komu
 
 ## Tarayıcı CI profilleri
 
-Otomatik CI, birim testleri ve tarayıcı shard'ları için [CI çalışma politikasındaki Ubuntu runner ve profil matrisini](../../../docs/ci-policy.md#ci-split--frontendbackend-kaynak-sınırı) kullanır. CI kanıtı tam aday kaynağına ve profil envanterine bağlıdır.
+PR ve gecelik koşular [CI çalışma politikasındaki profil matrislerini](../../../docs/ci-policy.md#ci-split--frontendbackend-kaynak-sınırı) kullanır. Merge kanıtı tam PR aday kaynağına ve o adayın tarayıcı envanterine bağlıdır.
 
-Yerel D04 doğrulaması için `FTK_BROWSER_PROJECT` değerleri `chromium`, `mobile-chromium` (Pixel 7), `webkit` (13,6 inç MacBook Air, DPR 2, 1280×832 CSS ekranı) ve `mobile-webkit` (iPhone 15) olarak seçilir. `test:e2e --workers=1` bütün senaryoları tek işçiyle çalıştırır. Harici kabul koşusu aynı profilleri kullanır. Ayrı kullanıcı sayfaları seçili cihazı devralır ve kimlikleri bağımsız context'lerde tutar. [Test girdisi](../e2e/device-input.ts)
+Yerel D04 doğrulaması için `FTK_BROWSER_PROJECT` değerleri `chromium`, `mobile-chromium` (Pixel 7), `webkit` (13,6 inç MacBook Air, DPR 2, 1280×832 CSS ekranı) ve `mobile-webkit` (iPhone 15) olarak seçilir. `test:e2e --workers=1` bütün senaryoları tek işçiyle çalıştırır. Gecelik Desktop Firefox profilini yerelde `FTK_BROWSER_PROJECT=firefox` ile seçebilirsin. Harici kabul koşusu da profili aynı ayardan alır. Ayrı kullanıcı sayfaları seçili cihazı devralır ve kimlikleri bağımsız context'lerde tutar. [Test girdisi](../e2e/device-input.ts)
 
 Yerel kaynak sınırı (11 Aralık kullanıcı kararı): en fazla iki test worker'ı kullan; ağır test/build/lint işlerini eşzamanlı başlatma. Playwright için `--workers=1` veya `--workers=2`, Vitest için `--maxWorkers=2` kullan. CI worker ve shard dağılımı [CI politikasında](../../../docs/ci-policy.md#ci-split--frontendbackend-kaynak-sınırı); yerel worker sınırı değişmez.
 

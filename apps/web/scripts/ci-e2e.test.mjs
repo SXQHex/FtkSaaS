@@ -76,6 +76,29 @@ test("two Desktop Chromium shards must cover every selected test once", () => {
   );
 });
 
+test("PR Mobile WebKit requires all ten shards of the unfiltered inventory", () => {
+  const ids = Array.from({ length: 10 }, (_, index) => `case-${index}`);
+  const all = report(ids);
+  const shards = ids.map((id) => report([id]));
+  const plan = verifyShardPlan(all, shards, [], profile, "pull_request");
+  for (const [index, shard] of shards.entries()) verifyShardResult(shard, plan[index], profile);
+  assert.throws(
+    () => verifyShardPlan(all, shards.slice(0, 5), [], profile, "pull_request"),
+    /Incomplete/,
+  );
+  assert.throws(
+    () =>
+      verifyShardPlan(
+        all,
+        [...shards.slice(0, 9), report(["unplanned"])],
+        [],
+        profile,
+        "pull_request",
+      ),
+    /gaps or duplicates/,
+  );
+});
+
 const reviewedCase = {
   file: "auth-feature.spec.ts",
   title: "detailed-rule",

@@ -14,11 +14,13 @@ import { dirname, join, resolve } from "node:path";
 import { parse } from "yaml";
 import { expect, test } from "vitest";
 import { affectedBrowserSpecs, eventScope, selectScope } from "../scripts/ci-scope.mjs";
-import { browserMatrix } from "../scripts/browser-profiles.mjs";
+import { browserMatrixForEvent } from "../scripts/browser-profiles.mjs";
+
+const browserMatrix = browserMatrixForEvent("workflow_dispatch");
 function workflow(name: string) {
   return parse(readFileSync(resolve(process.cwd(), "../../.github/workflows", name), "utf8"));
 }
-test("frontend retains build, coverage, isolation and four browser definitions", () => {
+test("frontend retains build, coverage, isolation and the source-selected browser matrix", () => {
   const config = workflow("frontend.yml");
   expect(config.jobs.browsers.strategy.matrix).toBe(
     "${{ fromJSON(needs.scope.outputs.e2e_matrix) }}",
@@ -67,7 +69,7 @@ test("frontend retains build, coverage, isolation and four browser definitions",
   expect(commands).not.toContain("pnpm test:frontend:coverage");
   expect(commands).toContain("pnpm --filter @ftksaas/web test:isolation");
 });
-test("frontend CI runs two shards per Chromium profile, five iPhone and four desktop WebKit shards", () => {
+test("manual dispatch keeps two shards per Chromium profile, five iPhone and four desktop WebKit shards", () => {
   expect(browserMatrix).toEqual([
     { profile: "chromium", engine: "chromium", shard: 1 },
     { profile: "chromium", engine: "chromium", shard: 2 },
@@ -84,6 +86,52 @@ test("frontend CI runs two shards per Chromium profile, five iPhone and four des
     { profile: "webkit", engine: "webkit", shard: 4 },
   ]);
   expect(browserMatrix).toHaveLength(13);
+});
+
+test("PR and nightly matrices select their exact profile, engine and shard combinations", () => {
+  const jobs = (profile: string, engine: string, count: number) =>
+    Array.from({ length: count }, (_, index) => ({ profile, engine, shard: index + 1 }));
+  expect(browserMatrixForEvent("pull_request")).toEqual([
+    ...jobs("chromium", "chromium", 3),
+    ...jobs("mobile-webkit", "webkit", 10),
+  ]);
+  expect(browserMatrixForEvent("schedule")).toEqual([
+    ...browserMatrix,
+    ...jobs("firefox", "firefox", 2),
+  ]);
+});
+
+test("Turbo exposes the event name used to select the browser shard plan", () => {
+  const config = JSON.parse(readFileSync(resolve(process.cwd(), "../../turbo.json"), "utf8"));
+  expect(config.tasks["test:e2e:ci"].env).toContain("GITHUB_EVENT_NAME");
+});
+
+test("nightly runs at 01:00 UTC on main and verifies the same build in every browser shard", () => {
+  const config = workflow("frontend-nightly.yml");
+  expect(config.on).toEqual({ schedule: [{ cron: "0 1 * * *" }] });
+  expect(config.permissions).toEqual({});
+  const { build, browsers } = config.jobs;
+  expect(build.if).toBe("github.ref == 'refs/heads/main'");
+  expect(build.outputs.e2e_matrix).toBe("${{ steps.scope.outputs.e2e_matrix }}");
+  expect(browsers.needs).toBe("build");
+  expect(browsers.strategy.matrix).toBe("${{ fromJSON(needs.build.outputs.e2e_matrix) }}");
+  for (const job of [build, browsers]) {
+    expect(job.permissions).toEqual({ contents: "read" });
+    expect(job.steps[0].with).toEqual({ ref: "${{ github.sha }}", "persist-credentials": false });
+  }
+  const steps = browsers.steps;
+  expect(
+    steps.find((step: { name?: string }) => step.name === "Download verified build").with,
+  ).toMatchObject({
+    "artifact-ids": "${{ needs.build.outputs.build_id }}",
+    "digest-mismatch": "error",
+  });
+  expect(steps.map((step: { run?: string }) => step.run)).toEqual(
+    expect.arrayContaining([
+      "node apps/web/scripts/ci-build.mjs restore",
+      "pnpm --filter @ftksaas/web test:e2e:ci",
+    ]),
+  );
 });
 
 test("affected tests combine feature suites with smoke and expand on uncertain impact", () => {
@@ -244,6 +292,7 @@ test.each([
   ["packages/ui/src/button.tsx", true, false],
   ["vercel.json", true, false],
   [".github/workflows/frontend.yml", true, false],
+  [".github/workflows/frontend-nightly.yml", true, false],
   [".github/workflows/frontend-compatibility.yml", false, true],
   ["packages/api-contracts/schema/contract.json", false, true],
   ["packages/typescript-config/base.json", false, true],
@@ -318,7 +367,7 @@ test.each(["mode", "symlink", "nul", "utf8"])("%s cannot masquerade as reviewed 
   }),
 );
 
-test("source errors fail closed, empty ranges and manual dispatch run checks", () =>
+test("source errors fail closed, empty ranges, manual dispatch and nightly run checks", () =>
   fixture(({ dir, base }) => {
     expect(() => selectScope("0".repeat(40), base, dir)).toThrow("EXACT_SOURCE_REQUIRED");
     expect(() => selectScope("a".repeat(40), base, dir)).toThrow(/git cat-file/);
@@ -326,6 +375,11 @@ test("source errors fail closed, empty ranges and manual dispatch run checks", (
     expect(eventScope("workflow_dispatch", {}, base, dir)).toMatchObject({
       frontend: true,
       compatibility: true,
+    });
+    expect(eventScope("schedule", {}, base, dir)).toEqual({
+      frontend: true,
+      compatibility: false,
+      paths: [],
     });
     expect(() => eventScope("workflow_dispatch", {}, "a".repeat(40), dir)).toThrow(
       "CHECKOUT_SOURCE_MISMATCH",

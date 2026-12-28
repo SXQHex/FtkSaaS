@@ -9,5 +9,5 @@ export function activeBrowserProfile() {
   if (base?.defaultBrowserType !== profile.engine)
     throw new Error("Browser profile engine mismatch");
   const device = "screen" in profile ? { ...base, screen: profile.screen } : base;
-  return { project, engine: profile.engine, device };
+  return { project, engine: base.defaultBrowserType, device };
 }

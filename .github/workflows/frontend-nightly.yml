@@ -1,0 +1,114 @@
+name: Frontend nightly
+on:
+  schedule:
+    - cron: '0 1 * * *' # 04:00 in Turkey
+permissions: {}
+env:
+  VITE_SUPABASE_URL: http://127.0.0.1:4175
+  VITE_SUPABASE_PUBLISHABLE_KEY: public-test-key
+concurrency:
+  group: frontend-nightly-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      e2e_matrix: ${{ steps.scope.outputs.e2e_matrix }}
+      e2e_specs: ${{ steps.scope.outputs.e2e_specs }}
+      build_id: ${{ steps.upload.outputs.artifact-id }}
+      build_sha256: ${{ steps.package.outputs.sha256 }}
+      build_attempt: ${{ steps.package.outputs.attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+      - name: Select nightly browser matrix
+        id: scope
+        run: node apps/web/scripts/ci-scope.mjs
+      - run: |
+          set -euo pipefail
+          corepack_bin="$(bash "$GITHUB_WORKSPACE/apps/backend/scripts/ci/install-corepack.sh" "$RUNNER_TEMP/corepack")"
+          PATH="$corepack_bin:$PATH" corepack enable --install-directory "$(dirname "$(command -v node)")" pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec turbo run build --filter=@ftksaas/web --filter=@ftksaas/ui
+      - name: Build static E2E variants
+        run: pnpm --filter @ftksaas/web exec node scripts/build-e2e.mjs
+      - name: Package verified build
+        id: package
+        run: node apps/web/scripts/ci-build.mjs package
+      - name: Upload verified build
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .artifacts/frontend-build/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
+          archive: true
+  browsers:
+    name: browsers (${{ matrix.profile }}, ${{ matrix.shard }})
+    permissions:
+      contents: read
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.build.outputs.e2e_matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+      - run: |
+          set -euo pipefail
+          corepack_bin="$(bash "$GITHUB_WORKSPACE/apps/backend/scripts/ci/install-corepack.sh" "$RUNNER_TEMP/corepack")"
+          PATH="$corepack_bin:$PATH" corepack enable --install-directory "$(dirname "$(command -v node)")" pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Prepare Ubuntu package sources
+        timeout-minutes: 2
+        run: sudo -- "$(command -v node)" apps/web/scripts/ci-apt.mjs
+      - name: Install selected browser
+        timeout-minutes: 8
+        env:
+          BROWSER: ${{ matrix.engine }}
+        run: pnpm --filter @ftksaas/web exec node scripts/playwright.mjs install --with-deps "$BROWSER"
+      - name: Download verified build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.build_id }}
+          path: .artifacts/frontend-build/
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Verify and restore build
+        env:
+          EXPECTED_BUILD_SHA256: ${{ needs.build.outputs.build_sha256 }}
+          EXPECTED_BUILD_ATTEMPT: ${{ needs.build.outputs.build_attempt }}
+        run: node apps/web/scripts/ci-build.mjs restore
+      - name: Test selected browser
+        env:
+          FTK_BROWSER_PROJECT: ${{ matrix.profile }}
+          FTK_BROWSER_SHARD: ${{ matrix.shard }}
+          FTK_E2E_SPECS: ${{ needs.build.outputs.e2e_specs }}
+        run: pnpm --filter @ftksaas/web test:e2e:ci
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-browser-${{ matrix.profile }}-${{ matrix.shard }}
+          path: |
+            apps/web/test-results/
+            apps/web/playwright-report/
+            apps/web/test-reports/playwright.*
+          if-no-files-found: ignore
