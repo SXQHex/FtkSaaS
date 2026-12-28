@@ -378,8 +378,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "d2ea80460a5e34806da5cc5776f5673713e157f2451582fa4d89393913c1d5e9",
-        "reason": "XREQ-113, 115 ve 116. İsteğe bağlı seçici ve saat dilimi alanları makine sözleşmesine, web istemcisinin merkez listesini Edge üzerinden okuduğu bilgisi belge üreticisine eklendi. Mevcut isteklerin ortak yanıt ve yetki kuralı değişmedi."
+        "fingerprint": "681221af66863419b1e202a63e0998f55e615e7d8a2a66486e8a69e76ca1c8d6",
+        "reason": "PR 722 main ile birleşti: ortak açılış page_reads_get_v1 ile gider ve web istemcisi ayrı Data API taşımasını bırakır. XREQ-113, 115 ve 116 alanları isteğe bağlıdır; mevcut isteklerin ortak yanıt ve yetki kuralı değişmedi."
       }
     },
     {

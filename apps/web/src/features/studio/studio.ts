@@ -2,11 +2,8 @@ import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { queryBackendRead } from "../../lib/backend";
 import { managementStateRequest } from "../../lib/management-state-request";
-import {
-  scopedBackend as studioBackend,
-  type ClientScope,
-  type AccountReadContext,
-} from "../../lib/scoped-backend";
+import { gatheringBackend as studioBackend } from "../../lib/page-reads";
+import type { ClientScope, AccountReadContext } from "../../lib/scoped-backend";
 import type {
   ClassWaitlistImpact,
   DisciplineView,

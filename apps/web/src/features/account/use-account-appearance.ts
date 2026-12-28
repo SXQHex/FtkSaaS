@@ -1,12 +1,17 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { takeOpeningRead } from "../auth/account-query";
 import { readAppearance } from "./appearance";
+
+export const accountAppearanceKey = (accountId?: string) =>
+  ["account-appearance", accountId] as const;
 
 export function useAccountAppearanceQuery(accountId?: string) {
   return useQuery({
-    queryKey: ["account-appearance", accountId],
+    queryKey: accountAppearanceKey(accountId),
     enabled: Boolean(accountId),
-    queryFn: ({ signal }) => readAppearance(signal),
+    queryFn: ({ client, signal }) =>
+      readAppearance(signal, (operation) => takeOpeningRead(client, accountId ?? "", operation)),
   });
 }
 

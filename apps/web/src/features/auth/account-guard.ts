@@ -3,6 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { getSupabaseClient } from "../../lib/supabase";
 import { BackendError } from "../../lib/backend";
 import { verifiedAccountProjection } from "./account-query";
+import { openingReads } from "../workspace/opening";
 import { workspaceQuery } from "../workspace/workspace-query";
 import { entryHref } from "../workspace/workspace-home";
 import { hasDeletionReceipt } from "../account/deletion";
@@ -28,9 +29,12 @@ type AccountLoaderContext = {
 async function loadAccountProjection(
   { queryClient, authUserId }: AccountLoaderContext["context"],
   includePlatformScope: boolean,
+  opening?: Parameters<typeof openingReads>[2],
 ) {
   try {
-    return await verifiedAccountProjection(queryClient, authUserId, includePlatformScope);
+    return await verifiedAccountProjection(queryClient, authUserId, includePlatformScope, () =>
+      openingReads(queryClient, authUserId, opening),
+    );
   } catch (error) {
     if (error instanceof BackendError && ["AUTH_REQUIRED", "SESSION_REVOKED"].includes(error.code))
       throw redirect({ to: "/login" });
@@ -43,7 +47,7 @@ async function prepareAccountAndWorkspace(
   includePlatformScope: boolean,
   organizationId?: string,
 ) {
-  const account = await loadAccountProjection(context, includePlatformScope);
+  const account = await loadAccountProjection(context, includePlatformScope, { organizationId });
   const query = workspaceQuery(context.queryClient, account.id, organizationId);
   const selected = context.queryClient.getQueryState(query.queryKey);
   if (
@@ -84,5 +88,5 @@ export async function loadAccount({ context }: AccountLoaderContext) {
 }
 
 export async function loadPlatformAccount({ context }: AccountLoaderContext) {
-  await loadAccountProjection(context, true);
+  await loadAccountProjection(context, true, { workspace: false });
 }

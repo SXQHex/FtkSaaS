@@ -2,20 +2,31 @@ import { z } from "zod";
 import { v7 as uuidv7 } from "uuid";
 import { queryOptions } from "@tanstack/react-query";
 import type { PlanLimitKey, PlanLimitRejection, SubscriptionView } from "@ftksaas/api-contracts";
+import { gatheringBackend } from "../../lib/page-reads";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
-import { BackendError } from "../../lib/backend";
+import { BackendError, temporaryReadRetry } from "../../lib/backend";
+import { takeOpeningRead } from "../auth/account-query";
+
+export const settingsSubscriptionKey = (accountId: string, orgId: string) => [
+  "settings-subscription",
+  accountId,
+  orgId,
+];
+
+export const subscriptionRead = (orgId: string) => ({
+  operation: "subscription_get_v1" as const,
+  request: { client_api_version: 1 as const, request_id: uuidv7(), org_id: orgId },
+});
 
 export async function readSettingsSubscription(
   scope: ClientScope,
   readContext?: AccountReadContext,
 ) {
-  const subscription = await (
-    await scopedBackend(scope, undefined, readContext)
-  ).call("subscription_get_v1", {
-    client_api_version: 1,
-    request_id: uuidv7(),
-    org_id: scope.orgId,
-  });
+  const { operation, request } = subscriptionRead(scope.orgId);
+  const subscription =
+    (readContext &&
+      (await takeOpeningRead(readContext.client, scope.accountId, operation, scope.orgId))) ??
+    (await (await gatheringBackend(scope, undefined, readContext)).call(operation, request));
   z.enum(["starter", "pro", "business"]).parse(subscription.plan);
   z.enum(["pending_payment", "active", "grace", "suspended", "ended"]).parse(subscription.state);
   z.boolean().parse(subscription.cancel_at_period_end);
@@ -66,10 +77,10 @@ export function settingsSubscriptionProjection({
 }
 export function settingsSubscriptionQuery(scope: ClientScope) {
   return queryOptions({
-    queryKey: ["settings-subscription", scope.accountId, scope.orgId],
+    queryKey: settingsSubscriptionKey(scope.accountId, scope.orgId),
     queryFn: async (context) =>
       settingsSubscriptionProjection(await readSettingsSubscription(scope, context)),
-    retry: false,
+    ...temporaryReadRetry,
     // Plan, entitlement and role limits may change outside this SPA.
     // Revalidate stale subscription projections after focus/reconnect.
     refetchOnWindowFocus: true,

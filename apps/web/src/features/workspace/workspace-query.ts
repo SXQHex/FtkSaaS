@@ -6,9 +6,10 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
-import { isRepeatableRead, temporaryRetryDelay } from "../../lib/backend";
+import { temporaryReadRetry } from "../../lib/backend";
 import { readWorkspace } from "./workspace";
-import { verifiedWorkspaceAccount } from "../auth/account-query";
+import { keepOpeningRead, takeOpeningRead, verifiedWorkspaceAccount } from "../auth/account-query";
+import { settingsSubscriptionKey, subscriptionRead } from "../settings/settings-subscription";
 import { PrivateSessionRevision } from "../auth/private-session-revision";
 
 type Workspace = Awaited<ReturnType<typeof readWorkspace>>;
@@ -50,12 +51,22 @@ export function workspaceQuery(queries: QueryClient, accountId: string, organiza
         organizationId,
         (session) => verifiedWorkspaceAccount(queries, session.user.id),
         signal,
+        {
+          take: (operation, orgId) => takeOpeningRead(queries, accountId, operation, orgId),
+          // The management shell reads the subscription of an owner or an unfinished studio.
+          withCenters: (organization) =>
+            (organization.self_management_scope?.owner ||
+              organization.access_mode === "bootstrap") &&
+            !queries.getQueryState(settingsSubscriptionKey(accountId, organization.id))
+              ? [subscriptionRead(organization.id)]
+              : [],
+          keep: (entry) => keepOpeningRead(queries, accountId, entry),
+        },
       ),
     initialData: initial?.data,
     initialDataUpdatedAt: initial?.dataUpdatedAt,
     // The shell drops the page on an error; one slow moment at the source must not do that.
-    retry: (count, error) => count < 1 && isRepeatableRead(error),
-    retryDelay: temporaryRetryDelay,
+    ...temporaryReadRetry,
     // A loader prefetch error is shown by the workspace shell, not retried on mount.
     retryOnMount: false,
   });

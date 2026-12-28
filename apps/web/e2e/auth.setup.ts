@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { chromium, expect, firefox, webkit } from "@playwright/test";
 import { activeBrowserProfile } from "../scripts/playwright-device.js";
 import { mockNative, origin } from "./auth-fixture.js";
+import { answerOpeningReads } from "./opening-reads.js";
 
 // Each independent Playwright invocation/shard creates exactly one synthetic
 // password session. Each consuming test still has its own browser context and
@@ -22,6 +23,7 @@ export default async function authSetup() {
       serviceWorkers: "block",
     });
     const page = await context.newPage();
+    await answerOpeningReads(page);
     // Only the synthetic, run-scoped fixture exceeds the 65-minute CI job budget.
     const native = await mockNative(page, false, { app: origin, auth: origin }, 4 * 60 * 60);
     await page.goto(`${origin}/login`);

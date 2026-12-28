@@ -1,3 +1,4 @@
+import { backendReads } from "./opening-reads.js";
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { clickWorkspaceLink } from "./auth-fixture.js";
 import { test, expect } from "./test.js";
@@ -38,9 +39,11 @@ function isRoomClosureRead(payload: unknown) {
     payload.center_id === studioIds.center &&
     payload.selector.operation === "availability_exception_save_v1" &&
     !payload.selector.key.impact_interval &&
-    (payload.selector.key.resources ?? [payload.selector.key.resource]).some(
-      (resource) => resource?.kind === "room" && resource.id === studioIds.room,
-    )
+    // The center read covers every resource, this room included.
+    (payload.selector.key.all_resources === true ||
+      (payload.selector.key.resources ?? [payload.selector.key.resource]).some(
+        (resource) => resource?.kind === "room" && resource.id === studioIds.room,
+      ))
   );
 }
 
@@ -124,18 +127,17 @@ test("Studio flow: acknowledged room never writes again after a failed summary r
   const accountReadsBeforeRetry = state.native.account;
   const retryReads: string[] = [];
   const observeReadback = (request: import("@playwright/test").Request) => {
-    if (request.method() !== "POST") return;
-    const path = new URL(request.url()).pathname;
-    if (path === "/functions/v1/backend-v1/account_get_v1") retryReads.push("account_get_v1");
-    if (path !== "/functions/v1/backend-v1/management_state_get_v1") return;
-    const payload: unknown = request.postDataJSON();
-    if (
-      typeof payload === "object" &&
-      payload !== null &&
-      "operation" in payload &&
-      payload.operation === "room_save_v1"
-    )
-      retryReads.push("room_save_v1");
+    for (const { operation, request: payload } of backendReads(request)) {
+      if (operation === "account_get_v1") retryReads.push("account_get_v1");
+      if (
+        operation === "management_state_get_v1" &&
+        typeof payload === "object" &&
+        payload !== null &&
+        "operation" in payload &&
+        payload.operation === "room_save_v1"
+      )
+        retryReads.push("room_save_v1");
+    }
   };
   page.on("request", observeReadback);
   await activate(dialog.getByRole("button", { name: "Listeyi yeniden yükle", exact: true }));
@@ -190,8 +192,9 @@ test("Studio flow: closure appends using the center version and inclusive local 
   await activate(dialog.getByRole("switch", { name: common.studio.notifyMembers }), "Space");
   let roomClosureReads = 0;
   page.on("request", (request) => {
-    if (!request.url().endsWith("/backend-v1/management_state_get_v1")) return;
-    if (isRoomClosureRead(request.postDataJSON())) roomClosureReads++;
+    for (const read of backendReads(request))
+      if (read.operation === "management_state_get_v1" && isRoomClosureRead(read.request))
+        roomClosureReads++;
   });
   await activate(dialog.getByRole("button", { name: "Tatili kaydet", exact: true }));
   await expect(dialog).toHaveCount(0);
@@ -401,11 +404,9 @@ test("Studio flow: scoped setup distinguishes ready documents and missing confir
   };
   const setupRequests: Record<string, unknown>[] = [];
   page.on("request", (request) => {
-    if (
-      new URL(request.url()).pathname.endsWith("/centers_list_v1") &&
-      request.method() === "POST"
-    ) {
-      const body = request.postDataJSON();
+    for (const read of backendReads(request)) {
+      if (read.operation !== "centers_list_v1") continue;
+      const body = read.request as Record<string, unknown>;
       if (body.include_setup_status) setupRequests.push(body);
     }
   });

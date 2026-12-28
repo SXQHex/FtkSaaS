@@ -1,7 +1,7 @@
 import { expectCompletion } from "./completion.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
-import type { Page } from "@playwright/test";
+import type { Page, Request } from "@playwright/test";
 import type {
   EntitlementLedgerItem,
   EntitlementView,
@@ -12,6 +12,7 @@ import { mockOwnReservations } from "./member-reservations-fixture.js";
 import { mockEventDetail, detailIds } from "./event-detail-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
+import { answerOpeningReads, backendReadResult, backendReads } from "./opening-reads.js";
 const id = (n: number) => `019a7b00-0000-7000-8000-${String(n).padStart(12, "0")}`;
 async function fixture(
   page: Page,
@@ -250,6 +251,7 @@ test("event cancellation restores the same purchased right and shows one release
   page,
 }) => {
   const operator = await page.context().browser()!.newPage();
+  await answerOpeningReads(operator);
   try {
     const registration: EventRegistrationView = {
       id: detailIds.registration,
@@ -360,16 +362,18 @@ test("Starter period keeps the same confirmed reservations, attendance, purchase
   const previousReads = state.reads.length;
 
   state.enterStarterPeriod();
-  const workspaceRead = page.waitForResponse((response) =>
-    new URL(response.url()).pathname.endsWith("/organizations_list_v1"),
+  const organizationReads = (request: Request) =>
+    backendReads(request).filter((read) => read.operation === "organizations_list_v1");
+  const workspaceRead = page.waitForResponse(
+    (response) => organizationReads(response.request()).length > 0,
   );
   await page.reload();
   const ownScope = await workspaceRead;
-  expect(ownScope.request().postDataJSON()).toMatchObject({
+  expect(organizationReads(ownScope.request())[0]?.request).toMatchObject({
     include_self_management_scope: true,
     include_self_center_permissions: true,
   });
-  expect(await ownScope.json()).toMatchObject({ ok: true });
+  expect(await backendReadResult(ownScope, "organizations_list_v1")).toMatchObject({ ok: true });
   await expectHistoricalReservations();
   await expect(
     page.getByText("Güncel bekleme listesi ve teklifler okunamadı.", { exact: true }),

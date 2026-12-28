@@ -18,6 +18,14 @@ vi.mock("../../lib/account", () => ({
     signal?.throwIfAborted();
     return account(includePlatformScope, bearer);
   },
+  readAccountOpening: async (
+    ...[includePlatformScope, bearer, , signal]: Parameters<
+      typeof import("../../lib/account").readAccountOpening
+    >
+  ) => {
+    signal?.throwIfAborted();
+    return { account: await account(includePlatformScope, bearer), opening: [] };
+  },
 }));
 vi.mock("../../lib/supabase", () => ({
   getSupabaseClient: () => ({

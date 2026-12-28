@@ -1,10 +1,18 @@
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import type { Session } from "@supabase/supabase-js";
-import { getBackend } from "../../lib/backend";
+import type { OpeningRead } from "../../lib/account";
+import { callPageReads, getBackend, openEnvelope } from "../../lib/backend";
 import { getSupabaseClient } from "../../lib/supabase";
 import { sameNativeSession } from "../auth/native-session-id";
-import type { OrganizationView, CenterView, Permission, RoleView } from "@ftksaas/api-contracts";
+import type {
+  CenterView,
+  Operations,
+  OrganizationView,
+  PageRead,
+  Permission,
+  RoleView,
+} from "@ftksaas/api-contracts";
 
 const organizationAuthority = z.object({
   id: z.guid(),
@@ -50,11 +58,49 @@ function nextWorkspaceCursor(next: unknown, seen: Set<string>) {
   return next;
 }
 
+type Read<K extends PageRead["operation"]> = {
+  operation: K;
+  request: Operations[K]["request"];
+};
+
+export const organizationsRead = (cursor?: string): Read<"organizations_list_v1"> => ({
+  operation: "organizations_list_v1",
+  request: {
+    client_api_version: 1,
+    request_id: uuidv7(),
+    include_self_management_scope: true,
+    include_self_center_permissions: true,
+    page: { limit: 50, ...(cursor ? { cursor } : {}) },
+  },
+});
+
+export const centersRead = (orgId: string, cursor?: string): Read<"centers_list_v1"> => ({
+  operation: "centers_list_v1",
+  request: {
+    client_api_version: 1,
+    request_id: uuidv7(),
+    org_id: orgId,
+    page: { limit: 50, ...(cursor ? { cursor } : {}) },
+  },
+});
+
+/** Ortak açılışta birlikte gelen veya birlikte istenecek okumalar. */
+export interface WorkspaceOpening {
+  take: <K extends "organizations_list_v1" | "centers_list_v1">(
+    operation: K,
+    organizationId?: string,
+  ) => Promise<Operations[K]["response"]["data"] | undefined>;
+  /** Organizasyon listeden belli olunca merkezlerle aynı istekte gidecek okumalar. */
+  withCenters: (organization: OrganizationView) => PageRead[];
+  keep: (entry: OpeningRead) => Promise<void>;
+}
+
 export async function readWorkspace(
   accountId: string,
   organizationId?: string,
   readVerifiedAccount?: (session: Session) => Promise<{ id: string }>,
   signal?: AbortSignal,
+  opening?: WorkspaceOpening,
 ) {
   signal?.throwIfAborted();
   const { data, error } = await getSupabaseClient().auth.getSession();
@@ -87,7 +133,7 @@ export async function readWorkspace(
     signal?.throwIfAborted();
   }
   const session = data.session;
-  const projection = await readWorkspaceProjection(backend, organizationId, signal).catch(
+  const projection = await readWorkspaceProjection(backend, organizationId, signal, opening).catch(
     async (error: unknown) => {
       await confirmSession();
       throw error;
@@ -101,22 +147,16 @@ async function readWorkspaceProjection(
   backend: ReturnType<typeof getBackend>,
   organizationId?: string,
   signal?: AbortSignal,
+  opening?: WorkspaceOpening,
 ) {
   const organizations: OrganizationView[] = [];
   const cursors = new Set<string>();
   let cursor: string | undefined;
   do {
-    const page = await backend.read(
-      "organizations_list_v1",
-      {
-        client_api_version: 1,
-        request_id: uuidv7(),
-        include_self_management_scope: true,
-        include_self_center_permissions: true,
-        page: { limit: 50, ...(cursor ? { cursor } : {}) },
-      },
-      signal,
-    );
+    const next = organizationsRead(cursor);
+    const page =
+      (cursor ? undefined : await opening?.take(next.operation)) ??
+      (await backend.read(next.operation, next.request, signal));
     if (
       !Array.isArray(page.items) ||
       !page.items.every((org) => organizationAuthority.safeParse(org).success)
@@ -130,29 +170,44 @@ async function readWorkspaceProjection(
     : organizations.length === 1
       ? organizations[0]
       : undefined;
-  const centers = selected ? await readWorkspaceCenters(backend, selected.id, signal) : [];
+  const centers = selected ? await readWorkspaceCenters(backend, selected, signal, opening) : [];
   return { organizations, selected, centers };
+}
+
+async function readFirstCenters(
+  backend: ReturnType<typeof getBackend>,
+  organization: OrganizationView,
+  signal?: AbortSignal,
+  opening?: WorkspaceOpening,
+) {
+  const first = centersRead(organization.id);
+  const taken = await opening?.take(first.operation, organization.id);
+  if (taken) return taken;
+  const others = opening?.withCenters(organization) ?? [];
+  if (!others.length) return backend.read(first.operation, first.request, signal);
+  const [own, ...results] = await callPageReads(
+    (operation, request) => backend.read(operation, request, signal),
+    [first, ...others],
+  );
+  for (const [at, read] of others.entries())
+    await opening?.keep({ read, result: results[at]!.result });
+  return openEnvelope(own?.result) as Operations["centers_list_v1"]["response"]["data"];
 }
 
 async function readWorkspaceCenters(
   backend: ReturnType<typeof getBackend>,
-  organizationId: string,
+  organization: OrganizationView,
   signal?: AbortSignal,
+  opening?: WorkspaceOpening,
 ) {
   const centers: CenterView[] = [];
   const cursors = new Set<string>();
   let cursor: string | undefined;
   do {
-    const page = await backend.read(
-      "centers_list_v1",
-      {
-        client_api_version: 1,
-        request_id: uuidv7(),
-        org_id: organizationId,
-        page: { limit: 50, ...(cursor ? { cursor } : {}) },
-      },
-      signal,
-    );
+    const next = centersRead(organization.id, cursor);
+    const page = cursor
+      ? await backend.read(next.operation, next.request, signal)
+      : await readFirstCenters(backend, organization, signal, opening);
     if (
       !Array.isArray(page.items) ||
       !page.items.every((center) => centerAuthority.safeParse(center).success)

@@ -146,7 +146,7 @@ test("Studio room availability preserves its resource across a lost acknowledgem
     if (
       operation === "management_state_get_v1" &&
       request.operation === "availability_save_v1" &&
-      request.selector.key.resource.kind === "room"
+      request.selector.key.resource?.kind === "room"
     ) {
       expect(request.selector.key.resource.id).toBe(studioIds.room);
       return send({

@@ -1,3 +1,4 @@
+import { answerOpeningReads } from "./opening-reads.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { mockFinanceDirectory } from "./finance-directory-fixture.js";
@@ -142,6 +143,7 @@ test("denied credit balance reads remain unknown rather than zero and malformed 
   await expect(credits.getByText("Bilinmiyor", { exact: true })).toHaveCount(2);
   await expect(credits.getByText("₺0,00", { exact: true })).toHaveCount(0);
   const context = await page.context().browser()!.newPage();
+  await answerOpeningReads(context);
   await mockFinanceDirectory(context, { malformed: true });
   await expect(
     context.getByText(

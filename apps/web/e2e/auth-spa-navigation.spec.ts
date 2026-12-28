@@ -1,3 +1,4 @@
+import { backendReads } from "./opening-reads.js";
 import { activate, hasTouchInput } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { mockStudio, openStudio } from "./studio-fixture.js";
@@ -24,11 +25,10 @@ test("sidebar navigation preserves the document, panel and cached studio reads",
   let documents = 0;
   page.on("request", (request) => {
     if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documents++;
-    if (request.url().includes("/functions/v1/backend-v1/")) {
-      const operation = new URL(request.url()).pathname.split("/").at(-1)!;
+    for (const { operation, request: body } of backendReads(request)) {
       reads[operation] = (reads[operation] ?? 0) + 1;
-      if (operation === "management_state_get_v1" && request.method() === "POST") {
-        const { operation: selector } = request.postDataJSON() as { operation: string };
+      if (operation === "management_state_get_v1") {
+        const { operation: selector } = body as { operation: string };
         managementReads[selector] = (managementReads[selector] ?? 0) + 1;
       }
     }

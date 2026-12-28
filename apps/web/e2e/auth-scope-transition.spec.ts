@@ -1,3 +1,4 @@
+import { backendReads } from "./opening-reads.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import {
@@ -300,7 +301,10 @@ test("a late previous-org calendar cannot replace the selected member, and revok
   // A direct reload starts a fresh application; wait for its authority read before inspecting options.
   await Promise.all([
     page.waitForResponse(
-      (response) => response.url().endsWith("/organizations_list_v1") && response.ok(),
+      (response) =>
+        backendReads(response.request()).some(
+          ({ operation }) => operation === "organizations_list_v1",
+        ) && response.ok(),
     ),
     page.goto(`${origin}/member/classes?org=${I.org}&center=${I.center}`),
   ]);

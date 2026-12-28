@@ -1,3 +1,4 @@
+import { backendReads, carriesRead } from "./opening-reads.js";
 import { returnToStalePage } from "./stale-return.js";
 import { expectCompletion } from "./completion.js";
 import { authBuildAsset } from "./static-assets.js";
@@ -589,7 +590,7 @@ async function scheduleFixture(
   }
   await Promise.all([
     page.waitForResponse(
-      (response) => response.url().endsWith("/calendar_get_v1") && response.status() === 200,
+      (response) => carriesRead(response.request(), "calendar_get_v1") && response.status() === 200,
     ),
     page.goto(scheduleUrl),
   ]);
@@ -650,7 +651,7 @@ test("returning to a stale calendar keeps its sessions visible until the new rea
     await held;
     await route.fallback();
   });
-  const refresh = page.waitForRequest("**/functions/v1/backend-v1/calendar_get_v1");
+  const refresh = page.waitForRequest((request) => carriesRead(request, "calendar_get_v1"));
   await returnToStalePage(page);
   await refresh;
   const calendar = page.locator('[data-slot="card-content"]').filter({ has: session });
@@ -772,8 +773,9 @@ test("management calendar reads the week defined by the active locale", async ({
   await page.clock.setFixedTime(new Date("2026-11-18T12:00:00Z"));
   const intervals: { starts_at: string; ends_at: string }[] = [];
   page.on("request", (request) => {
-    if (request.method() === "POST" && request.url().endsWith("/calendar_get_v1"))
-      intervals.push(request.postDataJSON().interval);
+    for (const read of backendReads(request))
+      if (read.operation === "calendar_get_v1")
+        intervals.push((read.request as { interval: (typeof intervals)[number] }).interval);
   });
   const state = await scheduleFixture(page, { weekStart: "sunday" });
   const days = page.getByRole("region", { name: "Program günleri", exact: true });
@@ -869,7 +871,7 @@ test("calendar distinguishes an event from a session and opens its live detail b
   await expect(next).toBeEnabled();
   await Promise.all([
     page.waitForResponse(
-      (response) => response.url().endsWith("/calendar_get_v1") && response.ok(),
+      (response) => carriesRead(response.request(), "calendar_get_v1") && response.ok(),
     ),
     activate(next, "Enter"),
   ]);

@@ -1,6 +1,7 @@
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
-import { getBackend, queryBackendRead } from "./backend";
+import type { AccountView, PageRead, PageReadResult } from "@ftksaas/api-contracts";
+import { callPageReads, getBackend, openEnvelope, queryBackendRead } from "./backend";
 
 const platformScope = z.object({
   organizations: z.boolean(),
@@ -34,21 +35,48 @@ const actor = z.object({
   platform_scope: platformScope.optional(),
 });
 
+const accountRequest = (includePlatformScope: boolean) => ({
+  client_api_version: 1 as const,
+  request_id: uuidv7(),
+  ...(includePlatformScope ? { include_platform_scope: true as const } : {}),
+});
+
+function verifiedActor(account: AccountView) {
+  if (!actor.safeParse(account).success) throw new Error("ACCOUNT_PROJECTION_INVALID");
+  return account;
+}
+
 export async function readAccount(
   includePlatformScope = false,
   accessToken?: string,
   signal?: AbortSignal,
 ) {
-  const account = await queryBackendRead(
-    getBackend(accessToken),
-    "account_get_v1",
-    {
-      client_api_version: 1,
-      request_id: uuidv7(),
-      ...(includePlatformScope ? { include_platform_scope: true } : {}),
-    },
-    signal,
+  return verifiedActor(
+    await queryBackendRead(
+      getBackend(accessToken),
+      "account_get_v1",
+      accountRequest(includePlatformScope),
+      signal,
+    ),
   );
-  if (!actor.safeParse(account).success) throw new Error("ACCOUNT_PROJECTION_INVALID");
-  return account;
+}
+
+export interface OpeningRead {
+  read: PageRead;
+  result: PageReadResult["result"];
+}
+
+/** Hesabı ortak açılış okumalarıyla tek istekte getirir. Hesap okunamazsa hiçbir sonuç dönmez. */
+export async function readAccountOpening(
+  includePlatformScope: boolean,
+  accessToken: string,
+  reads: PageRead[],
+  signal?: AbortSignal,
+): Promise<{ account: AccountView; opening: OpeningRead[] }> {
+  const [own, ...results] = await callPageReads(
+    (operation, request) => getBackend(accessToken).read(operation, request, signal),
+    [{ operation: "account_get_v1", request: accountRequest(includePlatformScope) }, ...reads],
+  );
+  const account = verifiedActor(openEnvelope(own?.result) as AccountView);
+  return { account, opening: reads.map((read, at) => ({ read, result: results[at]!.result })) };
 }

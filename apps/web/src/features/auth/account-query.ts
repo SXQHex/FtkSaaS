@@ -1,6 +1,8 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
-import { readAccount } from "../../lib/account";
+import type { Operations, PageRead } from "@ftksaas/api-contracts";
+import { readAccount, readAccountOpening, type OpeningRead } from "../../lib/account";
+import { openEnvelope } from "../../lib/backend";
 import { getSupabaseClient } from "../../lib/supabase";
 import { nativeSessionId, sameNativeSession } from "./native-session-id";
 
@@ -21,6 +23,10 @@ type AccountSession = {
 // This retains no duplicate account data and is collected with the DTO. Native
 // JWTs retain only their session UUID; an opaque bearer can only match itself.
 const accountSessions = new WeakMap<Account, AccountSession>();
+
+// Reads that arrived with the account belong to that exact verified DTO, so an
+// evicted, replaced or failed account takes them with it.
+const accountOpenings = new WeakMap<Account, OpeningRead[]>();
 
 function belongsToSession(account: Account, session: Session, includePlatformScope: boolean) {
   const proof = accountSessions.get(account);
@@ -47,7 +53,12 @@ async function verifiedSession(nativeUserId: string) {
   return data.session;
 }
 
-export function accountQuery(nativeUserId: string, includePlatformScope = false) {
+export function accountQuery(
+  nativeUserId: string,
+  includePlatformScope = false,
+  // Evaluated when the read starts, so only what is still missing travels along.
+  openingReads?: () => PageRead[],
+) {
   return queryOptions({
     queryKey: accountQueryKeys.projection(nativeUserId, includePlatformScope),
     queryFn: async ({ signal }) => {
@@ -61,12 +72,18 @@ export function accountQuery(nativeUserId: string, includePlatformScope = false)
         signal.throwIfAborted();
         if (!sameNativeSession(session, latest)) throw new Error("ACCOUNT_CHANGED");
       };
-      const account = await readAccount(includePlatformScope, session.access_token, signal).catch(
-        async (error: unknown) => {
-          await currentSession();
-          throw error;
-        },
-      );
+      const reads = openingReads?.() ?? [];
+      const { account, opening } = await (
+        reads.length
+          ? readAccountOpening(includePlatformScope, session.access_token, reads, signal)
+          : readAccount(includePlatformScope, session.access_token, signal).then((own) => ({
+              account: own,
+              opening: [] as OpeningRead[],
+            }))
+      ).catch(async (error: unknown) => {
+        await currentSession();
+        throw error;
+      });
       await currentSession();
       const projection = { ...account };
       const sessionId = nativeSessionId(session);
@@ -77,6 +94,7 @@ export function accountQuery(nativeUserId: string, includePlatformScope = false)
         verifiedAt: Date.now(),
         ...(!sessionId ? { opaqueBearer: session.access_token } : {}),
       });
+      if (opening.length) accountOpenings.set(projection, opening);
       return projection;
     },
     // Structural sharing must not replace the newly verified DTO with an
@@ -87,10 +105,38 @@ export function accountQuery(nativeUserId: string, includePlatformScope = false)
   });
 }
 
+/**
+ * Doğrulanmış platform hesabı sıradan hesabın yetkili üst kümesidir. Aynı oturumda taze ise sıradan
+ * görünüm ondan türetilir; aynı kanıtı, okunma zamanını ve henüz alınmamış açılış okumalarını taşır.
+ */
+function ordinaryFromPlatform(queries: QueryClient, nativeUserId: string, session: Session) {
+  const platform = queries.getQueryState<Account>(accountQueryKeys.projection(nativeUserId, true));
+  const ordinary = queries.getQueryState(accountQueryKeys.projection(nativeUserId));
+  if (platform?.status !== "success" || !platform.data || platform.isInvalidated) return undefined;
+  if (ordinary && ordinary.fetchStatus !== "idle") return undefined;
+  if (!belongsToSession(platform.data, session, true)) return undefined;
+  const { platform_scope: _, ...ordinaryView } = platform.data;
+  const account: Account = ordinaryView;
+  accountSessions.set(account, {
+    ...accountSessions.get(platform.data)!,
+    includePlatformScope: false,
+  });
+  const opening = accountOpenings.get(platform.data);
+  // The same list, so a read taken through either view is gone from both.
+  if (opening) accountOpenings.set(account, opening);
+  // Built from the owner options first: structural sharing would replace the DTO that holds the proof.
+  queries
+    .getQueryCache()
+    .build(queries, queries.defaultQueryOptions(accountQuery(nativeUserId)))
+    .setData(account, { updatedAt: platform.dataUpdatedAt, manual: true });
+  return account;
+}
+
 async function verifiedProjection(
   queries: QueryClient,
   nativeUserId: string,
   projections: readonly [boolean] | readonly [false, true],
+  openingReads?: () => PageRead[],
 ) {
   const session = await verifiedSession(nativeUserId);
   // The platform projection is an authorized superset; never seed the privileged
@@ -107,6 +153,10 @@ async function verifiedProjection(
     )
       return cached.data;
   }
+  if (projections.length === 1 && !projections[0]) {
+    const account = ordinaryFromPlatform(queries, nativeUserId, session);
+    if (account) return account;
+  }
   // A privileged projection may be the only available actor read (e.g. /account).
   // Refresh that same key instead of starting an unnecessary ordinary projection.
   const ordinary = queries.getQueryState(accountQueryKeys.projection(nativeUserId));
@@ -115,7 +165,7 @@ async function verifiedProjection(
   // A fresh timestamp alone cannot bless a manually seeded or previous-session
   // DTO. A miss must fetch, while parallel callers still share Query's promise.
   const account = await queries.query({
-    ...accountQuery(nativeUserId, includePlatformScope),
+    ...accountQuery(nativeUserId, includePlatformScope, openingReads),
     staleTime: 0,
   });
   const latest = await verifiedSession(nativeUserId);
@@ -131,8 +181,9 @@ export function verifiedAccountProjection(
   queries: QueryClient,
   nativeUserId: string,
   includePlatformScope = false,
+  openingReads?: () => PageRead[],
 ) {
-  return verifiedProjection(queries, nativeUserId, [includePlatformScope]);
+  return verifiedProjection(queries, nativeUserId, [includePlatformScope], openingReads);
 }
 
 export function verifiedWorkspaceAccount(queries: QueryClient, nativeUserId: string) {
@@ -154,6 +205,72 @@ export async function verifiedAccountForId(
   if (!sameNativeSession(data.session, latest)) throw new Error("ACCOUNT_CHANGED");
   if (account.id !== accountId) throw new Error("ACCOUNT_CHANGED");
   return account;
+}
+
+/** Bu kullanıcının önbellekteki hesabı; tazelik veya yetki kanıtı değildir. */
+export function knownAccountForUser(queries: QueryClient, nativeUserId: string) {
+  return ([false, true] as const)
+    .map((platform) =>
+      queries.getQueryData<Account>(accountQueryKeys.projection(nativeUserId, platform)),
+    )
+    .find((account) => account)?.id;
+}
+
+async function openingAccounts(queries: QueryClient, accountId: string) {
+  const { data, error } = await getSupabaseClient().auth.getSession();
+  const session = data.session;
+  if (error || !session) return [];
+  return ([false, true] as const).flatMap((platform) => {
+    const state = queries.getQueryState<Account>(
+      accountQueryKeys.projection(session.user.id, platform),
+    );
+    const account = state?.data;
+    return account &&
+      !state.isInvalidated &&
+      account.id === accountId &&
+      belongsToSession(account, session, platform)
+      ? [account]
+      : [];
+  });
+}
+
+const readOrganization = ({ request }: PageRead) =>
+  "org_id" in request ? request.org_id : undefined;
+
+/**
+ * Hesapla birlikte gelen okumayı sahibine bir kez verir. Kendi reddi veya hatası burada yükselir;
+ * okuma birlikte gelmediyse `undefined` döner ve sahibi kendi isteğini gönderir.
+ */
+export async function takeOpeningRead<K extends PageRead["operation"]>(
+  queries: QueryClient,
+  accountId: string,
+  operation: K,
+  organizationId?: string,
+): Promise<Operations[K]["response"]["data"] | undefined> {
+  const arrived = queries
+    .getQueriesData<Account>({ queryKey: accountQueryKeys.all() })
+    .some(([, account]) => account?.id === accountId && accountOpenings.get(account)?.length);
+  if (!arrived) return undefined;
+  for (const account of await openingAccounts(queries, accountId)) {
+    const reads = accountOpenings.get(account);
+    const at =
+      reads?.findIndex(
+        ({ read }) => read.operation === operation && readOrganization(read) === organizationId,
+      ) ?? -1;
+    if (at < 0) continue;
+    const [entry] = reads!.splice(at, 1);
+    return openEnvelope(entry!.result) as Operations[K]["response"]["data"];
+  }
+  return undefined;
+}
+
+/** Çalışma alanıyla birlikte gelen okumayı aynı doğrulanmış hesaba bağlar. */
+export async function keepOpeningRead(queries: QueryClient, accountId: string, entry: OpeningRead) {
+  const [account] = await openingAccounts(queries, accountId);
+  if (!account) return;
+  const reads = accountOpenings.get(account);
+  if (reads) reads.push(entry);
+  else accountOpenings.set(account, [entry]);
 }
 
 export async function invalidateAccountProjections(queries: QueryClient) {

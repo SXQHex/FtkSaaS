@@ -556,9 +556,9 @@ test("states SPA navigation shares account cache while direct URL reload recheck
   ).toBe(true);
   const spaMarker = await page.evaluate("globalThis.__spaMarker");
   expect(spaMarker).toBe(true);
-  // The first non-platform route creates one ordinary projection. Workspace
-  // must reuse it rather than issue its own second account_get_v1 call.
-  expect(calls.account - before).toBe(1);
+  // The first non-platform route derives its ordinary view from the platform account
+  // verified moments ago, and the workspace reuses it: no further account_get_v1 call.
+  expect(calls.account - before).toBe(0);
   const afterNavigation = calls.account;
   await page.reload();
   await expect(page.getByRole("heading", { name: "Yardım", exact: true })).toBeVisible();

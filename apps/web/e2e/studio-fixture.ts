@@ -284,15 +284,6 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
         ...(includeSetupStatus ? { setup_status: state.setupStatus } : {}),
       },
     ]);
-  if (origins && origins.app !== origins.auth) {
-    await page.route(`${origins.auth}/rest/v1/rpc/centers_list_v1`, (route) => {
-      const request = route.request();
-      expect(request.method()).toBe("POST");
-      expect(request.headers()["content-profile"]).toBe("api_read");
-      expect(request.postDataJSON()).toMatchObject({ p_request: { org_id: I.org } });
-      return send(route, centers());
-    });
-  }
   const item = (
     entityType: NonNullable<ManagementStateView["entity"]>["type"],
     id: string,
@@ -605,6 +596,9 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
             state.roles
               .filter((role) => !k.person_id || k.person_id === role.personId)
               .map((role) => ({
+                ...(k.include_person && !state.failedReads.has("person_get_v1")
+                  ? { person: state.people.find((person) => person.id === role.personId) }
+                  : {}),
                 ...item("role_assignments", role.id, role.version, role.active, {
                   operation: "role_assign_v1",
                   values: {
@@ -670,6 +664,7 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
           list(
             state.programs.flatMap(({ classId, active, schedule }, index) => {
               if (
+                !k.all_classes &&
                 k.class_id !== classId &&
                 !(Array.isArray(k.class_ids) && k.class_ids.includes(classId))
               )
@@ -690,7 +685,11 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
         );
       if (r.operation === "availability_save_v1") {
         const resources = (
-          Array.isArray(k.resources) ? k.resources : [k.resource]
+          k.all_resources
+            ? state.people.map(({ id }) => ({ kind: "person", id }))
+            : Array.isArray(k.resources)
+              ? k.resources
+              : [k.resource]
         ) as ResourceRef[];
         return send(
           route,
@@ -729,7 +728,11 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
           });
         }
         const resources = (
-          Array.isArray(k.resources) ? k.resources : [k.resource]
+          k.all_resources
+            ? state.closures.map(({ resource }) => resource)
+            : Array.isArray(k.resources)
+              ? k.resources
+              : [k.resource]
         ) as ResourceRef[];
         return send(
           route,

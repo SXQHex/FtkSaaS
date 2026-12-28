@@ -1,8 +1,14 @@
-import type { Operations, PlanLimitRejection, SafeError } from "@ftksaas/api-contracts";
+import type {
+  Operations,
+  PageRead,
+  PageReadResult,
+  PlanLimitRejection,
+  SafeError,
+} from "@ftksaas/api-contracts";
 import type { RuntimeOperationName } from "@ftksaas/api-contracts/runtime";
+import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { getSupabaseClient } from "./supabase";
-import { fetchBackendOperation } from "./backend-read-transport";
 import { requireSupabasePublishableKey, requireSupabaseUrl } from "./public-config";
 
 // Keep each published request variant intact when preparing a command.
@@ -54,6 +60,11 @@ export const isTemporaryFailure = (error: unknown) =>
 export const isRepeatableRead = (error: unknown) =>
   error instanceof BackendError && error.retryable && isTemporaryFailure(error);
 export const temporaryRetryDelay = 2_000;
+/** Query katmanının tek otomatik denemesi; kalıcı ret ve doğrulama hatası yinelenmez. */
+export const temporaryReadRetry = {
+  retry: (count: number, error: unknown) => count < 1 && isRepeatableRead(error),
+  retryDelay: temporaryRetryDelay,
+};
 
 export function createBackend(config: {
   functionsUrl: string;
@@ -70,9 +81,10 @@ export function createBackend(config: {
         retryable: false,
         trace_id: request.request_id,
       });
-    return fetchBackendOperation(config.functionsUrl, path, request, {
+    return fetch(`${config.functionsUrl.replace(/\/$/, "")}/${path}`, {
       ...options,
       method: "POST",
+      body: JSON.stringify(request),
       credentials: "omit",
       headers: {
         apikey: config.publishableKey,
@@ -186,4 +198,26 @@ export function openEnvelope(result: unknown, delivered = true): unknown {
   )
     throw new BackendError();
   return result.data;
+}
+
+/** Okumaları tek istekte gönderir. Her sonuç, okumanın tek başına döneceği zarftır. */
+export async function callPageReads(
+  call: (
+    operation: "page_reads_get_v1",
+    request: Operations["page_reads_get_v1"]["request"],
+  ) => Promise<Operations["page_reads_get_v1"]["response"]["data"]>,
+  reads: PageRead[],
+): Promise<PageReadResult[]> {
+  const { results } = await call("page_reads_get_v1", {
+    client_api_version: 1,
+    request_id: uuidv7(),
+    reads: reads as Operations["page_reads_get_v1"]["request"]["reads"],
+  });
+  if (
+    !Array.isArray(results) ||
+    results.length !== reads.length ||
+    reads.some((read, index) => results[index]?.operation !== read.operation)
+  )
+    throw new BackendError();
+  return results;
 }

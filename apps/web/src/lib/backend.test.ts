@@ -18,23 +18,25 @@ const centersRequest = { ...request, org_id: request.request_id, page: {} };
 const centersDataUrl = "https://backend.invalid/rest/v1/rpc/centers_list_v1";
 
 describe("backend transport", () => {
-  it("uses the Data API for the plain center list with the same native JWT", async () => {
+  it.each([
+    [200, { ok: false, error: { code: "FORBIDDEN", retryable: false, trace_id: "trace" } }],
+    [403, { ok: false, error: { code: "FORBIDDEN", retryable: false, trace_id: "trace" } }],
+    [200, { ok: true, data: { items: [], next_cursor: null }, trace_id: "trace" }],
+  ])("reads the plain center list once, through Edge (%s)", async (status, body) => {
+    const direct = vi.fn(() => HttpResponse.json({ code: "42501" }, { status: 403 }));
+    const edge = vi.fn();
     server.use(
-      http.post(centersDataUrl, async ({ request: incoming }) => {
-        expect(incoming.headers.get("content-profile")).toBe("api_read");
-        expect(incoming.headers.get("authorization")).toBe("Bearer test-token");
-        expect(incoming.headers.get("apikey")).toBe("public-test-key");
-        expect(await incoming.json()).toEqual({ p_request: centersRequest });
-        return HttpResponse.json({
-          ok: true,
-          data: { items: [], next_cursor: null },
-          trace_id: request.request_id,
-        });
+      http.post(centersDataUrl, direct),
+      http.post(`${url}/centers_list_v1`, async ({ request: incoming }) => {
+        edge(incoming.headers.get("authorization"), await incoming.json());
+        return HttpResponse.json(body, { status });
       }),
     );
-    await expect(backend.call("centers_list_v1", centersRequest)).resolves.toMatchObject({
-      items: [],
-    });
+    const read = backend.call("centers_list_v1", centersRequest);
+    if (body.ok) await expect(read).resolves.toMatchObject({ items: [] });
+    else await expect(read).rejects.toMatchObject({ code: "FORBIDDEN", retryable: false });
+    expect(edge).toHaveBeenCalledExactlyOnceWith("Bearer test-token", centersRequest);
+    expect(direct).not.toHaveBeenCalled();
   });
 
   it("keeps the opt-in setup summary on the Edge transport", async () => {
@@ -68,60 +70,6 @@ describe("backend transport", () => {
       }),
     );
     await expect(backend.call("centers_list_v1", boundaryRequest)).resolves.toMatchObject({
-      items: [],
-    });
-  });
-
-  it.each([
-    [406, { code: "PGRST106" }],
-    [404, { code: "PGRST202" }],
-    [401, { code: "PGRST301" }],
-    [403, { ok: false, error: { code: "FORBIDDEN" } }],
-  ])("uses Edge to preserve the contract on Data API transport status %s", async (status, body) => {
-    server.use(
-      http.post(centersDataUrl, () => HttpResponse.json(body, { status })),
-      http.post(`${url}/centers_list_v1`, async ({ request: incoming }) => {
-        expect(await incoming.json()).toEqual(centersRequest);
-        return HttpResponse.json({
-          ok: false,
-          error: { code: "NOT_FOUND", retryable: false, trace_id: request.request_id },
-        });
-      }),
-    );
-    await expect(backend.call("centers_list_v1", centersRequest)).rejects.toMatchObject({
-      code: "NOT_FOUND",
-      traceId: request.request_id,
-    });
-  });
-
-  it("returns a Data API domain error without a second request", async () => {
-    server.use(
-      http.post(centersDataUrl, () =>
-        HttpResponse.json({
-          ok: false,
-          error: { code: "FORBIDDEN", retryable: false, trace_id: request.request_id },
-        }),
-      ),
-    );
-    await expect(backend.call("centers_list_v1", centersRequest)).rejects.toMatchObject({
-      code: "FORBIDDEN",
-      retryable: false,
-      traceId: request.request_id,
-    });
-  });
-
-  it("uses Edge if the browser cannot reach the Data API transport", async () => {
-    server.use(
-      http.post(centersDataUrl, () => HttpResponse.error()),
-      http.post(`${url}/centers_list_v1`, () =>
-        HttpResponse.json({
-          ok: true,
-          data: { items: [], next_cursor: null },
-          trace_id: request.request_id,
-        }),
-      ),
-    );
-    await expect(backend.call("centers_list_v1", centersRequest)).resolves.toMatchObject({
       items: [],
     });
   });

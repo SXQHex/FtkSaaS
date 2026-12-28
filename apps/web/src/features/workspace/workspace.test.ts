@@ -44,19 +44,6 @@ beforeEach(() => {
     error: null,
   });
   server.use(
-    // Exercise the native gateway rejection and its existing Edge fallback
-    // without letting an unhandled Data API request reach the network.
-    http.post("https://backend.invalid/rest/v1/rpc/centers_list_v1", () =>
-      HttpResponse.json(
-        {
-          code: "42501",
-          message: "permission denied for schema api_read",
-          details: null,
-          hint: null,
-        },
-        { status: 403 },
-      ),
-    ),
     http.post(
       "https://backend.invalid/functions/v1/backend-v1/:operation",
       async ({ request, params }) => {
@@ -498,7 +485,6 @@ it("cannot publish a delayed setup refresh over a newer session's workspace", as
   });
   let aborted = false;
   server.use(
-    // The first read goes to the native gateway, which hands over to this Edge fallback.
     http.post(
       "https://backend.invalid/functions/v1/backend-v1/centers_list_v1",
       async ({ request }) => {

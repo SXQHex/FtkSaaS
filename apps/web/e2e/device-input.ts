@@ -7,6 +7,7 @@ import {
   type Page,
 } from "@playwright/test";
 import { activeBrowserProfile } from "../scripts/playwright-device.js";
+import { answerOpeningReads } from "./opening-reads.js";
 
 const touchContexts = new WeakMap<BrowserContext, boolean>();
 
@@ -30,6 +31,7 @@ export async function newPageForCurrentDevice(
     ...options,
   });
   registerTouchInput(page.context(), device.hasTouch === true);
+  await answerOpeningReads(page);
   return page;
 }
 

@@ -5,6 +5,7 @@ import { getSupabaseClient } from "../../lib/supabase";
 import { queryClient } from "../../lib/query-client";
 import { hasDeletionReceipt } from "../account/deletion";
 import { accountQuery } from "./account-query";
+import { signInReads } from "../workspace/opening";
 import { sameNativeSession } from "./native-session-id";
 import { rememberRecoverySession, requireRecoverySession } from "./password-recovery";
 import { takeGoogleCalendarReturn } from "./calendar-session-return";
@@ -90,7 +91,12 @@ export function completeCallback(
       return calendarNext ? `/mfa?next=${encodeURIComponent(calendarNext)}` : "/mfa";
     if (next !== "/reset-password" && hasDeletionReceipt(data.session.user.id))
       return "/account/deletion";
-    await queries.query(accountQuery(data.session.user.id, next === "/account"));
+    const userId = data.session.user.id;
+    await queries.query(
+      next === "/account"
+        ? accountQuery(userId, true, () => signInReads(queries, userId))
+        : accountQuery(userId),
+    );
     await verifyCallbackSession(data.session);
     return calendarNext ?? next;
   })();

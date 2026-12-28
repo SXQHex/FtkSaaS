@@ -1,6 +1,6 @@
 import { v7 as uuidv7 } from "uuid";
 import { getBackend, queryBackendRead } from "../../lib/backend";
-import type { UserSettingsValues } from "@ftksaas/api-contracts";
+import type { Operations, UserSettingsValues } from "@ftksaas/api-contracts";
 
 export type ThemeChoice = NonNullable<UserSettingsValues["theme"]>;
 interface AppearanceValues {
@@ -38,29 +38,34 @@ export interface AppearanceIntent {
   version: number;
   key: string;
 }
-export async function readAppearance(signal?: AbortSignal): Promise<AppearanceSnapshot> {
+type AppearanceOperation = "settings_catalog_get_v1" | "settings_get_v1";
+
+const appearanceRequest = () => ({
+  client_api_version: 1 as const,
+  request_id: uuidv7(),
+  scope: "user" as const,
+});
+export const appearanceReads = () =>
+  (["settings_get_v1", "settings_catalog_get_v1"] as const).map((operation) => ({
+    operation,
+    request: appearanceRequest(),
+  }));
+
+export async function readAppearance(
+  signal?: AbortSignal,
+  takeOpening?: <K extends AppearanceOperation>(
+    operation: K,
+  ) => Promise<Operations[K]["response"]["data"] | undefined>,
+): Promise<AppearanceSnapshot> {
   const backend = getBackend();
+  const read = async <K extends AppearanceOperation>(
+    operation: K,
+  ): Promise<Operations[K]["response"]["data"]> =>
+    (await takeOpening?.(operation)) ??
+    queryBackendRead(backend, operation, appearanceRequest(), signal);
   const [catalog, settings] = await Promise.all([
-    queryBackendRead(
-      backend,
-      "settings_catalog_get_v1",
-      {
-        client_api_version: 1,
-        request_id: uuidv7(),
-        scope: "user",
-      },
-      signal,
-    ),
-    queryBackendRead(
-      backend,
-      "settings_get_v1",
-      {
-        client_api_version: 1,
-        request_id: uuidv7(),
-        scope: "user",
-      },
-      signal,
-    ),
+    read("settings_catalog_get_v1"),
+    read("settings_get_v1"),
   ]);
   if (
     catalog.scope !== "user" ||
