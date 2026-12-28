@@ -12,12 +12,26 @@
 
 Bu liste her sayfaya aynı sırayla, tek tek uygulanır. Amaç hantallık hissini gidermektir. Görsel ve işlevsel kabul [ortak sayfa kabul kontrolünde](#ortak-sayfa-kabul-kontrolu), veri okuma kuralları [geliştirme rehberinde](development.md#minimum-sorgu-ile-doğruluk-kabulü) kalır.
 
+Önce [ortak işler](#ortak-acilis-isleri) bir kez yapılır, sonra maddeler sayfalara uygulanır.
+
 **Nasıl uygulanır**
 
 1. Sayfayı bütün sekmeleri, yan panelleri ve çekmeceleriyle aç. Kontrolleri her birinde yap.
 2. Düzeltmeden önce ölç: ilk görünür tepki, son verinin gelişi, istek sayısı ve içeriğin kaybolduğu süre.
 3. Kalan maddeleri düzelt, aynı koşulda yeniden ölç.
 4. Bütün maddeler geçince [sayfa sırasındaki](#sayfa-akicilik-sirasi) kutuyu işaretle, yanına PR bağlantısını ekle. Sayfada karşılığı olmayan maddeyi gerekçesiyle "yok" yaz.
+
+<a id="ortak-acilis-isleri"></a>
+
+### Sayfalardan önce: ortak işler
+
+Bu işler bütün korumalı ekranları etkiler ve bir kez yapılır. Talep, ekran başına hedef istek sayısı ve sınırlar [XREQ-114](../../../docs/requests.md#xreq-114), toplu okuma kuralları [WF00](../../../docs/workflows.md#wf00) sahibindedir.
+
+- [ ] **G1 · Ortak açılış.** Hesap, organizasyon, merkez, kullanıcı ayarları ve abonelik okumaları art arda beklemez. Adreste organizasyon varsa tek istekte, yoksa en çok iki istekte gelir.
+- [ ] **G2 · Hesap doğrulaması.** Aynı yanıttaki hesap beklenen hesap değilse veya hesap okuması reddedilirse diğer sonuçlar kullanılmaz ve gösterilmez. Hesap ya da organizasyon değişince önceki kapsamın yanıtı atılır.
+- [ ] **G3 · Saat dilimi.** Hesabın saat dilimi tercihi ortak açılışla birlikte gelir. Tarihli ekranlar bu tercih için ek bir adım beklemez.
+- [ ] **G4 · Kısmi hata.** Toplu istekte bir okumanın reddi veya hatası yalnız kendi bölümünde görünür. Normal açılışta `TEMPORARY_FAILURE` görülürse istek bölünür.
+- [ ] **G5 · Ölçüm.** Aynı gezinti önce ve sonra ölçülür. İstek sayısı, ilk içeriğin ve son verinin geliş süresi yan yana yazılır. Süresi uzayan ekranda birleştirme yeniden değerlendirilir.
 
 ### İçerik kaybolmuyor
 
@@ -41,6 +55,7 @@ Bu liste her sayfaya aynı sırayla, tek tek uygulanır. Amaç hantallık hissin
 - **C4 · Tazelik.** `staleTime: 0`, `refetchOnMount: "always"` ve süreli yenileme yalnız gerekçesi varsa kalır. Salon, eğitmen, paket ve disiplin gibi seyrek değişen listeler sayfalar arasında aynı sorguyu paylaşır.
 - **C5 · İptal.** Hızlı yazınca veya sayfadan çıkınca eski okuma iptal edilir. Geç gelen sonuç yenisinin üstüne yazmaz.
 - **C6 · Reddedilen istek.** Normal açılışta 4xx veya 5xx dönen istek olmaz.
+- **C7 · Toplu okuma.** Aynı anda başlayan izinli okumalar [tek istekte](../src/lib/page-reads.ts) gider ve istek sayısı [ekranın hedefini](../../../docs/requests.md#xreq-114) aşmaz. İlk görünümün okuması istekte önce gelir. Hedefi aşan veya ilk içeriği geciken ekranın gerekçesi yazılır.
 
 ### Zayıf koşulda da akıcı
 
