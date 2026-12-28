@@ -1,7 +1,7 @@
 import { chmodSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium, expect, webkit } from "@playwright/test";
+import { chromium, expect, firefox, webkit } from "@playwright/test";
 import { activeBrowserProfile } from "../scripts/playwright-device.js";
 import { mockNative, origin } from "./auth-fixture.js";
 
@@ -14,7 +14,7 @@ export default async function authSetup() {
   mkdirSync(root, { recursive: true });
   const directory = mkdtempSync(join(root, "auth-state-"));
   const path = join(directory, "session.json");
-  const browser = await (engine === "webkit" ? webkit : chromium).launch();
+  const browser = await { chromium, firefox, webkit }[engine].launch();
   try {
     const context = await browser.newContext({
       ...device,

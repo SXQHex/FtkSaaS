@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { browserMatrix } from "./browser-profiles.mjs";
+import { browserMatrixForEvent } from "./browser-profiles.mjs";
 
 const documentRegistry = "apps/backend/scripts/ci/document-paths.json";
 const selector = "apps/web/scripts/ci-scope.mjs";
@@ -22,6 +22,7 @@ const selectionPaths = {
     ".oxfmtrc.json",
     "vercel.json",
     ".github/workflows/frontend.yml",
+    ".github/workflows/frontend-nightly.yml",
     documentRegistry,
   ],
   compatibility: [
@@ -157,6 +158,7 @@ export function eventScope(event, payload, sha, cwd = process.cwd()) {
   if (!/^[a-f0-9]{40}$/.test(sha ?? "") || git("rev-parse", "HEAD") !== sha)
     throw Error("CHECKOUT_SOURCE_MISMATCH");
   if (event === "workflow_dispatch") return { frontend: true, compatibility: true, paths: [] };
+  if (event === "schedule") return { frontend: true, compatibility: false, paths: [] };
   let base;
   if (event === "pull_request") {
     base = payload.pull_request?.base?.sha;
@@ -178,18 +180,19 @@ export function eventScope(event, payload, sha, cwd = process.cwd()) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const { readFileSync } = await import("node:fs");
-  const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
-  const scope = eventScope(process.env.GITHUB_EVENT_NAME, event, process.env.GITHUB_SHA);
-  // Every spec is discovered; ci-e2e verifies the reviewed per-profile case inventory.
+  const event = process.env.GITHUB_EVENT_NAME;
+  const payload = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+  const scope = eventScope(event, payload, process.env.GITHUB_SHA);
+  // Both browser workflows discover and verify the full inventory of each profile.
   const e2e = [];
   appendFileSync(
     process.env.GITHUB_OUTPUT,
     [
       `frontend=${scope.frontend}`,
       `compatibility=${scope.compatibility}`,
-      `e2e_base=${event.pull_request?.base?.sha ?? process.env.GITHUB_SHA}`,
+      `e2e_base=${payload.pull_request?.base?.sha ?? process.env.GITHUB_SHA}`,
       `e2e_specs=${JSON.stringify(e2e)}`,
-      `e2e_matrix=${JSON.stringify({ include: browserMatrix })}`,
+      `e2e_matrix=${JSON.stringify({ include: browserMatrixForEvent(event) })}`,
       "",
     ].join("\n"),
   );

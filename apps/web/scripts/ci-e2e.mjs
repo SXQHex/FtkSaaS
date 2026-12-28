@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { browserProfiles } from "./browser-profiles.mjs";
+import { browserMatrixForEvent } from "./browser-profiles.mjs";
 import { checkTestResults } from "./check-test-results.mjs";
 
 function reportTests(suites, parentTitles) {
@@ -37,7 +35,11 @@ function inventory(report, profile) {
     ),
     "Browser inventory has a wrong project or a disabled test",
   );
-  assert.equal(new Set(tests.map(({ id }) => id)).size, tests.length, "Duplicate browser test IDs");
+  assert.equal(
+    new Set(tests.map(({ id }) => id)).size,
+    tests.length,
+    "Duplicate browser test IDs: shard plan has gaps or duplicates",
+  );
   return tests;
 }
 
@@ -45,8 +47,7 @@ const focusedProfiles = new Set(["mobile-chromium", "mobile-webkit", "webkit"]);
 const key = (file, title) => JSON.stringify([file, title]);
 const evidencePath = /^src\/(?:[a-zA-Z0-9_-]+\/)+[a-zA-Z0-9_-]+\.test\.tsx?$/;
 
-// Only exact, individually reviewed business-rule variants may leave the three
-// focused profiles. Unknown/new tests remain in every profile by default.
+// Verify the registered business-rule and Vitest evidence against browser discovery.
 export function reviewedRepeats(all, profile, entries, evidenceExists = existsSync) {
   const tests = inventory(all, profile);
   const byName = new Map();
@@ -112,12 +113,15 @@ export function verifyBrowserSelection(all, selected, profile, repeats) {
       .map(({ id }) => id)
       .sort(),
     expected,
-    "Browser selection differs from reviewed inventory",
+    "Browser selection differs from reviewed inventory: shard plan has gaps or duplicates",
   );
 }
 
-export function verifyShardPlan(all, shards, files, profile) {
-  assert.equal(shards.length, browserProfiles[profile].shards, "Incomplete shard plan");
+const shardCountFor = (event, profile) =>
+  browserMatrixForEvent(event).filter((entry) => entry.profile === profile).length;
+
+export function verifyShardPlan(all, shards, files, profile, event) {
+  assert.equal(shards.length, shardCountFor(event, profile), "Incomplete shard plan");
   const tests = inventory(all, profile);
   if (files.length) {
     assert.deepEqual(
@@ -126,14 +130,17 @@ export function verifyShardPlan(all, shards, files, profile) {
       "A selected spec is missing from discovery",
     );
   }
-  const testIds = tests.map(({ id }) => id);
-  assert.equal(new Set(testIds).size, testIds.length, "Duplicate browser test IDs");
   const shardIds = shards.map((report) =>
     inventory(report, profile)
       .map(({ id }) => id)
       .sort(),
   );
-  assert.deepEqual(shardIds.flat().sort(), testIds.sort(), "Shard plan has gaps or duplicates");
+  verifyBrowserSelection(
+    all,
+    { errors: [], suites: shards.flatMap((shard) => shard.suites) },
+    profile,
+    [],
+  );
   return shardIds;
 }
 
@@ -157,8 +164,9 @@ export function verifyShardResult(report, expected, profile) {
 
 function runShard(env) {
   const profile = env.FTK_BROWSER_PROJECT;
-  assert.ok(Object.hasOwn(browserProfiles, profile), "CI browser profile is required");
-  const shardCount = browserProfiles[profile].shards;
+  const event = env.GITHUB_EVENT_NAME;
+  const shardCount = shardCountFor(event, profile);
+  assert.ok(shardCount, "CI browser profile is required for this event");
   const shard = Number(env.FTK_BROWSER_SHARD);
   assert.ok(
     Number.isInteger(shard) && shard >= 1 && shard <= shardCount,
@@ -181,50 +189,26 @@ function runShard(env) {
   const discover = (...flags) => JSON.parse(playwright(["--list", "--reporter=json", ...flags]));
   const shardFlag = (index) => `--shard=${index}/${shardCount}`;
   const all = discover();
-  // Manual and explicitly scoped diagnosis keep the complete requested suite.
-  const repeats =
-    env.GITHUB_EVENT_NAME === "pull_request" && !files.length
-      ? reviewedRepeats(
-          all,
-          profile,
-          JSON.parse(readFileSync(new URL("./browser-rule-repeats.json", import.meta.url), "utf8")),
-        )
-      : [];
-  const dir = mkdtempSync(join(tmpdir(), "ftk-browser-selection-"));
-  try {
-    const flags = [];
-    if (repeats.length) {
-      const list = join(dir, "reviewed-repeats.txt");
-      writeFileSync(
-        list,
-        repeats
-          .map(({ file, title, id }) => `[${id.split("/")[0]}] › ${file} › ${title}`)
-          .join("\n") + "\n",
-      );
-      flags.push("--test-list-invert", list);
-    }
-    const selected = flags.length ? discover(...flags) : all;
-    verifyBrowserSelection(all, selected, profile, repeats);
-    const shardReports = Array.from({ length: shardCount }, (_, index) =>
-      discover(...flags, shardFlag(index + 1)),
-    );
-    const expected = verifyShardPlan(selected, shardReports, files, profile)[shard - 1];
-    const development = requiresDevelopmentServer(shardReports[shard - 1], profile);
-    console.log(
-      `${profile}: ${inventory(all, profile).length} total, ${repeats.length} reviewed repetitions; shard ${shard}/${shardCount}: ${expected.length} selected tests`,
-    );
-    playwright([...flags, shardFlag(shard)], "inherit", {
-      FTK_E2E_DEV_SERVER: String(development),
-    });
-    verifyShardResult(
-      JSON.parse(readFileSync("test-reports/playwright.json", "utf8")),
-      expected,
+  if (!files.length && (event === "pull_request" || event === "schedule")) {
+    reviewedRepeats(
+      all,
       profile,
+      JSON.parse(readFileSync(new URL("./browser-rule-repeats.json", import.meta.url), "utf8")),
     );
-    console.log("Playwright shard ran and passed its complete inventory");
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
   }
+  const shardReports = Array.from({ length: shardCount }, (_, index) =>
+    discover(shardFlag(index + 1)),
+  );
+  const expected = verifyShardPlan(all, shardReports, files, profile, event)[shard - 1];
+  const development = requiresDevelopmentServer(shardReports[shard - 1], profile);
+  console.log(`${profile}: shard ${shard}/${shardCount}, ${expected.length} tests`);
+  playwright([shardFlag(shard)], "inherit", { FTK_E2E_DEV_SERVER: String(development) });
+  verifyShardResult(
+    JSON.parse(readFileSync("test-reports/playwright.json", "utf8")),
+    expected,
+    profile,
+  );
+  console.log("Playwright shard ran and passed its complete inventory");
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) runShard(process.env);

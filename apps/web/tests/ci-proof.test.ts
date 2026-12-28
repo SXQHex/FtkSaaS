@@ -4,9 +4,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { expect, test } from "vitest";
 import { readBinding, validateProof, verifyMain } from "../scripts/ci-proof.mjs";
-import { browserMatrix } from "../scripts/browser-profiles.mjs";
+import { browserMatrixForEvent, pullRequestBrowserMatrix } from "../scripts/browser-profiles.mjs";
 
-function fixture(kind = "frontend", attempt = 1) {
+function fixture(kind = "frontend", attempt = 1, matrix = pullRequestBrowserMatrix) {
   const binding = {
     version: 2,
     kind,
@@ -51,7 +51,7 @@ function fixture(kind = "frontend", attempt = 1) {
             "Upload verified build",
           ],
           ...Object.fromEntries(
-            browserMatrix.map(({ profile, shard }) => [
+            matrix.map(({ profile, shard }) => [
               `browsers (${profile}, ${shard})`,
               [
                 "Install selected browser",
@@ -429,8 +429,50 @@ test.each([
   expect(() => validateProof(binding, proof)).toThrow("REQUIRED_CANDIDATE_JOBS");
 });
 
-test("main accepts only the exact thirteen source-bound shards across all four profiles", () => {
+test("main accepts only the thirteen source-bound PR shards", () => {
   const { binding, proof } = fixture();
+  const actual = proof.jobs.filter((job) => job.name.startsWith("browsers ("));
+  expect(actual.map(({ name }) => name)).toEqual([
+    "browsers (chromium, 1)",
+    "browsers (chromium, 2)",
+    "browsers (chromium, 3)",
+    "browsers (mobile-webkit, 1)",
+    "browsers (mobile-webkit, 2)",
+    "browsers (mobile-webkit, 3)",
+    "browsers (mobile-webkit, 4)",
+    "browsers (mobile-webkit, 5)",
+    "browsers (mobile-webkit, 6)",
+    "browsers (mobile-webkit, 7)",
+    "browsers (mobile-webkit, 8)",
+    "browsers (mobile-webkit, 9)",
+    "browsers (mobile-webkit, 10)",
+  ]);
+  expect(() => validateProof(binding, proof)).not.toThrow();
+  const fifth = proof.jobs.findIndex((job) => job.name === "browsers (mobile-webkit, 5)");
+  expect(fifth).toBeGreaterThanOrEqual(0);
+  const tenth = proof.jobs.findIndex((job) => job.name === "browsers (mobile-webkit, 10)");
+  expect(tenth).toBeGreaterThanOrEqual(0);
+  for (const index of [fifth, tenth]) {
+    const [removed] = proof.jobs.splice(index, 1);
+    expect(() => validateProof(binding, proof)).toThrow("REQUIRED_CANDIDATE_JOBS");
+    proof.jobs.splice(index, 0, removed!);
+  }
+  proof.jobs.push({ ...actual[0], name: "browsers (webkit, 1)" });
+  expect(() => validateProof(binding, proof)).toThrow("REQUIRED_CANDIDATE_JOBS");
+  proof.jobs.pop();
+  actual[3]!.name = "browsers (chromium, 3)";
+  expect(() => validateProof(binding, proof)).toThrow("REQUIRED_CANDIDATE_JOBS");
+});
+
+test("main rejects scheduled success as PR acceptance evidence", () => {
+  const { binding, proof } = fixture();
+  proof.run.event = "schedule";
+  proof.run.path = ".github/workflows/frontend-nightly.yml";
+  expect(() => validateProof(binding, proof)).toThrow("CANDIDATE_RUN_NOT_SUCCESSFUL");
+});
+
+test("the previous four-profile matrix cannot stand in for the PR matrix", () => {
+  const { binding, proof } = fixture("frontend", 1, browserMatrixForEvent("workflow_dispatch"));
   const actual = proof.jobs.filter((job) => job.name.startsWith("browsers ("));
   expect(actual.map(({ name }) => name)).toEqual([
     "browsers (chromium, 1)",
@@ -447,15 +489,5 @@ test("main accepts only the exact thirteen source-bound shards across all four p
     "browsers (webkit, 3)",
     "browsers (webkit, 4)",
   ]);
-  expect(() => validateProof(binding, proof)).not.toThrow();
-  const fifth = proof.jobs.findIndex((job) => job.name === "browsers (mobile-webkit, 5)");
-  expect(fifth).toBeGreaterThanOrEqual(0);
-  const [removed] = proof.jobs.splice(fifth, 1);
-  expect(() => validateProof(binding, proof)).toThrow("REQUIRED_CANDIDATE_JOBS");
-  proof.jobs.splice(fifth, 0, removed!);
-  proof.jobs.push({ ...actual[0], name: "browsers (webkit, 1)" });
-  expect(() => validateProof(binding, proof)).toThrow("REQUIRED_CANDIDATE_JOBS");
-  proof.jobs.pop();
-  actual[3]!.name = "browsers (chromium, 3)";
   expect(() => validateProof(binding, proof)).toThrow("REQUIRED_CANDIDATE_JOBS");
 });
