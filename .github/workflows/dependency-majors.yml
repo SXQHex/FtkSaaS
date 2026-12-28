@@ -1,0 +1,61 @@
+name: Dependency major versions
+
+on:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+      - name: Report major versions
+        run: |
+          set -euo pipefail
+          corepack_bin="$(bash apps/backend/scripts/ci/install-corepack.sh "$RUNNER_TEMP/corepack")"
+          report="$RUNNER_TEMP/outdated.json"
+          result=0
+          "$corepack_bin/corepack" pnpm --recursive --include-workspace-root outdated \
+            --json --include-github-actions > "$report" || result=$?
+          # pnpm returns 1 when it finds outdated dependencies.
+          if (( result > 1 )); then exit "$result"; fi
+          node --input-type=module - "$report" >> "$GITHUB_STEP_SUMMARY" <<'NODE'
+          import { readFileSync } from 'node:fs';
+
+          const report = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+          if (!report || typeof report !== 'object' || Array.isArray(report)) {
+            throw new Error('Expected a pnpm outdated report');
+          }
+
+          const major = (version) => Number(/^(\d+)\.\d+\.\d+(?:[-+][\w.+-]+)?$/.exec(version)?.[1]);
+          const rows = [];
+          for (const [name, entry] of Object.entries(report)) {
+            const { current, latest, dependencyType } = entry ?? {};
+            if (typeof current !== 'string' || typeof latest !== 'string') {
+              throw new Error('Invalid dependency entry in pnpm outdated report');
+            }
+            if (major(latest) > major(current)) {
+              const ecosystem = dependencyType === 'githubAction' ? 'GitHub Actions' : 'pnpm';
+              rows.push(`| ${ecosystem} | \`${name}\` | \`${current}\` | \`${latest}\` |`);
+            }
+          }
+
+          console.log('## Major sürüm adayları\n');
+          if (rows.length === 0) {
+            console.log('Yeni major sürüm bulunamadı.');
+          } else {
+            console.log('| Ekosistem | Bağımlılık | Mevcut | Güncel |');
+            console.log('| --- | --- | --- | --- |');
+            console.log(rows.sort().join('\n'));
+          }
+          NODE
