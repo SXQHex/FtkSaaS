@@ -35,6 +35,12 @@ Bu işler bütün korumalı ekranları etkiler ve bir kez yapılır. Talep, ekra
 - [ ] **G6 · Hata sonrası deneme.** Bütün ekran okumaları [geçici hata kuralını](development.md#minimum-sorgu-ile-doğruluk-kabulü) ortak bir tanımdan kullanır: bütün katmanların toplamında bir otomatik deneme, korunan içerik ve satır sonunda kırmızı yineleme ikonu. `readTogether` içindeki ayrı yineleme kaldırılır. Testler geçici hatada içeriğin kaldığını, aynı okumanın en çok iki kez istendiğini, güncel veri gerektiren işlemin kapalı kaldığını ve yetki reddinde içeriğin hemen gizlendiğini doğrular.
 - [ ] **G7 · Bir kez oku.** Ortak açılış verisi [tazelik kuralına](development.md#minimum-sorgu-ile-doğruluk-kabulü) uyar. Kabul: ilk açılıştan sonraki 5 dakikada on sayfa arasında gezinince bu okumalar için yeni istek gitmez ve sayfa onları beklemez. Testler süre dolunca arka planda tek yenilemeyi, yetki reddi ve rol değişiminde hemen yeniden okumayı, hesap değişiminde eski verinin gizlendiğini doğrular.
 - [ ] **G8 · Tarih, saat ve para.** Bütün ekranlar [ortak gösterim ve giriş kuralına](development.md#tarih-saat-ve-tutar-görünümü) geçer. Sayfalardaki doğrudan biçimleyiciler, elle yazılmış dil ve bölge kodları, ayrı "bugün" ve hafta hesapları kaldırılır. i18next dili Hesabım'daki İçerik dili tercihinden, tercih otomatikse tarayıcıdan alır. Kabul: ortak yardımcılar dışında doğrudan biçimleyici veya `tr-TR` gibi bir dil ve bölge kodu yazılınca lint hata verir. Testlerde dil, tarayıcı ayarından gelir, her teste ayrıca yazılmaz.
+  - Saat dilimi: gösterim yapan bileşenlere ayrıca verilmez, ortak yardımcı kendisi bilir. Sayfalardaki "kullanıcınınki yoksa merkezinki" seçimleri kalkar. Merkez saat dilimi yalnız tekrarlayan ders ve kapanış günü gibi merkez kurallarında kullanılır.
+  - Girilen saat: UTC'ye çeviren dört ayrı kod (Ders Programı, Etkinlikler, Stüdyo kapanışı, ortak yardımcı) teke iner. Saatin ileri veya geri alındığı günlerin denetimi korunur.
+  - Sayı ve yüzde: ortak yardımcıdan gelir. Stüdyo'daki `12%` gösterimi Türkçede `%12` olur.
+  - Ham tarih: İşletme mahsup listesindeki UTC'den kesilen tarih, kullanıcının saat diliminde gösterilir.
+  - Para: Finans listesindeki `,00` gizleme ve hakediş ortalamasındaki tam liraya yuvarlama kalkar.
+  - Sıralama ve arama: Türkçe harf kuralı korunur, dili elle yazılmaz, i18next'ten gelir.
 
 ### İçerik kaybolmuyor
 

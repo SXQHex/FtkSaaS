@@ -141,7 +141,7 @@ Cloudflare sürüm yüklemesi ile sürümün okunabilir olması aynı anda tamam
 Aşağıdaki kural kullanıcı kararıdır (28 Aralık 2026). Bütün ekranlara uygulanması [G8](remaining-work.md#ortak-acilis-isleri) kapsamında izlenir.
 
 - **Veri.** API'ye giden ve gelen anlar UTC'dir. Sayfa kendi saat dilimi dönüşümünü yapmaz. İki anı karşılaştırmak için `Date.now()` yeterlidir.
-- **Tek yardımcı.** Gösterim, giriş ve "bugün" veya "bu hafta" aralığı yalnız ortak yardımcılardan gelir. Sayfa doğrudan biçimleyici kurmaz, dil ve bölge kodu yazmaz.
+- **Tek yardımcı.** Tarih, saat, para, sayı ve yüzde gösterimi, giriş ve "bugün" veya "bu hafta" aralığı yalnız ortak yardımcılardan gelir. Sayfa doğrudan biçimleyici kurmaz, dil ve bölge kodu yazmaz. Metin sıralama ve arama da dili i18next'ten alır.
 - **Dil ve saat dilimi.** İkisi de önce Hesabım'daki tercihten, tercih otomatikse tarayıcıdan alınır. Dil tercihi İçerik dilidir. Çevirisi olmayan dilde i18next Türkçeye döner, metin ve biçim aynı dilde kalır.
 - **Biçim.** Tarih ve saat biçimini i18next'in seçtiği dil belirler. Saniye yalnız geri sayım gibi gereken yerde görünür.
 - **Para.** Türkçede `1800` veya `1800,50` yazılır, `1.800,00` ve `1.800,50` gösterilir. Küsurat sıfırken de gizlenmez.
