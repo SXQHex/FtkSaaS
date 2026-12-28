@@ -1,6 +1,6 @@
 import { activate } from "./device-input.js";
 import { expect, type Page, type Route } from "@playwright/test";
-import { mockStudio, studioIds as I } from "./studio-fixture.js";
+import { mockStudio, studioIds as I, type SelfScope } from "./studio-fixture.js";
 import { openAccountFromWorkspacePicker, origin } from "./auth-fixture.js";
 import type { Operations } from "@ftksaas/api-contracts";
 import * as validators from "@ftksaas/api-contracts/validators";
@@ -60,9 +60,10 @@ export type CompletionRequest = {
 export async function mockCompletion(
   page: Page,
   handler: (request: CompletionRequest) => Promise<void>,
-  entry?: { sessionDestination?: string; centerPickerOrganization?: string },
+  entry?: { sessionDestination?: string; centerPickerOrganization?: string; self?: SelfScope },
 ) {
   const studio = await mockStudio(page);
+  if (entry?.self) studio.self = entry.self;
   const requests: RecordedRequest[] = [];
   await page.route("**/functions/v1/backend-v1/*", async (route) => {
     const incoming = route.request();
