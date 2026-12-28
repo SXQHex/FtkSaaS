@@ -3,6 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { getSupabaseClient } from "../../lib/supabase";
 import { BackendError } from "../../lib/backend";
 import { verifiedAccountProjection } from "./account-query";
+import { openingReads } from "../workspace/opening";
 import { workspaceQuery } from "../workspace/workspace-query";
 import { entryHref } from "../workspace/workspace-home";
 import { hasDeletionReceipt } from "../account/deletion";
@@ -28,9 +29,12 @@ type AccountLoaderContext = {
 async function loadAccountProjection(
   { queryClient, authUserId }: AccountLoaderContext["context"],
   includePlatformScope: boolean,
+  opening?: Parameters<typeof openingReads>[2],
 ) {
   try {
-    return await verifiedAccountProjection(queryClient, authUserId, includePlatformScope);
+    return await verifiedAccountProjection(queryClient, authUserId, includePlatformScope, () =>
+      openingReads(queryClient, authUserId, opening),
+    );
   } catch (error) {
     if (error instanceof BackendError && ["AUTH_REQUIRED", "SESSION_REVOKED"].includes(error.code))
       throw redirect({ to: "/login" });
@@ -42,8 +46,12 @@ async function prepareAccountAndWorkspace(
   context: AccountLoaderContext["context"],
   includePlatformScope: boolean,
   organizationId?: string,
+  subscription = false,
 ) {
-  const account = await loadAccountProjection(context, includePlatformScope);
+  const account = await loadAccountProjection(context, includePlatformScope, {
+    organizationId,
+    subscription,
+  });
   const query = workspaceQuery(context.queryClient, account.id, organizationId);
   const selected = context.queryClient.getQueryState(query.queryKey);
   if (
@@ -69,6 +77,14 @@ export async function loadScopedAccount(
   await prepareAccountAndWorkspace(context, includePlatformScope, organizationId);
 }
 
+/** Yönetim ekranları: kabuğun gösterdiği abonelik de ortak açılışla gelir. */
+export async function loadManagementAccount(
+  context: AccountLoaderContext["context"],
+  organizationId: string,
+) {
+  await prepareAccountAndWorkspace(context, false, organizationId, true);
+}
+
 /** Resolves the page that opens the app, so the account page is not shown on the way. */
 export async function loadEntryHref(context: AccountLoaderContext["context"], signedIn: boolean) {
   const account = await loadAccountProjection(context, true);
@@ -84,5 +100,5 @@ export async function loadAccount({ context }: AccountLoaderContext) {
 }
 
 export async function loadPlatformAccount({ context }: AccountLoaderContext) {
-  await loadAccountProjection(context, true);
+  await loadAccountProjection(context, true, { workspace: false });
 }

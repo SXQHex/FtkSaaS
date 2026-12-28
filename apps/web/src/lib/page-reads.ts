@@ -1,6 +1,5 @@
-import { v7 as uuidv7 } from "uuid";
 import type { Operations, PageRead, PageReadResult } from "@ftksaas/api-contracts";
-import { BackendError, openEnvelope } from "./backend";
+import { BackendError, callPageReads, openEnvelope } from "./backend";
 import { scopedBackend, type AccountReadContext, type ClientScope } from "./scoped-backend";
 
 type PageReadOperation = PageRead["operation"];
@@ -71,18 +70,11 @@ async function send({ scope, client, pending }: Batch) {
   if (!live.length) return;
   try {
     const signal = new AbortController().signal;
-    const { results } = await (
-      await scopedBackend(scope, undefined, { client, signal })
-    ).call("page_reads_get_v1", {
-      client_api_version: 1,
-      request_id: uuidv7(),
-      reads: live.map(({ read }) => read) as Operations["page_reads_get_v1"]["request"]["reads"],
-    });
-    if (
-      results.length !== live.length ||
-      live.some(({ read }, index) => results[index]?.operation !== read.operation)
-    )
-      throw new BackendError();
+    const backend = await scopedBackend(scope, undefined, { client, signal });
+    const results = await callPageReads(
+      (operation, request) => backend.call(operation, request),
+      live.map(({ read }) => read),
+    );
     live.forEach((entry, index) => settle(scope, client, entry, results[index]!));
   } catch (error) {
     for (const entry of live) entry.reject(error);

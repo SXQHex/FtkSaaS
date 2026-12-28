@@ -1,3 +1,4 @@
+import { backendReadResult, backendReads } from "./opening-reads.js";
 import { returnToStalePage } from "./stale-return.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
@@ -114,12 +115,14 @@ test("M06: revoked center access clears live CRM, history and deep-link permissi
   const revokedCenterResponse = () =>
     page.waitForResponse(
       (response) =>
-        response.url().endsWith("/functions/v1/backend-v1/centers_list_v1") &&
-        response.request().method() === "POST" &&
+        backendReads(response.request()).some(({ operation }) => operation === "centers_list_v1") &&
         response.ok(),
     );
   const [historyRead] = await Promise.all([revokedCenterResponse(), page.goBack()]);
-  expect(await historyRead.json()).toMatchObject({ ok: true, data: { items: [] } });
+  expect(await backendReadResult(historyRead, "centers_list_v1")).toMatchObject({
+    ok: true,
+    data: { items: [] },
+  });
   await expect(scopeRequired).toBeVisible();
   await expect(privateRow).toHaveCount(0);
   await expect(page).not.toHaveURL(/\/login$/);
@@ -130,7 +133,10 @@ test("M06: revoked center access clears live CRM, history and deep-link permissi
     revokedCenterResponse(),
     page.goto(`${origin}/o/${I.org}/c/${I.center}/leads`),
   ]);
-  expect(await directRead.json()).toMatchObject({ ok: true, data: { items: [] } });
+  expect(await backendReadResult(directRead, "centers_list_v1")).toMatchObject({
+    ok: true,
+    data: { items: [] },
+  });
   await expect(scopeRequired).toBeVisible();
   await expect(privateRow).toHaveCount(0);
   await expect(page).not.toHaveURL(/\/login$/);

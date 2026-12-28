@@ -1,7 +1,7 @@
 import { workspacePanel, PanelError, panelLoading } from "../features/workspace/panel-routes";
 import { z } from "zod";
 import { createFileRoute } from "@tanstack/react-router";
-import { requireAccountSession, loadScopedAccount } from "../features/auth/account-guard";
+import { requireAccountSession, loadManagementAccount } from "../features/auth/account-guard";
 import { ScheduleRoutePage } from "../features/schedule/schedule-page";
 export const Route = createFileRoute("/o/$orgId/c/$centerId/schedule")({
   staticData: workspacePanel,
@@ -15,7 +15,7 @@ export const Route = createFileRoute("/o/$orgId/c/$centerId/schedule")({
       })
       .parse(search),
   beforeLoad: requireAccountSession,
-  loader: ({ context, params }) => loadScopedAccount(context, params.orgId),
+  loader: ({ context, params }) => loadManagementAccount(context, params.orgId),
   component: ScheduleRoutePage,
   errorComponent: PanelError,
 });

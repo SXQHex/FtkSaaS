@@ -284,15 +284,6 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
         ...(includeSetupStatus ? { setup_status: state.setupStatus } : {}),
       },
     ]);
-  if (origins && origins.app !== origins.auth) {
-    await page.route(`${origins.auth}/rest/v1/rpc/centers_list_v1`, (route) => {
-      const request = route.request();
-      expect(request.method()).toBe("POST");
-      expect(request.headers()["content-profile"]).toBe("api_read");
-      expect(request.postDataJSON()).toMatchObject({ p_request: { org_id: I.org } });
-      return send(route, centers());
-    });
-  }
   const item = (
     entityType: NonNullable<ManagementStateView["entity"]>["type"],
     id: string,

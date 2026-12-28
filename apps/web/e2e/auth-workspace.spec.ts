@@ -534,7 +534,11 @@ test("workspace entry rereads a selected center and rejects a removed studio add
   await expect(page).toHaveURL(`${origin}/account/workspace?org=${org}`);
   await page.goto(`/account?org=${removedStudio}&center=${secondCenter}`);
   await expect(page.getByRole("heading", { name: "Erişimin yok", exact: true })).toBeFocused();
-  expect(centerReads).not.toContain(removedStudio);
+  // The opening asks for the addressed centers together with the account; without that
+  // organization in the actor's own list the answer is never used.
+  expect(centerReads.filter((id) => id === removedStudio)).toHaveLength(1);
+  for (const name of ["Açık merkez", "Kaldırılacak merkez"])
+    await expect(page.getByText(name, { exact: true })).toHaveCount(0);
   await activate(page.getByRole("link", { name: "Girişe dön", exact: true }));
   await expect(page).toHaveURL(`${origin}/login`);
 });

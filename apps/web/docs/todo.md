@@ -20,6 +20,10 @@ Bağlantılar [sabit kayıttaki](https://github.com/SXQHex/FtkSaaS/blob/5e1a89c3
 
 - [Geist ve ilk görsel kilitler](https://github.com/SXQHex/FtkSaaS/blob/5e1a89c3b3d12faf57a32849b1d941589288b828/apps/web/docs/remaining-work.md?plain=1#L217-L233) · [Finans kilitleri](https://github.com/SXQHex/FtkSaaS/blob/5e1a89c3b3d12faf57a32849b1d941589288b828/apps/web/docs/remaining-work.md?plain=1#L349-L350)
 
+<a id="ortak-acilis-gecmisi"></a>
+
+- [Ortak açılış, hesap doğrulaması, saat dilimi ve kısmi hata](https://github.com/SXQHex/FtkSaaS/blob/d66d2f70d364add8d0ed875f75af7fcf3f697774/apps/web/docs/remaining-work.md?plain=1#L22-L25) · [Birim testleri](../src/features/workspace/opening.test.ts)
+
 <a id="yonetim-gecmisi"></a>
 
 - [İlk teslimler](https://github.com/SXQHex/FtkSaaS/blob/5e1a89c3b3d12faf57a32849b1d941589288b828/apps/web/docs/remaining-work.md?plain=1#L180-L197) · [Genel Bakış ve Ders Programı](https://github.com/SXQHex/FtkSaaS/blob/5e1a89c3b3d12faf57a32849b1d941589288b828/apps/web/docs/remaining-work.md?plain=1#L235-L247) · [Seans, etkinlikler, üyeler ve Yardım](https://github.com/SXQHex/FtkSaaS/blob/5e1a89c3b3d12faf57a32849b1d941589288b828/apps/web/docs/remaining-work.md?plain=1#L259-L289)

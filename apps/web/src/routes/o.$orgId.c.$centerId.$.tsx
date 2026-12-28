@@ -1,6 +1,6 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { z } from "zod";
-import { requireAccountSession, loadScopedAccount } from "../features/auth/account-guard";
+import { requireAccountSession, loadManagementAccount } from "../features/auth/account-guard";
 import { WorkspaceMissingPage } from "../features/states/workspace-missing-page";
 import { workspacePanel, PanelError, panelLoading } from "../features/workspace/panel-routes";
 
@@ -13,7 +13,7 @@ export const Route = createFileRoute("/o/$orgId/c/$centerId/$")({
   loader: ({ context, params }) => {
     const parsed = scope.safeParse(params);
     if (!parsed.success) throw notFound();
-    return loadScopedAccount(context, parsed.data.orgId);
+    return loadManagementAccount(context, parsed.data.orgId);
   },
   component: WorkspaceMissingPage,
   errorComponent: PanelError,

@@ -1,3 +1,4 @@
+import { answerOpeningReads } from "./opening-reads.js";
 import { restoreAuthState } from "./auth-fixture.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
@@ -112,6 +113,7 @@ test("student self finance remains readable when people and center directory dis
   await expect(grid.getByText("₺100,00", { exact: true })).toBeVisible();
   await expect(grid.getByText(common.finance.self, { exact: true })).toBeVisible();
   const manager = await page.context().browser()!.newPage();
+  await answerOpeningReads(manager);
   try {
     await mockFinanceDirectory(manager);
     await manager.route("**/functions/v1/backend-v1/*", async (route) => {

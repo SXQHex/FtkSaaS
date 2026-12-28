@@ -51,9 +51,7 @@ function recordBackendReads(page: Page) {
 
   page.on("request", (request) => {
     const path = new URL(request.url()).pathname;
-    const operation = path.match(
-      /^\/(?:functions\/v1\/backend-v1|rest\/v1\/rpc)\/([a-z0-9_]+)$/,
-    )?.[1];
+    const operation = path.match(/^\/functions\/v1\/backend-v1\/([a-z0-9_]+)$/)?.[1];
     if (operation && request.method() === "POST") {
       active.set(request, { operation, startedAt: performance.now() });
     }
@@ -157,23 +155,6 @@ test("C-ortak measures scoped SPA reads, cursor and single-write readback", asyn
   };
   const send = (route: Route, data: unknown) =>
     route.fulfill({ json: { ok: true, data, trace_id: I.role } });
-  await page.route("**/rest/v1/rpc/centers_list_v1", (route) => {
-    expect(route.request().headers()["content-profile"]).toBe("api_read");
-    expect(route.request().postDataJSON()).toMatchObject({ p_request: { org_id: I.org } });
-    return send(route, {
-      ...emptyPage,
-      items: [
-        {
-          id: I.center,
-          name: "Fixture Center",
-          timezone: "Europe/Istanbul",
-          state: "active",
-          accessible: true,
-          version: 7,
-        },
-      ],
-    });
-  });
   const { studio, session } = await mockSessionDetail(page, {
     openDetail: false,
     centerManager: true,

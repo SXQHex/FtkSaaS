@@ -1,3 +1,4 @@
+import { backendReads } from "./opening-reads.js";
 import { expectCompletion } from "./completion.js";
 import { activate, closeWithDevice, hasTouchInput, submitWithDevice } from "./device-input.js";
 import type { FailureEnvelope } from "@ftksaas/api-contracts";
@@ -582,9 +583,9 @@ test("the last Google login method stays protected with a long provider email", 
   const [workspaceRead] = await Promise.all([
     page.waitForResponse(
       (response) =>
-        response.url() === `${origin}/functions/v1/backend-v1/organizations_list_v1` &&
-        response.request().method() === "POST" &&
-        response.ok(),
+        backendReads(response.request()).some(
+          ({ operation }) => operation === "organizations_list_v1",
+        ) && response.ok(),
     ),
     activate(page.getByRole("button", { name: "Giriş yap", exact: true })),
   ]);
@@ -984,17 +985,17 @@ test("signup validates policy, stops existing accounts and requests native confi
   page,
 }, testInfo) => {
   await mockStudio(page);
-  const scopeReads: { operation: string; path: string; request: Record<string, unknown> }[] = [];
+  const scopeReads: ReturnType<typeof backendReads> = [];
+  const directReads: string[] = [];
   page.on("request", (request) => {
-    const path = new URL(request.url()).pathname;
-    const operation = path.split("/").at(-1)!;
-    if (
-      request.method() === "POST" &&
-      ["account_get_v1", "organizations_list_v1", "centers_list_v1", "roles_list_v1"].includes(
-        operation,
-      )
-    )
-      scopeReads.push({ operation, path, request: request.postDataJSON() });
+    if (new URL(request.url()).pathname.startsWith("/rest/")) directReads.push(request.url());
+    scopeReads.push(
+      ...backendReads(request).filter(({ operation }) =>
+        ["account_get_v1", "organizations_list_v1", "centers_list_v1", "roles_list_v1"].includes(
+          operation,
+        ),
+      ),
+    );
   });
   let status = "account_exists";
   let checks = 0;
@@ -1114,14 +1115,8 @@ test("signup validates policy, stops existing accounts and requests native confi
   await closeWithDevice(page.getByRole("button", { name: "Menüyü kapat", exact: true }));
   expect(scopeReads.some((row) => row.operation === "account_get_v1")).toBe(true);
   expect(scopeReads.some((row) => row.operation === "organizations_list_v1")).toBe(true);
-  expect(
-    scopeReads.find((row) => row.path === "/rest/v1/rpc/centers_list_v1")?.request,
-  ).toMatchObject({
-    p_request: { org_id: studioIds.org },
-  });
-  expect(
-    scopeReads.find((row) => row.path.endsWith("/backend-v1/centers_list_v1"))?.request,
-  ).toMatchObject({
+  expect(directReads).toEqual([]);
+  expect(scopeReads.find((row) => row.operation === "centers_list_v1")?.request).toMatchObject({
     org_id: studioIds.org,
   });
   expect(

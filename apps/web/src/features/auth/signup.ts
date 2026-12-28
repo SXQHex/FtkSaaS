@@ -5,6 +5,7 @@ import { checkSignup } from "../../lib/public-gateway";
 import { getSupabaseClient } from "../../lib/supabase";
 import { queryClient } from "../../lib/query-client";
 import { accountQuery } from "./account-query";
+import { signInReads } from "../workspace/opening";
 import { sameNativeSession } from "./native-session-id";
 
 async function verifySignupSession(expected: Session) {
@@ -38,7 +39,8 @@ export async function registerAccount(
   await verifySignupSession(data.session);
   if (assurance.data.nextLevel === "aal2" && assurance.data.currentLevel !== "aal2")
     return "/mfa" as const;
-  await queries.query(accountQuery(data.session.user.id, true));
+  const userId = data.session.user.id;
+  await queries.query(accountQuery(userId, true, () => signInReads(queries, userId)));
   await verifySignupSession(data.session);
   return "/account" as const;
 }

@@ -145,6 +145,14 @@ export function requestInvitationAuth() {
   if (!state) throw new Error("INVITE_MISSING");
   save({ ...state, returnAfterAuth: true });
 }
+/** Girişten sonra davete dönülecek mi? Kaydı değiştirmez. */
+export function invitationReturnPending() {
+  try {
+    return readInvitation()?.returnAfterAuth === true;
+  } catch {
+    return false;
+  }
+}
 export function takeInvitationReturn() {
   try {
     const state = readInvitation();

@@ -11,7 +11,12 @@ const { native, account } = vi.hoisted(() => ({
   account: vi.fn(),
 }));
 vi.mock("../../lib/supabase", () => ({ getSupabaseClient: () => ({ auth: native }) }));
-vi.mock("../../lib/account", () => ({ readAccount: account }));
+vi.mock("../../lib/account", () => ({
+  readAccountOpening: async (...request: unknown[]) => ({
+    account: await account(...request),
+    opening: [],
+  }),
+}));
 import { loginWithPassword, loginWithGoogle } from "./auth";
 beforeEach(() => {
   native.getSession.mockResolvedValue({
@@ -43,6 +48,12 @@ it("reads the current account only after native authentication", async () => {
     "/account",
   );
   expect(account).toHaveBeenCalledOnce();
+  // The first screen's shared reads travel with the sign-in account read.
+  expect(account.mock.calls[0]?.[2]).toMatchObject([
+    { operation: "organizations_list_v1" },
+    { operation: "settings_get_v1" },
+    { operation: "settings_catalog_get_v1" },
+  ]);
 });
 it("keeps account data closed while AAL2 is required", async () => {
   native.signInWithPassword.mockResolvedValue({
