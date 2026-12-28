@@ -101,6 +101,11 @@ test("PR and nightly matrices select their exact profile, engine and shard combi
   ]);
 });
 
+test("Turbo exposes the event name used to select the browser shard plan", () => {
+  const config = JSON.parse(readFileSync(resolve(process.cwd(), "../../turbo.json"), "utf8"));
+  expect(config.tasks["test:e2e:ci"].env).toContain("GITHUB_EVENT_NAME");
+});
+
 test("nightly runs at 01:00 UTC on main and verifies the same build in every browser shard", () => {
   const config = workflow("frontend-nightly.yml");
   expect(config.on).toEqual({ schedule: [{ cron: "0 1 * * *" }] });

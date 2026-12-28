@@ -78,6 +78,7 @@
       "env": [
         "CI",
         "GITHUB_ACTIONS",
+        "GITHUB_EVENT_NAME",
         "FTK_BROWSER_PROJECT",
         "FTK_BROWSER_SHARD",
         "FTK_E2E_SPECS",
