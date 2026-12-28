@@ -50,9 +50,9 @@ Bu dosya **Starter, Pro ve Business’ın tamamı için backend görevlerinin te
 <a id="xreq-113-115-backend"></a>
 ## XREQ-113, XREQ-115 ve XREQ-116 — Program saat dilimi, Stüdyo açılışı ve güvenlik belgesi
 
-- [ ] **Program saat dilimi (XREQ-113).** Haftalık program isteğe bağlı IANA saat dilimi taşır ([WF03](../../../docs/workflows.md#xreq-113)). Kabul: aday CI, main ve development teslimi.
-- [ ] **Stüdyo açılış okumaları (XREQ-115).** Eğitmen atamaları kişi kaydıyla, uygunluk, kapanış, program ve anlaşmalar kimlik verilmeden okunur ([WF02](../../../docs/workflows.md#xreq-115)). Kabul: aday CI, main ve development teslimi.
-- [ ] **Güvenlik belgesi (XREQ-116).** Üretici, web istemcisinin merkez listesini Edge üzerinden okuduğunu ve Data API ucunun açık kaldığını yazar. [PR 722](https://github.com/SXQHex/FtkSaaS/pull/722) main'e girmeden bu metin main'e alınmaz.
+- [x] **Program saat dilimi (XREQ-113).** Haftalık program isteğe bağlı IANA saat dilimi taşır ([WF03](../../../docs/workflows.md#xreq-113)). [PR 723](https://github.com/SXQHex/FtkSaaS/pull/723) aday CI, main ve development teslimiyle kapandı.
+- [x] **Stüdyo açılış okumaları (XREQ-115).** Eğitmen atamaları kişi kaydıyla, uygunluk, kapanış, program ve anlaşmalar kimlik verilmeden okunur ([WF02](../../../docs/workflows.md#xreq-115)). [PR 723](https://github.com/SXQHex/FtkSaaS/pull/723) aday CI, main ve development teslimiyle kapandı.
+- [x] **Güvenlik belgesi (XREQ-116).** Üretici, web istemcisinin merkez listesini Edge üzerinden okuduğunu ve Data API ucunun açık kaldığını yazar. [PR 723](https://github.com/SXQHex/FtkSaaS/pull/723) ve [PR 722](https://github.com/SXQHex/FtkSaaS/pull/722) main'dedir.
 
 <a id="ortak-izin-modeli-backend"></a>
 ## Yönetici ve personel için ortak izin modeli

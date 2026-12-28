@@ -2,7 +2,7 @@
 
 ## Program saat dilimi ve Stüdyo açılışı
 
-[XREQ-113, XREQ-115 ve XREQ-116](remaining-work.md#xreq-113-115-backend) aynı backend adayında. Tek migration (`20261228190000_studio_center_reads`) mevcut işlemleri isteğe bağlı alanlarla genişletir; tablo ve yetki değişmez. Yerel kabul program, Stüdyo okumaları ve Starter sınırını kapsar. Aday CI, main ve geliştirme teslimi ayrı izlenir.
+[XREQ-113, XREQ-115 ve XREQ-116](remaining-work.md#xreq-113-115-backend) [PR 723](https://github.com/SXQHex/FtkSaaS/pull/723) ile [main](https://github.com/SXQHex/FtkSaaS/actions/runs/52371736475) ve [geliştirme ortamı](https://github.com/SXQHex/FtkSaaS/actions/runs/52371855874) kabulünü geçti. Tek migration (`20261228190000_studio_center_reads`) mevcut işlemleri isteğe bağlı alanlarla genişletir; tablo ve yetki değişmez. Yerel kabul program, Stüdyo okumaları ve Starter sınırını kapsar. Gerçek istemci kabulü frontend alanında izlenir.
 
 ## Belgeler, Stüdyo ve eğitmen daveti
 
