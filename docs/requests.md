@@ -110,6 +110,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-111 | Frontend · Stüdyo | Backend | [Stüdyo kaynakları, kapanış etkisi ve anlaşma tahmini](#xreq-111) · [WF02](workflows.md#wf02) · [WF03](workflows.md#wf03) · [WF14](workflows.md#wf14) | Yetkili kullanıcının hangi değerleri okuyup değiştirebileceği ve sonuçları nasıl doğrulayacağı belirlenir | Backend adayı · Frontend kabulü açık | [Backend değerlendirmesi](#backend-xreq-111) |
 | XREQ-112 | Frontend · Stüdyo | Backend | [Eğitmen davetinde ders atama](#xreq-112) · [WF04](workflows.md#wf04) · [WF03](workflows.md#wf03) | Yetkili yönetici dersleri davetle kaydeder. Eğitmen daveti kabul ettiğinde dersler otomatik atanır | Backend adayı · Frontend kabulü açık | [Backend değerlendirmesi](#backend-xreq-112) |
 | XREQ-113 | Frontend · Hesap saat dilimi | Backend | [Yerel saat ve yinelenen program sözleşmesi](#xreq-113) · [WF02](workflows.md#wf02) · [WF03](workflows.md#wf03) | Hesabım saat diliminden girilen yerel saat için IANA değeri ve yaz/kış saati dönüşümü açıkça taşınmalı. | Açık | Backend değerlendirmesi bekleniyor. |
+| XREQ-114 | Backend · Sayfa açılışı | Frontend | [Açılış okumalarını tek istekte toplama](#xreq-114) · [WF00](workflows.md#wf00) · `page_reads_get_v1` | Ekran açılışında aynı anda başlayan izinli okumalar tek istekte gider; veri, yetki ve hata davranışı değişmez | Açık | [Ekran listesi ve kabul](#xreq-114) · Frontend değerlendirmesi bekleniyor |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -2140,3 +2141,80 @@ F, `audit_center_export_v1` yanıtı `{"job_id":"01a2…61","state":"queued"}` b
 **Mevcut durum.** Tekil seans, takip ve yoklama gibi işlemler zaman damgası alır. Etkinlik kaydı ayrıca `timezone` taşır. [WF03](workflows.md#wf03) haftalık program isteği `ProgramSpec.local_start` ve takvim günlerini merkezin saat diliminde değerlendirir. [WF02](workflows.md#wf02) tüm gün tatil ve uygunluk kuralları merkez takvimine bağlıdır.
 
 **Beklenen değerlendirme.** Haftalık programın kullanıcının seçtiği IANA diliminde tanımlanabilmesi için önizleme, kaydetme, yeniden okuma ve seri değişikliklerinde aynı saat diliminin kaynakla nasıl bağlanacağını belirle. Saat dilimleri farklı tarihlerde yaz/kış saatine geçiyorsa her oluşumun doğru UTC zamanını doğrula. Merkezdeki tüm gün ve uygunluk kurallarının mevcut takvim sınırları için ayrı karar gerekir. IANA adı almayan saatli komutlarda bu değerin ayrıca taşınması gerekiyorsa hangi komutların sözleşmesinin genişleyeceğini belirle.
+
+<a id="xreq-114"></a>
+
+## XREQ-114
+
+**Backend talebi, 28 Aralık 2026 · Açılış okumalarını tek istekte toplama.** Kullanıcı, ekranların açılışta gönderdiği okumaların `page_reads_get_v1` ile birleştirilmesini istedi. İstek ve yanıt kuralları [WF00](workflows.md#wf00) sahibindedir. Yeni backend işlemi gerekmez.
+
+**Neden.** Geliştirme ortamında aynı anda gelen okumalar birbirini bekletiyor. 28 Aralık 2026'da kullanıcının gezintisinde bir saniye içinde başlayan sekiz hafif okuma 4,3–6,5 saniye sürdü. Birleşen okumalar tek veritabanı bağlantısı kullanır.
+
+**Mevcut durum.** Frontend'deki toplayıcı (`readTogether`, `apps/web/src/lib/page-reads.ts`) aynı anda istenen okumaları zaten tek isteğe koyuyor. Bugün yalnız Finans özeti ile Denetim satır adları onu kullanıyor. Diğer ekranlar her okumayı ayrı gönderiyor.
+
+### Ortak açılış
+
+Her korumalı ekran, kendi verisinden önce şu beş okumayı dört adımda gönderiyor: `account_get_v1` → `organizations_list_v1` → `centers_list_v1` → `settings_catalog_get_v1` ve `settings_get_v1` (kullanıcı kapsamı). Yönetim ekranları bunlara `subscription_get_v1` ekliyor.
+
+- Adreste organizasyon varsa altısı tek istekte gider. Organizasyon belli değilse merkez listesi ve abonelik ikinci istekte gider.
+- Hesap doğrulaması gevşemez. Aynı yanıttaki hesap beklenen hesap değilse veya hesap okuması reddedilirse diğer sonuçlar kullanılmaz ve gösterilmez.
+- Organizasyon veya merkez listesinin sonraki sayfaları gerektiğinde ayrı istenir.
+
+### Ekran listesi
+
+Köşeli parantez tek istekte birleşecek okumaları, `→` önceki sonucu bekleyen sonraki isteği gösterir. `MS`, `management_state_get_v1` okumasının seçicisidir. Adlardaki `_v1` eki yazılmadı. Sayılar ortak açılışı içerir. “Bugün” sütunu 28 Aralık 2026'da `433caf61` kaynağında test verisiyle ekranı doğrudan adresinden açarak kaydedildi; gerçek veride kişi ve seans sayısıyla büyür. “Hedef” sütunu bu listeden hesaplandı, ölçülmedi.
+
+| Ekran | Ortak açılıştan sonra birleşecekler | Ayrı kalacaklar | Bugün → hedef |
+|---|---|---|---|
+| Genel Bakış | `[calendar_get]` → `[session_get]` → `[session_get, reservation_list]` → `[person_get…]` | `management_work_list` | 13 → 6 |
+| Ders Programı | `[MS room_save, MS class_save, MS role_assign, disciplines_list]` → `[person_get…]` → `[calendar_get]` | — | 12 → 4 |
+| Stüdyo | `[MS class_save, MS role_assign, MS room_save, disciplines_list]` → `[person_get…]` → `[centers_list (kurulum durumu), settings_catalog_get, settings_get, products_list, MS availability_save, MS program_preview, MS availability_exception_save]` → `[calendar_get]` | `instructor_agreements_list` | 20 → 6 |
+| Üyeler | `[people_list, MS person_merge_preview]` | — | 8 → 2 |
+| Üye Profili | `[person_get]` → `[person_get, products_list, disciplines_list]` | `entitlements_get` | 11 → 4 |
+| Seans Detayı | `[session_get]` → `[calendar_get, disciplines_list, person_get…, reservation_list, attendance_get]` → `[MS room_save]` | `MS waitlist_join` | 14 → 5 |
+| Adaylar | `[MS lead_save, MS crm_activity_save]` | `leads_list`, `management_work_list` | 10 → 4 |
+| Özel Ders Talepleri | `[MS lesson_request_create]` → `[person_get…]` | — | 8 → 3 |
+| Paketler | `[products_management_list]` | — | 7 → 2 |
+| Otomasyon | `[MS automation_save (iki seçim), MS segment_save]` | — | 9 → 2 |
+| Erişim | `[MS account_access_revoke, MS account_link_remove]` | — | 8 → 2 |
+| Ayarlar | `[settings_catalog_get (merkez ve organizasyon), settings_get, policies_get, MS room_save, disciplines_list]` → `[disciplines_list (organizasyon)]` | `settings_history_get` | 14 → 4 |
+| Ayarlar · Ekip | Ayarlar ilk isteğine `MS account_access_revoke` eklenir → `[roles_list (iki rol), disciplines_list (organizasyon)]` → `[person_get…]` | `settings_history_get` | 24 → 5 |
+| Denetim | `products_management_list` mevcut toplu isteğe katılır | denetim, işlem, belge, finans ve eğitmen finansı dizinleri | 14 → 8 |
+| Etkinlikler, Etkinlik Detayı | `[MS room_save]` | `event_list` veya `event_get` | 8 → 3 |
+| Gelen Kutusu | `[notifications_list]` | — | 7 → 2 |
+| Hesabım | `[MS account_profile_update]` | `calendar_links_get` | 8 → 3 |
+| Finans | Yalnız ortak açılış | `finance_directory_get` | 7 → 2 |
+| Hakediş | Yalnız ortak açılış | `instructor_finance_directory_get`, `instructor_agreements_list` | 8 → 3 |
+| Belgeler | Yalnız ortak açılış | `document_directory_get`, `content_catalog_get` (dört tür) | 11 → 6 |
+| Raporlar | Yalnız ortak açılış | `report_get` (dört rapor) | 10 → 5 |
+| Merkezler | Yalnız ortak açılış | `report_get` | 6 → 2 |
+| Eğitmen · Bugün | `[calendar_get]` → `[calendar_get]` → `[session_get…]` → `[attendance_get…]` | `earnings_list` | 12 → 6 |
+| Eğitmen · Program | `[calendar_get]` → `[session_get…]` | — | 8 → 3 |
+| Eğitmen · Seans | `[session_get]` → `[calendar_get, attendance_get]` → `[person_get…]` | — | 10 → 4 |
+| Eğitmen · Kazanç | Yalnız ortak açılış | `instructor_account_get` (üç okuma) | 8 → 4 |
+| Üye · Dersler | `[person_get, notifications_list, calendar_get]` | — | 8 → 2 |
+| Üye · Rezervasyonlar | `[reservation_list (yaklaşan ve geçmiş), notifications_list]` → `[session_get…]` → `[calendar_get, attendance_get]` → `[calendar_get]` | `MS waitlist_join` (iki okuma) | 15 → 7 |
+| Üye · Haklar | `[person_get, notifications_list]` | `entitlements_get` (iki okuma), `member_finance_currencies_get` | 10 → 5 |
+| Üye · Özel Ders | `[MS lesson_request_create, notifications_list]` | — | 7 → 2 |
+| Üye · Hesap | `[MS account_profile_update, settings_catalog_get, settings_get, notifications_list]` | `member_document_contexts_get`, `calendar_links_get` | 11 → 4 |
+| Platform | Ortak açılışın hesap ve kullanıcı ayarları | `platform_directory_get` | 4 → 2 |
+
+Sıra: önce bütün ekranları etkileyen ortak açılış, sonra Stüdyo, Ayarlar, Ders Programı, Genel Bakış ve Seans Detayı.
+
+**Yinelenen okuma.** Ayarlar açılışı merkez disiplinlerini aynı istekle iki kez okuyor. Sorgu anahtarındaki `canOrganization` değeri ayar belgesi gelince değişiyor ve okuma baştan başlıyor (`apps/web/src/features/settings/settings-content.tsx`). Ekip bölümünde `roles_list` ve `MS account_access_revoke` da iki kez okunuyor; nedeni incelenmedi. Hedef sayılar bu tekrarların kalktığını varsayar.
+
+**Sınırlar**
+
+- Toplu istek okumaları sırayla çalıştırır ve sonuçları birlikte döndürür. Ekranın ilk görünümü için gereken okuma listede önce gelir.
+- Dört saniyelik süre dolduğunda henüz başlamamış okumalar `TEMPORARY_FAILURE` alır. Normal açılışta bu sonuç görülürse istek ikiye bölünür.
+- “Ayrı kalacaklar” sütunundaki okumalar bu uca girmez. `waitlist_join_v1` seçicisi eklenirse bütün istek `VALIDATION_FAILED` alır.
+- Yazma işlemleri ve yazmadan sonraki zorunlu yeniden okuma bu talebin dışındadır.
+
+**Kabul ölçütleri**
+
+- Listedeki her ekranda aynı anda başlayan izinli okumalar tek `page_reads_get_v1` isteğinde gider ve istek sayısı hedefi aşmaz. Aşan ekranın gerekçesi yazılır.
+- Her ekranın gösterdiği veri, sayfalama ve yetkiye göre gizlenen bölümler değişmez.
+- Bir okumanın reddi veya hatası yalnız kendi bölümünde görünür. Diğer bölümler açılır.
+- Hesap veya organizasyon değişince önceki kapsamın toplu yanıtı kullanılmaz.
+- Aynı işlem aynı parametrelerle bir açılışta iki kez istenmez.
+- Geliştirme ortamında aynı gezinti önce ve sonra ölçülür. İstek sayısı ile ekranın son verisinin geliş süresi yan yana yazılır. Süresi uzayan ekranda birleştirme yeniden değerlendirilir.
