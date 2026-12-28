@@ -25,7 +25,7 @@ import { SaleRefundEditor } from "./sale-refund-editor";
 import { financeKeys, invalidateFinanceViews } from "./finance-query";
 import type { SaleRefundSource } from "./sale-refund";
 
-import { BackendError } from "../../lib/backend";
+import { BackendError, temporaryReadRetry } from "../../lib/backend";
 import type { ClientScope, AccountReadContext } from "../../lib/scoped-backend";
 import type { FinanceDirectoryEntry } from "@ftksaas/api-contracts";
 import { formatMinorAmount } from "../../lib/money";
@@ -135,7 +135,7 @@ export function FinanceDirectoryContent({
           debts.reduce((sum, debt) => sum + BigInt(debt.remaining_minor), 0n).toString(),
           row.currency,
         ),
-      retry: false,
+      ...temporaryReadRetry,
     })),
   });
   const changeLock = useCallback(

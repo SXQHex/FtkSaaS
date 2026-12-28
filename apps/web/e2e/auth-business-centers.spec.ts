@@ -802,7 +802,7 @@ test("Business refreshes a revoked center in the same document and preserves A's
   const documentStart = await page.evaluate(() => performance.timeOrigin);
 
   f.restrictSecondCenter();
-  await page.clock.fastForward(31_000);
+  await page.clock.fastForward(301_000);
   await page.evaluate("window.dispatchEvent(new Event('visibilitychange'))");
   await expect(page).toHaveURL(new RegExp(`/c/${I.center}/centers$`));
   await expect(approve).toHaveCount(0);

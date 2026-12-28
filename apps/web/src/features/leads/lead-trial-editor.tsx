@@ -4,7 +4,7 @@ import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-quer
 import { useBlocker, useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
-import { BackendError } from "../../lib/backend";
+import { BackendError, temporaryReadRetry } from "../../lib/backend";
 import { cacheVerifiedReadback, invalidateCachedFamilies } from "../../lib/cache-invalidation";
 import { formatMinorAmount } from "../../lib/money";
 import type { LeadDetail } from "./leads-read";
@@ -96,7 +96,7 @@ export function LeadTrialEditor({
     queryKey: ["lead-trial-sessions", scope.accountId, scope.orgId, scope.centerId, timezone, day],
     queryFn: (context) => readTrialSessions(scope, timezone, day, context),
     enabled: mode === "offer",
-    retry: false,
+    ...temporaryReadRetry,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });

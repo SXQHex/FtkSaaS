@@ -3,7 +3,7 @@ import { revalidateLogic, useForm, useStore } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { BackendError } from "../../lib/backend";
+import { BackendError, temporaryReadRetry } from "../../lib/backend";
 import { useCompletion } from "../../lib/completion-notice";
 import { PendingButton } from "../../components/completion-notice";
 import { workspaceRoles, type readWorkspace } from "./workspace";
@@ -75,7 +75,7 @@ function NextCenterSetup({ scope }: { scope: ClientScope }) {
         disciplineMissing: eligibleDisciplines(disciplines).length === 0,
       };
     },
-    retry: false,
+    ...temporaryReadRetry,
   });
   if (resources.isPending) return <SetupLoading />;
   const base = `/o/${encodeURIComponent(scope.orgId)}/c/${encodeURIComponent(scope.centerId)}/settings`;

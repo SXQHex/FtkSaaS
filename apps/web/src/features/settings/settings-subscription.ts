@@ -5,7 +5,7 @@ import type { PlanLimitKey, PlanLimitRejection, SubscriptionView } from "@ftksaa
 import { gatheringBackend } from "../../lib/page-reads";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import { BackendError, temporaryReadRetry } from "../../lib/backend";
-import { takeOpeningRead } from "../auth/account-query";
+import { sharedStaleTime, takeOpeningRead } from "../auth/account-query";
 
 export const settingsSubscriptionKey = (accountId: string, orgId: string) => [
   "settings-subscription",
@@ -80,6 +80,7 @@ export function settingsSubscriptionQuery(scope: ClientScope) {
     queryKey: settingsSubscriptionKey(scope.accountId, scope.orgId),
     queryFn: async (context) =>
       settingsSubscriptionProjection(await readSettingsSubscription(scope, context)),
+    staleTime: sharedStaleTime,
     ...temporaryReadRetry,
     // Plan, entitlement and role limits may change outside this SPA.
     // Revalidate stale subscription projections after focus/reconnect.

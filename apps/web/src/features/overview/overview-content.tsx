@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { BackendError } from "../../lib/backend";
+import { BackendError, temporaryReadRetry } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { hasCenterPermission } from "../workspace/workspace";
 import { readOverviewDay, readOverviewLabels, readOverviewParticipants } from "./overview-read";
@@ -40,7 +40,7 @@ export function OverviewContent({
       !!center &&
       !!timezone &&
       hasCenterPermission(workspace.data, scope.centerId, "schedule.read"),
-    retry: false,
+    ...temporaryReadRetry,
     refetchInterval: 60_000,
   });
   const entries = center && !program.isError ? program.data?.sessions : undefined;
@@ -60,7 +60,7 @@ export function OverviewContent({
     ],
     queryFn: (context) => readOverviewLabels(scope, entries!, context),
     enabled: !!entries,
-    retry: false,
+    ...temporaryReadRetry,
   });
   const members = useQuery({
     queryKey: [

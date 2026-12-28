@@ -1,6 +1,6 @@
 import type { AccountReadContext } from "../../lib/scoped-backend";
 import { v7 as uuidv7 } from "uuid";
-import { BackendError } from "../../lib/backend";
+import { BackendError, isRepeatableRead } from "../../lib/backend";
 import { instructorPeriod } from "../instructor/instructor-read";
 import { i18n } from "../../i18n";
 import { firstWeekday } from "../../i18n/week";
@@ -14,7 +14,7 @@ import {
 } from "./studio-reads";
 
 export type SetupRead<T> = { state: "known"; value: T } | { state: "unavailable" };
-async function readable<T>(read: () => Promise<T>): Promise<SetupRead<T>> {
+async function readKnown<T>(read: () => Promise<T>, repeats: boolean): Promise<SetupRead<T>> {
   try {
     return { state: "known", value: await read() };
   } catch (error) {
@@ -24,6 +24,8 @@ async function readable<T>(read: () => Promise<T>): Promise<SetupRead<T>> {
       (error instanceof Error && ["AUTH_REQUIRED", "ACCOUNT_CHANGED"].includes(error.message))
     )
       throw error;
+    // Query repeats the snapshot once; only a lasting failure becomes unknown metadata.
+    if (repeats && isRepeatableRead(error)) throw error;
     return { state: "unavailable" };
   }
 }
@@ -35,7 +37,10 @@ export async function readStudioSetup(
   readContext?: AccountReadContext,
   /** Kimlik beklemeden başlayan merkez okuması; verilmezse kişiler tek tek seçilir. */
   centerAvailability?: ReturnType<typeof readStudioCenterAvailability>,
+  /** Çağıran Query geçici hatayı yineleyecekse hata "okunamadı" sayılmadan ona verilir. */
+  repeats = false,
 ) {
+  const readable = <T>(read: () => Promise<T>) => readKnown(read, repeats);
   // It starts before this reader can await it; a refusal must not surface as an unhandled one.
   centerAvailability?.catch(() => {});
   const backend = await studioBackend(scope, undefined, readContext);

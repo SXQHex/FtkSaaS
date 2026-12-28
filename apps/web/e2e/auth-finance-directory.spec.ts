@@ -133,6 +133,14 @@ test("the directory uses the default center period and opens member finance from
   await expect.poll(() => state.personalReads.at(-1)?.currency).toBe("TRY");
   expect(state.studio.writes).toHaveLength(0);
 });
+test("a temporarily failed credit balance is read once more and shown", async ({ page }) => {
+  const state = await mockFinanceDirectory(page, { creditBusyOnce: true });
+  await activate(page.getByRole("tab", { name: /Alacaklar/ }));
+  const credits = page.getByRole("grid", { name: "Alacaklar", exact: true });
+  await expect(credits.getByText("₺600,00", { exact: true })).toBeVisible();
+  await expect(credits.getByText("€100,00", { exact: true })).toBeVisible();
+  expect(state.personalReads).toHaveLength(3);
+});
 test("denied credit balance reads remain unknown rather than zero and malformed directory rows never render", async ({
   page,
 }) => {

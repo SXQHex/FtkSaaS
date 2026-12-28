@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { BackendError } from "../../lib/backend";
+import { BackendError, temporaryReadRetry } from "../../lib/backend";
 import { Button } from "@ftksaas/ui/components/button";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { useCompletion } from "@/lib/completion-notice";
@@ -51,7 +51,7 @@ export function SettingsChangeCancelEditor({
       before.subscription.billing?.pending_period_change?.id,
     ],
     queryFn: (context) => readSettingsCancelSource(before, context),
-    retry: false,
+    ...temporaryReadRetry,
     refetchOnMount: "always",
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

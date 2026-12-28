@@ -198,18 +198,24 @@ describe("Query-owned scoped account validation", () => {
     await invalidateAccountProjections(queries);
     await queryPage(queries, 1);
     expect(accountCount()).toBe(2);
-    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 30_001);
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now + 299_000);
     await queryPage(queries, 2);
+    expect(accountCount()).toBe(2);
+    vi.spyOn(Date, "now").mockReturnValue(now + 300_001);
+    await Promise.all([queryPage(queries, 3), queryPage(queries, 4)]);
+    await vi.waitFor(() => expect(accountCount()).toBe(3));
+    await queryPage(queries, 5);
     expect(accountCount()).toBe(3);
   });
 
   it("does not renew proof age by reseeding a previously verified account DTO", async () => {
     const queries = client();
     const account = await queries.query(accountQuery(nativeId));
-    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 30_001);
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 300_001);
     queries.setQueryData(accountQueryKeys.projection(nativeId), account);
     await queryPage(queries, 1);
-    expect(accountCount()).toBe(2);
+    await vi.waitFor(() => expect(accountCount()).toBe(2));
   });
 
   it("does not turn an ordinary account proof into a privileged projection", async () => {

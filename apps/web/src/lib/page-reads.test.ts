@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
 import { gatheringBackend, readTogether } from "./page-reads";
+import { queryClient } from "./query-client";
 
 const call = vi.hoisted(() => vi.fn());
 vi.mock("./scoped-backend", () => ({ scopedBackend: async () => ({ call, read: call }) }));
@@ -49,13 +50,11 @@ it("sends reads of one moment together, at most twenty per request", async () =>
   expect(sizes()).toEqual([20, 3]);
 });
 
-it("keeps each read's own refusal and repeats an unstarted read once", async () => {
-  let late = 0;
+it("keeps each read's own refusal and leaves the repeat to Query", async () => {
   call.mockImplementation(
     answer((key) => {
       if (key === id(2)) return failure("FORBIDDEN");
-      if (key === id(3)) return late++ ? success(key) : failure("TEMPORARY_FAILURE");
-      if (key === id(4)) return failure("TEMPORARY_FAILURE");
+      if (key === id(3)) return failure("TEMPORARY_FAILURE");
       return success(key);
     }),
   );
@@ -64,8 +63,23 @@ it("keeps each read's own refusal and repeats an unstarted read once", async () 
     results.map((row) =>
       row.status === "fulfilled" ? row.value.id : (row.reason as { code: string }).code,
     ),
-  ).toEqual([id(1), "FORBIDDEN", id(3), "TEMPORARY_FAILURE"]);
-  expect(sizes()).toEqual([4, 2]);
+  ).toEqual([id(1), "FORBIDDEN", "TEMPORARY_FAILURE", id(4)]);
+  expect(sizes()).toEqual([4]);
+});
+
+it.each([
+  ["TEMPORARY_FAILURE", 2],
+  ["FORBIDDEN", 1],
+])("asks for a read refused with %s %i time(s) in all layers together", async (code, times) => {
+  vi.useFakeTimers();
+  call.mockImplementation(answer(() => failure(code)));
+  const read = queryClient
+    .query({ queryKey: ["retry", code], queryFn: ({ signal }) => session(1, signal) })
+    .catch((error: unknown) => error);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(await read).toMatchObject({ code });
+  expect(sizes()).toEqual(Array(times).fill(1));
+  vi.useRealTimers();
 });
 
 it("does not send an abandoned read and rejects answers that do not match the request", async () => {
@@ -139,12 +153,12 @@ it("never gathers a read made outside a query", async () => {
   expect(operations()).toEqual(["session_get_v1", "session_get_v1"]);
 });
 
-it("sends a query's only read of the moment to its own address", async () => {
-  call.mockResolvedValue({ id: id(1) });
+it("sends a query's only read of the moment through the same endpoint", async () => {
+  call.mockImplementation(answer(success));
   const signal = new AbortController().signal;
   const backend = await gatheringBackend(scope, signal, { client, signal });
   expect(await backend.call("session_get_v1", { ...envelope, session_id: id(1) })).toEqual({
     id: id(1),
   });
-  expect(operations()).toEqual(["session_get_v1"]);
+  expect(operations()).toEqual(["page_reads_get_v1"]);
 });

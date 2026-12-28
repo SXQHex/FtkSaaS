@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Field, FieldLabel } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import { firstWeekday } from "../../i18n/week";
 
 interface TimingFieldProps {
@@ -28,10 +29,7 @@ export function ScheduleEditDay({
   const anchor = new Date(`${originalDate}T12:00:00Z`);
   const weekday = firstWeekday(i18n.language) % 7;
   const daysSinceWeekStart = (anchor.getUTCDay() + 7 - weekday) % 7;
-  const weekdayFormat = new Intl.DateTimeFormat(i18n.language, {
-    weekday: "short",
-    timeZone: "UTC",
-  });
+  const weekdayFormat = createDisplayDateTimeFormat({ weekday: "short", timeZone: "UTC" });
   const days = Array.from({ length: 7 }, (_, index) => {
     const day = new Date(anchor);
     day.setUTCDate(day.getUTCDate() - daysSinceWeekStart + index);

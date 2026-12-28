@@ -14,6 +14,7 @@ export async function mockFinanceDirectory(
     denied?: boolean;
     malformed?: boolean;
     creditDenied?: boolean;
+    creditBusyOnce?: boolean;
     asOf?: string;
   } = {},
 ) {
@@ -166,6 +167,15 @@ export async function mockFinanceDirectory(
     const personal = (req: RequestFinanceGet) => {
       personalReads.push(req);
       if (options.creditDenied) return refusal;
+      if (options.creditBusyOnce && personalReads.length === 1)
+        return {
+          ok: false as const,
+          error: {
+            ...refusal.error,
+            code: "TEMPORARY_FAILURE" as const,
+            retryable: true,
+          },
+        };
       const data = {
         person_id: req.person_id,
         currency: req.currency,

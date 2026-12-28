@@ -60,6 +60,25 @@
       }
     },
     {
+      "files": ["apps/web/src/features/{schedule,studio}/**/*.{ts,tsx}"],
+      "excludeFiles": ["**/*.test.{ts,tsx}"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          { "name": "Intl", "message": "Use the shared helpers in apps/web/src/lib." }
+        ],
+        "no-restricted-properties": [
+          "error",
+          { "property": "toLocaleString", "message": "Use the shared helpers in apps/web/src/lib." },
+          { "property": "toLocaleDateString", "message": "Use the shared helpers in apps/web/src/lib." },
+          { "property": "toLocaleTimeString", "message": "Use the shared helpers in apps/web/src/lib." },
+          { "property": "toLocaleUpperCase", "message": "Use the shared helpers in apps/web/src/lib." },
+          { "property": "toLocaleLowerCase", "message": "Use the shared helpers in apps/web/src/lib." },
+          { "property": "localeCompare", "message": "Use the shared helpers in apps/web/src/lib." }
+        ]
+      }
+    },
+    {
       "files": ["apps/web/src/components/ui/**/*.{ts,tsx}"],
       "rules": {
         "react/only-export-components": "off"

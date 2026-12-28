@@ -31,7 +31,7 @@ import type { ClientScope } from "../../lib/scoped-backend";
 
 import { peopleKeys } from "../people/people-query";
 import { readPeoplePage } from "../people/people";
-import { BackendError } from "../../lib/backend";
+import { BackendError, temporaryReadRetry } from "../../lib/backend";
 import { currencySymbol, formatMinorAmount } from "../../lib/money";
 import { Button } from "@ftksaas/ui/components/button";
 import {
@@ -165,7 +165,7 @@ export function FinanceContent({
     queryFn: ({ signal, client }) =>
       readFinancePage(scope, selection!, cursors[pageIndex], signal, { client, signal }),
     enabled: Boolean(center && selection),
-    retry: false,
+    ...temporaryReadRetry,
   });
   const authority = useQuery({
     queryKey: [

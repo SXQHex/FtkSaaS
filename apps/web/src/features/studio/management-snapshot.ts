@@ -1,3 +1,4 @@
+import { localDay } from "../../lib/display-date-time";
 import type { AccountReadContext } from "../../lib/scoped-backend";
 import { readStudioResources, type readStudioRooms, type StudioScope } from "./studio";
 import {
@@ -22,6 +23,7 @@ export async function readStudioSnapshot(
   readPlan?: () => Promise<SubscriptionView>,
   readContext?: AccountReadContext,
   readRooms?: () => ReturnType<typeof readStudioRooms>,
+  repeats = false,
 ) {
   // None of these needs an identifier from another, so an opening sends them together.
   const resourcesRead = readStudioResources(scope, readContext, readRooms);
@@ -33,14 +35,11 @@ export async function readStudioSnapshot(
     readPlan,
     readContext,
     readStudioCenterAvailability(scope, readContext),
+    repeats,
   );
   const agreementRead = Promise.all([setupRead, instructorsRead]).then(([{ center }, people]) => {
     const value = center.state === "known" ? center.value : undefined;
-    const weekStart = value
-      ? new Intl.DateTimeFormat("sv-SE", { timeZone: value.timezone }).format(
-          new Date(value.week.starts_at),
-        )
-      : undefined;
+    const weekStart = value ? localDay(value.week.starts_at, value.timezone) : undefined;
     return readStudioAgreements(scope, peopleOf(people), readContext, undefined, weekStart);
   });
   const [resources, instructors, agreements, programRows, centerClosures, setup] =
