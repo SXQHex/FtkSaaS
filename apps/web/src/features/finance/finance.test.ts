@@ -1,3 +1,4 @@
+import { QueryClient } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { FinanceView } from "@ftksaas/api-contracts";
 import { readFinanceResult } from "./finance-command";
@@ -9,6 +10,7 @@ import {
   collectionAmountForInput,
   collectionAmountInMinorUnits,
   collectionIntent,
+  readFinanceDebts,
   readFinancePage,
   readCollectionAuthority,
   writeCollection,
@@ -95,6 +97,33 @@ it("reads only the explicit person/currency/center and rejects a foreign financi
   wrong.movements.items[0]!.center_id = scope.orgId;
   call.mockResolvedValue(wrong);
   await expect(readFinancePage(scope, selection)).rejects.toThrow("FINANCE_SOURCE_UNAVAILABLE");
+});
+it("reads the debts of listed people in one request and keeps each person's own refusal", async () => {
+  const denied = scope.accountId;
+  call.mockImplementation(async (_operation, body) => ({
+    results: body.reads.map((read: { operation: string; request: { person_id: string } }) => ({
+      operation: read.operation,
+      result:
+        read.request.person_id === denied
+          ? { ok: false, error: { code: "FORBIDDEN", retryable: false, trace_id: cashId } }
+          : { ok: true, data: source(), trace_id: cashId },
+    })),
+  }));
+  const context = { client: new QueryClient(), signal: new AbortController().signal };
+  const [allowed, refused, foreign] = await Promise.allSettled([
+    readFinanceDebts(scope, selection, context),
+    readFinanceDebts(scope, { ...selection, personId: denied }, context),
+    readFinanceDebts(scope, { ...selection, currency: "EUR" }, context),
+  ]);
+  expect(allowed).toEqual({ status: "fulfilled", value: source().debts });
+  expect(refused).toMatchObject({ status: "rejected", reason: { code: "FORBIDDEN" } });
+  expect(foreign).toMatchObject({ reason: { message: "FINANCE_SOURCE_UNAVAILABLE" } });
+  expect(call).toHaveBeenCalledTimes(1);
+  expect(call.mock.calls[0]![0]).toBe("page_reads_get_v1");
+  expect(call.mock.calls[0]![1].reads[0]).toMatchObject({
+    operation: "finance_get_v1",
+    request: { person_id: selection.personId, currency: "TRY", page: { limit: 1 } },
+  });
 });
 it("uses the native writer authority selector and never derives collection permission from a finance read", async () => {
   const row = {

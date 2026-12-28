@@ -4,6 +4,7 @@ import { origin } from "./auth-fixture.js";
 import type {
   FinanceDirectoryEntry,
   FinanceDirectoryView,
+  PageRead,
   RequestFinanceDirectoryGet,
   RequestFinanceGet,
 } from "@ftksaas/api-contracts";
@@ -63,10 +64,11 @@ export async function mockFinanceDirectory(
     const op = new URL(route.request().url()).pathname.split("/").at(-1),
       req = route.request().postDataJSON(),
       send = (data: unknown) => route.fulfill({ json: { ok: true, data, trace_id: I.role } }),
-      deny = () =>
-        route.fulfill({
-          json: { ok: false, error: { code: "FORBIDDEN", retryable: false, trace_id: I.role } },
-        });
+      refusal = {
+        ok: false,
+        error: { code: "FORBIDDEN", retryable: false, trace_id: I.role },
+      },
+      deny = () => route.fulfill({ json: refusal });
     if (op === "finance_directory_get_v1") {
       requests.push(req);
       expect(req.org_id).toBe(I.org);
@@ -161,10 +163,10 @@ export async function mockFinanceDirectory(
       };
       return send(data);
     }
-    if (op === "finance_get_v1") {
+    const personal = (req: RequestFinanceGet) => {
       personalReads.push(req);
-      if (options.creditDenied) return deny();
-      return send({
+      if (options.creditDenied) return refusal;
+      const data = {
         person_id: req.person_id,
         currency: req.currency,
         credit_available_minor: req.currency === "EUR" ? "5000" : "20000",
@@ -178,8 +180,20 @@ export async function mockFinanceDirectory(
           },
         ],
         movements: { items: [], next_cursor: null, as_of: asOf },
+      };
+      return { ok: true, data, trace_id: I.role };
+    };
+    if (op === "finance_get_v1") return route.fulfill({ json: personal(req) });
+    if (
+      op === "page_reads_get_v1" &&
+      req.reads.every((read: PageRead) => read.operation === "finance_get_v1")
+    )
+      return send({
+        results: req.reads.map((read: { operation: string; request: RequestFinanceGet }) => ({
+          operation: read.operation,
+          result: personal(read.request),
+        })),
       });
-    }
     if (op === "management_state_get_v1" && req.operation === "collection_record_v1") return deny();
     return route.fallback();
   });

@@ -20,7 +20,7 @@ import {
   readFinanceDirectory,
   type DirectoryMethod,
 } from "./finance-directory";
-import { readFinancePage } from "./finance";
+import { readFinanceDebts } from "./finance";
 import { SaleRefundEditor } from "./sale-refund-editor";
 import { financeKeys, invalidateFinanceViews } from "./finance-query";
 import type { SaleRefundSource } from "./sale-refund";
@@ -124,18 +124,15 @@ export function FinanceDirectoryContent({
       queryKey: [...financeKeys.person(scope, row.person_id, row.currency), "debts"],
       queryFn: ({ signal, client }: AccountReadContext) =>
         guard(() =>
-          readFinancePage(
+          readFinanceDebts(
             scope,
             { personId: row.person_id, currency: row.currency },
-            undefined,
-            signal,
             { client, signal },
-            1,
           ),
         ),
-      select: (finance: Awaited<ReturnType<typeof readFinancePage>>) =>
+      select: (debts: Awaited<ReturnType<typeof readFinanceDebts>>) =>
         formatMinorAmount(
-          finance.debts.reduce((sum, debt) => sum + BigInt(debt.remaining_minor), 0n).toString(),
+          debts.reduce((sum, debt) => sum + BigInt(debt.remaining_minor), 0n).toString(),
           row.currency,
         ),
       retry: false,
