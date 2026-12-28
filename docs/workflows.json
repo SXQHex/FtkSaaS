@@ -377,8 +377,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "0de73829405d530c409d081498bf55d04fd33925994dcf7b616d86759e82fff2",
-        "reason": "API test envanteri, W1-BE-30 takvimden bağımsız test verisinin kaynak parmak iziyle eşleştirildi. İstemci protokolü değişmedi."
+        "fingerprint": "c3a2e1220a055144c77d549d3e3b20f57ff1c8bdecb2e4fc5d65b24c2d2ff7ef",
+        "reason": "PR #711. floor-exceptions.json dosyasına alacak listesinin toplu borç okuması için onaylı tek test istisnası eklendi. Rehberde anlatılan ortak API davranışı değişmedi."
       }
     },
     {

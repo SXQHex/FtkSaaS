@@ -7,6 +7,7 @@ import { BackendError, queryBackendRead } from "../../lib/backend";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import type { FinanceView, RequestCollectionRecord } from "@ftksaas/api-contracts";
 import type { FinanceDraft } from "@/components/finance-action-sheet";
+import { readTogether } from "../../lib/page-reads";
 import { getTemporal } from "../../lib/temporal";
 
 const money = z
@@ -62,31 +63,59 @@ export interface FinanceSelection {
   personId: string;
   currency: string;
 }
+function financeRequest(
+  scope: ClientScope,
+  selection: FinanceSelection,
+  page: { limit: 1 | 20; cursor?: string },
+) {
+  z.uuid().parse(selection.personId);
+  currency.parse(selection.currency);
+  return {
+    client_api_version: 1 as const,
+    request_id: uuidv7(),
+    org_id: scope.orgId,
+    center_id: scope.centerId,
+    person_id: selection.personId,
+    currency: selection.currency,
+    page,
+  };
+}
+
+/** Liste satırlarının borçlarını tek istekte toplar; her kişi kendi yetki kararını korur. */
+export async function readFinanceDebts(
+  scope: ClientScope,
+  selection: FinanceSelection,
+  readContext: AccountReadContext,
+) {
+  const native = await readTogether(
+    scope,
+    "finance_get_v1",
+    financeRequest(scope, selection, { limit: 1 }),
+    readContext,
+  );
+  return checkFinance(native, scope, selection).debts;
+}
+
 export async function readFinancePage(
   scope: ClientScope,
   selection: FinanceSelection,
   cursor?: string,
   signal?: AbortSignal,
   readContext?: AccountReadContext,
-  limit: 1 | 20 = 20,
 ): Promise<FinanceView> {
-  z.uuid().parse(selection.personId);
-  currency.parse(selection.currency);
+  const request = financeRequest(scope, selection, { limit: 20, ...(cursor ? { cursor } : {}) });
   const backend = await scopedBackend(scope, signal, readContext);
-  const native = await queryBackendRead(
-    backend,
-    "finance_get_v1",
-    {
-      client_api_version: 1,
-      request_id: uuidv7(),
-      org_id: scope.orgId,
-      center_id: scope.centerId,
-      person_id: selection.personId,
-      currency: selection.currency,
-      page: { limit, ...(cursor ? { cursor } : {}) },
-    },
-    signal,
-  );
+  const native = await queryBackendRead(backend, "finance_get_v1", request, signal);
+  const data = checkFinance(native, scope, selection);
+  signal?.throwIfAborted();
+  return data;
+}
+
+function checkFinance(
+  native: unknown,
+  scope: ClientScope,
+  selection: FinanceSelection,
+): FinanceView {
   const parsed = financeView.safeParse(native);
   if (!parsed.success) throw new Error("FINANCE_SOURCE_UNAVAILABLE");
   const data = parsed.data;
@@ -106,7 +135,6 @@ export async function readFinancePage(
     if (debt.center_id && debt.center_id !== scope.centerId)
       throw new Error("FINANCE_SOURCE_UNAVAILABLE");
   }
-  signal?.throwIfAborted();
   return data;
 }
 export async function readCollectionAuthority(

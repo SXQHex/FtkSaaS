@@ -25,10 +25,8 @@
     "@fullcalendar/react": "catalog:",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
-    "input-otp": "1.5.0",
     "lucide-react": "catalog:",
-    "react-aria-components": "catalog:",
-    "recharts": "catalog:"
+    "react-aria-components": "catalog:"
   },
   "peerDependencies": {
     "react": "catalog:",
