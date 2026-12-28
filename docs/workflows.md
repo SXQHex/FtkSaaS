@@ -137,7 +137,7 @@ Disiplin kapatmadan önce organizasyon veya merkez kapsamındaki yönetim select
 
 **Amaç/aktör:** Yetkili kullanıcı stüdyo ve işlem yetkisini kurar. Owner, CM kapsamını kendi organizasyonunun her merkezinde atamasız taşır; OM ile CM kapsamı ayrıdır.
 
-Düz `centers_list_v1` okuması [istemci taşıma protokolündeki](client-integration.md#gerçek-sözleşme) Data API yolunu kullanabilir. Canlı hesap, oturum, organizasyon, merkez ve plan kapıları ortaktır. RLS yalnız bu DTO için görülebilen merkez satırlarını seçer.
+Web istemcisi düz `centers_list_v1` okumasını [istemci taşıma protokolüne](client-integration.md#gerçek-sözleşme) göre Edge üzerinden yapar. Sunucudaki Data API ucu aynı zarfla açık kalır. Canlı hesap, oturum, organizasyon, merkez ve plan kapıları ortaktır. RLS yalnız bu DTO için görülebilen merkez satırlarını seçer.
 
 **Kurulum özeti:** `centers_list_v1(org_id,center_id,include_setup_status:true,page:{})` yalnız açık merkezde canlı CM yetkisiyle o tek merkezin `setup_status={document_published,member_invitation_sent,as_of}` alanını döndürür. Bayrak yoksa/false ise eski liste korunur. Belge durumu, aktif organizasyon/merkez belgesinin yürürlükteki son sürümü ve hazır dosyasıdır; dosya kimliği veya içerik açılmaz. Davet durumu aynı merkezde bir hesap davetinin sağlayıcı tarafından onaylanmış başarılı gönderimidir; kuyruk, hata veya sağlayıcı referansı olmayan iş gönderilmiş sayılmaz. Sonradan kabul/sona erme/iptal geçmiş gönderim kanıtını silmez. Üye daveti burada öğrenci rolüyle sınırlanmayan hesap davetidir. Kişiler taranmaz; kişi/adres/token/hesap/sağlayıcı kimlikleri veya toplam sayılar dönmez. Alanlar salt okunur; işlem yetkisi sağlamaz.
 

@@ -377,8 +377,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "c3a2e1220a055144c77d549d3e3b20f57ff1c8bdecb2e4fc5d65b24c2d2ff7ef",
-        "reason": "PR #711. floor-exceptions.json dosyasına alacak listesinin toplu borç okuması için onaylı tek test istisnası eklendi. Rehberde anlatılan ortak API davranışı değişmedi."
+        "fingerprint": "bfa34b0194b44c717b0434beee83b7446f9f3ab462755f8abe968a05ebe39ffb",
+        "reason": "PR 722: ortak açılış okumaları page_reads_get_v1 ile tek istekte gider, web istemcisi ayrı Data API taşımasını bırakır. Rehber ve istemci protokolü güncellendi; API sözleşmesi değişmedi."
       }
     },
     {
