@@ -110,7 +110,9 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-111 | Frontend · Stüdyo | Backend | [Stüdyo kaynakları, kapanış etkisi ve anlaşma tahmini](#xreq-111) · [WF02](workflows.md#wf02) · [WF03](workflows.md#wf03) · [WF14](workflows.md#wf14) | Yetkili kullanıcının hangi değerleri okuyup değiştirebileceği ve sonuçları nasıl doğrulayacağı belirlenir | Backend adayı · Frontend kabulü açık | [Backend değerlendirmesi](#backend-xreq-111) |
 | XREQ-112 | Frontend · Stüdyo | Backend | [Eğitmen davetinde ders atama](#xreq-112) · [WF04](workflows.md#wf04) · [WF03](workflows.md#wf03) | Yetkili yönetici dersleri davetle kaydeder. Eğitmen daveti kabul ettiğinde dersler otomatik atanır | Backend adayı · Frontend kabulü açık | [Backend değerlendirmesi](#backend-xreq-112) |
 | XREQ-113 | Frontend · Hesap saat dilimi | Backend | [Yerel saat ve yinelenen program sözleşmesi](#xreq-113) · [WF02](workflows.md#wf02) · [WF03](workflows.md#wf03) | Hesabım saat diliminden girilen yerel saat için IANA değeri ve yaz/kış saati dönüşümü açıkça taşınmalı. | Açık | Backend değerlendirmesi bekleniyor. |
-| XREQ-114 | Backend · Sayfa açılışı | Frontend | [Açılış okumalarını tek istekte toplama](#xreq-114) · [WF00](workflows.md#wf00) · `page_reads_get_v1` | Ekran açılışında aynı anda başlayan izinli okumalar tek istekte gider; veri, yetki ve hata davranışı değişmez | Açık | [Ekran listesi ve kabul](#xreq-114) · Frontend değerlendirmesi bekleniyor |
+| XREQ-114 | Backend · Sayfa açılışı | Frontend | [Açılış okumalarını tek istekte toplama](#xreq-114) · [WF00](workflows.md#wf00) · `page_reads_get_v1` | Ekran açılışında aynı anda başlayan izinli okumalar tek istekte gider; veri, yetki ve hata davranışı değişmez | Açık | [Ekran listesi ve kabul](#xreq-114) · [Frontend değerlendirmesi](#frontend-xreq-114) |
+| XREQ-115 | Frontend · Stüdyo | Backend | [Stüdyo açılışını daha az okumayla tamamlama](#xreq-115) · [WF02](workflows.md#wf02) · [WF03](workflows.md#wf03) | Eğitmen sayısı arttıkça açılıştaki kişi okuması artmaz; veri ve yetki sınırı değişmez | Açık | [İhtiyaç ve kabul](#xreq-115) · Backend değerlendirmesi bekleniyor |
+| XREQ-116 | Frontend · Merkez listesi taşıması | Backend | [`security.md` içindeki eski Data API anlatımını düzeltme](#xreq-116) · [İstemci protokolü](client-integration.md#gerçek-sözleşme) | Üretilen belge web istemcisinin merkez listesini Edge üzerinden okuduğunu söyler | Açık | [İhtiyaç ve kabul](#xreq-116) · Backend değerlendirmesi bekleniyor |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -2218,3 +2220,42 @@ Sıra: önce bütün ekranları etkileyen ortak açılış, sonra Stüdyo, Ayarl
 - Hesap veya organizasyon değişince önceki kapsamın toplu yanıtı kullanılmaz.
 - Aynı işlem aynı parametrelerle bir açılışta iki kez istenmez.
 - Geliştirme ortamında aynı gezinti önce ve sonra ölçülür. İstek sayısı ile ekranın son verisinin geliş süresi yan yana yazılır. Süresi uzayan ekranda birleştirme yeniden değerlendirilir.
+
+<a id="frontend-xreq-114"></a>
+
+### Frontend değerlendirmesi — XREQ-114, 28 Aralık 2026
+
+Talep kabul edildi. Ortak açılış [PR 722](https://github.com/SXQHex/FtkSaaS/pull/722) adayında toplu okumaya geçti. Ekran listesindeki diğer birleştirmeler ve geliştirme ortamı süre ölçümü açık.
+
+<a id="xreq-115"></a>
+
+## XREQ-115
+
+**Frontend talebi, 28 Aralık 2026 · Stüdyo açılış okumaları.** Kullanıcı, Stüdyo açılışındaki okumaların birleştirilmesi için backend talebi açılmasını istedi.
+
+**Mevcut durum.** Stüdyo beş bölümünün verisini açılışta birlikte okur. PR 722 adayında, tek eğitmenli test verisiyle ortak açılış dahil 15 istek gider. Frontend aynı anda başlayan okumaları [XREQ-114](#xreq-114) ile birleştirebilir ve hedef 6 istektir. Birbirini bekleyen adımlar bu yolla kalkmaz:
+
+1. `management_state_get_v1` (`role_assign_v1` seçicisi) eğitmen atamalarını verir, kişi bilgisini vermez.
+2. Her eğitmen için ayrı `person_get_v1` gider. Ekran ad, iletişim, alan izinleri, bağlı kişiler, merkez ilişkileri, disiplinler ve sürümü kullanır.
+3. Ders, salon ve eğitmen kimlikleri belli olunca program, uygunluk, kapanış ve anlaşma okumaları başlar.
+
+**İstenen değerlendirme**
+
+- Bir merkezin eğitmen atamaları, `person_get_v1` ile aynı alanlar ve aynı yetki süzmesiyle kişi kayıtlarını tek okumada verebilir mi? Verilemiyorsa verilen kişi kimlikleri tek işlemde okunabilir mi?
+- Program, uygunluk ve kapanış okumaları kaynak kimlikleri tek tek verilmeden bütün merkez için istenebilir mi? İstenebilirse üçüncü adım ilk istekle birlikte gider.
+
+Yeni işlem, seçici veya alan adını backend belirler. Bu talep sözleşme değişikliği tanımlamaz.
+
+**Kabul ölçütleri**
+
+- Eğitmen sayısı birden ona çıktığında açılıştaki kişi okuması sayısı artmaz.
+- Dönen kişi alanları, sürümler ve gizlenen bilgiler `person_get_v1` ile aynıdır. Yetkisiz kişi veya yabancı merkez kaydı dönmez.
+- Sayfalama ve plan retleri korunur. Bir bölümün reddi diğer bölümleri kapatmaz.
+
+<a id="xreq-116"></a>
+
+## XREQ-116
+
+**Frontend talebi, 28 Aralık 2026 · Güvenlik belgesindeki eski anlatım.** [PR 722](https://github.com/SXQHex/FtkSaaS/pull/722) adayında web istemcisi düz merkez listesini Data API yerine Edge üzerinden okur. [`security.md`](security.md) girişindeki cümle hâlâ insan istemcinin bu liste için Data API yolunu kullandığını söyler. Metin `apps/backend/scripts/update-docs.mjs` içinden üretildiği için düzeltmesi backend yetkisindedir.
+
+**Kabul.** Üretici ve üretilen belge, web istemcisinin merkez listesini de JWT doğrulanan Edge yolundan okuduğunu söyler. Sunucudaki Data API ucunun açık kalması ayrıca belirtilir. Uç, yetki ve RLS bu taleple değişmez.
