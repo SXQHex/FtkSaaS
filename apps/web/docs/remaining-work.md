@@ -32,7 +32,7 @@ Bu işler bütün korumalı ekranları etkiler ve bir kez yapılır. Talep, ekra
 - [ ] **G3 · Saat dilimi.** Hesabın saat dilimi tercihi ortak açılışla birlikte gelir. Tarihli ekranlar bu tercih için ek bir adım beklemez.
 - [ ] **G4 · Kısmi hata.** Toplu istekte bir okumanın reddi veya hatası yalnız kendi bölümünde görünür. Normal açılışta `TEMPORARY_FAILURE` görülürse istek bölünür.
 - [ ] **G5 · Ölçüm.** Aynı gezinti önce ve sonra ölçülür. İstek sayısı, ilk içeriğin ve son verinin geliş süresi yan yana yazılır. Süresi uzayan ekranda birleştirme yeniden değerlendirilir.
-- [ ] **G6 · Hata sonrası deneme.** Bütün ekran okumaları [geçici hata kuralını](development.md#minimum-sorgu-ile-doğruluk-kabulü) ortak bir tanımdan kullanır: bir otomatik deneme, korunan içerik ve **Yeniden dene** düğmesi. Tarayıcı testi geçici hatada içeriğin kaldığını, yetki reddinde hemen gizlendiğini doğrular.
+- [ ] **G6 · Hata sonrası deneme.** Bütün ekran okumaları [geçici hata kuralını](development.md#minimum-sorgu-ile-doğruluk-kabulü) ortak bir tanımdan kullanır: bir otomatik deneme, korunan içerik ve satır sonunda kırmızı yineleme ikonu. Tarayıcı testi geçici hatada içeriğin kaldığını, yetki reddinde hemen gizlendiğini doğrular.
 
 ### İçerik kaybolmuyor
 
@@ -46,7 +46,7 @@ Bu işler bütün korumalı ekranları etkiler ve bir kez yapılır. Talep, ekra
 - **B1 · Tıklama.** Her düğme, sekme, satır ve filtre 100 ms içinde görünür tepki verir. Kaydetme sürerken düğme bunu gösterir ve ikinci kez basılamaz.
 - **B2 · Kısa bekleme.** 400 ms'den kısa süren okumada yükleniyor görünümü yanıp sönmez.
 - **B3 · Yerleşim.** Yükleniyor görünümü gerçek içerikle aynı yeri kaplar. Veri gelince başlık, düğme ve satırlar kaymaz.
-- **B4 · Bağımsız bölümler.** Yavaş veya hatalı bir bölüm diğerlerini bekletmez. Hata [geçici hata kuralına](development.md#minimum-sorgu-ile-doğruluk-kabulü) göre yalnız kendi bölümünde ve yeniden dene düğmesiyle görünür.
+- **B4 · Bağımsız bölümler.** Yavaş veya hatalı bir bölüm diğerlerini bekletmez. Hata [geçici hata kuralına](development.md#minimum-sorgu-ile-doğruluk-kabulü) göre yalnız kendi bölümünde ve yineleme ikonuyla görünür.
 
 ### Yalnız gereken istek gidiyor
 
