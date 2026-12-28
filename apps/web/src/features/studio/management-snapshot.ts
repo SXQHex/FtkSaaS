@@ -23,6 +23,7 @@ export async function readStudioSnapshot(
   readPlan?: () => Promise<SubscriptionView>,
   readContext?: AccountReadContext,
   readRooms?: () => ReturnType<typeof readStudioRooms>,
+  repeats = false,
 ) {
   // None of these needs an identifier from another, so an opening sends them together.
   const resourcesRead = readStudioResources(scope, readContext, readRooms);
@@ -34,6 +35,7 @@ export async function readStudioSnapshot(
     readPlan,
     readContext,
     readStudioCenterAvailability(scope, readContext),
+    repeats,
   );
   const agreementRead = Promise.all([setupRead, instructorsRead]).then(([{ center }, people]) => {
     const value = center.state === "known" ? center.value : undefined;

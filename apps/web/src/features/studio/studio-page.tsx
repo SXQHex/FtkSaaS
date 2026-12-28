@@ -241,6 +241,7 @@ function StudioContent({
           : undefined,
         readContext,
         () => queries.query({ ...studioRoomsQuery(scope), retry: false }),
+        queries.getQueryState(queryKey)?.fetchFailureCount === 0,
       ),
     ...temporaryReadRetry,
   });

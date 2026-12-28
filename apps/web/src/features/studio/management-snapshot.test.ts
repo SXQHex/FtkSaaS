@@ -120,6 +120,16 @@ it.each([
   expect(setup.instructors).toEqual({ count: 2, ready: 1, unread: 1 });
 });
 
+it("leaves a temporary failure to Query and shows it as unread only when it lasts", async () => {
+  const failing = async () => {
+    throw new BackendError({ ...notFound, code: "TEMPORARY_FAILURE", retryable: true });
+  };
+  const read = (repeats: boolean) =>
+    readStudioSnapshot(scope, failing, undefined, undefined, repeats);
+  await expect(read(true)).rejects.toMatchObject({ code: "TEMPORARY_FAILURE" });
+  expect((await read(false)).setup.plan).toEqual({ state: "unavailable" });
+});
+
 it("lets the person's own read explain a person the source left out", async () => {
   rows.role_assign_v1 = [role("a")];
   await expect(readStudioSnapshot(scope, plan("pro"))).rejects.toMatchObject({
