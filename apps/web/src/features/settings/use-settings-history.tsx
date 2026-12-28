@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -23,6 +24,7 @@ export function useSettingsHistory({
   locked: boolean;
   onAccessLost: (cause: unknown) => boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const [stacks, setStacks] = useState<Record<SettingsLevel, (string | undefined)[]>>({
     organization: [undefined],
@@ -56,7 +58,7 @@ export function useSettingsHistory({
           return {
             id: row.id,
             cells: [
-              new Intl.DateTimeFormat("tr-TR", {
+              displayDateTime({
                 dateStyle: "short",
                 timeStyle: "short",
                 timeZone: timezone,

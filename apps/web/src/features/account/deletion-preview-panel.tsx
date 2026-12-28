@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect, useRef, useState } from "react";
 import { XIcon } from "lucide-react";
 import { useRouter } from "@tanstack/react-router";
@@ -46,6 +47,7 @@ export function DeletionPreviewPanel({
   disabled?: boolean;
   onLockChange?: (locked: boolean) => void;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const router = useRouter();
   const confirm = useRef<(() => Promise<void>) | undefined>(undefined);
@@ -244,7 +246,7 @@ export function DeletionPreviewPanel({
               <p className="text-muted-foreground">{t(($) => $.accountDeletion.physicalErasure)}</p>
               <p className="text-muted-foreground">
                 {t(($) => $.accountDeletion.expires, {
-                  value: new Intl.DateTimeFormat("tr-TR", {
+                  value: displayDateTime({
                     dateStyle: "short",
                     timeStyle: "short",
                   }).format(new Date(view.expiresAt)),

@@ -151,8 +151,8 @@ test("mobile profile reads the selected sale immediately and keeps earlier ledge
     state.panel.getByRole("button", { name: common.memberProfile.moreLedger, exact: true }),
   );
   await expect(state.panel.getByText("Miktar 1 · Bakiye farkı 0", { exact: true })).toBeVisible();
-  await expect(state.panel.getByText("16.11.2026 02:30", { exact: true })).toBeVisible();
-  await expect(state.panel.locator("time")).toHaveText(["16.11.2026 01:30", "16.11.2026 02:30"]);
+  await expect(state.panel.getByText("16 Kas 2026 02:30", { exact: true })).toBeVisible();
+  await expect(state.panel.locator("time")).toHaveText(["16 Kas 2026 01:30", "16 Kas 2026 02:30"]);
   await expect(
     state.panel.getByText(`Kaynak: Rezervasyon · ${I.availability}`, { exact: true }),
   ).toBeVisible();
@@ -195,7 +195,7 @@ test("a single authorized sale opens its native ledger without a selector or pag
   await expect(
     state.panel.getByText(common.memberProfile.ledgerKinds.grant, { exact: true }),
   ).toBeVisible();
-  await expect(state.panel.locator("time")).toHaveText("16 Kas");
+  await expect(state.panel.locator("time")).toHaveText("16 Kas 2026");
   await expect(state.panel.getByText("+8", { exact: true })).toBeVisible();
   await expect(state.panel.getByRole("button")).toHaveCount(0);
   await expect(state.panel.getByRole("combobox")).toHaveCount(0);

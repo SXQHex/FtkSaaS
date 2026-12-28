@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useAccountProjection } from "../auth/use-account-projection";
 import { WorkspaceLayout, type WorkspaceSelection } from "../workspace/workspace-layout";
+import { settledAccountTimeZone } from "../account/appearance";
 import { useAccountAppearance } from "../account/use-account-appearance";
 import { getSupabaseClient } from "../../lib/supabase";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
@@ -35,7 +36,7 @@ function SettingsPage({
   const navigate = useNavigate();
   const router = useRouter();
   const queries = useQueryClient();
-  useAccountAppearance(account.id);
+  const localTimezone = settledAccountTimeZone(useAccountAppearance(account.id));
   const [organizationId, setOrganizationId] = useState(orgId);
   const [selectedCenterId, setCenterId] = useState<string | undefined>(centerId);
   const [locked, setLocked] = useState(false);
@@ -106,6 +107,7 @@ function SettingsPage({
                   orgId: selection.organizationId,
                   centerId: selection.centerId,
                 }}
+                localTimezone={localTimezone}
                 onLockChange={setLocked}
                 preservePending={locked}
               />

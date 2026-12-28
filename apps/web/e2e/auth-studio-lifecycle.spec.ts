@@ -3,7 +3,20 @@ import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { scanAccessibility } from "./accessibility.js";
 import { assertLayoutFit, readLayoutFit } from "./layout.js";
-import { mockStudio, openStudio, studioIds as I } from "./studio-fixture.js";
+import {
+  mockStudio,
+  openStudio,
+  selectStudioAvailabilityResource,
+  studioIds as I,
+} from "./studio-fixture.js";
+import common from "../src/locales/tr/common.json" with { type: "json" };
+
+async function openFirstRuleRetirement(page: import("@playwright/test").Page) {
+  await selectStudioAvailabilityResource(page, I.instructor);
+  await activate(page.getByRole("button", { name: "Kalıcı kuralı kapat", exact: true }));
+  await activate(page.getByRole("menuitem").filter({ hasText: /18:00/ }));
+  return page.getByRole("alertdialog");
+}
 
 for (const code of ["FORBIDDEN", "NOT_FOUND"] as const) {
   test(`Studio keeps an acknowledged retirement recoverable after ${code} and hides old rule details`, async ({
@@ -25,14 +38,7 @@ for (const code of ["FORBIDDEN", "NOT_FOUND"] as const) {
       } else await route.fallback();
     });
     await openStudio(page);
-    await activate(page.getByRole("tab", { name: "Uygunluk", exact: true }));
-    await page.getByLabel("Kaynak", { exact: true }).selectOption(I.instructor);
-    await page
-      .getByLabel("Geçerlilik dönemi", { exact: true })
-      .selectOption(JSON.stringify(["2026-11-01", null]));
-    await activate(page.getByRole("button", { name: "Kalıcı kuralı kapat", exact: true }));
-    await activate(page.getByRole("menuitem").filter({ hasText: /18:00:00/ }));
-    const dialog = page.getByRole("alertdialog");
+    const dialog = await openFirstRuleRetirement(page);
     await expect(dialog.getByText(/Pazartesi, Çarşamba/)).toBeVisible();
     await dialog.getByLabel("İşlem gerekçesi", { exact: false }).fill("Kural artık kullanılmıyor");
     await activate(dialog.getByRole("button", { name: "Kalıcı kuralı kapat", exact: true }));
@@ -74,14 +80,7 @@ test("Studio lifecycle: explicit last-rule retirement, same-key recovery, versio
   const originalRule = structuredClone(state.rules[0]!.rule);
   const originalClosure = structuredClone(state.closures[0]!.interval);
   await openStudio(page);
-  await activate(page.getByRole("tab", { name: "Uygunluk", exact: true }));
-  await page.getByLabel("Kaynak", { exact: true }).selectOption(I.instructor);
-  await page
-    .getByLabel("Geçerlilik dönemi", { exact: true })
-    .selectOption(JSON.stringify(["2026-11-01", null]));
-  await activate(page.getByRole("button", { name: "Kalıcı kuralı kapat", exact: true }));
-  await activate(page.getByRole("menuitem").filter({ hasText: /18:00:00/ }));
-  const dialog = page.getByRole("alertdialog");
+  const dialog = await openFirstRuleRetirement(page);
   await expect(dialog.getByRole("button", { name: "Vazgeç", exact: true })).toBeFocused();
   await expect(dialog.getByText(/Pazartesi, Çarşamba/)).toBeVisible();
   await dialog.getByLabel("İşlem gerekçesi", { exact: false }).fill("Son kural kontrollü kapatma");
@@ -103,17 +102,17 @@ test("Studio lifecycle: explicit last-rule retirement, same-key recovery, versio
   await expect(page.getByRole("button", { name: "Kalıcı kuralı kapat", exact: true })).toHaveCount(
     0,
   );
-  await activate(page.getByRole("tab", { name: "Kapanışlar", exact: true }));
+  await activate(page.getByRole("tab", { name: "Tatiller", exact: true }));
   const row = page
-    .getByRole("grid", { name: "Kapanışlar ve izinler", exact: true })
+    .getByRole("grid", { name: "Tatil ve İzinler", exact: true })
     .getByRole("row")
-    .filter({ hasText: /20\.11\.2026/ });
+    .filter({ hasText: /20 Kas 2026/ });
   await activate(row.getByRole("button"));
   await activate(
-    page.getByRole("dialog").getByRole("button", { name: "Kapanışı iptal et", exact: true }),
+    page.getByRole("dialog").getByRole("button", { name: "Tatili iptal et", exact: true }),
   );
   await expect(dialog.getByRole("button", { name: "Vazgeç", exact: true })).toBeFocused();
-  await dialog.getByLabel("İşlem gerekçesi", { exact: false }).fill("Kapanış kontrollü iptal");
+  await dialog.getByLabel("İşlem gerekçesi", { exact: false }).fill("Tatil kontrollü iptal");
   await page.setViewportSize({ width: 320, height: 900 });
   await page.emulateMedia({ colorScheme: "dark" });
   expect(await page.evaluate<boolean>("document.documentElement.scrollWidth > innerWidth")).toBe(
@@ -122,8 +121,8 @@ test("Studio lifecycle: explicit last-rule retirement, same-key recovery, versio
   expect((await scanAccessibility(page, "studio-cancel-closure-mobile-dark")).violations).toEqual(
     [],
   );
-  await activate(dialog.getByRole("button", { name: "Kapanışı iptal et", exact: true }));
-  await expectCompletion(page, "Kapanış kaldırıldı", dialog);
+  await activate(dialog.getByRole("button", { name: "Tatili iptal et", exact: true }));
+  await expectCompletion(page, "Tatil kaldırıldı", dialog);
   const cancelWrites = state.writes.filter((write) => write.payload.action === "cancel");
   expect(cancelWrites).toHaveLength(1);
   expect(cancelWrites[0]?.payload.expected_version).toBe(7);
@@ -132,10 +131,57 @@ test("Studio lifecycle: explicit last-rule retirement, same-key recovery, versio
   expect(state.closures[0]?.interval).toEqual(originalClosure);
   await expect(
     page
-      .getByRole("grid", { name: "Kapanışlar ve izinler", exact: true })
+      .getByRole("grid", { name: "Tatil ve İzinler", exact: true })
       .getByText("İptal edildi", { exact: true }),
   ).toBeVisible();
   expect(state.effects.filter((operation) => operation === "session_cancel_apply_v1")).toHaveLength(
     0,
   );
 });
+
+for (const decision of ["approve", "reject"] as const) {
+  test(`Studio makes a versioned manager decision to ${decision} pending instructor leave`, async ({
+    page,
+  }) => {
+    const state = await mockStudio(page);
+    const id = "019a7b00-0000-7000-8000-000000000050";
+    const resource = { kind: "person" as const, id: I.instructor };
+    const interval = { starts_at: "2030-06-01T10:00:00Z", ends_at: "2030-06-01T14:00:00Z" };
+    state.closures.push({ id, state: "pending", resource, interval });
+    await openStudio(page);
+    await activate(page.getByRole("tab", { name: "Tatiller", exact: true }));
+    const grid = page.getByRole("grid", { name: "Tatil ve İzinler", exact: true });
+    const pending = grid.getByRole("row").filter({ hasText: common.studio.pending });
+    await activate(pending.getByRole("button"));
+    const action =
+      decision === "approve"
+        ? common.studio.lifecycle.approveLeave
+        : common.studio.lifecycle.rejectLeave;
+    await activate(page.getByRole("dialog").getByRole("button", { name: action, exact: true }));
+    const dialog = page.getByRole("alertdialog");
+    await dialog.getByLabel("İşlem gerekçesi", { exact: false }).fill("İzin talebi incelendi");
+    await activate(dialog.getByRole("button", { name: action, exact: true }));
+    await expectCompletion(
+      page,
+      decision === "approve"
+        ? common.studio.completed.leaveApproved
+        : common.studio.completed.leaveRejected,
+      dialog,
+    );
+    expect(state.writes.map(({ payload }) => payload)).toEqual([
+      expect.objectContaining({
+        action: decision,
+        expected_version: 7,
+        resource,
+        exception_id: id,
+      }),
+    ]);
+    await expect(pending).toHaveCount(0);
+    await expect(
+      grid.getByText(decision === "approve" ? common.studio.active : common.studio.leaveRejected, {
+        exact: true,
+      }),
+    ).toBeVisible();
+    expect(state.closures[0]?.interval).toEqual(interval);
+  });
+}

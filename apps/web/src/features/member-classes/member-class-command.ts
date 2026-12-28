@@ -1,3 +1,4 @@
+import { categoryCount } from "@/lib/booking-categories";
 import { BackendError } from "../../lib/backend";
 import { v7 as uuidv7 } from "uuid";
 import type { ClientScope } from "../../lib/scoped-backend";
@@ -80,7 +81,8 @@ export async function memberClassIntent(
       d.own_waitlist ||
       d.booking_window.state !== "open" ||
       (draft.category
-        ? (fresh.capacity.category_remaining?.[draft.category] ?? fresh.capacity.remaining)
+        ? (categoryCount(fresh.capacity.category_remaining, draft.category) ??
+          fresh.capacity.remaining)
         : fresh.capacity.remaining) > 0
     )
       throw stale();

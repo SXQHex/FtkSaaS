@@ -1,3 +1,4 @@
+import { bookingCategories, categoryCount } from "@/lib/booking-categories";
 import { useTranslation } from "react-i18next";
 import type { SessionCapacityView } from "@ftksaas/api-contracts";
 import { Avatar, AvatarFallback } from "@ftksaas/ui/components/avatar";
@@ -101,9 +102,9 @@ function SessionCapacity({ capacity }: { capacity: SessionCapacityView }) {
           <>
             <Separator className="mt-4" />
             <div className="flex flex-col gap-2.5 pt-3.5">
-              {(["male", "female"] as const).map((category) => {
-                const limit = categories[category];
-                const filled = categoryHeld?.[category];
+              {bookingCategories.map((category) => {
+                const limit = categoryCount(categories, category);
+                const filled = categoryCount(categoryHeld, category);
                 if (limit == null) return null;
                 const label = t(($) => $.sessionDetail[category]);
                 return (

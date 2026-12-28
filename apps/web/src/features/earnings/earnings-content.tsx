@@ -1,3 +1,4 @@
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { earningsKeys, invalidateEarningsViews } from "./earnings-query";
 import { useCallback, useEffect, useState } from "react";
@@ -36,6 +37,7 @@ export function EarningsContent({
   onLockChange: (value: boolean) => void;
   preservePending?: boolean;
 }) {
+  const displayTimeZone = useDisplayTimeZone();
   const { t } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient();
@@ -188,7 +190,13 @@ export function EarningsContent({
     refetchOnWindowFocus: false,
   });
   const mapped = readable
-    ? earningsPresentation(readable, timezone!, t, visibleCounts, terms.isError ? [] : terms.data)
+    ? earningsPresentation(
+        readable,
+        displayTimeZone ?? timezone!,
+        t,
+        visibleCounts,
+        terms.isError ? [] : terms.data,
+      )
     : undefined;
   const resetPage = () => {
     setCursors([undefined]);
@@ -385,6 +393,7 @@ export function EarningsContent({
       {editor?.kind === "agreement" && active && disciplines.data && !disciplines.isError && (
         <StudioAgreementEditor
           scope={scope}
+          timezone={displayTimeZone ?? timezone}
           personId={editor.personId}
           selectedId={editor.selectedId}
           data={{ instructors: people, disciplines: disciplines.data }}

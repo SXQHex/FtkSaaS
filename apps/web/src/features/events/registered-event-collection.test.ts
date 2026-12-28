@@ -70,7 +70,7 @@ const source: EventView = {
 const draft = {
   choice: "now" as const,
   method: "bank_transfer" as const,
-  amount: "20000",
+  amount: "200",
   occurredAt: "2026-11-17T15:00",
   reference: "SENTETIK",
   note: "",

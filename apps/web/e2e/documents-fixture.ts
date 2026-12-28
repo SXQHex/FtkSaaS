@@ -243,7 +243,7 @@ export async function mockDocumentsTarget(page: Page, options: { digital?: boole
             }
           : undefined;
       const rows: ContentTemplateView[] =
-        content && latest
+        content && latest && r.code
           ? [
               {
                 id: latest.version_id,

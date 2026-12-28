@@ -1,3 +1,4 @@
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
 import { useTranslation } from "react-i18next";
 import { LockIcon } from "lucide-react";
 import { Text } from "react-aria-components";
@@ -33,6 +34,7 @@ export function AutomationRunDialog({
   segment?: AutomationSegmentCell;
   onReload: () => void;
 }) {
+  const displayTimeZone = useDisplayTimeZone();
   const { t } = useTranslation();
   const target = run.target;
   // After the confirmed readback the caller shows the result; the dialog closes.
@@ -105,7 +107,7 @@ export function AutomationRunDialog({
             {preview.rows.length ? (
               <ul className="divide-y rounded-[0.625rem] border">
                 {preview.rows.map((row) => {
-                  const quiet = quietHoursEnd(row.emailEffect);
+                  const quiet = quietHoursEnd(row.emailEffect, displayTimeZone);
                   return (
                     <li
                       key={row.personId}
@@ -115,7 +117,7 @@ export function AutomationRunDialog({
                         {row.name}
                         {quiet && (
                           <span className="block text-xs font-normal text-muted-foreground">
-                            {t(($) => $.automation.quietUntil, quiet)}
+                            {t(($) => $.automation.quietUntil, { until: quiet.until })}
                           </span>
                         )}
                       </span>

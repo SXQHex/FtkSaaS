@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -16,25 +17,28 @@ import {
 } from "./platform-payment";
 import { PlatformReadError } from "./platform-read-error";
 
-const utcFormat = new Intl.DateTimeFormat("tr-TR", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "UTC",
-});
-
 export function PlatformGrace({
   accountId,
   orgId,
+  timezone,
   onDenied,
 }: {
   accountId: string;
   orgId: string;
+  timezone: string;
   onDenied: () => void;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
+  const localFormat = displayDateTime({
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: timezone,
+  });
   const id = useId();
   const untilField = useRef<HTMLInputElement>(null);
   const reasonField = useRef<HTMLTextAreaElement>(null);
+  const preparing = useRef(false);
   const [reason, setReason] = useState("");
   const [until, setUntil] = useState("");
   const [invalid, setInvalid] = useState<"reason" | "until">();
@@ -58,15 +62,18 @@ export function PlatformGrace({
     !!grace?.until &&
     !!grace.untilAfter &&
     Date.parse(grace.until) === Date.parse(grace.untilAfter);
-  function prepare() {
-    if (!grace || !source?.organization || query.isFetching) return;
+  async function prepare() {
+    if (!grace || !source?.organization || query.isFetching || preparing.current || review) return;
+    preparing.current = true;
     let date: string;
     try {
-      date = parseGraceUntil(until, grace);
+      date = await parseGraceUntil(until, grace, timezone);
     } catch {
       setInvalid("until");
       untilField.current?.focus();
       return;
+    } finally {
+      preparing.current = false;
     }
     const parsed = billingReason.safeParse(reason);
     if (!parsed.success) {
@@ -86,7 +93,7 @@ export function PlatformGrace({
       organization: source.organization.name,
       detail: t(($) => $.platform.billing.graceReview, {
         organization: source.organization.name,
-        until: utcFormat.format(new Date(date)),
+        until: localFormat.format(new Date(date)),
       }),
     });
   }
@@ -115,7 +122,7 @@ export function PlatformGrace({
               </dt>
               <dd>
                 {grace.until ? (
-                  <time dateTime={grace.until}>{utcFormat.format(new Date(grace.until))} UTC</time>
+                  <time dateTime={grace.until}>{localFormat.format(new Date(grace.until))}</time>
                 ) : (
                   t(($) => $.platform.billing.noCurrentUntil)
                 )}
@@ -125,7 +132,7 @@ export function PlatformGrace({
                   <dt className="mt-2">{t(($) => $.platform.billing.deadlineFloor)}</dt>
                   <dd>
                     <time dateTime={grace.untilAfter}>
-                      {utcFormat.format(new Date(grace.untilAfter))} UTC
+                      {localFormat.format(new Date(grace.untilAfter))}
                     </time>
                   </dd>
                 </>
@@ -138,7 +145,7 @@ export function PlatformGrace({
               aria-label={title}
               onSubmit={(event) => {
                 event.preventDefault();
-                prepare();
+                void prepare();
               }}
             >
               <Field>

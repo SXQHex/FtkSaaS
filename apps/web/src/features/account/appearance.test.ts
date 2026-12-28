@@ -4,7 +4,7 @@ vi.mock("../../lib/backend", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/backend")>()),
   getBackend: () => ({ call }),
 }));
-import { readAppearance, saveAppearance } from "./appearance";
+import { accountTimeZone, readAppearance, saveAppearance } from "./appearance";
 afterEach(() => vi.resetAllMocks());
 it.each([
   { field: "language", value: "en" } as const,
@@ -81,6 +81,17 @@ it("reads the authoritative user catalog and resolved theme with version zero", 
     expect(request).not.toHaveProperty("account_id");
     expect(request).not.toHaveProperty("org_id");
   }
+});
+it("uses the browser timezone in automatic mode and the saved account timezone in manual mode", async () => {
+  reads();
+  const snapshot = await readAppearance();
+  expect(accountTimeZone(snapshot)).toBe(new Intl.DateTimeFormat().resolvedOptions().timeZone);
+  expect(
+    accountTimeZone({
+      ...snapshot,
+      values: { ...snapshot.values, timezone_mode: "manual", timezone_name: "America/New_York" },
+    }),
+  ).toBe("America/New_York");
 });
 it("rejects an absent theme or a mismatched scope instead of inventing a default", async () => {
   call.mockResolvedValue({ scope: "member", version: 0, values: {} });

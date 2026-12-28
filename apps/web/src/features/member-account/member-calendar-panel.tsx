@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { PrivateSessionRevision } from "../auth/private-session-revision";
 import { capturePrivateReadback } from "../../lib/cache-invalidation";
 import { useContext, useEffect, useRef, useState } from "react";
@@ -55,6 +56,7 @@ export function MemberCalendarPanel({
   onLockChange: (locked: boolean) => void;
   disabled?: boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient();
@@ -269,10 +271,7 @@ export function MemberCalendarPanel({
                   {link.kinds
                     .map((kind) => t(($) => $.memberAccount.calendarKinds[kind]))
                     .join(" · ")}{" "}
-                  ·{" "}
-                  {new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium" }).format(
-                    new Date(link.created_at),
-                  )}
+                  · {displayDateTime({ dateStyle: "medium" }).format(new Date(link.created_at))}
                 </ItemDescription>
               </ItemContent>
               {link.state === "active" && (

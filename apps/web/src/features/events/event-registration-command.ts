@@ -16,6 +16,7 @@ import {
 import {
   readCollectionAuthority,
   collectionIntent,
+  collectionAmountInMinorUnits,
   financeDraft,
   writeCollection,
   readCollectionReceipt,
@@ -236,9 +237,10 @@ export async function prepareEventCollection(
   if (!(await readCollectionAuthority(scope, current.person_id)))
     throw new Error("FINANCE_AUTHORITY_UNAVAILABLE");
   const selection = { personId: current.person_id, currency: current.currency };
+  const amount = collectionAmountInMinorUnits(draft.amount, selection.currency);
   const intent = await collectionIntent(scope, selection, timezone, {
     ...financeDraft(selection),
-    amount: draft.amount,
+    amount,
     method: draft.method,
     reference: draft.reference,
     occurredAt: draft.occurredAt,

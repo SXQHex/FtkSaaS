@@ -573,7 +573,7 @@ async function paidRegistration(page: Page) {
   const prepare = await accept(page, "Ödeme hazırlığını oluştur");
   await expectCompletion(page, "Ödeme hazırlığı oluşturuldu", prepare);
   await activate(sheet.getByRole("radio", { name: "Şimdi tahsil edilecek", exact: true }));
-  await sheet.getByLabel("Tutar (alt birim)", { exact: true }).fill("45000");
+  await sheet.getByLabel("Tutar", { exact: true }).fill("450");
   await sheet.getByLabel("Yöntem", { exact: true }).selectOption("bank_transfer");
   await sheet.getByLabel("Referans", { exact: true }).fill("SENTETIK-ODEME");
   await sheet.getByLabel("Tahsilat tarihi ve saati", { exact: true }).fill("2026-11-16T15:00");

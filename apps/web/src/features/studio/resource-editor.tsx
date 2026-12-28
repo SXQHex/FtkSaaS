@@ -21,7 +21,6 @@ import {
   type StudioResources,
   type StudioScope,
 } from "./studio";
-import type { StudioClass } from "./studio-view";
 
 type Notice =
   | "loading"
@@ -38,7 +37,6 @@ export function StudioResourceEditor({
   scope,
   selection,
   resources,
-  classMeta,
   onRefresh,
   onClose,
   onLockChange,
@@ -46,7 +44,6 @@ export function StudioResourceEditor({
   scope: StudioScope;
   selection: ResourceSelection;
   resources: StudioResources;
-  classMeta?: StudioClass;
   onRefresh: () => Promise<StudioResources>;
   onClose: () => void;
   onLockChange?: (locked: boolean) => void;
@@ -270,7 +267,6 @@ export function StudioResourceEditor({
       selection={selection}
       initial={initial}
       disciplines={disciplines}
-      classMeta={classMeta}
       busy={busy}
       locked={notice !== "ready"}
       preventClose={preventLeave}

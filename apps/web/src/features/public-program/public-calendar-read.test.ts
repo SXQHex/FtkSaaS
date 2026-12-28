@@ -140,7 +140,7 @@ it("reads only the anonymous Worker with fixed interval, native details and curs
 it("keeps the two week interval independent of the visitor timezone", async () => {
   expect(await publicCalendarInterval(Date.parse(interval.starts_at))).toEqual(interval);
 });
-it("uses each published IANA timezone and distinguishes repeated DST hours without inventing hidden fields", async () => {
+it("uses the published timezone for display and preserves distinct instants during a repeated hour", async () => {
   const result = await publicProgramRows([
     {
       ...discovery,
@@ -157,8 +157,13 @@ it("uses each published IANA timezone and distinguishes repeated DST hours witho
   ]);
   expect(result.timezone).toBe("America/New_York");
   expect(result.rows[0]).toMatchObject({ day: "2026-11-01", fee: "₺500,00", kind: "lesson" });
-  expect(result.rows[0]!.start).toMatch(/01:30.*(?:GMT|UTC)-4/);
-  expect(result.rows[0]!.end).toMatch(/01:30.*(?:GMT|UTC)-5/);
+  expect(result.rows[0]).toMatchObject({
+    start: "01:30",
+    end: "01:30",
+    startsAt: "2026-11-01T05:30:00Z",
+    endsAt: "2026-11-01T06:30:00Z",
+    durationMinutes: 60,
+  });
   expect(result.rows[0]!.occupancy).toBeUndefined();
   expect(result.rows[0]!.instructor).toBeUndefined();
 });

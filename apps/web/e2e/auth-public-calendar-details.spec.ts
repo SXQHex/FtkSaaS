@@ -65,12 +65,8 @@ test("published event occupancy and instructors remain independent from private 
   await expect(eventRow.getByText("₺500", { exact: true })).toBeVisible();
   await expect(eventRow.getByRole("button", { name: "Açık atölye için kayıt ol" })).toBeVisible();
   await expect(page.getByText(/Yayımlanan eğitmen/)).toBeVisible();
-  await expect(
-    page.getByText(
-      "Her kayıt kendi yayın saat diliminde gösterilir; saat dilimi kaydın yanında belirtilir.",
-      { exact: true },
-    ),
-  ).toBeVisible();
+  await expect(eventRow.locator("time")).toHaveText(["Çarşamba, 18 Kas 2026 · 15:00", "16:00"]);
+  await expect(page.getByText(/Saat dilimi:|Her kayıt kendi yayın saat diliminde/)).toHaveCount(0);
   const hidden = page
     .getByRole("listitem")
     .filter({ has: page.getByRole("heading", { name: "Tango programı", exact: true }) });

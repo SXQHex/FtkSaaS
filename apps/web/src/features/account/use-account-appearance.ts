@@ -2,11 +2,16 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { readAppearance } from "./appearance";
 
-export function useAccountAppearance(accountId: string) {
-  const query = useQuery({
+export function useAccountAppearanceQuery(accountId?: string) {
+  return useQuery({
     queryKey: ["account-appearance", accountId],
+    enabled: Boolean(accountId),
     queryFn: ({ signal }) => readAppearance(signal),
   });
+}
+
+export function useAccountAppearance(accountId: string) {
+  const query = useAccountAppearanceQuery(accountId);
   const theme = query.data?.values.theme;
   const scale = query.data?.values.font_scale;
   const contrast = query.data?.values.contrast;

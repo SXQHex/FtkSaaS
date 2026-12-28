@@ -25,24 +25,30 @@ import {
 import {
   Field,
   FieldGroup,
+  FieldSet,
+  FieldLegend,
   FieldLabel,
   FieldError,
   FieldDescription,
 } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { NativeSelect } from "@ftksaas/ui/components/native-select";
-import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
+import { cn } from "@ftksaas/ui/lib/utils";
+import { Checkbox } from "@ftksaas/ui/components/checkbox";
+import type { StudioClass } from "./studio-view";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 
 export function NewInstructorPerson({
   scope,
+  lessons,
   onSelected,
   onClose,
   onLockChange,
 }: {
   scope: StudioScope;
-  onSelected: (personId: string) => void;
+  lessons: StudioClass[];
+  onSelected: (personId: string, classIds?: string[]) => void;
   onClose: () => void;
   onLockChange: (value: boolean) => void;
 }) {
@@ -79,16 +85,16 @@ export function NewInstructorPerson({
     enableBeforeUnload: preventClose,
     disabled: !preventClose,
   });
+  const schema = newInstructorSchema({
+    name: t(($) => $.studio.nameRequired),
+    email: t(($) => $.studio.instructorEmailInvalid),
+    classes: t(($) => $.studio.instructorClassRequired),
+  });
   const form = useForm({
     formId: "new-instructor-person",
-    defaultValues: { name: "", email: "" },
-    validationLogic: revalidateLogic({ mode: "blur", modeAfterSubmission: "change" }),
-    validators: {
-      onDynamic: newInstructorSchema({
-        name: t(($) => $.studio.nameRequired),
-        email: t(($) => $.studio.instructorEmailInvalid),
-      }),
-    },
+    defaultValues: { name: "", email: "", classIds: [] as string[] },
+    validationLogic: revalidateLogic({ mode: "change", modeAfterSubmission: "change" }),
+    validators: { onDynamic: schema },
     onSubmitInvalid: () => {
       requestAnimationFrame(() =>
         formElement.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
@@ -116,7 +122,7 @@ export function NewInstructorPerson({
       const id = await createInstructorPerson(current);
       created.current = id;
       intent.current = undefined;
-      if (mounted.current) onSelected(id);
+      if (mounted.current) onSelected(id, current.classIds);
     } catch (error) {
       if (!mounted.current) return;
       if (
@@ -169,6 +175,19 @@ export function NewInstructorPerson({
       if (mounted.current) setBusy(false);
     }
   }
+  const switchMode = (
+    <Button
+      variant="link"
+      className="h-auto min-h-6 p-0 text-xs text-muted-foreground underline"
+      isDisabled={busy || unknown}
+      onPress={() => {
+        setMode(mode === "new" ? "existing" : "new");
+        setFailed(false);
+      }}
+    >
+      {mode === "new" ? t(($) => $.studio.existingPerson) : t(($) => $.studio.newPerson)}
+    </Button>
+  );
   return (
     <Sheet
       isOpen
@@ -179,11 +198,15 @@ export function NewInstructorPerson({
         if (!open) close();
       }}
     >
-      <SheetHeader className="relative pr-14">
-        <SheetTitle>{t(($) => $.studio.addInstructor)}</SheetTitle>
-        <SheetDescription>{t(($) => $.studio.newInstructorDescription)}</SheetDescription>
+      <SheetHeader className="relative pr-16">
+        <SheetTitle className="leading-[1.4] tracking-[-0.01em] break-words">
+          {t(($) => $.studio.addInstructor)}
+        </SheetTitle>
+        <SheetDescription className="leading-normal">
+          {t(($) => $.studio.newInstructorDescription)}
+        </SheetDescription>
         <SheetClose
-          className="absolute top-4 right-4"
+          className="absolute top-4 right-4 size-8"
           variant="ghost"
           size="icon-sm"
           aria-label={t(($) => $.studio.close)}
@@ -191,30 +214,8 @@ export function NewInstructorPerson({
         >
           <XIcon />
         </SheetClose>
-        <ToggleGroup
-          className="max-w-full flex-wrap"
-          variant="segmented"
-          size="segmented"
-          selectionMode="single"
-          disallowEmptySelection
-          selectedKeys={new Set([mode])}
-          aria-label={t(($) => $.studio.personChoice)}
-          onSelectionChange={(keys) => {
-            if (!busy && !unknown) {
-              setMode(String([...keys][0]));
-              setFailed(false);
-            }
-          }}
-        >
-          <ToggleGroupItem id="new" isDisabled={busy || unknown}>
-            {t(($) => $.studio.newPerson)}
-          </ToggleGroupItem>
-          <ToggleGroupItem id="existing" isDisabled={busy || unknown}>
-            {t(($) => $.studio.existingPerson)}
-          </ToggleGroupItem>
-        </ToggleGroup>
       </SheetHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
         {mode === "new" ? (
           <form
             id="new-instructor-person"
@@ -228,18 +229,21 @@ export function NewInstructorPerson({
             }}
           >
             <FieldGroup className="gap-4">
-              <p className="text-xs text-muted-foreground">{t(($) => $.studio.requiredFields)}</p>
               <form.Field name="name">
                 {(field) => (
                   <Field
-                    className="gap-1.5"
+                    className="gap-1"
                     data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
                   >
-                    <FieldLabel htmlFor="new-instructor-name">
-                      {t(($) => $.studio.fullName)} <span aria-hidden="true">*</span>
-                    </FieldLabel>
+                    <div className="flex items-center justify-between gap-2">
+                      <FieldLabel htmlFor="new-instructor-name">
+                        {t(($) => $.studio.fullName)}
+                      </FieldLabel>
+                      {switchMode}
+                    </div>
                     <Input
                       id="new-instructor-name"
+                      className="border-[color:var(--control-outline-border)]"
                       name="name"
                       autoComplete="name"
                       required
@@ -263,16 +267,18 @@ export function NewInstructorPerson({
               <form.Field name="email">
                 {(field) => (
                   <Field
-                    className="gap-1.5"
+                    className="gap-1"
                     data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
                   >
                     <FieldLabel htmlFor="new-instructor-email">
-                      {t(($) => $.studio.email)} <span aria-hidden="true">*</span>
+                      {t(($) => $.studio.email)}
                     </FieldLabel>
                     <Input
                       id="new-instructor-email"
+                      className="border-[color:var(--control-outline-border)]"
                       name="email"
                       type="email"
+                      placeholder={t(($) => $.studio.instructorEmailPlaceholder)}
                       autoComplete="email"
                       autoCapitalize="none"
                       autoCorrect="off"
@@ -298,7 +304,69 @@ export function NewInstructorPerson({
                   </Field>
                 )}
               </form.Field>
-              <FieldDescription variant="hint">{t(($) => $.studio.newPersonHint)}</FieldDescription>
+              <form.Field name="classIds">
+                {(field) => {
+                  const invalid = field.state.meta.isTouched && !field.state.meta.isValid;
+                  return (
+                    <FieldSet className="gap-2" data-invalid={invalid}>
+                      <FieldLegend variant="label" className="leading-normal">
+                        {t(($) => $.studio.teachingDisciplines)}
+                      </FieldLegend>
+                      {invalid && (
+                        <FieldError
+                          id="new-instructor-classes-error"
+                          errors={field.state.meta.errors}
+                        />
+                      )}
+                      {!lessons.length && (
+                        <FieldDescription>
+                          {t(($) => $.studio.noInstructorClasses)}
+                        </FieldDescription>
+                      )}
+                      {lessons.map((lesson) => {
+                        const selected = field.state.value.includes(lesson.id);
+                        return (
+                          <Checkbox
+                            key={lesson.id}
+                            name="classes"
+                            value={lesson.id}
+                            className={cn(
+                              "h-auto w-full cursor-pointer items-start justify-start gap-[0.8125rem] rounded-md border-border bg-transparent px-4 py-2.5 text-sm leading-normal after:hidden",
+                              "data-selected:border-foreground data-selected:bg-transparent data-selected:text-foreground",
+                              "[&>[data-slot=checkbox-indicator]]:mt-[3px] [&>[data-slot=checkbox-indicator]]:size-[13px] [&>[data-slot=checkbox-indicator]]:rounded-[3px]",
+                              "[&>[data-slot=checkbox-indicator]]:border [&>[data-slot=checkbox-indicator]]:border-input",
+                              selected
+                                ? "[&>[data-slot=checkbox-indicator]]:bg-primary [&>[data-slot=checkbox-indicator]]:text-primary-foreground"
+                                : "[&>[data-slot=checkbox-indicator]]:bg-[light-dark(transparent,color-mix(in_srgb,var(--foreground)_20%,var(--background)))]",
+                            )}
+                            isSelected={selected}
+                            isDisabled={preventClose}
+                            isInvalid={invalid}
+                            aria-describedby={invalid ? "new-instructor-classes-error" : undefined}
+                            onBlur={field.handleBlur}
+                            onChange={(checked) =>
+                              field.handleChange(
+                                checked
+                                  ? [...field.state.value, lesson.id]
+                                  : field.state.value.filter((id) => id !== lesson.id),
+                              )
+                            }
+                          >
+                            <span className="min-w-0 break-words">
+                              <span className="block font-medium">{lesson.name}</span>
+                              {lesson.room && (
+                                <span className="block text-xs leading-normal text-muted-foreground">
+                                  {lesson.room}
+                                </span>
+                              )}
+                            </span>
+                          </Checkbox>
+                        );
+                      })}
+                    </FieldSet>
+                  );
+                }}
+              </form.Field>
             </FieldGroup>
           </form>
         ) : (
@@ -313,9 +381,12 @@ export function NewInstructorPerson({
                 className="flex flex-wrap items-end gap-3"
               >
                 <Field className="min-w-0 flex-1">
-                  <FieldLabel htmlFor="instructor-person-search">
-                    {t(($) => $.studio.searchPersonName)}
-                  </FieldLabel>
+                  <div className="flex items-center justify-between gap-2">
+                    <FieldLabel htmlFor="instructor-person-search">
+                      {t(($) => $.studio.searchPersonName)}
+                    </FieldLabel>
+                    {switchMode}
+                  </div>
                   <Input
                     id="instructor-person-search"
                     name="query"
@@ -337,7 +408,7 @@ export function NewInstructorPerson({
               </form>
             </search>
             {searched && !failed && (
-              <Field className="gap-1.5">
+              <Field className="gap-1">
                 <FieldLabel htmlFor="existing-instructor-person">
                   {t(($) => $.studio.existingPerson)}
                 </FieldLabel>
@@ -403,22 +474,25 @@ export function NewInstructorPerson({
       <SheetFooter className="flex-wrap">
         <Button
           className="h-auto min-h-8 max-w-full whitespace-normal"
-          variant="outline"
+          variant="outline-subtle"
           isDisabled={preventClose}
           onPress={close}
         >
           {t(($) => $.studio.cancel)}
         </Button>
         {mode === "new" ? (
-          <PendingButton
-            pending={creating}
-            className="h-auto min-h-8 max-w-full whitespace-normal"
-            type="submit"
-            form="new-instructor-person"
-            isDisabled={preventClose}
-          >
-            {t(($) => $.studio.createPersonContinue)}
-          </PendingButton>
+          <form.Subscribe selector={(state) => schema.safeParse(state.values).success}>
+            {(valid) => (
+              <PendingButton
+                pending={creating}
+                type="submit"
+                form="new-instructor-person"
+                isDisabled={preventClose || !valid}
+              >
+                {t(($) => $.studio.sendInvitation)}
+              </PendingButton>
+            )}
+          </form.Subscribe>
         ) : (
           <Button
             className="h-auto min-h-8 max-w-full whitespace-normal"

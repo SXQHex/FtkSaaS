@@ -109,11 +109,6 @@ export function InstructorScheduleView({
         </div>
       </header>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {timezone && (
-          <p className="text-[0.8125rem] text-muted-foreground">
-            {t(($) => $.instructorToday.timezone, { timezone })}
-          </p>
-        )}
         <ToggleGroup
           variant="segmented"
           selectionMode="single"

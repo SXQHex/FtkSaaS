@@ -207,10 +207,10 @@ test("custom per-person offer retains the confirmed minimum in the returned term
   await sheet.getByRole("combobox", { name: "Eğitmen", exact: true }).selectOption(I.instructor);
   await sheet.getByRole("combobox", { name: "Ücret koşulları" }).selectOption("custom");
   await activate(sheet.getByRole("radio", { name: "Kişi başı", exact: true }));
-  await sheet.getByLabel(/^Seans başına asgari hakediş/).fill("12500");
+  await sheet.getByLabel(/^Seans başına asgari hakediş/).fill("125,00");
   await sheet.locator("#agreement-currency").fill("TRY");
   await sheet.locator('select[id^="agreement-general-"][id$="-kind"]').selectOption("per_person");
-  await sheet.locator('input[id^="agreement-general-"][id$="-amount"]').fill("3000");
+  await sheet.locator('input[id^="agreement-general-"][id$="-amount"]').fill("30,00");
   await sheet.locator('select[id^="agreement-general-"][id$="-entitlement"]').selectOption("all");
   await sheet.locator("#agreement-room-kind").selectOption("free");
   await sheet.locator("#agreement-room-order").selectOption("after_instructor_share");
@@ -275,7 +275,7 @@ test("each offer has its own fee and overriding an agreement leaves the original
   await expect(price).toHaveValue("");
   await expect(currency).toHaveValue("");
   await terms.selectOption(I.agreement);
-  await expect(price).toHaveValue("125,5");
+  await expect(price).toHaveValue("125,50");
   await expect(currency).toHaveValue("TRY");
   await price.fill("725");
   await activate(send);
@@ -289,7 +289,7 @@ test("each offer has its own fee and overriding an agreement leaves the original
   await activate(start);
   await person.selectOption(I.instructor);
   await terms.selectOption(I.agreement);
-  await expect(price).toHaveValue("125,5");
+  await expect(price).toHaveValue("125,50");
   await activate(sheet.getByRole("button", { name: "Kapat", exact: true }).first());
   await expect(sheet).toBeHidden();
 });

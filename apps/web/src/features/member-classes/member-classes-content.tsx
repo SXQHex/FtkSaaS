@@ -1,3 +1,5 @@
+import { useReadyDisplayTimeZone } from "../../lib/display-time-zone";
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import { invalidateMemberReservationViews } from "../member-reservations/member-reservations-query";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,7 +23,7 @@ import { Card, CardContent } from "@ftksaas/ui/components/card";
 export function MemberClassesContent({
   scope,
   personId,
-  timezone,
+  timezone: centerTimezone,
   onLockChange,
 }: {
   scope: ClientScope;
@@ -29,6 +31,7 @@ export function MemberClassesContent({
   timezone: string;
   onLockChange: (locked: boolean) => void;
 }) {
+  const timezone = useReadyDisplayTimeZone(centerTimezone);
   const { t, i18n } = useTranslation(),
     queries = useQueryClient(),
     router = useRouter();
@@ -41,7 +44,8 @@ export function MemberClassesContent({
   const locale = i18n.language;
   const period = useQuery({
     queryKey: [...prefix, "week", timezone, now, offset, locale],
-    queryFn: () => memberClassWeek(timezone, now, offset, locale),
+    queryFn: () => memberClassWeek(timezone!, now, offset, locale),
+    enabled: !!timezone,
     retry: false,
   });
   const lessons = useQuery({
@@ -85,12 +89,15 @@ export function MemberClassesContent({
     const epoch = Date.parse(row.starts_at);
     return epoch >= date.starts && epoch < date.ends;
   };
-  const time = new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone: timezone });
-  const dateTime = new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: timezone,
-  });
+  const time = createDisplayDateTimeFormat({ timeStyle: "short", timeZone: timezone }, locale);
+  const dateTime = createDisplayDateTimeFormat(
+    {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: timezone,
+    },
+    locale,
+  );
   const rows = !lessons.isError ? lessons.data : undefined;
   const nextLesson = !next.isError ? next.data : undefined;
   const nextTitle =
@@ -265,7 +272,7 @@ export function MemberClassesContent({
           personId={personId}
           before={target.row}
           action={target.action}
-          timezone={timezone}
+          timezone={timezone ?? centerTimezone}
           onSaved={refresh}
           onClose={() => {
             if (!locked) setTarget(undefined);

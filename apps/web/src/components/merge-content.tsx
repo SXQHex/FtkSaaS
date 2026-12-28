@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../lib/display-time-zone";
 import { useForm, useStore } from "@tanstack/react-form";
 import { z } from "zod";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
@@ -55,6 +56,7 @@ export function MergeContent({
   timezone?: string;
   onLockChange: (locked: boolean) => void;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const router = useRouter();
   const navigate = useNavigate({ from: "/o/$orgId/c/$centerId/people/merge" });
@@ -398,7 +400,7 @@ export function MergeContent({
     "documents",
   ];
   const creationDate = timezone
-    ? new Intl.DateTimeFormat("tr-TR", {
+    ? displayDateTime({
         timeZone: timezone,
         day: "numeric",
         month: "short",
@@ -521,7 +523,7 @@ export function MergeContent({
             history.source.display_name,
             history.target.display_name,
             `${t(($) => $.peopleMerge.recordedReason)}: ${history.reason ?? t(($) => $.peopleMerge.unknown)}`,
-            `${t(($) => $.peopleMerge.recordedDate)}: ${history.recorded_at ? new Intl.DateTimeFormat("tr-TR", { dateStyle: "short", timeStyle: "short", timeZone: "UTC" }).format(new Date(history.recorded_at)) + " UTC" : t(($) => $.peopleMerge.unknown)}`,
+            `${t(($) => $.peopleMerge.recordedDate)}: ${history.recorded_at ? displayDateTime({ dateStyle: "short", timeStyle: "short", timeZone: "UTC" }).format(new Date(history.recorded_at)) : t(($) => $.peopleMerge.unknown)}`,
           ].join(" · "),
         }
       : pair
@@ -644,12 +646,11 @@ export function MergeContent({
           name: t(($) => $.peopleMerge.approvalItem, { number: index + 1 }),
           description: t(($) => $.peopleMerge.approvalScope),
           detail: t(($) => $.peopleMerge.expiry, {
-            date:
-              new Intl.DateTimeFormat("tr-TR", {
-                dateStyle: "short",
-                timeStyle: "short",
-                timeZone: "UTC",
-              }).format(new Date(row.expires_at)) + " UTC",
+            date: displayDateTime({
+              dateStyle: "short",
+              timeStyle: "short",
+              timeZone: "UTC",
+            }).format(new Date(row.expires_at)),
           }),
         })) ?? []);
   return (

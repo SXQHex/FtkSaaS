@@ -200,17 +200,19 @@ export async function readPublicContext(
 function formatProgramRows(
   T: CalendarTemporal,
   { items, as_of }: Pick<PublicCalendarPage, "items" | "as_of">,
+  displayTimeZone?: string,
 ): FormattedPublicRow[] {
   const asOf = T.Instant.from(as_of);
   return items.map((item) => {
-    const start = T.Instant.from(item.interval.starts_at).toZonedDateTimeISO(item.timezone);
-    const end = T.Instant.from(item.interval.ends_at).toZonedDateTimeISO(item.timezone);
+    const original = T.Instant.from(item.interval.starts_at).toZonedDateTimeISO(item.timezone);
+    const timezone = displayTimeZone ?? item.timezone;
+    const start = displayTimeZone ? original.withTimeZone(timezone) : original;
+    const end = T.Instant.from(item.interval.ends_at).toZonedDateTimeISO(timezone);
     const day = start.toPlainDate();
     const time: Intl.DateTimeFormatOptions = {
       hour: "2-digit",
       minute: "2-digit",
       hourCycle: "h23",
-      ...(start.offset !== end.offset ? { timeZoneName: "shortOffset" as const } : {}),
     };
     return {
       id: item.publication_id,
@@ -219,12 +221,16 @@ function formatProgramRows(
       dayLabel: start.toLocaleString("tr-TR", {
         weekday: "long",
         day: "numeric",
-        month: "long",
+        month: "short",
         year: "numeric",
       }),
       weekday: start.toLocaleString("tr-TR", { weekday: "long" }),
-      shortDate: start.toLocaleString("tr-TR", { day: "numeric", month: "short" }),
-      today: day.equals(asOf.toZonedDateTimeISO(item.timezone).toPlainDate()),
+      shortDate: start.toLocaleString("tr-TR", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }),
+      today: day.equals(asOf.toZonedDateTimeISO(timezone).toPlainDate()),
       durationMinutes: Math.round((end.epochMilliseconds - start.epochMilliseconds) / 60_000),
       start: start.toLocaleString("tr-TR", time),
       end: end.toLocaleString(
@@ -253,11 +259,12 @@ export async function readPublicProgramPage(
   T: CalendarTemporal,
   input: Parameters<typeof readPublicCalendar>[0],
   signal?: AbortSignal,
+  displayTimeZone?: string,
 ) {
   const source = await readPublicCalendar(input, signal);
   const profile = source.center_profile ?? source.organization_profile;
   return {
-    rows: formatProgramRows(T, source),
+    rows: formatProgramRows(T, source, displayTimeZone),
     timezone: source.center_profile?.timezone ?? source.organization_profile?.timezone,
     nextCursor: source.next_cursor,
     publicationState: source.publication_state,

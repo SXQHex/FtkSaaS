@@ -109,6 +109,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-110 | Backend · Plan satış durumu | Frontend | [Planları satışa açma ve kapatma](#xreq-110) · [WF17](workflows.md#wf17) · `platform_plan_sale_set_v1` · `platform_directory_get_v1(view:plan_sales)` | Platform yetkilisi her planın satış durumunu görür ve değiştirir; kapalı plan yeni kuruluşta ve plan geçişinde sunulmaz | Backend adayı hazır · frontend adayı hazır, gerçek ortam kabulü açık | [Kapsam ve kabul](#xreq-110) |
 | XREQ-111 | Frontend · Stüdyo | Backend | [Stüdyo kaynakları, kapanış etkisi ve anlaşma tahmini](#xreq-111) · [WF02](workflows.md#wf02) · [WF03](workflows.md#wf03) · [WF14](workflows.md#wf14) | Yetkili kullanıcının hangi değerleri okuyup değiştirebileceği ve sonuçları nasıl doğrulayacağı belirlenir | Backend adayı · Frontend kabulü açık | [Backend değerlendirmesi](#backend-xreq-111) |
 | XREQ-112 | Frontend · Stüdyo | Backend | [Eğitmen davetinde ders atama](#xreq-112) · [WF04](workflows.md#wf04) · [WF03](workflows.md#wf03) | Yetkili yönetici dersleri davetle kaydeder. Eğitmen daveti kabul ettiğinde dersler otomatik atanır | Backend adayı · Frontend kabulü açık | [Backend değerlendirmesi](#backend-xreq-112) |
+| XREQ-113 | Frontend · Hesap saat dilimi | Backend | [Yerel saat ve yinelenen program sözleşmesi](#xreq-113) · [WF02](workflows.md#wf02) · [WF03](workflows.md#wf03) | Hesabım saat diliminden girilen yerel saat için IANA değeri ve yaz/kış saati dönüşümü açıkça taşınmalı. | Açık | Backend değerlendirmesi bekleniyor. |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -2129,3 +2130,13 @@ F, `audit_center_export_v1` yanıtı `{"job_id":"01a2…61","state":"queued"}` b
 ### Backend değerlendirmesi — XREQ-112
 
 [WF04](workflows.md#wf04) kapsamında eğitmen rolü ve sınıf seçimleri davete bağlıdır. Geçerli sınıflar doğrulanmış kabulde etkinleşir. Atlanan seçimler yöneticiye döner. Her seans görevi ayrıca teklif ve onay gerektirir. [Davet kabulü](../apps/backend/tests/team-invitation-and-manager-revocation-acceptance.mjs) seçimlerin kabul öncesi etkisizliğini ve kabul sırasında değişen sınıfı sınar.
+
+<a id="xreq-113"></a>
+
+## XREQ-113
+
+**Frontend talebi · Hesap saat dilimi ve yinelenen program.** Zaman damgaları ve saatli girişler, arayüz dili tercihinden bağımsız olarak Hesabım sayfasındaki saat dilimini kullanır. Saat girdisinde istek, işlemin mevcut sözleşmesi izin verdiğinde IANA değerini de taşır.
+
+**Mevcut durum.** Tekil seans, takip ve yoklama gibi işlemler zaman damgası alır. Etkinlik kaydı ayrıca `timezone` taşır. [WF03](workflows.md#wf03) haftalık program isteği `ProgramSpec.local_start` ve takvim günlerini merkezin saat diliminde değerlendirir. [WF02](workflows.md#wf02) tüm gün tatil ve uygunluk kuralları merkez takvimine bağlıdır.
+
+**Beklenen değerlendirme.** Haftalık programın kullanıcının seçtiği IANA diliminde tanımlanabilmesi için önizleme, kaydetme, yeniden okuma ve seri değişikliklerinde aynı saat diliminin kaynakla nasıl bağlanacağını belirle. Saat dilimleri farklı tarihlerde yaz/kış saatine geçiyorsa her oluşumun doğru UTC zamanını doğrula. Merkezdeki tüm gün ve uygunluk kurallarının mevcut takvim sınırları için ayrı karar gerekir. IANA adı almayan saatli komutlarda bu değerin ayrıca taşınması gerekiyorsa hangi komutların sözleşmesinin genişleyeceğini belirle.

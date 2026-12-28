@@ -191,7 +191,7 @@ test("export unknown result replays the frozen key, survives summary refresh and
   );
   const files = page.getByRole("tabpanel", { name: "Dosyalar", exact: true });
   await expect(files.getByText("Satış ve doluluk özeti", { exact: true })).toBeVisible();
-  await expect(files.getByText(/4 aktarıldı · 0 atlandı/)).toContainText("24.11.2026");
+  await expect(files.getByText(/4 aktarıldı · 0 atlandı/)).toContainText("24 Kas 2026 15:00");
   const lines = await downloadedLines(page);
   expect(writes[0]!.r).toMatchObject({ report: "sales", filters: { detail: "sales_occupancy" } });
   expect(lines).toEqual([

@@ -1,3 +1,5 @@
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Button, LinkButton } from "@ftksaas/ui/components/button";
@@ -13,13 +15,13 @@ import {
 import { readPlatformStudioQueue } from "../workspace/studio-setup-request";
 import { PlatformReadError } from "./platform-read-error";
 
-const requestDate = new Intl.DateTimeFormat("tr-TR", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Europe/Istanbul",
-});
-
 export function PlatformStudioQueue({ accountId }: { accountId: string }) {
+  const displayTimeZone = useDisplayTimeZone();
+  const requestDate = createDisplayDateTimeFormat({
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: displayTimeZone,
+  });
   const { t } = useTranslation();
   const client = useQueryClient();
   const key = ["platform-studio-requests", accountId];

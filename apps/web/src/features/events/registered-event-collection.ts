@@ -4,6 +4,7 @@ import type { ClientScope, AccountReadContext } from "../../lib/scoped-backend";
 import { readDetailedEvent } from "./event-registration-read";
 import {
   readCollectionAuthority,
+  collectionAmountInMinorUnits,
   collectionIntent,
   financeDraft,
   readCollectionReceipt,
@@ -66,6 +67,7 @@ export async function prepareRegisteredCollection(
   const intent = await collectionIntent(scope, selection, timezone, {
     ...financeDraft(selection),
     ...draft,
+    amount: collectionAmountInMinorUnits(draft.amount, selection.currency),
   });
   const debtIds = payment.debts
     .filter((row) => BigInt(row.remaining_minor) > 0n)

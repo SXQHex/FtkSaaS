@@ -23,8 +23,8 @@ describe("schedule wall-clock input", () => {
         {
           date: "2027-11-07",
           choices: [
-            { id: "-04:00", label: "UTC-04:00" },
-            { id: "-05:00", label: "UTC-05:00" },
+            { id: "-04:00", label: "1. 01:30" },
+            { id: "-05:00", label: "2. 01:30" },
           ],
         },
       ],

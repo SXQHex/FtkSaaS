@@ -1,3 +1,4 @@
+import { collectionAmountInMinorUnits } from "./finance";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -11,6 +12,7 @@ import { financeDraft, type FinanceSelection } from "./finance";
 import { useFinanceCommand, type FinanceReadback } from "./use-finance-command";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
 import { Button } from "@ftksaas/ui/components/button";
 import { useCompletion } from "@/lib/completion-notice";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
@@ -19,7 +21,7 @@ import { formatMinorAmount } from "../../lib/money";
 export function CreditRefundEditor({
   scope,
   selection,
-  timezone,
+  timezone: centerTimezone,
   personLabel,
   sourceAvailable,
   onClose,
@@ -38,6 +40,7 @@ export function CreditRefundEditor({
   onAccessLost: (error: unknown) => boolean;
 }) {
   const { t } = useTranslation();
+  const timezone = useDisplayTimeZone() ?? centerTimezone;
   const [draft, setDraft] = useState(() => financeDraft(selection)),
     [review, setReview] = useState<{ intent: CreditRefundIntent; available: string }>(),
     [preparing, setPreparing] = useState(false),
@@ -68,7 +71,10 @@ export function CreditRefundEditor({
     setError(undefined);
     setErrors({});
     try {
-      const intent = await creditRefundIntent(scope, selection, timezone, draft);
+      const intent = await creditRefundIntent(scope, selection, timezone, {
+        ...draft,
+        amount: collectionAmountInMinorUnits(draft.amount, draft.currency),
+      });
       const source = await readCreditRefundSource(scope, selection);
       if (!mounted.current) return;
       if (BigInt(intent.request.amount_minor) > BigInt(source.credit_available_minor)) {
@@ -150,9 +156,6 @@ export function CreditRefundEditor({
       pinnedSelection
       notice={
         <>
-          <p className="text-sm text-muted-foreground">
-            {t(($) => $.finance.timezone, { timezone })}
-          </p>
           <p className="text-sm text-muted-foreground">{t(($) => $.finance.creditRefundHint)}</p>
           {review && (
             <p>

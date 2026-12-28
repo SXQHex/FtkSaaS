@@ -66,67 +66,44 @@ describe("instructor person field policy", () => {
       expect.objectContaining({ kind: "profile", version: 4, patch: { display_name: "Changed" } }),
     ]);
   });
-  it.each(["", "changed@example.invalid"])(
-    "rejects editing or deleting a native email (%s)",
-    (email) => {
+  it.each([
+    [0, ""],
+    [0, "changed@example.invalid"],
+    [1, "changed@example.invalid"],
+    [null, "new@example.invalid"],
+    [null, "native@example.invalid"],
+    [2, "changed@example.invalid"],
+    [99, "changed@example.invalid"],
+  ])(
+    "discards email fields when preparing an edit (contact %s, value %s)",
+    (emailContactIndex, email) => {
       const current = base();
-      expect(() =>
-        instructorEditIntent(scope, current, { ...instructorEditDraft(current), email }),
-      ).toThrow("PERSON_FIELD_READONLY");
+      const draft = { ...instructorEditDraft(current), emailContactIndex, email };
+      expect(instructorEditIntent(scope, current, draft).steps).toEqual([]);
+      expect(instructorEditIntent(scope, current, draft).draft).toEqual(
+        instructorEditDraft(current),
+      );
     },
   );
-  it("does not infer ownership from verification and sends only kind/value while preserving protected contacts", () => {
-    const current = base();
-    const draft = {
-      ...instructorEditDraft(current, "local@example.invalid"),
-      email: "changed@example.invalid",
-    };
-    expect(instructorEditIntent(scope, current, draft).steps).toEqual([
-      expect.objectContaining({
-        patch: {
-          contacts: [
-            { kind: "email", value: "native@example.invalid" },
-            { kind: "phone", value: "+905550000000" },
-            { kind: "email", value: "changed@example.invalid" },
-          ],
-        },
-      }),
-    ]);
-    delete current.person.contacts![1]!.field_policy;
-    expect(() => instructorEditIntent(scope, current, draft)).toThrow("PERSON_FIELD_READONLY");
-  });
-  it("adds an explicit local contact and rejects an existing native value", () => {
-    const current = base();
-    const draft = { ...instructorEditDraft(current, ""), email: "new@example.invalid" };
-    const intent = instructorEditIntent(scope, current, draft);
-    expect(intent.steps[0]).toMatchObject({
-      patch: {
-        contacts: [
-          { kind: "email", value: "native@example.invalid" },
-          { kind: "email", value: "local@example.invalid" },
-          { kind: "phone", value: "+905550000000" },
-          { kind: "email", value: "new@example.invalid" },
-        ],
-      },
-    });
-    expect(() =>
-      instructorEditIntent(scope, current, { ...draft, email: "native@example.invalid" }),
-    ).toThrow("CONTACT_ALREADY_EXISTS");
-  });
-  it("rejects invalid contact selection and fails closed without the complete contact list", () => {
-    const current = base();
-    const draft = instructorEditDraft(current);
-    for (const emailContactIndex of [2, 99])
-      expect(() => instructorEditIntent(scope, current, { ...draft, emailContactIndex })).toThrow(
-        "CONTACT_SELECTION_CHANGED",
-      );
-    delete current.person.contacts;
-    expect(() =>
-      instructorEditIntent(scope, current, {
-        ...draft,
-        emailContactIndex: null,
-        email: "new@example.invalid",
-      }),
-    ).toThrow("CONTACTS_UNAVAILABLE");
-  });
+  it.each(["missing list", "missing policy"])(
+    "sends only the name when the contact list or its policy is incomplete (%s)",
+    (scenario) => {
+      const current = base();
+      if (scenario === "missing list") delete current.person.contacts;
+      else delete current.person.contacts![1]!.field_policy;
+      const draft = {
+        ...instructorEditDraft(current),
+        name: "Changed",
+        emailContactIndex: scenario === "missing list" ? null : 1,
+        email: "changed@example.invalid",
+      };
+      expect(instructorEditIntent(scope, current, draft).steps).toEqual([
+        expect.objectContaining({
+          kind: "profile",
+          version: 4,
+          patch: { display_name: "Changed" },
+        }),
+      ]);
+    },
+  );
 });

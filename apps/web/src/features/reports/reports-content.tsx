@@ -1,3 +1,5 @@
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { hasWorkspaceManagementScope, workspaceRoles } from "../workspace/workspace";
 import { settingsSubscriptionQuery } from "../settings/settings-subscription";
 import { LockIcon } from "lucide-react";
@@ -88,6 +90,8 @@ export function ReportsContent({
   preservePending?: boolean;
   shortcut?: ReportAction;
 }) {
+  const displayTimeZone = useDisplayTimeZone();
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient();
@@ -389,7 +393,7 @@ export function ReportsContent({
     });
   }
   const date = (value: string) =>
-    new Intl.DateTimeFormat("tr-TR", {
+    displayDateTime({
       timeZone: timezone!,
       dateStyle: "short",
       timeStyle: "short",
@@ -690,7 +694,7 @@ export function ReportsContent({
                     ],
                   })) ?? [])
                 : data.debtors && timezone
-                  ? debtorRows(data.debtors, t, timezone)
+                  ? debtorRows(data.debtors, t, displayTimeZone ?? timezone)
                   : [],
             },
             instructor: {

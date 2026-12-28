@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../lib/display-time-zone";
 import type { ReactNode } from "react";
 import type { MemberProfileCalendarLink } from "@ftksaas/api-contracts";
 import { Badge } from "@ftksaas/ui/components/badge";
@@ -26,6 +27,7 @@ export function MemberProfileSidebar({
   timezone?: string;
   tools?: ReactNode;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const createdAt = calendarLink?.status === "active" ? calendarLink.created_at : undefined;
   const calendarStatus = calendarLink?.status ?? "unknown";
@@ -95,9 +97,8 @@ export function MemberProfileSidebar({
               {createdAt && timezone ? (
                 <time dateTime={createdAt}>
                   {t(($) => $.memberProfile.calendarLink.created, {
-                    date: new Intl.DateTimeFormat("tr-TR", {
-                      month: "short",
-                      day: "numeric",
+                    date: displayDateTime({
+                      dateStyle: "medium",
                       timeZone: timezone,
                     }).format(new Date(createdAt)),
                   })}

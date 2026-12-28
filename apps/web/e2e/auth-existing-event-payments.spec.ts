@@ -24,7 +24,7 @@ async function openPayment(
     sheet.getByRole("button", { name: "Ödeme hazırlığını oluştur", exact: true }),
   ).toHaveCount(0);
   await activate(sheet.getByRole("radio", { name: "Şimdi tahsil edilecek", exact: true }));
-  await sheet.getByLabel("Tutar (alt birim)", { exact: true }).fill("20000");
+  await sheet.getByLabel("Tutar", { exact: true }).fill("200");
   await sheet.getByLabel("Yöntem", { exact: true }).selectOption("bank_transfer");
   await sheet.getByLabel("Referans", { exact: true }).fill("SENTETIK-KAYIT");
   await sheet.getByLabel("Tahsilat tarihi ve saati", { exact: true }).fill("2026-11-16T15:00");

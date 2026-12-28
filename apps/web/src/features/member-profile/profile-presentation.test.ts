@@ -57,13 +57,13 @@ it("shows native collections and refunds in member direction on the center's loc
   };
   expect(profilePaymentRows(finance.movements.items, "Europe/Istanbul", i18n.t)).toMatchObject([
     {
-      date: "1 Eki",
+      date: "1 Eki 2026",
       dateTime: occurred_at,
       amount: "-₺1.200",
       detail: "Nakit",
       incomingPayment: true,
     },
-    { date: "1 Eki", dateTime: occurred_at, amount: "₺300,50", incomingPayment: false },
+    { date: "1 Eki 2026", dateTime: occurred_at, amount: "₺300,50", incomingPayment: false },
   ]);
 });
 

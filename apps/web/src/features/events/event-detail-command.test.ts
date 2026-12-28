@@ -22,7 +22,8 @@ import {
 import { readDetailedEvent, readRegistrationPayment } from "./event-registration-read";
 const mock = vi.hoisted(() => ({ call: vi.fn(), authority: vi.fn(), collection: vi.fn() }));
 vi.mock("../../lib/scoped-backend", () => ({ scopedBackend: async () => ({ call: mock.call }) }));
-vi.mock("../finance/finance", () => ({
+vi.mock("../finance/finance", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../finance/finance")>()),
   readCollectionAuthority: mock.authority,
   collectionIntent: mock.collection,
   financeDraft: () => ({}),
@@ -468,13 +469,19 @@ it("pins collection to the actual immutable event debt and refuses changed payme
   });
   const draft = {
     choice: "now" as const,
-    amount: "10000",
+    amount: "100",
     method: "cash" as const,
     occurredAt: "2026-11-16T15:00",
     reference: "",
     note: "",
   };
   const intent = await prepareEventCollection(scope, payment, "Europe/Istanbul", draft, true);
+  expect(mock.collection).toHaveBeenCalledWith(
+    scope,
+    { personId: id(6), currency: "TRY" },
+    "Europe/Istanbul",
+    expect.objectContaining({ amount: "10000" }),
+  );
   expect(intent.request.debt_ids).toEqual([id(10)]);
   expect(intent.preparation).toEqual({ id: id(9), eventId: id(4), debtId: id(10) });
   const source = structuredClone(payment);

@@ -494,14 +494,15 @@ test("a duplicate open candidate is rejected without creating another person", a
   await closeLead(page);
 });
 test("a new future followup rereads its native activity and due instant", async ({ page }) => {
-  const state = await mockLeads(page);
+  const state = await mockLeads(page, { accountTimezone: "America/New_York" });
   const dialog = await openLead(page);
   await activate(dialog.getByRole("button", { name: "Takip veya not ekle", exact: true }));
   await dialog.getByLabel("Faaliyet türü", { exact: true }).selectOption("followup");
   const due = dialog.getByLabel("Ne zaman", { exact: true });
+  await expect(due).toHaveAttribute("type", "datetime-local");
   await expect(due).toHaveAttribute("aria-describedby", "lead-due-hint");
   await expect(due).toHaveAccessibleDescription(/saat diliminde/i);
-  await due.fill("2026-11-21T16:00");
+  await due.fill("2026-11-21T08:00");
   await dialog.getByLabel("Not", { exact: true }).fill("Programı paylaş");
   await activate(
     dialog.getByRole("checkbox", { name: "İşlemi ve etkilerini inceledim.", exact: true }),
@@ -666,7 +667,9 @@ test("followup date groups open direct completion and postponement without mutat
   await expect(newDate).toHaveAccessibleDescription(/Farklı bir tarih seç/);
   expect(native.writes).toHaveLength(0);
   await newDate.fill("2026-11-25");
-  await expect(postpone.getByText("Pzt 16 Kas → Çar 25 Kas", { exact: true })).toBeVisible();
+  await expect(
+    postpone.getByText("Pzt 16 Kas 2026 → Çar 25 Kas 2026", { exact: true }),
+  ).toBeVisible();
   await activate(postpone.getByRole("checkbox"), "Space");
   await activate(footer(page).getByRole("button", { name: "Ertele", exact: true }));
   await expectCompletion(page, "Takip ertelendi", postpone);
@@ -772,11 +775,13 @@ test("Takip ekle selects an authorized candidate and writes one future followup"
   await expect(add.getByText("Aday kartı", { exact: true })).toBeVisible();
   await expect(add.getByText("Sonraki adım değişmez", { exact: true })).toBeVisible();
   await expect(
-    add.getByText("Önce Cum 20 Kas tarihli takip yapılır.", { exact: true }),
+    add.getByText("Önce Cum 20 Kas 2026 tarihli takip yapılır.", { exact: true }),
   ).toBeVisible();
   await draftDate.fill("2026-11-20T15:00");
   await expect(add.getByText("Sonraki adım olur", { exact: true })).toBeVisible();
-  await expect(add.getByText("Karttaki tarih Cum 20 Kas olur.", { exact: true })).toBeVisible();
+  await expect(
+    add.getByText("Karttaki tarih Cum 20 Kas 2026 olur.", { exact: true }),
+  ).toBeVisible();
   await draftDate.fill("2026-11-20T17:00");
   await expect(add.getByText("Sonraki adım değişmez", { exact: true })).toBeVisible();
   await draftDate.fill("2026-11-25T15:00");

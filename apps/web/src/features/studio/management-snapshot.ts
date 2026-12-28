@@ -8,7 +8,7 @@ import {
 } from "./studio-reads";
 import { readStudioSetup } from "./setup";
 import { BackendError } from "../../lib/backend";
-import type { ResourceRef, SubscriptionView } from "@ftksaas/api-contracts";
+import type { StudioResource, SubscriptionView } from "@ftksaas/api-contracts";
 
 export async function readStudioSnapshot(
   scope: StudioScope,
@@ -21,7 +21,8 @@ export async function readStudioSnapshot(
     readStudioInstructors(scope, undefined, readContext),
   ]);
   const personIds = [...new Set(instructors.map((item) => item.person.id))];
-  const closureResources: ResourceRef[] = [
+  const closureResources: StudioResource[] = [
+    { kind: "center", id: scope.centerId },
     ...resources.rooms.map((item) => ({ kind: "room" as const, id: item.id })),
     ...personIds
       .filter((id) =>
@@ -36,8 +37,18 @@ export async function readStudioSnapshot(
       )
       .map((id) => ({ kind: "person" as const, id })),
   ];
+  const setupRead = readStudioSetup(scope, resources, instructors, readPlan, readContext);
+  const agreementRead = setupRead.then(({ center }) => {
+    const value = center.state === "known" ? center.value : undefined;
+    const weekStart = value
+      ? new Intl.DateTimeFormat("sv-SE", { timeZone: value.timezone }).format(
+          new Date(value.week.starts_at),
+        )
+      : undefined;
+    return readStudioAgreements(scope, personIds, readContext, undefined, weekStart);
+  });
   const [agreements, programRows, closures, setup] = await Promise.all([
-    readStudioAgreements(scope, personIds, readContext).catch((error: unknown) => {
+    agreementRead.catch((error: unknown) => {
       if (error instanceof BackendError && error.code === "PLAN_FEATURE_UNAVAILABLE") return null;
       throw error;
     }),
@@ -47,7 +58,7 @@ export async function readStudioSnapshot(
       readContext,
     ),
     readStudioClosures(scope, closureResources, readContext),
-    readStudioSetup(scope, resources, instructors, readPlan, readContext),
+    setupRead,
   ]);
   const programs = resources.classes.map(({ id: classId }) => ({
     classId,

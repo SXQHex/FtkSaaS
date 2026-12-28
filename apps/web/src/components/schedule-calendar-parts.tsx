@@ -80,7 +80,10 @@ export function ScheduleEventLabel({
           state === "cancelled" && "line-through",
         )}
       >
-        {title}
+        {event?.discipline && title !== event.discipline && (
+          <span className="font-normal">{event.discipline} · </span>
+        )}
+        <span>{title}</span>
       </span>
       {event && (
         <>

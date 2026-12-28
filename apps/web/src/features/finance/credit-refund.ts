@@ -1,3 +1,4 @@
+import { resolveLocalDateTime } from "../../lib/local-date-time";
 import { readFinanceOperationReceipt } from "./finance-receipt";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
@@ -60,10 +61,7 @@ export async function creditRefundIntent(
   const temporal = await getTemporal();
   let occurred_at: string;
   try {
-    occurred_at = temporal.PlainDateTime.from(value.occurredAt)
-      .toZonedDateTime(timezone, { disambiguation: "reject" })
-      .toInstant()
-      .toString();
+    occurred_at = resolveLocalDateTime(temporal, value.occurredAt, timezone).toInstant().toString();
   } catch {
     throw new Error("FINANCE_TIME_INVALID");
   }

@@ -74,11 +74,7 @@ export function SettingsIdentitySheet({
             autoComplete="organization"
             onChange={(event) => onValue(event.target.value)}
           />
-          <FieldDescription>
-            {readable
-              ? t(($) => $.settings.identity.timezonePreserved)
-              : t(($) => $.settings.unread)}
-          </FieldDescription>
+          {!readable && <FieldDescription>{t(($) => $.settings.unread)}</FieldDescription>}
         </Field>
         {reviewing && readable && (
           <>

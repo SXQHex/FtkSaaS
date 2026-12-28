@@ -9,13 +9,7 @@ import {
   ItemDescription,
   ItemActions,
 } from "@ftksaas/ui/components/item";
-import {
-  Sheet,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-  SheetFooter,
-} from "@ftksaas/ui/components/sheet";
+import { Sheet, SheetHeader, SheetTitle, SheetFooter } from "@ftksaas/ui/components/sheet";
 import { Field, FieldLabel, FieldDescription, FieldError } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { Textarea } from "@ftksaas/ui/components/textarea";
@@ -165,7 +159,6 @@ export function OwnRequestSheet({
   recovery,
   onClose,
   onSubmit,
-  timezone,
 }: {
   mode: "create" | "withdraw" | "accept";
   draft: OwnRequestDraft;
@@ -183,7 +176,6 @@ export function OwnRequestSheet({
   recovery?: ReactNode;
   onClose: () => void;
   onSubmit?: () => void;
-  timezone: string;
 }) {
   const { t } = useTranslation(),
     form = useRef<HTMLFormElement>(null);
@@ -204,9 +196,6 @@ export function OwnRequestSheet({
     >
       <SheetHeader className="pr-16">
         <SheetTitle>{t(($) => $.memberPrivateLessons.actions[mode])}</SheetTitle>
-        <SheetDescription>
-          {t(($) => $.memberPrivateLessons.formHint, { timezone })}
-        </SheetDescription>
       </SheetHeader>
       <Button
         variant="ghost"

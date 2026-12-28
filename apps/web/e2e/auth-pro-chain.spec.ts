@@ -71,7 +71,7 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
       await activate(page.getByRole("tab", { name: "Anlaşmalar", exact: true }));
       await activate(page.getByRole("button", { name: /Örnek Eğitmen/ }));
       const panel = page.getByRole("dialog");
-      await panel.getByLabel("Tutar (en küçük para birimi)", { exact: true }).fill("17500");
+      await panel.getByLabel("Tutar", { exact: true }).fill("175");
       await panel.locator("#agreement-from").fill("2026-11-17T11:30");
       await panel.locator("#agreement-until").fill("2027-01-01T09:00");
       await panel.locator("#agreement-reason").fill("Sentetik Pro zinciri anlaşması");

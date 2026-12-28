@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -31,6 +32,7 @@ export function useOverviewWork({
   onLockChange: (locked: boolean) => void;
   onAccessLost: (cause: unknown) => boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const queries = useQueryClient();
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]),
@@ -69,7 +71,7 @@ export function useOverviewWork({
           status: t(($) => $.overview.workPending),
           due: task.due_at
             ? t(($) => $.overview.workDue, {
-                date: new Intl.DateTimeFormat("tr-TR", {
+                date: displayDateTime({
                   dateStyle: "short",
                   timeStyle: "short",
                   timeZone: timezone,

@@ -40,6 +40,7 @@ import {
   ItemDescription,
 } from "@ftksaas/ui/components/item";
 import type { MemberAction } from "@/components/member-profile-view";
+import { formatMajorAmountInput } from "@/lib/money";
 export type LifecycleAction = Exclude<
   MemberAction,
   "collect" | "deactivate" | "activate" | "cancelReservation"
@@ -56,6 +57,7 @@ export function MemberActionSheet({
   personLabel,
   sourceLabel,
   draft,
+  priceCurrency,
   products,
   disciplines,
   reservations,
@@ -84,6 +86,7 @@ export function MemberActionSheet({
   personLabel: string;
   sourceLabel: string;
   draft: MemberDraft;
+  priceCurrency?: string;
   products: { id: string; name: string; detail: string }[];
   disciplines: { id: string; name: string }[];
   reservations: { id: string; label: string; detail: string }[];
@@ -232,15 +235,18 @@ export function MemberActionSheet({
                     id="member-netMinor"
                     name="netMinor"
                     type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]+"
-                    maxLength={19}
+                    inputMode="decimal"
                     autoComplete="off"
                     value={draft.netMinor}
                     disabled={pending || readOnly}
                     aria-invalid={Boolean(errors?.netMinor)}
                     aria-describedby={`member-netMinor-hint${errors?.netMinor ? " member-netMinor-error" : ""}`}
                     onChange={(event) => set("netMinor", event.target.value)}
+                    onBlur={(event) => {
+                      if (!priceCurrency) return;
+                      const normalized = formatMajorAmountInput(event.target.value, priceCurrency);
+                      if (normalized !== draft.netMinor) set("netMinor", normalized);
+                    }}
                   />
                   <FieldError id="member-netMinor-error">{errors?.netMinor}</FieldError>
                 </Field>

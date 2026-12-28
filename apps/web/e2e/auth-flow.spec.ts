@@ -1093,8 +1093,14 @@ test("signup validates policy, stops existing accounts and requests native confi
   expect(checks).toBe(3);
   expect(signups).toBe(1);
   expect(scopeReads).toHaveLength(0);
+  const overviewHeading = page.getByRole("heading", {
+    level: 1,
+    name: "Bugünün programı",
+    exact: true,
+  });
   await page.goto("/auth/callback?code=fixture-signup-confirmed");
   await expect(page).toHaveURL(`${origin}/o/${studioIds.org}/c/${studioIds.center}/overview`);
+  await expect(overviewHeading).toBeVisible();
   await page.goto(`${origin}/account`);
   await expect(page).toHaveURL(`${origin}/account`);
   await activate(page.getByRole("button", { name: "Menüyü aç veya kapat", exact: true }));
@@ -1146,6 +1152,7 @@ test("signup validates policy, stops existing accounts and requests native confi
   await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
   await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
   await expect(page).toHaveURL(`${origin}/o/${studioIds.org}/c/${studioIds.center}/overview`);
+  await expect(overviewHeading).toBeVisible();
   await page.goto(`${origin}/account`);
   await expect(page).toHaveURL(`${origin}/account`);
   await activate(page.getByRole("button", { name: "Menüyü aç veya kapat", exact: true }));

@@ -52,6 +52,7 @@ async function scheduleFixture(
     dragCase = false,
     visitAccount = false,
     pastSession = false,
+    paired = false,
     staff,
   }: {
     withSession?: boolean;
@@ -63,6 +64,7 @@ async function scheduleFixture(
     dragCase?: boolean;
     visitAccount?: boolean;
     pastSession?: boolean;
+    paired?: boolean;
     /** Staff with these grants instead of the owner. */
     staff?: Permission[];
   } = {},
@@ -72,6 +74,7 @@ async function scheduleFixture(
       new Date(pastSession ? "2026-11-16T08:00:00Z" : "2026-11-16T05:59:00Z"),
     );
   const fixture = await mockStudio(page);
+  fixture.disciplineDefaults.paired = paired;
   fixture.native.weekStart = weekStart;
   if (staff) fixture.self = selfScope("staff", staff);
   if (verifiedInstructor) fixture.roles[0]!.accountAccessGranted = true;
@@ -622,9 +625,13 @@ test("calendar uses a single visible page and reads exact detail when opening a 
   const state = await scheduleFixture(page, { withSession: true, visitAccount: true });
   const session = page.getByText("Sentetik program seansı", { exact: true });
   await expect(session).toBeVisible();
+  await expect(page.locator("[data-schedule-event-id]").filter({ has: session })).toContainText(
+    "Tango",
+  );
   expect(state.reads).toEqual(["calendar_get_v1"]);
   await activate(session);
   await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Tango", { exact: true })).toBeVisible();
   expect(state.reads).toEqual(["calendar_get_v1", "session_get_v1", "editor-policy-rejection"]);
 });
 
@@ -670,7 +677,7 @@ test("upcoming session keeps target summary actions and supports keyboard draft 
   await expect(panel.getByText("Planlandı", { exact: true })).toBeVisible();
   await expect(panel.getByText("Haftalık seri · 2 / 4", { exact: true })).toBeVisible();
   await expect(panel.getByText("Her Pzt 09:00", { exact: true })).toBeVisible();
-  await expect(panel.getByText("Son seans 30 Kas", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Son seans 30 Kas 2026", { exact: true })).toBeVisible();
   await expect(panel.getByText(/Pzt 16 Kas, 09:00 - 10:00/)).toBeVisible();
   await expect(panel.getByText("10 yer boş", { exact: true })).toBeVisible();
   await expect(panel.getByText("Oda sınırı 20", { exact: true })).toBeVisible();
@@ -1094,6 +1101,144 @@ test("cancelled session shows its native durable replacement relation", async ({
   await activate(page.getByRole("button", { name: "Vazgeç", exact: true }));
 });
 
+for (const mode of ["Tek seans", "Haftalık seri"] as const) {
+  test(`paired ${mode} validates and saves leader and follower limits`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-11-16T06:00:00Z"));
+    await scheduleFixture(page, { paired: true, verifiedInstructor: true });
+    const weekly = mode === "Haftalık seri";
+    const limits = { total: 12, categories: { leader: 8, follower: weekly ? 0 : 7 } };
+    const calls: string[] = [];
+    const id = "019a7b00-0000-7000-8000-000000000116";
+    const preview = {
+      id: "019a7b00-0000-7000-8000-000000000117",
+      token: "synthetic-paired-preview",
+    };
+    const interval = { starts_at: "2026-11-16T08:15:00Z", ends_at: "2026-11-16T09:05:00Z" };
+    let saved = false;
+    const writer = weekly ? "program_apply_v1" : "session_create_v1";
+
+    if (weekly) {
+      await page.route("**/functions/v1/backend-v1/program_preview_v1", async (route) => {
+        const request = route.request().postDataJSON();
+        expect(request.class_id).toBe(I.lesson);
+        expect(request.schedule.capacity).toEqual(limits);
+        calls.push("preview");
+        await route.fulfill({
+          json: {
+            ok: true,
+            trace_id: I.role,
+            data: {
+              ...preview,
+              scope_hash: "synthetic-paired-scope",
+              expires_at: "2030-01-01T00:00:00Z",
+              dependencies: { versions: [] },
+              effects: [],
+              blockers: [],
+              sessions: [{ session_id: id, interval }],
+            },
+          },
+        });
+      });
+    }
+    await page.route(`**/functions/v1/backend-v1/${writer}`, async (route) => {
+      const request = route.request().postDataJSON();
+      if (weekly) expect(request.preview).toEqual(preview);
+      else {
+        expect(request).toMatchObject({
+          class_id: I.lesson,
+          discipline_id: I.discipline,
+          interval,
+        });
+        expect(request.capacity).toEqual(limits);
+      }
+      calls.push("write");
+      saved = true;
+      await route.fulfill({
+        json: {
+          ok: true,
+          trace_id: I.role,
+          data: {
+            primary_id: weekly ? "019a7b00-0000-7000-8000-000000000118" : id,
+            changed: [],
+            jobs: [],
+          },
+        },
+      });
+    });
+    await page.route("**/functions/v1/backend-v1/session_get_v1", async (route) => {
+      if (route.request().postDataJSON().session_id !== id) return route.fallback();
+      expect(saved).toBe(true);
+      calls.push("read");
+      const session: SessionView = {
+        id,
+        class_id: I.lesson,
+        discipline_id: I.discipline,
+        state: "planned",
+        attendance_state: "open",
+        format: "group",
+        ...interval,
+        version: 1,
+        assignments: [{ person_id: I.instructor, duty: "instructor" }],
+        capacity: {
+          ...limits,
+          held: 0,
+          remaining: limits.total,
+          category_held: { leader: 0, follower: 0 },
+          category_remaining: limits.categories,
+          room_capacity: 20,
+        },
+      };
+      await route.fulfill({ json: { ok: true, trace_id: I.role, data: session } });
+    });
+
+    await activate(page.getByRole("button", { name: "Seans ekle", exact: true }));
+    const panel = page.getByRole("dialog");
+    const leader = panel.getByLabel(common.schedule.capacityCategories.leader, { exact: true });
+    const follower = panel.getByLabel(common.schedule.capacityCategories.follower, { exact: true });
+    await expect(leader).toHaveCount(0);
+    if (weekly) await activate(panel.getByRole("radio", { name: mode, exact: true }));
+    else await panel.locator("#schedule-create-format").selectOption("group");
+    await panel.locator("#schedule-create-class").selectOption(I.lesson);
+    await panel.locator("#schedule-create-instructor").selectOption(I.instructor);
+    await panel.locator("#schedule-create-room").selectOption(I.room);
+    await panel.locator("#schedule-create-capacity").fill(String(limits.total));
+    await panel.locator("#schedule-create-date").fill("2026-11-16");
+    await panel.locator("#schedule-create-time").fill("11:15");
+    if (weekly) {
+      await panel.locator("#schedule-create-weeks").fill("1");
+      await activate(panel.getByRole("button", { name: "Pzt", exact: true }));
+    }
+    const submit = panel.getByRole("button", {
+      name: weekly ? common.schedule.previewSessions : common.schedule.createSingle,
+      exact: true,
+    });
+    await leader.fill("-1");
+    await activate(submit);
+    await expect(leader).toHaveAccessibleDescription(common.schedule.categoryCapacityInvalid);
+    await expect(follower).toHaveAccessibleDescription(common.schedule.categoryCapacityInvalid);
+    await expect(leader).toBeFocused();
+    expect(calls).toEqual([]);
+    await leader.fill(String(limits.categories.leader));
+    await follower.fill(String(limits.categories.follower));
+    await expect(leader).not.toHaveAccessibleDescription(common.schedule.categoryCapacityInvalid);
+    expect((await scanAccessibility(page, `paired-form-${mode}`)).violations).toEqual([]);
+    await activate(submit);
+    if (weekly) {
+      await expect(panel.getByText(common.schedule.previewReady)).toBeVisible();
+      expect(calls).toEqual(["preview"]);
+      await activate(
+        panel.getByRole("button", { name: common.schedule.createSeries, exact: true }),
+      );
+    }
+    await expectCompletion(
+      page,
+      weekly ? common.schedule.completed.series_one : common.schedule.completed.created,
+      panel,
+    );
+    expect(calls).toEqual(weekly ? ["preview", "write", "read"] : ["write", "read"]);
+  });
+}
+
 test("weekly preparation resolves the current scoped template without writing and preserves program preview guards", async ({
   page,
 }) => {
@@ -1206,6 +1351,12 @@ test("weekly preparation resolves the current scoped template without writing an
   expect(state.writes).toEqual([]);
   await expect(panel.locator("#schedule-create-class")).toHaveValue("");
   await panel.locator("#schedule-create-class").selectOption(I.lesson);
+  await expect(
+    panel.getByLabel(common.schedule.capacityCategories.leader, { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    panel.getByLabel(common.schedule.capacityCategories.follower, { exact: true }),
+  ).toHaveCount(0);
   await panel.locator("#schedule-create-instructor").selectOption(I.instructor);
   await panel.locator("#schedule-create-room").selectOption(I.room);
   await panel.locator("#schedule-create-date").fill("2026-11-17");

@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -69,6 +70,7 @@ export function InboxContent({
   memberPersonId?: string;
   onLockChange: (value: boolean) => void;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t, i18n } = useTranslation(),
     queries = useQueryClient(),
     router = useRouter();
@@ -371,22 +373,29 @@ export function InboxContent({
       if (mounted.current) setPreparing(false);
     }
   }
-  const format = new Intl.DateTimeFormat("tr-TR", {
+  const format = displayDateTime({
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: timezone,
   });
   const memberLocale = i18n.resolvedLanguage ?? "tr-TR";
-  const memberDate = new Intl.DateTimeFormat(memberLocale, {
-    day: "numeric",
-    month: "short",
-    timeZone: timezone,
-  });
-  const memberTime = new Intl.DateTimeFormat(memberLocale, {
-    timeStyle: "short",
-    timeZone: timezone,
-  });
-  const day = new Intl.DateTimeFormat(memberLocale, { dateStyle: "short", timeZone: timezone });
+  const memberDate = displayDateTime(
+    {
+      day: "numeric",
+      month: "short",
+      timeZone: timezone,
+      year: "numeric",
+    },
+    memberLocale,
+  );
+  const memberTime = displayDateTime(
+    {
+      timeStyle: "short",
+      timeZone: timezone,
+    },
+    memberLocale,
+  );
+  const day = displayDateTime({ dateStyle: "short", timeZone: timezone }, memberLocale);
   const visibleDay = list.data && day.format(new Date(list.data.as_of));
   const visibility = filter === "archived" || filter === "deleted" ? filter : "inbox";
   function present(row: NotificationView): InboxRow {
@@ -549,7 +558,7 @@ export function InboxContent({
       locked={locked}
       scopeHint={
         <p className={memberPersonId ? "text-xs text-muted-foreground" : "sr-only"}>
-          {t(($) => $.inbox.scopeHint, { timezone })} {t(($) => $.inbox.limitHint)}
+          {t(($) => $.inbox.scopeHint)} {t(($) => $.inbox.limitHint)}
         </p>
       }
       sourceAction={

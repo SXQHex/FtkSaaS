@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat, useReadyDisplayTimeZone } from "../../lib/display-time-zone";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { offersAction } from "../workspace/workspace";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
@@ -96,6 +97,7 @@ export function ScheduleContent({
   initialCreate?: boolean;
   initialMode?: SchedulePanelMode;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t, i18n } = useTranslation(),
     router = useRouter(),
     navigate = useNavigate(),
@@ -193,6 +195,7 @@ export function ScheduleContent({
     !workspace.isError && workspace.data?.selected?.id === scope.orgId
       ? workspace.data.centers.find((row) => row.id === scope.centerId && row.accessible)
       : undefined;
+  const displayTimeZone = useReadyDisplayTimeZone(center?.timezone);
   const canDecide = offersAction(workspace.data, scope.centerId, "center.manage"),
     canPlan = offersAction(workspace.data, scope.centerId, "schedule.manage"),
     canBook = offersAction(workspace.data, scope.centerId, "reservation.write");
@@ -204,18 +207,20 @@ export function ScheduleContent({
       scope.orgId,
       scope.centerId,
       center?.version,
+      displayTimeZone,
       ...(access === "decide" ? [] : [access]),
     ],
     queryFn: async ({ queryKey, client, signal }) => {
       try {
         const source = await readScheduleSources(scope, { client, signal }, center, access);
-        return { ...source, initialDate: await scheduleLocalDate(now, source.center.timezone) };
+        const initialDate = await scheduleLocalDate(now, displayTimeZone ?? source.center.timezone);
+        return { ...source, initialDate };
       } catch (failure) {
         if (accessLost(failure, queryKey)) command.abandon();
         throw failure;
       }
     },
-    enabled: !!center,
+    enabled: !!center && !!displayTimeZone,
     retry: false,
   });
   const initialOpened = useRef(false);
@@ -246,7 +251,7 @@ export function ScheduleContent({
         const draft = await scheduleSessionDraft(
           editor.session,
           editor.resources,
-          source.center.timezone,
+          displayTimeZone ?? source.center.timezone,
         );
         if (controller.signal.aborted || lost.current) return;
         initialOpened.current = true;
@@ -293,6 +298,7 @@ export function ScheduleContent({
     scope.centerId,
     accessLost,
     t,
+    displayTimeZone,
   ]);
   const calendarOptions = scheduleRangeQuery(
     scope,
@@ -344,10 +350,11 @@ export function ScheduleContent({
   function completionMessage(intent: ScheduleIntent): string {
     const { center, resources } = sources.data!;
     const dated = (value: string, options: Intl.DateTimeFormatOptions) =>
-      new Intl.DateTimeFormat("tr-TR", {
+      displayDateTime({
         ...options,
         day: "numeric",
         month: "short",
+        year: "numeric",
         timeZone: center.timezone,
       }).format(new Date(value));
     switch (intent.operation) {
@@ -547,7 +554,7 @@ export function ScheduleContent({
       const draft = await scheduleSessionDraft(
         editor.session,
         editor.resources,
-        sources.data!.center.timezone,
+        displayTimeZone ?? sources.data!.center.timezone,
       );
       if (!mounted.current) return;
       resetReview();
@@ -567,15 +574,25 @@ export function ScheduleContent({
         access === "decide" ? undefined : center,
         access,
       );
+      const freshClass = fresh.resources.classes.find((row) => row.id === createDraft.classId);
+      const reviewedClass = createSource.resources.classes.find(
+        (row) => row.id === createDraft.classId,
+      );
+      const freshDiscipline = fresh.resources.disciplines.find(
+        (row) => row.id === freshClass?.disciplineId,
+      );
+      const reviewedDiscipline = createSource.resources.disciplines.find(
+        (row) => row.id === reviewedClass?.disciplineId,
+      );
       const same =
         fresh.center.timezone === createSource.center.timezone &&
-        fresh.resources.classes.find((x) => x.id === createDraft.classId)?.version ===
-          createSource.resources.classes.find((x) => x.id === createDraft.classId)?.version &&
+        freshClass?.version === reviewedClass?.version &&
+        freshDiscipline?.studio?.paired === reviewedDiscipline?.studio?.paired &&
         fresh.resources.rooms.find((x) => x.id === createDraft.roomId)?.version ===
           createSource.resources.rooms.find((x) => x.id === createDraft.roomId)?.version;
       if (!same) throw new Error("SCHEDULE_PREVIEW_STALE");
       if (createDraft.mode === "single") {
-        const intent = await singleSessionIntent(fresh, createDraft);
+        const intent = await singleSessionIntent(fresh, createDraft, displayTimeZone);
         if (!mounted.current) return;
         command.reset();
         await command.start(intent);
@@ -624,7 +641,7 @@ export function ScheduleContent({
             sessionDraft.duration !== initialDraft.duration
           )
             patch.interval = await scheduleInterval(
-              sources.data.center.timezone,
+              displayTimeZone ?? sources.data.center.timezone,
               sessionDraft.date,
               sessionDraft.time,
               Number(sessionDraft.duration),
@@ -734,7 +751,7 @@ export function ScheduleContent({
       )
         throw new Error("SCHEDULE_INVALID");
       const interval = await scheduleInterval(
-        sources.data.center.timezone,
+        displayTimeZone ?? sources.data.center.timezone,
         sessionDraft.replacementDate,
         sessionDraft.replacementTime,
         Number(sessionDraft.duration),
@@ -811,25 +828,30 @@ export function ScheduleContent({
   // the current session again before their preview.
   const ready = calendar.isSuccess;
   const format = (value: string) =>
-    new Intl.DateTimeFormat("tr-TR", {
+    displayDateTime({
       timeZone: source.center.timezone,
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
       hour: "2-digit",
       minute: "2-digit",
-      timeZoneName: "shortOffset",
     }).format(new Date(value));
-  const shortDate = new Intl.DateTimeFormat(i18n.language, {
-    timeZone: source.center.timezone,
-    weekday: "short",
-  });
-  const shortTime = new Intl.DateTimeFormat(i18n.language, {
-    timeZone: source.center.timezone,
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  });
+  const shortDate = displayDateTime(
+    {
+      timeZone: source.center.timezone,
+      weekday: "short",
+    },
+    i18n.language,
+  );
+  const shortTime = displayDateTime(
+    {
+      timeZone: source.center.timezone,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    },
+    i18n.language,
+  );
   const formatDraftTime = (value: string) => {
     const date = new Date(value);
     return `${shortDate.format(date)} ${shortTime.format(date)}`;
@@ -883,10 +905,10 @@ export function ScheduleContent({
         sessionTitle,
         past,
         upcoming,
-        Boolean(selected.resources),
         selectedCalendarEntry?.type === "session"
           ? selectedCalendarEntry.session.instructor_labels
           : undefined,
+        displayTimeZone,
       )
     : undefined;
   if (panel && review)
@@ -932,9 +954,9 @@ export function ScheduleContent({
         </Alert>
       )}
       <ScheduleView
-        key={source.center.timezone}
+        key={displayTimeZone ?? source.center.timezone}
         events={events}
-        timezone={source.center.timezone}
+        timezone={displayTimeZone ?? source.center.timezone}
         initialDate={source.initialDate}
         rooms={rooms}
         instructors={teachers}
@@ -1012,11 +1034,22 @@ export function ScheduleContent({
         recoveryActions={recovery}
         open={createOpen}
         scope={scope}
-        timezone={createSource?.center.timezone ?? source.center.timezone}
         draft={createDraft}
         classes={source.resources.classes
           .filter((x) => x.active)
-          .map((x) => ({ id: x.id, label: x.name }))}
+          .map((x) => {
+            const discipline = source.resources.disciplines.find(
+              (entry) => entry.id === x.disciplineId,
+            );
+            const studio = discipline?.studio;
+            return {
+              id: x.id,
+              label: discipline ? `${x.name} · ${discipline.name}` : x.name,
+              paired: studio?.paired,
+              duration: studio?.suggested_duration_minutes.toString(),
+              roomId: activeRooms.find((room) => room.id === studio?.suggested_room_id)?.id,
+            };
+          })}
         rooms={activeRooms}
         instructors={activeTeachers}
         offsetChoices={createDraft.mode === "single" ? offsetRequests[0]?.choices : undefined}

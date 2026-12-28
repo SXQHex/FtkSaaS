@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat, useDisplayTimeZone } from "../../lib/display-time-zone";
 import { invalidateLeadPages, leadsKeys } from "./leads-query";
 import { useLeadFollowupOutcomes } from "./use-lead-followup-outcomes";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
@@ -52,6 +53,8 @@ export function LeadsContent({
   onLockChange: (locked: boolean) => void;
   preservePending?: boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
+  const accountTimezone = useDisplayTimeZone();
   const { t } = useTranslation(),
     router = useRouter(),
     navigate = useNavigate(),
@@ -83,6 +86,7 @@ export function LeadsContent({
       ? workspace.data
       : undefined;
   const timezone = current?.centers.find((row) => row.id === scope.centerId)?.timezone;
+  const followupTimezone = accountTimezone ?? timezone;
   const manages = hasWorkspaceManagementScope(workspace.data, scope.centerId);
   const ownPersonId = workspace.data?.selected?.self_context?.person_id;
   const canWorkLeads = hasCenterPermission(workspace.data, scope.centerId, "crm.daily");
@@ -291,7 +295,7 @@ export function LeadsContent({
   const work = current && !workSummary.isError ? workSummary.data : undefined;
   const activeTab = !advanced && tab === "board" ? "list" : tab;
 
-  const receivedDate = new Intl.DateTimeFormat("tr-TR", {
+  const receivedDate = displayDateTime({
     day: "numeric",
     month: "short",
     hour: "2-digit",
@@ -308,12 +312,13 @@ export function LeadsContent({
         })
       : undefined;
   const currentDay = leadDay && data ? leadDay.format(new Date(data.as_of)) : undefined;
-  const dueDay = new Intl.DateTimeFormat("tr-TR", {
+  const dueDay = displayDateTime({
     day: "numeric",
     month: "short",
     timeZone: timezone,
+    year: "numeric",
   });
-  const dueWeekday = new Intl.DateTimeFormat("tr-TR", { weekday: "short", timeZone: timezone });
+  const dueWeekday = displayDateTime({ weekday: "short", timeZone: timezone });
   const sourceName = (source: string) =>
     source === "manual"
       ? t(($) => $.leads.sources.manual)
@@ -882,7 +887,7 @@ export function LeadsContent({
       {pickingFollowup && current && timezone && (
         <FollowupEditor
           scope={scope}
-          timezone={timezone}
+          timezone={followupTimezone ?? timezone}
           target={{
             action: "add",
             directory: {
@@ -928,7 +933,7 @@ export function LeadsContent({
           key={memberFollowup.activityId ?? memberFollowup.personId}
           scope={scope}
           target={memberFollowup}
-          timezone={timezone}
+          timezone={followupTimezone ?? timezone}
           onClose={() => setMemberFollowup(undefined)}
           onSaved={refresh}
           onLockChange={onLocked}
@@ -950,7 +955,7 @@ export function LeadsContent({
           assignmentWritable={
             canReview && assignees.isSuccess && !assignees.isFetching && !assignees.isError
           }
-          timezone={timezone}
+          timezone={followupTimezone ?? timezone}
           onClose={() => setTarget(undefined)}
           onSaved={refresh}
           onLockChange={onLocked}

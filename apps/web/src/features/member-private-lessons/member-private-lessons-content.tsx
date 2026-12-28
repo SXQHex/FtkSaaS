@@ -1,3 +1,5 @@
+import { useReadyDisplayTimeZone } from "../../lib/display-time-zone";
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -48,7 +50,7 @@ const blank = (): OwnRequestDraft => ({
 export function MemberPrivateLessonsContent({
   scope,
   personId,
-  timezone,
+  timezone: centerTimezone,
   centerName,
   onLockChange,
   requestId,
@@ -60,6 +62,8 @@ export function MemberPrivateLessonsContent({
   onLockChange: (locked: boolean) => void;
   requestId?: string;
 }) {
+  const accountTimezone = useReadyDisplayTimeZone(centerTimezone);
+  const timezone = accountTimezone ?? centerTimezone;
   const { t } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient();
@@ -146,24 +150,19 @@ export function MemberPrivateLessonsContent({
     for (const failure of [list.error, disciplines.error, instructors.error])
       if (failure) accessLost(failure);
   }, [list.error, disciplines.error, instructors.error, accessLost]);
-  const requestWeekday = new Intl.DateTimeFormat("tr-TR", { weekday: "long", timeZone: timezone });
-  const requestDate = new Intl.DateTimeFormat("tr-TR", {
+  const requestWeekday = createDisplayDateTimeFormat({ weekday: "long", timeZone: timezone });
+  const requestDate = createDisplayDateTimeFormat({
     day: "numeric",
     month: "short",
     timeZone: timezone,
+    year: "numeric",
   });
-  const date = new Intl.DateTimeFormat("tr-TR", {
+  const date = createDisplayDateTimeFormat({
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: timezone,
   });
-  const exactTime = new Intl.DateTimeFormat("tr-TR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: timezone,
-    timeZoneName: "shortOffset",
-  });
-  const time = new Intl.DateTimeFormat("tr-TR", { timeStyle: "short", timeZone: timezone });
+  const time = createDisplayDateTimeFormat({ timeStyle: "short", timeZone: timezone });
   const loading = list.isPending || Boolean(requestId && list.isFetching);
   const entries = !list.isError && !loading ? list.data?.items : undefined;
   const asOf = list.data?.asOf;
@@ -179,7 +178,7 @@ export function MemberPrivateLessonsContent({
     trigger: Element,
     request?: LessonRequestView,
   ) {
-    if (locked) return;
+    if (locked || (mode === "create" && !accountTimezone)) return;
     opener.current = trigger.closest("button");
     command.reset();
     setError(undefined);
@@ -296,7 +295,7 @@ export function MemberPrivateLessonsContent({
     }
   }
   const alternativeName = (row: LessonRequestView["alternatives"][number]) =>
-    `${date.format(new Date(row.starts_at))} – ${exactTime.format(new Date(row.ends_at))}`;
+    `${date.format(new Date(row.starts_at))} – ${time.format(new Date(row.ends_at))}`;
   const nativeState = (request: LessonRequestView) =>
     request.state === "alternative_offered" &&
     request.alternatives.some((row) => row.state === "accepted")
@@ -380,7 +379,7 @@ export function MemberPrivateLessonsContent({
           }) ?? null
         }
         onCreate={(trigger) => open("create", trigger)}
-        disabled={locked || Boolean(target) || list.isPending || list.isError}
+        disabled={locked || Boolean(target) || !accountTimezone || list.isPending || list.isError}
         pagination={
           <Pagination
             aria-label={t(($) => $.memberPrivateLessons.title)}
@@ -454,7 +453,6 @@ export function MemberPrivateLessonsContent({
           locked={locked}
           pending={preparing || command.busy}
           readOnly={command.state === "saved"}
-          timezone={timezone}
           onClose={close}
           onSubmit={
             command.state === "ready" &&

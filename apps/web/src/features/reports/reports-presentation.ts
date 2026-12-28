@@ -1,3 +1,4 @@
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import type { TFunction } from "i18next";
 import type { Interval, ReportTotal, ReportRow, TrackingReportFile } from "@ftksaas/api-contracts";
 import { formatMinorAmount } from "../../lib/money";
@@ -62,10 +63,11 @@ export function salesPoints(
   });
 }
 export function shortDate(date: string) {
-  return new Intl.DateTimeFormat("tr-TR", {
+  return createDisplayDateTimeFormat({
     day: "numeric",
     month: "short",
     timeZone: "UTC",
+    year: "numeric",
   }).format(new Date(date + "T00:00:00Z"));
 }
 export function reportDates(
@@ -95,7 +97,7 @@ export function reportDates(
 }
 
 export function reportFilePeriod(interval: Interval, timeZone: string) {
-  const day = new Intl.DateTimeFormat("tr-TR", { timeZone, dateStyle: "short" });
+  const day = createDisplayDateTimeFormat({ timeZone, dateStyle: "short" });
   return (
     day.format(new Date(interval.starts_at)) +
     " - " +

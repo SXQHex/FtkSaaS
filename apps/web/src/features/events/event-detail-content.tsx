@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat, useDisplayTimeZone } from "../../lib/display-time-zone";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -42,6 +43,8 @@ export function EventDetailContent({
   onLockChange: (value: boolean) => void;
   preservePending?: boolean;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
+  const accountTimezone = useDisplayTimeZone();
   const { t } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient();
@@ -114,7 +117,7 @@ export function EventDetailContent({
 
   const startsAt = event?.interval.starts_at;
   const endsAt = event?.interval.ends_at;
-  const timezone = event?.timezone;
+  const timezone = accountTimezone ?? event?.timezone;
   const actualStartedAt = event?.actual_started_at;
   const practice = !event?.terms_pending && event?.terms.package_usage === "eligibility_only";
   const products = useQuery({
@@ -144,24 +147,24 @@ export function EventDetailContent({
       minute: "2-digit",
       hourCycle: "h23",
     });
-    const weekday = new Intl.DateTimeFormat("tr-TR", { ...options, weekday: "short" }).format(
-      start,
-    );
-    const dayMonth = new Intl.DateTimeFormat("tr-TR", {
+    const weekday = displayDateTime({ ...options, weekday: "short" }).format(start);
+    const dayMonth = displayDateTime({
       ...options,
       day: "numeric",
       month: "short",
+      year: "numeric",
     }).format(start);
     const planned = local.format(start).replace(" ", "T");
     const ends = local.format(end).replace(" ", "T");
     return {
       planned,
       ends,
-      date: `${weekday} ${dayMonth}, ${planned.slice(0, 4)}`,
+      date: `${weekday} ${dayMonth}`,
+      clock: `${displayDateTime({ ...options, timeStyle: "short" }).format(start)} - ${displayDateTime({ ...options, timeStyle: "short" }).format(end)}`,
       dayMonth,
       startsTodayOrEarlier: planned.slice(0, 10) <= local.format(now).slice(0, 10),
     };
-  }, [startsAt, endsAt, timezone, now]);
+  }, [startsAt, endsAt, timezone, now, displayDateTime]);
   const actualTime = useQuery({
     queryKey: [
       "event-actual-start-time",
@@ -336,7 +339,7 @@ export function EventDetailContent({
           { label: t(($) => $.eventDetail.drawing.date), value: times?.date ?? unknown },
           {
             label: t(($) => $.eventDetail.drawing.time),
-            value: times ? `${times.planned.slice(11, 16)} - ${times.ends.slice(11, 16)}` : unknown,
+            value: times?.clock ?? unknown,
           },
           { label: t(($) => $.events.columns.venue), value: venue },
           {

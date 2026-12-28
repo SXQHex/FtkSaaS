@@ -1,3 +1,4 @@
+import { useDisplayDateTimeFormat, useDisplayTimeZone } from "../../lib/display-time-zone";
 import { cacheVerifiedReadback } from "../../lib/cache-invalidation";
 import { financeKeys, invalidateFinanceViews } from "./finance-query";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
@@ -31,7 +32,7 @@ import type { ClientScope } from "../../lib/scoped-backend";
 import { peopleKeys } from "../people/people-query";
 import { readPeoplePage } from "../people/people";
 import { BackendError } from "../../lib/backend";
-import { formatMinorAmount } from "../../lib/money";
+import { currencySymbol, formatMinorAmount } from "../../lib/money";
 import { Button } from "@ftksaas/ui/components/button";
 import {
   Card,
@@ -72,6 +73,7 @@ export function FinanceContent({
   onCancelRejected: (rejected: boolean) => void;
   cancelAlert?: ReactNode;
 }) {
+  const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient();
@@ -229,7 +231,7 @@ export function FinanceContent({
     setPageIndex(0);
   };
   const formatDate = (value: string) =>
-    new Intl.DateTimeFormat("tr-TR", {
+    displayDateTime({
       dateStyle: "short",
       timeStyle: "short",
       timeZone: center?.timezone,
@@ -640,7 +642,7 @@ export function FinanceContent({
 export function CollectionEditor({
   scope,
   selection,
-  timezone,
+  timezone: centerTimezone,
   personLabel,
   canWrite,
   onClose,
@@ -665,6 +667,7 @@ export function CollectionEditor({
   debtAmountMinor?: string;
 }) {
   const { t } = useTranslation();
+  const timezone = useDisplayTimeZone() ?? centerTimezone;
   const [draft, setDraft] = useState<ReturnType<typeof financeDraft>>(() => ({
       ...financeDraft(selection),
       ...(debtId ? { debtId } : {}),
@@ -766,15 +769,7 @@ export function CollectionEditor({
               }),
             })
           : undefined,
-        timezoneHint: t(($) => $.finance.timezone, { timezone }),
-        amountSymbol:
-          new Intl.NumberFormat("tr-TR", {
-            style: "currency",
-            currency: selection.currency,
-            currencyDisplay: "narrowSymbol",
-          })
-            .formatToParts(0)
-            .find(({ type }) => type === "currency")?.value ?? selection.currency,
+        amountSymbol: currencySymbol(selection.currency, "narrowSymbol") ?? selection.currency,
       }}
       people={[{ id: selection.personId, label: personLabel }]}
       debts={[]}

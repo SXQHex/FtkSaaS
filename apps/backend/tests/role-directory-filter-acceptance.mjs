@@ -469,7 +469,15 @@ test('Staff run single sessions and event drafts while programs, terms and publi
  await ok('event_save_v1',await edit({name:'Staff event renamed'}));
  assert.deepEqual(await fee(),[{fee_minor:'700',currency:'TRY'}]);
  const view=await read();assert.equal(view.name,'Staff event renamed');assert.deepEqual(view.terms,terms);assert(!('terms_pending' in view));
- assert(!('assignment_terms' in view));assert.deepEqual(view.duties,[]);assert(!JSON.stringify(view).includes('700'));
+ assert(!('assignment_terms' in view));assert.deepEqual(view.duties,[]);
+ const visibleFees=[];
+ JSON.stringify(view,(field,value)=>{
+  if(field==='fee_minor')visibleFees.push(value);
+  // Identifiers and timestamps can contain the same digits as the private fee.
+  assert.notEqual(typeof value==='number'?String(value):value,paid.fee_minor,'Staff event read exposed the duty fee');
+  return value;
+ });
+ assert.deepEqual(visibleFees,[terms.fee_minor]);
  // A duty that staff add waits for its fee again.
  await ok('event_save_v1',await edit({assignments:[{person_id:instructor,duty:'assistant'}]}));
  assert.equal((await read()).terms_pending,true);assert.equal((await publish()).error?.code,'POLICY_NOT_CONFIGURED');

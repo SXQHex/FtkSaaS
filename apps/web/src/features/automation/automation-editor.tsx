@@ -1,3 +1,4 @@
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -72,6 +73,7 @@ export interface AutomationEditorProps {
   onAccessLost: (cause: unknown) => boolean;
 }
 export function AutomationEditor(props: AutomationEditorProps) {
+  const displayTimeZone = useDisplayTimeZone();
   const { t } = useTranslation(),
     { scope, selection, onAccessLost, onLockChange } = props;
   const [autoOverride, setAuto] = useState<AutomationDraft | undefined>(() =>
@@ -585,12 +587,12 @@ export function AutomationEditor(props: AutomationEditorProps) {
           ? [
               t(($) => $.automation.quietHoursHint),
               ...(emailAudience.isSuccess ? emailAudience.data.items : []).flatMap((row) => {
-                const quiet = quietHoursEnd(row.emailEffect);
+                const quiet = quietHoursEnd(row.emailEffect, displayTimeZone);
                 return quiet
                   ? [
                       t(($) => $.automation.recipientQuietUntil, {
                         name: row.name,
-                        ...quiet,
+                        until: quiet.until,
                       }),
                     ]
                   : [];

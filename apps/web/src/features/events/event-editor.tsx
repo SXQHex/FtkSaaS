@@ -8,6 +8,7 @@ import type { EventView } from "@ftksaas/api-contracts";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { useCompletion } from "@/lib/completion-notice";
 import { ScheduleTimeError } from "../schedule/schedule-time";
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
 import { Skeleton } from "@ftksaas/ui/components/skeleton";
@@ -42,6 +43,7 @@ interface Props {
 export function EventEditor(props: Props) {
   const { t } = useTranslation();
   const { onAccessLost } = props;
+  const timezone = useDisplayTimeZone() ?? props.timezone;
   const source = useQuery({
     queryKey: [
       "event-edit",
@@ -49,11 +51,12 @@ export function EventEditor(props: Props) {
       props.scope.orgId,
       props.scope.centerId,
       props.target,
+      timezone,
     ],
     enabled: !!props.target && !props.recoveryOnly,
     queryFn: async (readContext) => {
       const before = await readEvent(props.scope, props.target!, undefined, readContext);
-      return { before, draft: await eventDraft(before, undefined, props.canSetTerms) };
+      return { before, draft: await eventDraft(before, timezone, props.canSetTerms) };
     },
     retry: false,
     refetchOnMount: "always",
@@ -70,7 +73,7 @@ export function EventEditor(props: Props) {
   )
     return (
       <EventSheet
-        draft={{ ...emptyEventDraft, timezone: props.timezone }}
+        draft={{ ...emptyEventDraft, timezone }}
         onDraft={() => {
           void source.refetch();
         }}
@@ -107,6 +110,8 @@ export function EventEditor(props: Props) {
   return (
     <EventEditorForm
       {...props}
+      timezone={timezone}
+      venueTimezone={props.timezone}
       initial={source.data?.before}
       initialDraft={props.target ? source.data?.draft : undefined}
     />
@@ -117,13 +122,14 @@ function EventEditorForm({
   initial,
   initialDraft,
   timezone,
+  venueTimezone,
   recoveryOnly = false,
   canSetTerms,
   onClose,
   onSaved,
   onLockChange,
   onAccessLost,
-}: Props & { initial?: EventView; initialDraft?: EventDraft }) {
+}: Props & { initial?: EventView; initialDraft?: EventDraft; venueTimezone: string }) {
   const { t } = useTranslation();
   const [before, setBefore] = useState(initial),
     [draft, setDraft] = useState(initialDraft ?? { ...emptyEventDraft, timezone }),
@@ -230,7 +236,7 @@ function EventEditorForm({
     setPreparing(true);
     setError(undefined);
     try {
-      const intent = await eventSaveIntent(scope, draft, before, canSetTerms);
+      const intent = await eventSaveIntent(scope, draft, before, canSetTerms, venueTimezone);
       await command.start(intent);
     } catch (cause) {
       failure(cause);

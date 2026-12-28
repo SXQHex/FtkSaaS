@@ -1,3 +1,5 @@
+import { useDisplayTimeZone } from "../../lib/display-time-zone";
+import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import { useId, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -25,12 +27,6 @@ import {
   type OperatorIntent,
 } from "./platform-provisioning";
 
-const grantedAt = new Intl.DateTimeFormat("tr-TR", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Europe/Istanbul",
-});
-
 function nameBeforeEmail(value: string | null) {
   return platformEmail.safeParse(value).success ? undefined : value?.trim();
 }
@@ -42,6 +38,12 @@ export function PlatformOperators({
   currentAccount: Pick<AccountView, "id" | "display_name" | "identity">;
   onDenied: () => void;
 }) {
+  const displayTimeZone = useDisplayTimeZone();
+  const grantedAt = createDisplayDateTimeFormat({
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: displayTimeZone,
+  });
   const { id: accountId, display_name, identity } = currentAccount;
   // The account projection can use the login email when a profile name is absent.
   const profileName = nameBeforeEmail(display_name);
