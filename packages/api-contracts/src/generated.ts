@@ -6416,6 +6416,7 @@ StudioLink?: StudioLink
 StudioDiscipline?: StudioDiscipline
 StudioInstructorIds?: StudioInstructorIds
 StudioResource?: StudioResource
+StudioImpactEvent?: StudioImpactEvent
 StudioImpactRow?: StudioImpactRow
 StudioImpact?: StudioImpact
 StudioClassIds?: StudioClassIds
@@ -27367,6 +27368,11 @@ total: Count
 reservations: Count
 pending_offers: Count
 center_version: PositiveInt
+/**
+ * @maxItems 50
+ */
+events?: StudioImpactEvent[]
+events_total?: Count
 proof: Text
 }
 /**
@@ -27384,6 +27390,21 @@ reservations: Count
 pending_offers: Count
 confirmed: boolean
 version: PositiveInt
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "StudioImpactEvent".
+ */
+export interface StudioImpactEvent {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+event_id: string
+name: Text
+state: EventState
+version: PositiveInt
+starts_at: Instant
+ends_at: Instant
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema

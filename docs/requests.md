@@ -113,6 +113,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-114 | Backend · Sayfa açılışı | Frontend | [Açılış okumalarını tek istekte toplama](#xreq-114) · [WF00](workflows.md#wf00) · `page_reads_get_v1` | Ekran açılışında aynı anda başlayan izinli okumalar tek istekte gider; veri, yetki ve hata davranışı değişmez | Açık | [Ekran listesi ve kabul](#xreq-114) · [Frontend değerlendirmesi](#frontend-xreq-114) |
 | XREQ-115 | Frontend · Stüdyo | Backend | [Stüdyo açılışını daha az okumayla tamamlama](#xreq-115) · [WF02](workflows.md#wf02) · [WF03](workflows.md#wf03) | Eğitmen sayısı arttıkça açılıştaki kişi okuması artmaz; veri ve yetki sınırı değişmez | Backend [PR 723](https://github.com/SXQHex/FtkSaaS/pull/723) ile main'de · frontend adayı hazır, gerçek ortam kabulü açık | [İhtiyaç ve kabul](#xreq-115) |
 | XREQ-116 | Frontend · Merkez listesi taşıması | Backend | [`security.md` içindeki eski Data API anlatımını düzeltme](#xreq-116) · [İstemci protokolü](client-integration.md#gerçek-sözleşme) | Üretilen belge web istemcisinin merkez listesini Edge üzerinden okuduğunu söyler | Backend [PR 723](https://github.com/SXQHex/FtkSaaS/pull/723) ile main'de | [İhtiyaç ve kabul](#xreq-116) |
+| XREQ-117 | Backend · Etkinlik görevinde izin | Frontend | [İzin önizlemesinde etkinlikleri gösterme](#xreq-117) · [WF02](workflows.md#wf02) · `management_state_get_v1` | Yönetici izni kaydetmeden önce etkilenen etkinlikleri görür | Açık | [İhtiyaç ve kabul](#xreq-117) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -2267,3 +2268,11 @@ Yeni işlem, seçici veya alan adını backend belirler. Bu talep sözleşme de�
 **Frontend talebi, 28 Aralık 2026 · Güvenlik belgesindeki eski anlatım.** [PR 722](https://github.com/SXQHex/FtkSaaS/pull/722) adayında web istemcisi düz merkez listesini Data API yerine Edge üzerinden okur. [`security.md`](security.md) girişindeki cümle hâlâ insan istemcinin bu liste için Data API yolunu kullandığını söyler. Metin `apps/backend/scripts/update-docs.mjs` içinden üretildiği için düzeltmesi backend yetkisindedir.
 
 **Kabul.** Üretici ve üretilen belge, web istemcisinin merkez listesini de JWT doğrulanan Edge yolundan okuduğunu söyler. Sunucudaki Data API ucunun açık kalması ayrıca belirtilir. Uç, yetki ve RLS bu taleple değişmez.
+
+<a id="xreq-117"></a>
+
+## XREQ-117
+
+**Backend talebi, 29 Aralık 2026 · İzin önizlemesinde etkinlikler.** Kullanıcı kararı: tatil günü etkinlik yapılabilir, izinli eğitmen veya asistan ise etkinlikte görev alamaz. `event_save_v1` bu durumda `RESOURCE_CONFLICT` verir. İzin önizlemesindeki `availability_impact` artık `events` ve `events_total` alanlarını taşır; kural [WF02](workflows.md#wf02) içindedir.
+
+**Kabul.** İzin veya salon kapanışı kaydedilmeden önce etkilenen etkinlikler seanslardan ayrı gösterilir. Metin, seans iptali seçeneğinin etkinliği iptal etmediğini söyler. Etkinlik kaydındaki `RESOURCE_CONFLICT`, görevlinin meşgul veya izinli olabileceğini anlatır.
