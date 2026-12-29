@@ -702,6 +702,7 @@ configuration_requirement?: ScheduleConfigurationRequirement
 freeze_cancellation?: FreezeCancellationImpact
 collection_action?: CollectionActionImpact
 notify_member_count?: Count
+session_cancellation?: SessionCancellationImpact
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -1297,6 +1298,10 @@ include_session_summary?: boolean
  * Opt-in on a session summary. Includes active room and instructor names within existing management and person read authority.
  */
 include_management_labels?: boolean
+/**
+ * Opt-in on a session summary. Adds series_kind to each session summary.
+ */
+include_series?: boolean
 /**
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
@@ -4908,6 +4913,7 @@ SafeError?: SafeError
 Effect?: Effect
 PreviewDependencies?: PreviewDependencies
 PreviewResult?: PreviewResult
+SessionCancellationImpact?: SessionCancellationImpact
 Preview?: Preview
 Mutation?: Mutation
 JobRef?: JobRef
@@ -7171,6 +7177,45 @@ valid_until: Instant
 preserves_reservations: true
 }
 /**
+ * Returned when the cancel preview names a scope. Later sessions of the program that stay as they are appear in skipped_sessions with the reason.
+ *
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "SessionCancellationImpact".
+ */
+export interface SessionCancellationImpact {
+scope: ChangeScope
+/**
+ * @minItems 1
+ */
+sessions: [{
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+session_id: string
+interval: Interval
+reservations: Count
+credits_returned: Count
+}, ...({
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+session_id: string
+interval: Interval
+reservations: Count
+credits_returned: Count
+})[]]
+skipped_sessions: {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+session_id: string
+interval: Interval
+reason: ("cancelled" | "attendance_closed" | "started")
+}[]
+reservations: Count
+credits_returned: Count
+}
+/**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "SchedulePreviewItem".
  */
@@ -9279,6 +9324,10 @@ duty: Duty
 }
 room_labels?: SessionRoomLabel[]
 instructor_labels?: PersonReadLabel[]
+/**
+ * Same decision as the series kind of session_get_v1. unknown means the origin cannot be verified and is not a weekly series.
+ */
+series_kind?: ("weekly" | "single" | "unknown")
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -13813,6 +13862,10 @@ center_id?: (string | null)
 session_id: string
 reason: Text
 notify_members?: boolean
+/**
+ * Omission cancels only the selected session. this_and_future also cancels later planned, open sessions of the same program that have not started; a session without a program is rejected with POLICY_NOT_CONFIGURED.
+ */
+scope?: ("single" | "this_and_future")
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema

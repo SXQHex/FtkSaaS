@@ -1,5 +1,9 @@
 # Güncel kaynak ve kabul
 
+## Takvimde seri türü ve seri iptali
+
+`20261229160000_session_series_calendar_and_cancel` takvim satırına seri türünü ([XREQ-118](../../../docs/workflows.md#xreq-118)) ve seans iptaline `this_and_future` kapsamını ([XREQ-119](../../../docs/workflows.md#xreq-119)) ekler. Seri kararı program başına bir kez okunur; `session_get_v1` aynı fonksiyonu kullanır. İptal yanıtındaki `version` artık seansın gerçek sürümüdür. Tablo değişmez. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
+
 ## Kapalı salonda etkinlik
 
 `20261229050000_event_closed_room` kapatılmış salona etkinlik kaydını reddeder ([WF02](../../../docs/workflows.md#wf02)). Tablo ve sözleşme alanı değişmez. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.

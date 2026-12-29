@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `25a5c158b264c3a03e2ed19a5490657d39a63e83635bab2670c689e81bd48ff5`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `4e9ddfde58f6e7dac392870714772079ded213808b4e4cd416392d6d6cf25b78`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 437. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 438. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -445,3 +445,4 @@ Sıralı migration: 437. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261229030000_drop_unused_functions.sql](../apps/backend/supabase/migrations/20261229030000_drop_unused_functions.sql) | `8063ef769e9a2ce382999ac1bf78631d1c380ecc5f3a54b0ef24d360cfc34aee` |
 | [20261229040000_event_leave_conflicts.sql](../apps/backend/supabase/migrations/20261229040000_event_leave_conflicts.sql) | `71714cc40854f598c9c53e42cc7307bc003247522c530c555ba6ef9459112327` |
 | [20261229050000_event_closed_room.sql](../apps/backend/supabase/migrations/20261229050000_event_closed_room.sql) | `301ac480dabee87ed880c029e763733f91ae67900c29b5a44cb5726aa1baf319` |
+| [20261229160000_session_series_calendar_and_cancel.sql](../apps/backend/supabase/migrations/20261229160000_session_series_calendar_and_cancel.sql) | `423a51ecc4d614cdd6c9905353e43eade77bcbb4b69ec5b49f2fb3010134d2c3` |

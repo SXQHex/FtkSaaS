@@ -114,9 +114,10 @@ begin
   select jsonb_build_object('sessions_cancelled',count(*) filter(where x#>>'{entity,type}'='sessions'),'reservations_cancelled',count(*) filter(where x#>>'{entity,type}'='reservations'),
    'credits_returned',coalesce(sum((x->>'quantity')::bigint) filter(where x#>>'{entity,type}'='entitlement_allocations'),0)) into effects from jsonb_array_elements(e) x;
   -- The cancellation tells everyone who holds or waits for a place.
-  select count(*) into n from (select v.person_id from core.reservations v where v.org_id=p_org and v.session_id=(r->>'session_id')::uuid and v.state='active'
-   union select v.person_id from core.waitlist_entries v where v.org_id=p_org and v.session_id=(r->>'session_id')::uuid and v.state in ('waiting','offered')
-   union select v.person_id from core.seat_offers v where v.org_id=p_org and v.session_id=(r->>'session_id')::uuid and v.state='active') x;
+  with closing as (select (x#>>'{entity,id}')::uuid id from jsonb_array_elements(e) x where x#>>'{entity,type}'='sessions')
+  select count(*) into n from (select v.person_id from core.reservations v join closing c on c.id=v.session_id where v.org_id=p_org and v.state='active'
+   union select v.person_id from core.waitlist_entries v join closing c on c.id=v.session_id where v.org_id=p_org and v.state in ('waiting','offered')
+   union select v.person_id from core.seat_offers v join closing c on c.id=v.session_id where v.org_id=p_org and v.state='active') x;
   effects:=effects||jsonb_build_object('members_notified',n);
  when 'attendance_correct_preview_v1' then
   select coalesce(jsonb_agg(jsonb_build_object('field','attendance_result:'||v.person_id,'old_value',a.result,'new_value',x->'result') order by k.n),'[]') into extra

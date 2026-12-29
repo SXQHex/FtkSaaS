@@ -95,6 +95,9 @@ begin
  elsif op='reservation_impact_apply_v1' and jsonb_typeof(p_diff->'protected_obligations')='array' then
   effects:=effects||jsonb_build_object('reservations_kept',jsonb_array_length(p_diff->'protected_obligations'));
  end if;
+ if jsonb_typeof(p_diff->'cancelled_session_ids')='array' then
+  effects:=effects||jsonb_build_object('sessions_cancelled',jsonb_array_length(p_diff->'cancelled_session_ids'));
+ end if;
  if op in ('session_cancel_apply_v1','session_change_apply_v1','event_cancel_apply_v1') then
   -- UUIDv7 keys bound the read to the notifications of the last minutes.
   select count(distinct x.recipient_person_id) into n from core.notifications x
