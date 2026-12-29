@@ -1,5 +1,9 @@
 # Güncel kaynak ve kabul
 
+## E-posta kuyruğu, süresi dolan kopyalar ve geç incelenen ödeme
+
+`20261229210000_email_backlog_expired_copies_late_payment` üç davranışı düzeltir. E-posta çağrısı kuyruktaki işleri süre bütçesi boyunca gönderir ([kurulum](remote-backend-setup.md)). Uygulanmamış önizlemenin istek kopyası ve süresi dolmuş işlem sonucu gece bakımında silinir ([WF20](../../../docs/workflows.md#wf20)). Süresinde bildirilen SaaS ödemesi geç incelense de kabul edilir ([WF17](../../../docs/workflows.md#wf17)). Tablo ve sözleşme alanı değişmez; iki kısmi indeks eklenir. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
+
 ## Takvimde seri türü ve seri iptali
 
 `20261229160000_session_series_calendar_and_cancel` takvim satırına seri türünü ([XREQ-118](../../../docs/workflows.md#xreq-118)) ve seans iptaline `this_and_future` kapsamını ([XREQ-119](../../../docs/workflows.md#xreq-119)) ekler. Seri kararı program başına bir kez okunur; `session_get_v1` aynı fonksiyonu kullanır. İptal yanıtındaki `version` artık seansın gerçek sürümüdür. Tablo değişmez. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
