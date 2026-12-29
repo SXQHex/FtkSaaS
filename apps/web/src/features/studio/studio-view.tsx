@@ -20,6 +20,7 @@ import { Badge } from "@ftksaas/ui/components/badge";
 import { Progress } from "@ftksaas/ui/components/progress";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import type { StudioSheetSelection } from "./studio-sheets";
+import { ReadRetryButton } from "../../components/read-retry-button";
 import { studioSection, type StudioSection } from "./studio-section";
 
 export interface StudioInstructor {
@@ -103,6 +104,7 @@ export interface StudioViewData {
 
 function StudioListHeader({
   title,
+  titleAction,
   description,
   addLabel,
   addDisabled,
@@ -110,6 +112,7 @@ function StudioListHeader({
   onAdd,
 }: {
   title: string;
+  titleAction?: ReactNode;
   description: ReactNode;
   addLabel: string;
   addDisabled: boolean;
@@ -119,7 +122,10 @@ function StudioListHeader({
   return (
     <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
       <div>
-        <h2 className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">{title}</h2>
+        <div className="flex items-center gap-1">
+          <h2 className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">{title}</h2>
+          {titleAction}
+        </div>
         <p className="text-[0.8125rem] leading-normal text-muted-foreground">{description}</p>
       </div>
       <Button isDisabled={addDisabled} variant={addVariant} size="sm" onPress={onAdd}>
@@ -140,6 +146,8 @@ export function StudioView({
   settingsHref,
   earningsHref,
   onRetry,
+  sectionState = state,
+  onSectionRetry = onRetry,
   renderEditor,
   availabilityContent,
   editorControl: { selection, onChange: setSelection },
@@ -153,6 +161,9 @@ export function StudioView({
   settingsHref: string;
   earningsHref: string;
   onRetry: () => void;
+  /** The open tab reads its own list; without one it follows the page. */
+  sectionState?: "loading" | "ready" | "error";
+  onSectionRetry?: () => void;
   availabilityContent: ReactNode;
   noticeContent?: ReactNode;
   interactionLocked?: boolean;
@@ -181,7 +192,8 @@ export function StudioView({
       agreement,
       selection: { kind: "agreement", id: agreement.id } as const,
     })),
-    ...data.instructors
+    // Without the list, nobody may be shown as missing an agreement.
+    ...(sectionState === "ready" ? data.instructors : [])
       .filter((item) => item.active && !covered.has(item.id))
       .map((item) => ({
         id: "new-" + item.id,
@@ -193,12 +205,18 @@ export function StudioView({
   const completed = data.setup.filter((item) => item.complete === true).length;
   const allComplete = data.setup.length > 0 && completed === data.setup.length;
   const unknown = data.setup.filter((item) => item.complete === null).length;
-  const empty =
-    state === "loading"
+  const emptyText = (read: typeof state) =>
+    read === "loading"
       ? t(($) => $.studio.loading)
-      : state === "error"
+      : read === "error"
         ? t(($) => $.studio.readError)
         : t(($) => $.studio.empty);
+  const empty = emptyText(state);
+  const listState = state === "ready" ? sectionState : state;
+  const sectionEmpty = emptyText(listState);
+  const sectionRetry = state === "ready" && sectionState === "error" && (
+    <ReadRetryButton onPress={onSectionRetry} isDisabled={interactionLocked} />
+  );
   const status = (active: boolean, resource = false) => (
     <Badge variant={active ? "outline" : "secondary"}>
       {resource
@@ -630,9 +648,10 @@ export function StudioView({
           <Card className="gap-0 py-0">
             <StudioListHeader
               title={t(($) => $.studio.closuresTitle)}
+              titleAction={sectionRetry}
               description={t(($) => $.studio.closuresDescription)}
               addLabel={t(($) => $.studio.addClosure)}
-              addDisabled={addDisabled}
+              addDisabled={addDisabled || listState !== "ready"}
               onAdd={() => setSelection({ kind: "closure" })}
             />
 
@@ -644,7 +663,7 @@ export function StudioView({
                 <TableHead className="text-right">{t(($) => $.studio.affectedSessions)}</TableHead>
                 <TableHead className="last:text-left">{t(($) => $.studio.status)}</TableHead>
               </TableHeader>
-              <TableBody items={data.closures} renderEmptyState={() => empty}>
+              <TableBody items={data.closures} renderEmptyState={() => sectionEmpty}>
                 {(item) => (
                   <TableRow
                     id={item.id}
@@ -677,12 +696,12 @@ export function StudioView({
 
             <CardFooter className="pt-2.5! flex-wrap justify-between gap-x-3 gap-y-2 text-[0.8125rem] leading-normal text-muted-foreground">
               <span>
-                {state === "ready"
+                {listState === "ready"
                   ? t(($) => $.studio.closureCount, {
                       count: data.closures.filter((item) => !item.past && !item.cancelled).length,
                       past: data.closures.filter((item) => item.past && !item.cancelled).length,
                     })
-                  : empty}
+                  : sectionEmpty}
               </span>
               <span>{t(($) => $.studio.detailHint)}</span>
             </CardFooter>
@@ -691,9 +710,12 @@ export function StudioView({
         <TabsContent id="agreements">
           <Card className="gap-0">
             <CardHeader>
-              <h2 className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">
-                {t(($) => $.studio.agreementsTitle)}
-              </h2>
+              <div className="flex items-center gap-1">
+                <h2 className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">
+                  {t(($) => $.studio.agreementsTitle)}
+                </h2>
+                {sectionRetry}
+              </div>
               {!data.agreementsPlanBlocked && (
                 <p className="leading-normal text-muted-foreground">
                   {t(($) => $.studio.agreementsDescription)}{" "}
@@ -719,7 +741,7 @@ export function StudioView({
                   <TableHead>{t(($) => $.studio.version)}</TableHead>
                   <TableHead>{t(($) => $.studio.weeklyEstimate)}</TableHead>
                 </TableHeader>
-                <TableBody items={agreementRows} renderEmptyState={() => empty}>
+                <TableBody items={agreementRows} renderEmptyState={() => sectionEmpty}>
                   {(item) => (
                     <TableRow id={item.id} onAction={() => setSelection(item.selection)}>
                       <TableCell>
@@ -771,7 +793,9 @@ export function StudioView({
               <Button
                 variant="outline"
                 size="sm"
-                isDisabled={state !== "ready" || interactionLocked || data.agreementsPlanBlocked}
+                isDisabled={
+                  listState !== "ready" || interactionLocked || data.agreementsPlanBlocked
+                }
                 onPress={() => setSelection({ kind: "agreement" })}
               >
                 {t(($) => $.studio.prepareAgreement)}

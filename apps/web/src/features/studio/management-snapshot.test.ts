@@ -1,7 +1,12 @@
 import { QueryClient } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
 import { BackendError } from "../../lib/backend";
-import { readStudioSnapshot } from "./management-snapshot";
+import {
+  readStudioCenterAgreements,
+  readStudioSnapshot,
+  studioSnapshot,
+} from "./management-snapshot";
+import { readStudioCenterClosures } from "./studio-reads";
 
 const { call } = vi.hoisted(() => ({ call: vi.fn() }));
 vi.mock("../../lib/scoped-backend", () => ({ scopedBackend: async () => ({ call, read: call }) }));
@@ -93,16 +98,18 @@ it("asks for the center's records without waiting for identifiers and once per k
     expect.arrayContaining([
       ["program_preview_v1", { all_classes: true }],
       ["availability_save_v1", { all_resources: true }],
-      ["availability_exception_save_v1", { all_resources: true }],
     ]),
   );
+  // Closures and agreements wait for their own tabs.
+  expect(keys.map(([operation]) => operation)).not.toContain("availability_exception_save_v1");
   expect(call.mock.calls.map(([operation]) => operation as string)).not.toContain("person_get_v1");
   expect(exactReads()).toEqual([]);
   expect(snapshot.setup.instructors).toEqual({ count: 2, ready: 2, unread: 0 });
 });
 
 it("shows closures only for the center, its rooms and current instructors", async () => {
-  const { closures } = await readStudioSnapshot(scope, plan("pro"));
+  const base = await readStudioSnapshot(scope, plan("pro"));
+  const { closures } = studioSnapshot(base, await readStudioCenterClosures(scope));
   expect(closures.map(({ resource }) => resource)).toEqual([{ kind: "center", id: "center" }]);
 });
 
@@ -142,7 +149,7 @@ it("rejects a person that does not belong to the assignment", async () => {
   await expect(readStudioSnapshot(scope, plan("pro"))).rejects.toThrow("STUDIO_UNAVAILABLE");
 });
 
-it("opens with one batch, then the agreements of the center week", async () => {
+it("opens with one batch and reads the agreements of the center week only on request", async () => {
   const single = call.getMockImplementation()!;
   call.mockImplementation(async (operation: string, body: never) => {
     if (operation !== "page_reads_get_v1") return single(operation, body);
@@ -161,8 +168,25 @@ it("opens with one batch, then the agreements of the center week", async () => {
     };
   });
   const signal = new AbortController().signal;
-  await readStudioSnapshot(scope, plan("pro"), { client: new QueryClient(), signal });
+  const base = await readStudioSnapshot(scope, plan("pro"), { client: new QueryClient(), signal });
+  expect(call.mock.calls.map(([operation]) => operation as string)).not.toContain(
+    "instructor_agreements_list_v1",
+  );
+  await readStudioCenterAgreements(scope, base);
   const direct = call.mock.calls.map(([operation]) => operation as string);
   expect(direct.filter((operation) => operation === "page_reads_get_v1")).toHaveLength(1);
   expect(direct.at(-1)).toBe("instructor_agreements_list_v1");
+});
+
+it("skips the agreements request on a plan without agreements and reports a plan refusal", async () => {
+  const starter = await readStudioSnapshot(scope, plan("starter"));
+  call.mockClear();
+  expect(await readStudioCenterAgreements(scope, starter)).toBeNull();
+  expect(call).not.toHaveBeenCalled();
+  const pro = await readStudioSnapshot(scope, plan("pro"));
+  call.mockRejectedValueOnce(new BackendError({ ...notFound, code: "PLAN_FEATURE_UNAVAILABLE" }));
+  expect(studioSnapshot(pro, [], await readStudioCenterAgreements(scope, pro))).toMatchObject({
+    agreementsPlanBlocked: true,
+    agreements: [],
+  });
 });

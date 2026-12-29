@@ -1,6 +1,7 @@
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { reviewStudioAccessibility } from "./studio-accessibility-review.js";
+import { backendReads } from "./opening-reads.js";
 import { mockStudio, openStudio, openStudioClosureForm, studioIds } from "./studio-fixture.js";
 import { writeFile } from "node:fs/promises";
 
@@ -331,4 +332,47 @@ test("Studio shows active program values and keeps the class form editable only 
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel(/Disiplin/)).toBeEnabled();
   await expect(dialog.locator("#class-duration, #class-capacity, #class-room")).toHaveCount(0);
+});
+
+test("Studio reads closures and agreements when their tabs open and repeats only the unread list", async ({
+  page,
+}) => {
+  const state = await mockStudio(page);
+  const reads: string[] = [];
+  page.on("request", (request) => {
+    for (const { operation, request: body } of backendReads(request))
+      reads.push(
+        operation === "management_state_get_v1"
+          ? (body as { operation: string }).operation
+          : operation,
+      );
+  });
+  const count = (operation: string) => reads.filter((name) => name === operation).length;
+  await openStudio(page);
+  await expect(page.getByRole("grid", { name: "Eğitmenler", exact: true })).toBeVisible();
+  await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "50");
+  expect(count("role_assign_v1")).toBe(1);
+  expect(count("availability_exception_save_v1")).toBe(0);
+  expect(count("instructor_agreements_list_v1")).toBe(0);
+
+  await activate(page.getByRole("tab", { name: "Tatiller", exact: true }));
+  await expect.poll(() => count("availability_exception_save_v1")).toBe(1);
+  expect(count("instructor_agreements_list_v1")).toBe(0);
+
+  state.failedReads.add("instructor_agreements_list_v1");
+  await activate(page.getByRole("tab", { name: "Anlaşmalar", exact: true }));
+  const agreements = page.getByRole("tabpanel");
+  const retry = agreements.getByRole("button", { name: "Yeniden dene", exact: true });
+  await expect(retry).toBeVisible();
+  await expect(agreements).not.toContainText("Anlaşma yok");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "50");
+  state.failedReads.delete("instructor_agreements_list_v1");
+  const failed = count("instructor_agreements_list_v1");
+  await activate(retry);
+  await expect(retry).toHaveCount(0);
+  await expect(agreements.getByRole("row")).toHaveCount(2);
+  expect(count("instructor_agreements_list_v1")).toBe(failed + 1);
+  expect(count("availability_exception_save_v1")).toBe(1);
+  expect(count("role_assign_v1")).toBe(1);
 });

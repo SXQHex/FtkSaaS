@@ -29,7 +29,14 @@ import { ClosureLifecycleDetails } from "./closure-lifecycle-details";
 import { StudioClosureEditor } from "./closure-editor";
 import { StudioResourceEditor } from "./resource-editor";
 import { StudioAvailabilityReader } from "./availability-reader";
-import { readStudioSnapshot, type StudioSnapshot } from "./management-snapshot";
+import {
+  readStudioCenterAgreements,
+  readStudioSnapshot,
+  studioSnapshot,
+  type StudioBase,
+  type StudioSnapshot,
+} from "./management-snapshot";
+import { readStudioCenterClosures } from "./studio-reads";
 import { refreshStudioRooms, studioRoomsQuery } from "./studio-rooms-query";
 import { studioViewData } from "./studio-data";
 import { scheduleCacheKeys } from "../schedule/schedule-cache";
@@ -176,7 +183,7 @@ function StudioContent({
   const { t } = useTranslation();
   const router = useRouter();
   const navigate = useNavigate();
-  const { section } = useSearch({ from: "/o/$orgId/c/$centerId/studio" });
+  const { section = "instructors" } = useSearch({ from: "/o/$orgId/c/$centerId/studio" });
   const queries = useQueryClient();
   const [editor, setEditor] = useState<{
     selection: StudioSheetSelection;
@@ -228,7 +235,8 @@ function StudioContent({
     !workspace.isError &&
     workspace.data?.selected?.id === scope.orgId &&
     workspaceRoles(workspace.data, scope.centerId).includes("owner");
-  const queryKey = ["studio", scope.accountId, scope.orgId, scope.centerId, canReadPlan] as const;
+  const studioKey = ["studio", scope.accountId, scope.orgId, scope.centerId] as const;
+  const queryKey = [...studioKey, canReadPlan] as const;
   const query = useQuery({
     queryKey,
     // The snapshot repeats a temporary failure itself, so the reads inside it must not.
@@ -246,10 +254,37 @@ function StudioContent({
       ),
     ...temporaryReadRetry,
   });
+  // Failed live reads do not render cached private lists as current authority.
+  const base = query.isError ? undefined : query.data;
+  // A tab's own list is read when that tab opens.
+  const closuresKey = [...studioKey, "closures"] as const;
+  const closures = useQuery({
+    queryKey: closuresKey,
+    queryFn: (readContext) => readStudioCenterClosures(scope, readContext),
+    enabled: section === "closures",
+    ...temporaryReadRetry,
+  });
+  const agreementsKey = (source?: StudioBase) =>
+    [
+      ...studioKey,
+      "agreements",
+      source?.setup.plan,
+      source?.setup.center.state === "known" ? source.setup.center.value.week : undefined,
+      source?.instructors.map((item) => item.person.id),
+    ] as const;
+  const agreements = useQuery({
+    queryKey: agreementsKey(base),
+    queryFn: (readContext) => readStudioCenterAgreements(scope, base!, readContext),
+    enabled: section === "agreements" && Boolean(base),
+    ...temporaryReadRetry,
+  });
+  const sectionRead =
+    section === "closures" ? closures : section === "agreements" ? agreements : query;
+  const sectionError = sectionRead.error;
   async function refreshStudio() {
     const assertCurrent = capturePrivateReadback(queries);
     await invalidateCachedFamilies(queries, [
-      ["studio", scope.accountId, scope.orgId, scope.centerId],
+      studioKey,
       ["schedule-sources", scope.accountId, scope.orgId, scope.centerId],
       scheduleCacheKeys.availability(scope),
     ]);
@@ -268,7 +303,27 @@ function StudioContent({
       staleTime: 0,
       retry: false,
     });
-    return { data };
+    // The open tab's list is part of the result its editors confirm.
+    const strict = { staleTime: 0, retry: false } as const;
+    return {
+      data: studioSnapshot(
+        data,
+        section === "closures"
+          ? await queries.fetchQuery({
+              queryKey: closuresKey,
+              queryFn: () => readStudioCenterClosures(scope),
+              ...strict,
+            })
+          : undefined,
+        section === "agreements"
+          ? await queries.fetchQuery({
+              queryKey: agreementsKey(data),
+              queryFn: () => readStudioCenterAgreements(scope, data),
+              ...strict,
+            })
+          : undefined,
+      ),
+    };
   }
   async function refreshRoom() {
     const assertCurrent = capturePrivateReadback(queries);
@@ -276,7 +331,7 @@ function StudioContent({
     const source = queries.getQueryCache().find(filters);
     const rooms = await refreshStudioRooms(queries, scope);
     assertCurrent();
-    const current = source?.state.data as StudioSnapshot | undefined;
+    const current = source?.state.data as StudioBase | undefined;
     if (!current || queries.getQueryCache().find(filters) !== source)
       throw new Error("STUDIO_UNAVAILABLE");
     const resources = { ...current.resources, rooms };
@@ -286,16 +341,21 @@ function StudioContent({
     return resources;
   }
   useEffect(() => {
-    const error = query.error;
+    const error = query.error ?? sectionError;
     if (
       (error instanceof BackendError &&
         ["AUTH_REQUIRED", "SESSION_REVOKED"].includes(error.code)) ||
       (error instanceof Error && ["AUTH_REQUIRED", "ACCOUNT_CHANGED"].includes(error.message))
     )
       void router.invalidate();
-  }, [query.error, router]);
-  // Failed live reads do not render cached private lists as current authority.
-  const snapshot = query.isError ? undefined : query.data;
+  }, [query.error, sectionError, router]);
+  const snapshot =
+    base &&
+    studioSnapshot(
+      base,
+      closures.isError ? undefined : closures.data,
+      agreements.isError ? undefined : agreements.data,
+    );
   const week =
     snapshot?.setup.center.state === "known" ? snapshot.setup.center.value.week : undefined;
   const schedule = useQuery({
@@ -325,11 +385,11 @@ function StudioContent({
           )),
     })),
   };
-  const base = `/o/${encodeURIComponent(scope.orgId)}/c/${encodeURIComponent(scope.centerId)}`;
+  const path = `/o/${encodeURIComponent(scope.orgId)}/c/${encodeURIComponent(scope.centerId)}`;
   return (
     <StudioView
       data={data}
-      section={section ?? "instructors"}
+      section={section}
       onSectionChange={(next) => {
         void navigate({
           to: "/o/$orgId/c/$centerId/studio",
@@ -340,8 +400,12 @@ function StudioContent({
       }}
       interactionLocked={interactionLocked}
       state={query.isError ? "error" : query.isPending ? "loading" : "ready"}
-      settingsHref={`${base}/settings`}
-      earningsHref={`${base}/earnings`}
+      sectionState={sectionRead.isError ? "error" : sectionRead.isPending ? "loading" : "ready"}
+      onSectionRetry={() => {
+        void sectionRead.refetch();
+      }}
+      settingsHref={`${path}/settings`}
+      earningsHref={`${path}/earnings`}
       onRetry={() => {
         void query.refetch();
       }}
