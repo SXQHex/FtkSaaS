@@ -154,6 +154,7 @@ export async function readScheduleRange(
           ? { resource_person_id: filters.instructorId }
           : {}),
         include_session_summary: true,
+        include_series: true,
         ...(projection.managementLabels ? { include_management_labels: true } : {}),
         page: { limit: 50, sort: "starts_at_asc", ...(cursor ? { cursor } : {}) },
       },

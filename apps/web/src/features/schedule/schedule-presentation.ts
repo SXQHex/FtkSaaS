@@ -70,6 +70,7 @@ export function scheduleEvents(
           : null,
       state: entry.type === "session" ? entry.session.state : null,
       format: entry.type === "session" ? entry.session.format : null,
+      weekly: entry.type === "session" && entry.item.session_summary?.series_kind === "weekly",
       past: entry.type === "session" && Date.parse(entry.item.ends_at) <= now,
       canChange:
         entry.type === "session" &&

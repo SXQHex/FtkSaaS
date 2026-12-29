@@ -285,6 +285,7 @@ async function scheduleFixture(
                   version: row.version,
                   format: row.format,
                   class_id: row.class_id,
+                  ...(request.include_series ? { series_kind: row.series?.kind ?? "unknown" } : {}),
                   assignments: row.assignments.map(({ person_id, duty }) => ({ person_id, duty })),
                 },
               }
@@ -1066,7 +1067,10 @@ test("a weekly series is previewed, saved and reread in the account time zone, n
       title: "New York serisi",
       resources: [{ kind: "room", id: I.room }],
       capacity,
-      session_summary: occurrence,
+      session_summary: {
+        ...occurrence,
+        ...(route.request().postDataJSON().include_series ? { series_kind: "weekly" } : {}),
+      },
     };
     await route.fulfill({
       json: {
@@ -1127,6 +1131,21 @@ test("a weekly series is previewed, saved and reread in the account time zone, n
   await expect(page.getByRole("button", { name: /New York serisi/ })).toContainText(
     "18:30 - 19:30",
   );
+  await expect(page.getByRole("button", { name: /New York serisi.*Haftalık seri/ })).toBeVisible();
+});
+
+test("a session card on a phone keeps its whole occupancy count visible", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await scheduleFixture(page, { withSession: true });
+  const card = page.locator("[data-schedule-event-id]").filter({ hasText: "Sentetik program" });
+  const count = card.getByText(/^\d+\/\d+$/);
+  await expect(count).toBeVisible();
+  await expect
+    .poll(async () => {
+      const [inner, outer] = await Promise.all([count.boundingBox(), card.boundingBox()]);
+      return inner && outer ? inner.x + inner.width <= outer.x + outer.width : false;
+    })
+    .toBe(true);
 });
 
 test("a single session shows its resulting time before it is created", async ({ page }) => {
@@ -1218,6 +1237,7 @@ test("verified single and unknown scheduling origins stay distinct", async ({ pa
 
   await activate(card, "Enter");
   await expect(panel.getByText("Tek seans", { exact: true })).toBeVisible();
+  await expect(card).not.toHaveAccessibleName(/Haftalık seri/);
   await expect(panel.getByText("Sabit grup", { exact: true })).toHaveCount(0);
   await activate(panel.getByRole("button", { name: "Seansı düzenle", exact: true }));
   await expect(panel.getByRole("radiogroup", { name: "Değişiklik kapsamı" })).toHaveCount(0);

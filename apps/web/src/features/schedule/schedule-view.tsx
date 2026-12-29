@@ -50,7 +50,7 @@ const filterClass =
 const viewMinWidths = { timeGridWeek: "var(--schedule-week-width)" };
 const timeGridViews: CalendarOptions["views"] = {
   timeGrid: {
-    tableHeaderClass: "bg-card",
+    tableHeaderClass: "bg-card [&_.border,&_.border-e]:border-x-transparent!",
     dayHeaderInnerClass: "m-0 flex flex-col pb-px",
     slotHeaderClass: "w-(--schedule-axis-width) justify-end border-transparent!",
     slotHeaderInnerClass:
@@ -81,6 +81,8 @@ export interface ScheduleEvent {
   instructor: string | null;
   state: "planned" | "occurred" | "cancelled" | null;
   format: SessionFormat | null;
+  /** Belongs to a weekly series. */
+  weekly?: boolean;
   canChange: boolean;
   past?: boolean;
   reserved: number | null;
