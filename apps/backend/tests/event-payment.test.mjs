@@ -419,6 +419,11 @@ test('P03 linked finance corrections, frozen refunds and instructor payments',as
    try{const r=await record();assert.equal(r.error?.code,'TEMPORARY_FAILURE',JSON.stringify(r));assert.equal(r.error.retryable,true);}
    finally{await db.query('rollback');}
    assert.equal((await record()).ok,true);
+   const locate=async()=>(await blocked.query('select api_v1.account_session_location_record_v1($1,$2,$3,$4,$5) result',[{client_api_version:1,request_id:key()},owner.id,owner.session_id,Array.from({length:4},key),{session_location:{country:'TR'}}])).rows[0].result;
+   await db.query('begin');await db.query("select pg_advisory_xact_lock(hashtextextended('account_session_location:'||id,0)) from core.accounts where auth_user_id=$1",[owner.id]);
+   try{const r=await locate();assert.equal(r.error?.code,'TEMPORARY_FAILURE',JSON.stringify(r));assert.equal(r.error.retryable,true);}
+   finally{await db.query('rollback');}
+   assert.equal((await locate()).ok,true);
   }finally{await blocked.end();}
   assert.equal((await read({person_id:other})).credit_available_minor,'2');
  });

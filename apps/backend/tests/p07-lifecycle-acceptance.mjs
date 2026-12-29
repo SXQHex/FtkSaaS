@@ -45,12 +45,16 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
   await must(platform,'saas_payment_verify_v1',{org_id:org,payment_id:pay.primary_id,accepted:true},key());
   const sub=(await q('select * from core.saas_subscriptions where org_id=$1',[org]))[0];
   await t.test('prepaid renewal preserves its anchor until a fenced worker applies the due boundary',async()=>{
+   const future=await call(owner,'saas_payment_submit_v1',{org_id:org,amount_minor:'1000',currency:'TRY',reference:'synthetic future',occurred_at:new Date(Date.now()+86400000).toISOString()},key());assert.equal(future.result.error?.code,'VALIDATION_FAILED');
    const prepay=await must(owner,'saas_payment_submit_v1',{org_id:org,amount_minor:'1000',currency:'TRY',reference:'synthetic prepayment',occurred_at:new Date().toISOString()},key());
    const verifyKey=key(),body={org_id:org,payment_id:prepay.primary_id,accepted:true};const concurrent=await Promise.all([must(platform,'saas_payment_verify_v1',body,verifyKey),must(platform,'saas_payment_verify_v1',body,verifyKey)]);assert(concurrent.some(x=>x.replayed));
    assert.equal(+(await q('select period_end from core.saas_subscriptions where id=$1',[sub.id]))[0].period_end,+sub.period_end);
    const c=await native('ftk_p07_worker');await assert.rejects(c.query('select * from core.accounts'),/permission denied/);await assert.rejects(c.query('select private.p07_jobs_claim($1,$2,1)',[key(),bank()]),/FORBIDDEN/);
    await db.query("update core.saas_subscriptions set period_end=clock_timestamp()-interval '1 second' where id=$1",[sub.id]);
    const [old]=await claim(c);assert(old);await db.query("update core.outbox_jobs set lease_until=clock_timestamp()-interval '1 second' where id=$1",[old.request.job_id]);const [fresh]=await claim(c);assert(fresh);assert.equal((await execute(c,old)).error.code,'FORBIDDEN');
+   trigger='p07_lock_'+key().replaceAll('-','');await db.query(`create function private.${trigger}() returns trigger language plpgsql as $$begin if new.org_id='${org}'::uuid then raise exception using errcode='40P01',message='synthetic deadlock';end if;return new;end$$`);await db.query(`create trigger ${trigger} before insert on core.operation_receipts for each row execute function private.${trigger}()`);
+   const conflict=await execute(c,fresh);assert.equal(conflict.error?.code,'TEMPORARY_FAILURE',JSON.stringify(conflict));assert.equal(conflict.error.retryable,true);
+   await db.query(`drop trigger ${trigger} on core.operation_receipts`);await db.query(`drop function private.${trigger}()`);trigger=null;
    const result=await execute(c,fresh);assert.equal(result.ok,true,JSON.stringify(result));assert.deepEqual(await execute(c,fresh),result);
    assert.equal((await execute(c,{...fresh,request:{...fresh.request,center_id:center}})).error.code,'FORBIDDEN');
    assert.equal((await q('select state from core.saas_subscriptions where id=$1',[sub.id]))[0].state,'active');assert.equal((await q('select private.p07_funds($1,$2) amount',[org,'TRY']))[0].amount,'0');
@@ -63,6 +67,10 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
    trigger='p07_close_'+key().replaceAll('-','');await db.query(`create function private.${trigger}() returns trigger language plpgsql as $$begin if new.org_id='${org}'::uuid and new.action='organization_close_apply_v1' then raise exception using errcode='23514',message='synthetic late audit';end if;return new;end$$`);await db.query(`create trigger ${trigger} before insert on core.audit_events for each row execute function private.${trigger}()`);
    const k=key(),failed=await call(owner,'organization_close_apply_v1',body,k);assert.equal(failed.result.error.code,'INTEGRITY_VIOLATION');assert.equal((await q('select state from core.organizations where id=$1',[org]))[0].state,'active');assert.equal((await q('select used from private.p07_lifecycle_previews where id=$1',[p2.id]))[0].used,false);
    await db.query(`drop trigger ${trigger} on core.audit_events`);await db.query(`drop function private.${trigger}()`);trigger=null;
+   // Daily work after the preview, such as a new session, must not block closure.
+   const discipline=(await must(owner,'discipline_save_v1',{org_id:org,name:'Synthetic closure discipline',state:'active'},key())).primary_id;
+   await must(owner,'center_discipline_set_v1',{org_id:org,center_id:center,discipline_id:discipline,state:'active'},key());
+   const starts=Date.now()+86400000;await must(owner,'session_create_v1',{org_id:org,center_id:center,discipline_id:discipline,format:'group',interval:{starts_at:new Date(starts).toISOString(),ends_at:new Date(starts+3600000).toISOString()},resources:[],assignments:[],capacity:{total:5}},key());
    await must(owner,'organization_close_apply_v1',body,k);assert.equal((await must(owner,'management_state_get_v1',{org_id:org,operation:'organization_reopen_v1',selector:{operation:'organization_reopen_v1',key:{}}})).items[0].state,'closed');
    const closed=await call(owner,'organization_get_v1',{org_id:org});assert.equal(closed.result.error.code,'SERVICE_UNAVAILABLE');await must(owner,'organization_reopen_v1',{org_id:org},key());
    assert.equal((await q('select cancel_at_period_end from core.saas_subscriptions where org_id=$1',[org]))[0].cancel_at_period_end,true);

@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `b0a60b0623b4e1f310e79a1fc2b351f086f0f966c8077c5d5a20cdc143a884d7`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `4598d67ad8ab6fd9afdfdfbd0e12667dd6407f6be96886f522a7653b3f263db1`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 432. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 433. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -440,3 +440,4 @@ Sıralı migration: 432. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261229000000_scope_preview_dependencies.sql](../apps/backend/supabase/migrations/20261229000000_scope_preview_dependencies.sql) | `888a9edbc3b50899c10ff49a48287fa0250aa2b37279526c9e3458a0f2c48a83` |
 | [20261229000100_collection_allocation.sql](../apps/backend/supabase/migrations/20261229000100_collection_allocation.sql) | `9e8eb549f43f88b24fee7ddf36cd43cfb2f63cb1b29ca2f095a610b12051e160` |
 | [20261229000200_refund_date_and_lock_errors.sql](../apps/backend/supabase/migrations/20261229000200_refund_date_and_lock_errors.sql) | `a87a2e972ba6148b8ef657877666c98e83e5f977c5a787261122fcfa8d8f2c4d` |
+| [20261229010000_scope_closure_policy_and_lock_errors.sql](../apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql) | `27fdc93b431b5c6e07f8d72ad893deba31d97dfa58728f273cd85efe48b68ea3` |

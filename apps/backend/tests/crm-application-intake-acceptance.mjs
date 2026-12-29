@@ -32,6 +32,11 @@ test('P05 common intake normalizes phone and preserves distinct form delivery an
    assert.equal(outcomes.every(x=>x.ok===true),true,JSON.stringify(outcomes));
    assert.equal((await db.query('select count(*)::int n from core.public_applications where org_id=$1',[org])).rows[0].n,1);
   }finally{await Promise.all(racers.map(connection=>connection.end()));}
+  const holder=await connect();
+  try{
+   await holder.query('begin');await holder.query('select 1 from core.organizations where id=$1 for update',[org]);await db.query("set lock_timeout='200ms'");
+   const waiting=await rpc();assert.equal(waiting.error?.code,'TEMPORARY_FAILURE',JSON.stringify(waiting));assert.equal(waiting.error.retryable,true);
+  }finally{await db.query('reset lock_timeout');await holder.end();}
   assert.equal((await rpc()).ok,true);assert.equal((await rpc()).ok,true);
   assert.equal((await rpc({...request,intake:{...request.intake,message:'Different payload'}})).error.code,'IDEMPOTENCY_PAYLOAD_MISMATCH');
   assert.equal((await rpc({...request,client_request_key:key()})).ok,true);
