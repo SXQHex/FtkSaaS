@@ -50,7 +50,7 @@ const filterClass =
 const viewMinWidths = { timeGridWeek: "var(--schedule-week-width)" };
 const timeGridViews: CalendarOptions["views"] = {
   timeGrid: {
-    tableHeaderClass: "bg-card",
+    tableHeaderClass: "bg-card [&_.border,&_.border-e]:border-x-transparent!",
     dayHeaderInnerClass: "m-0 flex flex-col pb-px",
     slotHeaderClass: "w-(--schedule-axis-width) justify-end border-transparent!",
     slotHeaderInnerClass:
