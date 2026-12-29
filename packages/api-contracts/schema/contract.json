@@ -3520,6 +3520,84 @@
       ],
       "additionalProperties": false
     },
+    "SessionCancellationImpact": {
+      "type": "object",
+      "description": "Returned when the cancel preview names a scope. Later sessions of the program that stay as they are appear in skipped_sessions with the reason.",
+      "properties": {
+        "scope": {
+          "$ref": "#/$defs/ChangeScope"
+        },
+        "sessions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "session_id": {
+                "$ref": "#/$defs/FtkUuid"
+              },
+              "interval": {
+                "$ref": "#/$defs/Interval"
+              },
+              "reservations": {
+                "$ref": "#/$defs/Count"
+              },
+              "credits_returned": {
+                "$ref": "#/$defs/Count"
+              }
+            },
+            "required": [
+              "session_id",
+              "interval",
+              "reservations",
+              "credits_returned"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "skipped_sessions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "session_id": {
+                "$ref": "#/$defs/FtkUuid"
+              },
+              "interval": {
+                "$ref": "#/$defs/Interval"
+              },
+              "reason": {
+                "enum": [
+                  "cancelled",
+                  "attendance_closed",
+                  "started"
+                ]
+              }
+            },
+            "required": [
+              "session_id",
+              "interval",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "reservations": {
+          "$ref": "#/$defs/Count"
+        },
+        "credits_returned": {
+          "$ref": "#/$defs/Count"
+        }
+      },
+      "required": [
+        "scope",
+        "sessions",
+        "skipped_sessions",
+        "reservations",
+        "credits_returned"
+      ],
+      "additionalProperties": false
+    },
     "Preview": {
       "type": "object",
       "properties": {
@@ -3663,6 +3741,9 @@
         },
         "notify_member_count": {
           "$ref": "#/$defs/Count"
+        },
+        "session_cancellation": {
+          "$ref": "#/$defs/SessionCancellationImpact"
         }
       },
       "required": [
@@ -4567,6 +4648,14 @@
           "items": {
             "$ref": "#/$defs/PersonReadLabel"
           }
+        },
+        "series_kind": {
+          "enum": [
+            "weekly",
+            "single",
+            "unknown"
+          ],
+          "description": "Same decision as the series kind of session_get_v1. unknown means the origin cannot be verified and is not a weekly series."
         }
       },
       "required": [
@@ -11477,6 +11566,10 @@
           "type": "boolean",
           "description": "Opt-in on a session summary. Includes active room and instructor names within existing management and person read authority."
         },
+        "include_series": {
+          "type": "boolean",
+          "description": "Opt-in on a session summary. Adds series_kind to each session summary."
+        },
         "resource_person_id": {
           "$ref": "#/$defs/FtkUuid",
           "description": "Additional person filter on a room-resource calendar. Both conditions hold before paging."
@@ -11537,7 +11630,10 @@
               "include_management_labels": {
                 "const": false
               },
-              "resource_person_id": false
+              "resource_person_id": false,
+              "include_series": {
+                "const": false
+              }
             },
             "not": {
               "anyOf": [
@@ -11586,6 +11682,28 @@
             ],
             "properties": {
               "include_management_labels": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "include_session_summary"
+            ],
+            "properties": {
+              "include_session_summary": {
+                "const": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "include_series"
+            ],
+            "properties": {
+              "include_series": {
                 "const": true
               }
             }
@@ -12238,6 +12356,10 @@
         },
         "notify_members": {
           "type": "boolean"
+        },
+        "scope": {
+          "$ref": "#/$defs/ChangeScope",
+          "description": "Omission cancels only the selected session. this_and_future also cancels later planned, open sessions of the same program that have not started; a session without a program is rejected with POLICY_NOT_CONFIGURED."
         }
       },
       "required": [
@@ -128655,6 +128777,18 @@
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/SessionCancellationImpact/properties/sessions/items/properties/session_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/SessionCancellationImpact/properties/skipped_sessions/items/properties/session_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
       }
     ],
     "open_product_decisions": [],
@@ -129173,7 +129307,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 437,
+      "migration_count": 438,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {

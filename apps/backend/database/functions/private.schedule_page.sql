@@ -34,7 +34,7 @@ begin
    perform private.starter_request_guard(op,jsonb_build_object('center_id',center,
     'resource',jsonb_build_object('kind','person','id',r->'resource_person_id')),org);
   end if;
-  if r->'include_management_labels'='true'::jsonb and r->'include_session_summary' is distinct from 'true'::jsonb
+  if (r->'include_management_labels'='true'::jsonb or r->'include_series'='true'::jsonb) and r->'include_session_summary' is distinct from 'true'::jsonb
    then perform private.fail('VALIDATION_FAILED');end if;
  end if;
  if op='calendar_get_v1' and coalesce((r->>'needs_instructor')::bool,false) and (center is null or not private.center_grant(org,actor,center,'schedule.manage')) then perform private.fail('FORBIDDEN');end if;
@@ -115,9 +115,12 @@ begin
    s.summary||case when coalesce((r->>'include_management_labels')::boolean,false) then
     case when private.member_summary_enabled(org,array['session_get_v1'],
      jsonb_build_object('org_id',org,'center_id',p.center_id,'session_id',p.id))
-    then private.calendar_management_labels(org,actor,p.center_id,p.id) else '{}'::jsonb end else '{}'::jsonb end) end order by p.n),'[]'::jsonb)
+    then private.calendar_management_labels(org,actor,p.center_id,p.id) else '{}'::jsonb end else '{}'::jsonb end
+   ||case when k.kind is null then '{}'::jsonb else jsonb_build_object('series_kind',k.kind) end) end order by p.n),'[]'::jsonb)
   into items from page p left join private.calendar_session_summaries(org,actor,
-   array(select id from page where x->>'type'='session')) s on p.x->>'type'='session' and s.session_id=p.id and s.center_id=p.center_id;
+   array(select id from page where x->>'type'='session')) s on p.x->>'type'='session' and s.session_id=p.id and s.center_id=p.center_id
+   left join private.calendar_series_kinds(org,case when r->'include_series'='true'::jsonb then
+    array(select id from page where x->>'type'='session') else '{}'::uuid[] end) k on k.session_id=s.session_id;
  elsif op='reservation_list_v1' and r->'include_self_summary'='true'::jsonb then
   select coalesce(jsonb_agg(x||case when s.summary is not null then jsonb_build_object('self_summary',s.summary)
    else '{}'::jsonb end order by n),'[]'::jsonb)
