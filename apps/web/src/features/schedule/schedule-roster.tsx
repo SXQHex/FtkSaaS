@@ -3,8 +3,14 @@ import { formatDisplayDateRange } from "../../lib/display-date-time";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { limitedCategories } from "@/lib/booking-categories";
 import type { ClientScope } from "../../lib/scoped-backend";
-import type { GroupStudentReservation, Interval, SessionView } from "@ftksaas/api-contracts";
+import type {
+  BookingCategory,
+  GroupStudentReservation,
+  Interval,
+  SessionView,
+} from "@ftksaas/api-contracts";
 import { BackendError, keepsReadContent, temporaryReadRetry } from "../../lib/backend";
 import { invalidateAndReadFirstPage } from "../../lib/cache-invalidation";
 import { Button } from "@ftksaas/ui/components/button";
@@ -72,12 +78,14 @@ export function ScheduleRoster({
     [peoplePage, setPeoplePage] = useState(0);
   const [personId, setPersonId] = useState(""),
     [saleId, setSaleId] = useState(""),
-    [sessionId, setSessionId] = useState("");
+    [sessionId, setSessionId] = useState(""),
+    [category, setCategory] = useState<BookingCategory>();
   const [prepared, setPrepared] = useState<{
     intent: PriorityIntent;
     session: SessionView;
     person: string;
     sale: string;
+    category?: BookingCategory;
   }>();
   const [accepted, setAccepted] = useState(false),
     [busy, setBusy] = useState(false),
@@ -187,6 +195,9 @@ export function ScheduleRoster({
           : [],
       ) ?? [])
     : [];
+  const categories = limitedCategories(
+    targets.find((row) => row.id === sessionId)?.capacity.categories,
+  );
   const selectedPerson = !people.isError
     ? people.data?.items.find((row) => row.id === personId)
     : undefined;
@@ -217,7 +228,8 @@ export function ScheduleRoster({
       )
         throw new Error("SCHEDULE_GROUP_SOURCE_UNAVAILABLE");
       setPrepared({
-        intent: priorityIntent(scope, personId, sessionId, sale),
+        intent: priorityIntent(scope, personId, sessionId, sale, category),
+        category,
         session: fresh,
         person: selectedPerson.display_name,
         sale: `${formatDisplayDateRange(sale.start_date, sale.end_date)} · ${sale.sale_id.slice(-8)}`,
@@ -477,6 +489,7 @@ export function ScheduleRoster({
                   onChange={(event) => {
                     reset();
                     setSessionId(event.target.value);
+                    setCategory(undefined);
                   }}
                 >
                   <NativeSelectOption value="">{t(($) => $.schedule.choose)}</NativeSelectOption>
@@ -487,11 +500,43 @@ export function ScheduleRoster({
                   ))}
                 </NativeSelect>
               </Field>
+              {categories.length > 0 && (
+                <Field>
+                  <FieldLabel htmlFor="group-category">
+                    {t(($) => $.sessionDetail.category)}
+                  </FieldLabel>
+                  <NativeSelect
+                    id="group-category"
+                    required
+                    value={category ?? ""}
+                    disabled={locked || Boolean(prepared)}
+                    onChange={(event) => {
+                      reset();
+                      setCategory(categories.find((item) => item === event.target.value));
+                    }}
+                  >
+                    <NativeSelectOption value="">
+                      {t(($) => $.sessionDetail.categoryChoose)}
+                    </NativeSelectOption>
+                    {categories.map((item) => (
+                      <NativeSelectOption key={item} value={item}>
+                        {t(($) => $.sessionDetail[item])}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </Field>
+              )}
             </FieldGroup>
             {!prepared && (
               <PendingButton
                 pending={busy}
-                isDisabled={locked || !selectedPerson || !saleId || !sessionId}
+                isDisabled={
+                  locked ||
+                  !selectedPerson ||
+                  !saleId ||
+                  !sessionId ||
+                  (categories.length > 0 && !category)
+                }
                 onPress={() => {
                   void prepare();
                 }}
@@ -505,6 +550,7 @@ export function ScheduleRoster({
                   <AlertDescription>
                     {prepared.person} · {prepared.sale} ·{" "}
                     {format(prepared.session.starts_at, prepared.session.ends_at)}
+                    {prepared.category && ` · ${t(($) => $.sessionDetail[prepared.category!])}`}
                   </AlertDescription>
                 </Alert>
                 <Checkbox

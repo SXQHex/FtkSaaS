@@ -1,4 +1,4 @@
-import { categoryCount } from "@/lib/booking-categories";
+import { categoryCount, limitedCategories } from "@/lib/booking-categories";
 import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useForm, useStore } from "@tanstack/react-form";
 import { memberReservationKeys } from "../member-reservations/member-reservations-query";
@@ -147,7 +147,8 @@ export function MemberClassEditor({
     targetAction === "book"
       ? t(($) => $.memberClasses.confirm)
       : t(($) => $.memberClasses[targetAction]);
-  const categoryNeeded = Boolean(before.capacity.categories);
+  const categories = limitedCategories(before.capacity.categories);
+  const categoryNeeded = categories.length > 0;
   const unavailable = joining && !before.member_lesson.waitlist_enabled;
   async function submit(draft: SessionBookingDraft, chosen: ClassAction = targetAction) {
     if (executing.current || readOnly || unavailable) return;
@@ -307,15 +308,15 @@ export function MemberClassEditor({
               value={draft.category}
               disabled={readOnly}
               onChange={(e) => {
-                const category = e.target.value;
-                if (category === "" || category === "male" || category === "female") {
-                  form.setFieldValue("category", category);
-                  form.setFieldValue("reviewed", false);
-                }
+                form.setFieldValue(
+                  "category",
+                  categories.find((item) => item === e.target.value) ?? "",
+                );
+                form.setFieldValue("reviewed", false);
               }}
             >
               <NativeSelectOption value="">{t(($) => $.memberClasses.choose)}</NativeSelectOption>
-              {(["male", "female"] as const).map((category) => (
+              {categories.map((category) => (
                 <NativeSelectOption key={category} value={category}>
                   {t(($) => $.memberClasses.categories[category])}
                 </NativeSelectOption>

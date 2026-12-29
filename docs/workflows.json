@@ -381,8 +381,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "1cd53356017500d294e309e924ef175ef6f2e58d616212f3ff1966aff231441d",
-        "reason": "Herkese açık başvuru ve oturum konumundaki kilit çakışması da TEMPORARY_FAILURE ve retryable:true döner; yeniden deneme anlatımı kaynakla karşılaştırıldı."
+        "fingerprint": "8d106fcf1c88956ec0f556918e8131c0dbd3344ade387404994048c33320234e",
+        "reason": "Herkese açık başvuru ve oturum konumundaki kilit çakışması da TEMPORARY_FAILURE ve retryable:true döner; yeniden deneme anlatımı kaynakla karşılaştırıldı. PR #735 buna yalnız floor-exceptions.json içindeki üç onaylı test istisnasını ekler; protokol, API ve hata davranışı değişmedi."
       }
     },
     {

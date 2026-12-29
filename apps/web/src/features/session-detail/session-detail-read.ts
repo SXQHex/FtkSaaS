@@ -1,3 +1,4 @@
+import { bookingCategories } from "@/lib/booking-categories";
 import { v7 as uuidv7 } from "uuid";
 import { readScheduleSession } from "../schedule/schedule-read";
 import { z } from "zod";
@@ -112,7 +113,7 @@ export async function readSessionParticipants(
     positive.parse(row.version);
     z.enum(["active", "cancelled", "completed"]).parse(row.state);
     z.enum(["priority", "flexible"]).parse(row.mode);
-    if (row.booking_category != null) z.enum(["male", "female"]).parse(row.booking_category);
+    if (row.booking_category != null) z.enum(bookingCategories).parse(row.booking_category);
     if (row.session_id !== sessionId || (personId && row.person_id !== personId) || ids.has(row.id))
       throw new Error("SESSION_DETAIL_RESERVATIONS_UNAVAILABLE");
     ids.add(row.id);

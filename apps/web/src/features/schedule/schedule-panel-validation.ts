@@ -7,10 +7,13 @@ const sessionDraft = z.object({
   time: z.string(),
   duration: z.string(),
   capacity: z.string(),
+  leader: z.string(),
+  follower: z.string(),
   roomId: z.string(),
   instructorId: z.string(),
   scope: z.enum(["single", "this_and_future"]),
   reason: z.string(),
+  note: z.string(),
   notify: z.boolean(),
   replacement: z.boolean(),
   replacementDate: z.string(),
@@ -26,6 +29,7 @@ export function schedulePanelSchema(
   mode: SchedulePanelMode,
   cancelled: boolean,
   offsets: readonly string[],
+  partnerLimits: boolean,
   t: TFunction,
 ) {
   const required = t(($) => $.schedule.fieldErrors.required);
@@ -57,8 +61,13 @@ export function schedulePanelSchema(
     reason,
     ...(offsets.length ? { offset } : {}),
   });
+  const limit = integer(
+    0,
+    t(($) => $.schedule.categoryCapacityInvalid),
+  );
   const instructor = z.object({ instructorId: source, reason });
   const cancel = z.object(cancelled ? {} : { reason });
+  const otherReason = t(($) => $.schedule.cancelReasons.other);
   const replacement = z.object({
     replacementDate: date,
     replacementTime: time,
@@ -78,7 +87,13 @@ export function schedulePanelSchema(
               : null;
       const results = [
         fields?.safeParse(draft),
+        mode === "edit" && (partnerLimits || draft.leader || draft.follower)
+          ? z.object({ leader: limit, follower: limit }).safeParse(draft)
+          : undefined,
         mode === "cancel" && draft.replacement ? replacement.safeParse(draft) : undefined,
+        mode === "cancel" && !cancelled && draft.reason === otherReason
+          ? z.object({ note: reason }).safeParse(draft)
+          : undefined,
       ];
       for (const result of results) {
         if (!result || result.success) continue;

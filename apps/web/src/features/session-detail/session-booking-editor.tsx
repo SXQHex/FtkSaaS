@@ -1,3 +1,4 @@
+import { limitedCategories } from "@/lib/booking-categories";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -312,6 +313,7 @@ export function SessionBookingEditor({
                 }),
         }),
       }))}
+      categories={limitedCategories(session.capacity.categories)}
       canOverride={canOverride}
       locked={locked}
       pending={busy || command.busy}

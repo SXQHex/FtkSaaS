@@ -1,6 +1,10 @@
 import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useTranslation } from "react-i18next";
-import type { CrmTrialProductDiscovery, CrmTrialHistoryDiscovery } from "@ftksaas/api-contracts";
+import type {
+  BookingCategory,
+  CrmTrialProductDiscovery,
+  CrmTrialHistoryDiscovery,
+} from "@ftksaas/api-contracts";
 import { formatMinorAmount } from "../../lib/money";
 import { Field, FieldLabel, FieldError } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
@@ -19,7 +23,7 @@ export function TrialSessionFields({
   onDay,
   category,
   onCategory,
-  split,
+  categories,
   disabled,
   error,
 }: {
@@ -27,7 +31,7 @@ export function TrialSessionFields({
   onDay: (day: string) => void;
   category: string;
   onCategory: (category: string) => void;
-  split: boolean;
+  categories: BookingCategory[];
   disabled: boolean;
   error?: string;
 }) {
@@ -45,7 +49,7 @@ export function TrialSessionFields({
           onChange={(event) => onDay(event.target.value)}
         />
       </Field>
-      {split && (
+      {categories.length > 0 && (
         <Field>
           <FieldLabel htmlFor="lead-trial-category">
             {t(($) => $.sessionDetail.category)}
@@ -61,10 +65,11 @@ export function TrialSessionFields({
             onChange={(event) => onCategory(event.target.value)}
           >
             <NativeSelectOption value="">{t(($) => $.leads.choose)}</NativeSelectOption>
-            <NativeSelectOption value="male">{t(($) => $.sessionDetail.male)}</NativeSelectOption>
-            <NativeSelectOption value="female">
-              {t(($) => $.sessionDetail.female)}
-            </NativeSelectOption>
+            {categories.map((item) => (
+              <NativeSelectOption key={item} value={item}>
+                {t(($) => $.sessionDetail[item])}
+              </NativeSelectOption>
+            ))}
           </NativeSelect>
           <FieldError id="lead-trial-category-error">{error}</FieldError>
         </Field>

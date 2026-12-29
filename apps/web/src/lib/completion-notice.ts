@@ -1,36 +1,28 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createElement, useEffect, useRef, useState } from "react";
+import { toast } from "@ftksaas/ui/components/sonner";
 
 const NOTICE_MS = 2_600;
 
-let notice: { text: string } | undefined;
-let timer: ReturnType<typeof setTimeout> | undefined;
-const listeners = new Set<() => void>();
-
-function publish(next: typeof notice) {
-  notice = next;
-  for (const listener of listeners) listener();
-}
+/** Ekrandaki bildirim; kapanmaya başlayınca boşalır, çünkü kapanan bildirim güncellenirse kaybolur. */
+let current: string | number | undefined;
+const forget = () => {
+  current = undefined;
+};
 
 export function clearCompletionNotice() {
-  clearTimeout(timer);
-  if (notice) publish(undefined);
+  forget();
+  toast.dismiss();
 }
 
-/** Uygulamanın tek sonuç bildirimi; yenisi öncekinin yerine geçer ve süreyi baştan başlatır. */
-export function showCompletionNotice(text: string) {
-  clearTimeout(timer);
-  publish({ text });
-  timer = setTimeout(clearCompletionNotice, NOTICE_MS);
-}
-
-export function useCompletionNotice() {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => notice,
-  );
+/** Uygulamanın tek sonuç bildirimi; yenisi öncekinin yerine geçer. Süre ve görünüm burada belirlenir. */
+export function showCompletionNotice(text: string, type: "success" | "info" | "error" = "success") {
+  // Yeni anahtar, aynı metnin de yeniden duyurulmasını sağlar.
+  current = toast[type](createElement("span", { key: performance.now(), role: "status" }, text), {
+    id: current,
+    duration: NOTICE_MS,
+    onAutoClose: forget,
+    onDismiss: forget,
+  });
 }
 
 /**

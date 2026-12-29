@@ -199,6 +199,13 @@ it("requires a real category only for a natively split session", async () => {
   const intent = await trialOfferIntent(scope, lead, product, split, "female", true);
   expect(intent.request).toMatchObject({ booking_category: "female" });
 });
+it("takes a leader or follower place in a partnered session and refuses another category", async () => {
+  liveSession.capacity.category_remaining = { leader: 6, follower: 6 };
+  const partnered = structuredClone(liveSession);
+  await expect(trialOfferIntent(scope, lead, product, partnered, "female", true)).rejects.toThrow();
+  const intent = await trialOfferIntent(scope, lead, product, partnered, "leader", true);
+  expect(intent.request).toMatchObject({ booking_category: "leader" });
+});
 it("uses the same operation key in receipt recovery and rejects a foreign offer reference", async () => {
   const intent = await trialConfirmIntent(scope, lead, offer, true);
   await readTrialReceipt(intent);

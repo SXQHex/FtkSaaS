@@ -26,7 +26,8 @@
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
     "lucide-react": "catalog:",
-    "react-aria-components": "catalog:"
+    "react-aria-components": "catalog:",
+    "sonner": "2.0.8"
   },
   "peerDependencies": {
     "react": "catalog:",
