@@ -265,7 +265,11 @@ export function ScheduleRoster({
             })}
           </p>
         )}
-        {group.isPending && <p>{t(($) => $.scheduleRoster.loading)}</p>}
+        {group.isPending && (
+          <p className="animate-in delay-400 fade-in-0 fill-mode-backwards">
+            {t(($) => $.scheduleRoster.loading)}
+          </p>
+        )}
         {failedReads.length > 0 && (
           <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
             <p role="status">{t(($) => $.scheduleRoster.readError)}</p>
