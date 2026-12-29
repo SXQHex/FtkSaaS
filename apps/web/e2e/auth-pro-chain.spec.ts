@@ -125,7 +125,7 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
     await expect(
       panel.getByRole("region", { name: "Oluşacak seanslar", exact: true }),
     ).toBeVisible();
-    await activate(panel.getByRole("button", { name: "Seriyi oluştur", exact: true }));
+    await activate(panel.getByRole("button", { name: /^Seriyi oluştur \(\d+ seans\)$/ }));
     await expect.poll(() => f.programmed).toBe(true);
     await expect(panel).toHaveCount(0);
   });

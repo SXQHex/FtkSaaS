@@ -381,7 +381,7 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "76b8cbb9cfccd7e65354812d12471764d50ff728fc6bfb5b195e904738c76057",
+        "fingerprint": "b2d71e5a82a66b634ecfa15a8197c52606a8af3d4799166564be5f94a0520ad3",
         "reason": "Takvime isteğe bağlı seri türü, seans iptaline seri kapsamı eklendi; kural WF03 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },

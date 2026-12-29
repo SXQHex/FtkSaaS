@@ -1122,11 +1122,37 @@ test("a weekly series is previewed, saved and reread in the account time zone, n
   expect(schedules).toMatchObject([
     { timezone: "America/New_York", weekdays: [2], local_start: "18:30:00" },
   ]);
-  await activate(panel.getByRole("button", { name: common.schedule.createSeries, exact: true }));
+  await activate(panel.getByRole("button", { name: "Seriyi oluştur (1 seans)", exact: true }));
   await expectCompletion(page, common.schedule.completed.series_one, panel);
   await expect(page.getByRole("button", { name: /New York serisi/ })).toContainText(
     "18:30 - 19:30",
   );
+});
+
+test("a single session shows its resulting time before it is created", async ({ page }) => {
+  const state = await scheduleFixture(page, {
+    verifiedInstructor: true,
+    accountTimezone: "America/New_York",
+  });
+  await activate(page.getByRole("button", { name: "Seans ekle", exact: true }));
+  const panel = page.getByRole("dialog");
+  const result = panel.getByRole("region", { name: "Oluşacak seanslar", exact: true });
+  await expect(result).toHaveCount(0);
+  await panel.locator("#schedule-create-class").selectOption(I.lesson);
+  await panel.locator("#schedule-create-room").selectOption(I.room);
+  await expect(
+    panel.locator('[data-slot="field"]:has(> div > [for="schedule-create-capacity"])'),
+  ).toContainText("Oda sınırı 20");
+  await panel.locator("#schedule-create-duration").fill("90");
+  await panel.locator("#schedule-create-date").fill("2027-03-14");
+  // New York jumps from 02:00 to 03:00 that night, so 90 minutes end at 04:00 on the clock.
+  await panel.locator("#schedule-create-time").fill("01:30");
+  await expect(result).toContainText("Paz 14 Mar 2027 01:30 - 04:00");
+  await expect(result).toContainText("Ana salon");
+  await panel.locator("#schedule-create-time").fill("02:30");
+  await expect(result).toHaveCount(0);
+  expect((await scanAccessibility(page, "schedule-create-single")).violations).toEqual([]);
+  expect(state.writes).toEqual([]);
 });
 
 test("upcoming session keeps target summary actions and supports keyboard draft moves", async ({
@@ -1690,9 +1716,7 @@ for (const mode of ["Tek seans", "Haftalık seri"] as const) {
     if (weekly) {
       await expect(panel.getByText(common.schedule.previewReady)).toBeVisible();
       expect(calls).toEqual(["preview"]);
-      await activate(
-        panel.getByRole("button", { name: common.schedule.createSeries, exact: true }),
-      );
+      await activate(panel.getByRole("button", { name: "Seriyi oluştur (1 seans)", exact: true }));
     }
     await expectCompletion(
       page,
@@ -1829,7 +1853,9 @@ test("weekly preparation resolves the current scoped template without writing an
   await expect(panel.getByRole("alert")).toHaveText(
     "Seçilen saat, salon veya eğitmen uygunluk kurallarını karşılamıyor ya da başka bir kayıtla çakışıyor.",
   );
-  await expect(panel.getByRole("button", { name: "Seriyi oluştur", exact: true })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: /^Seriyi oluştur \(\d+ seans\)$/ })).toHaveCount(
+    0,
+  );
   expect(previews).toBe(1);
   expect(state.writes).toEqual([]);
   await page.setViewportSize({ width: 320, height: 900 });
@@ -2239,7 +2265,7 @@ test("time and instructor changes apply an explicitly reviewed future scope and 
   await activate(panel.locator('input[value="this_and_future"]'), "Space");
   await panel.getByLabel("Neden", { exact: true }).selectOption("Diğer");
   await panel.locator("#schedule-session-reason").fill("Kontrollü ileri oluşum eğitmen değişimi");
-  await activate(panel.getByRole("button", { name: "Değişikliği kaydet", exact: true }));
+  await activate(panel.getByRole("button", { name: "Eğitmeni değiştir", exact: true }));
   expect(f.changes).toHaveLength(1);
   await activate(panel.getByRole("button", { name: "Onayla ve uygula", exact: true }));
   await expectCompletion(page, "Bu ve sonraki seanslar güncellendi", panel);
