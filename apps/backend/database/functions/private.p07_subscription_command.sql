@@ -46,10 +46,11 @@ begin
   period_start:=private.p07_period_start(s);period_end:=s.period_end;cycles:=0;
   -- Financial arrears only; no missed automation or notification is replayed.
   if at>=s.period_end then
-   for period_start in select x from generate_series(s.period_end,at,step) x limit 1201 loop
+   loop
+    period_start:=period_end;period_end:=private.p07_next_boundary(period_start,step,private.p07_anchor_day(s));
     cycles:=cycles+1;if cycles>1200 then perform private.fail('POLICY_NOT_CONFIGURED');end if;
+    exit when period_end>at;
    end loop;
-   period_end:=period_start+step;
   end if;
   paid:=private.p07_funds(org,p.currency);
   arrears:=cycles*p.price_minor;
@@ -109,7 +110,7 @@ begin
   paid:=private.p07_funds(org,p.currency);
   if paid>=ctx.arrears_minor+ctx.delta_minor and (r->>'accepted')::bool then
    perform private.p07_allocate(org,p.currency,s.id,operation_id,ctx.arrears_minor+ctx.delta_minor);
-   insert into private.p07_subscription_scope(subscription_id,period_start) values(s.id,ctx.period_start) on conflict(subscription_id) do update set period_start=excluded.period_start;
+   insert into private.p07_subscription_scope(subscription_id,period_start,anchor_day) values(s.id,ctx.period_start,private.p07_anchor_day(s)) on conflict(subscription_id) do update set period_start=excluded.period_start,anchor_day=excluded.anchor_day;
    update core.saas_subscriptions set plan_version_id=q.to_plan_id,starts_at=ctx.period_start,period_end=ctx.period_end,grace_until=ctx.period_end+interval '7 days',state='active',version=version+1 where id=s.id;
    update core.saas_quotes set state='accepted',version=version+1 where id=q.id;
   end if;subject:='saas_payment_verifications';

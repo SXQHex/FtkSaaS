@@ -71,6 +71,7 @@ Her satırda karşılaştırılan iki indeks aynı tablodadır. Önek arama süt
 | core.debt_allocations | `ix_161_debt_allocations` | `debt_allocations_org_id_id_key` | 1 | 2→2 / 4→10 | 24812→17508 | Koru · toplu kapsam |
 | core.debt_allocations | `ix_162_debt_allocations` | `debt_allocations_org_id_center_id_id_key` | 2 | 3→4 / 4→6 | 30204→20708 | Koru · toplu kapsam |
 | core.debts | `ix_150_debts` | `debts_org_id_id_key` | 1 | 2→2 / 4→10 | 24812→17508 | Koru · toplu kapsam |
+| core.debts | `ix_149_debts` | `event_registration_debt_read` | 1 | ölçülmedi | ölçülmedi | Kaldır · aynı sütunlar, yalnız dolu kayıtlar |
 | core.debts | `ix_151_debts` | `debts_org_id_center_id_id_key` | 2 | 3→4 / 4→6 | 30204→20708 | Koru · toplu kapsam |
 | core.deletion_receipts | `ix_287_deletion_receipts` | `deletion_receipts_org_id_id_key` | 1 | 2→2 / 4→10 | 24812→17508 | Koru · toplu kapsam |
 | core.disciplines | `ix_293_disciplines` | `disciplines_org_id_id_key` | 1 | 2→2 / 4→10 | 24812→17508 | Koru · toplu kapsam |
