@@ -87,7 +87,8 @@ it("gives a cancelled session's place to a later one only in the same room and t
     ({
       id,
       state,
-      room,
+      room: "Salon",
+      roomIds: room ? [room] : [],
       start: new Date(Date.UTC(2026, 10, 16, from)).toISOString(),
       end: new Date(Date.UTC(2026, 10, 16, to)).toISOString(),
     }) as ScheduleEvent;

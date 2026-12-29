@@ -21,11 +21,10 @@ export function withoutReplacedCancellations(events: ScheduleEvent[]) {
   return events.filter(
     (event) =>
       event.state !== "cancelled" ||
-      !event.room ||
       !events.some(
         (other) =>
           other.id !== event.id &&
-          other.room === event.room &&
+          other.roomIds?.some((id) => event.roomIds?.includes(id)) &&
           Date.parse(other.start) < Date.parse(event.end) &&
           Date.parse(other.end) > Date.parse(event.start) &&
           (other.state !== "cancelled" || other.id > event.id),
@@ -60,6 +59,7 @@ export function scheduleEvents(
       discipline: disciplineId ? disciplineNames.get(disciplineId) : undefined,
       start: entry.item.starts_at,
       end: entry.item.ends_at,
+      roomIds: entry.item.resources?.flatMap((r) => (r.kind === "room" ? [r.id] : [])),
       room:
         entry.item.resources
           ?.filter((r) => r.kind === "room")

@@ -81,6 +81,8 @@ export interface ScheduleEvent {
   start: string;
   end: string;
   room: string | null;
+  /** Names repeat between rooms, so only the ids tell whether two sessions share one. */
+  roomIds?: string[];
   instructor: string | null;
   state: "planned" | "occurred" | "cancelled" | null;
   format: SessionFormat | null;
