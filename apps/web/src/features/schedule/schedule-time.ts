@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { formatDisplayClock } from "../../lib/display-date-time";
 import { getTemporal } from "../../lib/temporal";
-import type { Interval, LocalOffsetChoice } from "@ftksaas/api-contracts";
+import type { Interval, LocalOffsetChoice, SessionView } from "@ftksaas/api-contracts";
 import type { ScheduleChoice } from "./schedule-view";
 
 export interface ScheduleOffsetRequest {
@@ -89,6 +89,37 @@ export async function scheduleInterval(
   return {
     starts_at: start.toInstant().toString(),
     ends_at: start.add({ minutes: durationMinutes }).toInstant().toString(),
+  };
+}
+
+/** Shows the weekly pattern in the account zone; the series itself keeps its own stored zone. */
+export async function sessionInTimeZone(
+  session: SessionView,
+  timezone: string,
+): Promise<SessionView> {
+  const { series } = session;
+  if (series?.kind !== "weekly" || !series.timezone || series.timezone === timezone) return session;
+  const temporal = await getTemporal();
+  const stored = temporal.Instant.from(session.starts_at)
+    .toZonedDateTimeISO(series.timezone)
+    .withPlainTime(series.local_start);
+  const shown = stored.withTimeZone(timezone);
+  const { days } = stored.toPlainDate().until(shown.toPlainDate());
+  return {
+    ...session,
+    series: {
+      ...series,
+      weekdays: series.weekdays
+        .map((weekday) => ((weekday + 6 + days) % 7) + 1)
+        .sort((a, b) => a - b) as typeof series.weekdays,
+      local_start: shown.toPlainTime().toString(),
+      last_session_on: temporal.PlainDate.from(series.last_session_on)
+        .toZonedDateTime({ timeZone: series.timezone, plainTime: series.local_start })
+        .withTimeZone(timezone)
+        .toPlainDate()
+        .toString(),
+      timezone,
+    },
   };
 }
 

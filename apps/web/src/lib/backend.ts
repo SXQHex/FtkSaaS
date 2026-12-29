@@ -59,6 +59,9 @@ export const isTemporaryFailure = (error: unknown) =>
 /** Geçici hatada okuma, kaynak yinelenebilir diyorsa bir kez ve toparlanma payı bırakılarak yinelenir. */
 export const isRepeatableRead = (error: unknown) =>
   error instanceof BackendError && error.retryable && isTemporaryFailure(error);
+/** Geçici hatada doğrulanmış eski içerik ekranda kalabilir; kalıcı ret ve doğrulama hatası onu gizler. */
+export const keepsReadContent = (read: { data: unknown; error: unknown }) =>
+  read.data !== undefined && (!read.error || isTemporaryFailure(read.error));
 export const temporaryRetryDelay = 2_000;
 /** Query katmanının tek otomatik denemesi; kalıcı ret ve doğrulama hatası yinelenmez. */
 export const temporaryReadRetry = {
