@@ -1,5 +1,9 @@
 # Güncel kaynak ve kabul
 
+## SQL fonksiyonlarının güncel metni
+
+Hiçbir migration'da tam hali bulunmayan 367 fonksiyon `database/functions` altında üretilir; core işindeki `test:db` dosyaları gerçek veritabanıyla karşılaştırır. Kullanımı [README](../README.md) içindedir. Migration ve davranış değişikliği yoktur.
+
 ## Etkinlik görevinde izin
 
 `20261229040000_event_leave_conflicts` etkin izni etkinlik görevlerinde de bağlayıcı yapar ve izin önizlemesine etkilenen etkinlikleri ekler ([WF02](../../../docs/workflows.md#wf02)). Tablo değişmez. Ekran ihtiyacı [XREQ-117](../../../docs/requests.md#xreq-117) içindedir. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.

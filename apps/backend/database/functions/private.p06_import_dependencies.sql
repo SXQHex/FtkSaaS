@@ -1,0 +1,20 @@
+CREATE OR REPLACE FUNCTION private.p06_import_dependencies(job uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+ select jsonb_build_object('versions',jsonb_build_array(jsonb_build_object('entity',jsonb_build_object('type','import_jobs','id',j.id),'version',j.version)),
+ 'policy_hashes',jsonb_build_array(md5(jsonb_build_object('file',jsonb_build_object('checksum',f.checksum,'state',f.state),'mapping',j.mapping,'namespace',j.source_namespace,'selected_row_numbers',(select selected_row_numbers from private.p06_jobs where job_id=j.id),
+ 'rows',(select jsonb_agg(jsonb_build_object('id',x.id,'version',x.version,'state',x.state,'payload',x.payload) order by x.row_number) from core.import_rows x where x.job_id=j.id),
+ 'people',(select jsonb_agg(to_jsonb(p) order by p.id) from core.people p where p.org_id=j.org_id and p.id in(select (x.payload->>'person_ref')::uuid from core.import_rows x where x.job_id=j.id and x.payload->>'person_ref' is not null and x.state='valid')),
+ 'products',(select jsonb_agg(to_jsonb(p) order by p.id) from core.product_versions p where p.org_id=j.org_id and p.id in(select (x.payload->>'product_version_ref')::uuid from core.import_rows x where x.job_id=j.id and x.payload->>'product_version_ref' is not null and x.state='valid')),
+ 'config',(select to_jsonb(c) from private.p06_configuration c where c.org_id=j.org_id),
+ 'plan',(select jsonb_agg(to_jsonb(s) order by s.id) from core.saas_subscriptions s where s.org_id=j.org_id),
+ 'documents',(select jsonb_agg(to_jsonb(d) order by d.id) from core.document_requirements d where d.org_id=j.org_id and d.operation='sale' and exists(select 1 from core.import_rows r where r.job_id=j.id and r.state='valid' and coalesce((r.payload->>'opening_credits')::bigint,0)>0 and private.p05_scope_matches(d.scope,jsonb_build_object('center_id',j.center_id,'product_version_id',r.payload->'product_version_ref')))),
+ 'sources',(select jsonb_agg(to_jsonb(z) order by z.source_key) from private.p06_sources z where z.org_id=j.org_id and z.source_namespace=j.source_namespace and exists(select 1 from core.import_rows r where r.job_id=j.id and r.source_key=z.source_key)),
+ 'deficits',(select jsonb_agg(jsonb_build_object('deficit',to_jsonb(d),'session',to_jsonb(s),'closures',(select jsonb_agg(to_jsonb(c) order by c.revision,c.id) from core.attendance_closures c where c.org_id=d.org_id and c.session_id=d.session_id)) order by d.id) from core.credit_deficits d join core.sessions s on s.org_id=d.org_id and s.id=d.session_id where d.org_id=j.org_id and exists(select 1 from core.import_rows r where r.job_id=j.id and r.state='valid' and coalesce((r.payload->>'opening_credits')::bigint,0)>0 and d.person_id=(case when r.state='valid' then r.payload->>'person_ref' end)::uuid and private.lesson_scope_matches(j.org_id,d.session_id,(case when r.state='valid' then r.payload->>'product_version_ref' end)::uuid))),
+ 'centers',(select jsonb_agg(to_jsonb(c) order by c.id) from core.centers c where c.org_id=j.org_id and (c.id=j.center_id or exists(select 1 from core.credit_deficits d join core.import_rows r on r.job_id=j.id and d.person_id=(case when r.state='valid' then r.payload->>'person_ref' end)::uuid where d.org_id=j.org_id and d.center_id=c.id and r.state='valid'))))::text)),
+ 'permission_hash',md5(jsonb_build_object('roles',(select jsonb_agg(to_jsonb(x) order by x.id) from core.role_assignments x where x.org_id=j.org_id and x.person_id=private.person_for(j.org_id,j.requester_account_id) and (x.scope_center_id is null or x.scope_center_id=j.center_id)),'links',(select jsonb_agg(to_jsonb(x) order by x.id) from core.account_links x where x.org_id=j.org_id and x.account_id=j.requester_account_id),'overrides',(select jsonb_agg(to_jsonb(x) order by x.id) from core.permission_overrides x where x.org_id=j.org_id and x.person_id=private.person_for(j.org_id,j.requester_account_id) and x.center_id=j.center_id))::text))
+ from core.import_jobs j join core.files f on f.org_id=j.org_id and f.id=j.file_id where j.id=job
+$function$;

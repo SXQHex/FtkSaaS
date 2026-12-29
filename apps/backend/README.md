@@ -26,6 +26,8 @@ Yerel/CI Edge worker politikası [config.toml](supabase/config.toml) içindedir.
 
 Normatif makine kaynağı [ortak şema](../../packages/api-contracts/schema/contract.json); TypeScript ve embedded Edge sözleşmesi `pnpm generate` ile üretilir. Uygulanmış migration dosyası değiştirilmez. Runtime çıktısı `.artifacts` ve private yerel durum `.dev` altında kalır; tarihsel raporlar yeniden yazılmaz.
 
+Migration'ların çoğu canlı fonksiyonun metninde bul-değiştir yapar. Hiçbir migration'da tam hali bulunmayan fonksiyonların güncel metni [database/functions](database/functions/) altındadır. Kuralı oradan oku, değişikliği yeni migration ile yap. Migration'ı yerelde uyguladıktan sonra `node scripts/sql-functions.mjs` çalıştır ve oluşan farkı aynı PR'a ekle. Bu dosyalar üretilir, elle düzenlenmez ve dağıtımda çalıştırılmaz; saparsa `pnpm test:db` düşer.
+
 Tahsilat dağıtımının güncel tanımı [collection-allocation.sql](database/collection-allocation.sql) içindedir. Kural değiştiğinde bu dosyayı düzenle, `supabase migration new collection_allocation` ile yeni migration oluştur ve kaynağı bu dosyaya kopyala. Sözleşme testi en son tahsilat migration’ını güncel kaynakla birebir karşılaştırır.
 
 Proje iş akışları [ortak `/docs` rehberindedir](../../docs/workflows.md). Backend ajanının sorumlulukları [AGENTS](AGENTS.md), belge üretimi/kontrolü ve CD paketi [çalışma rehberindedir](docs/documentation-development.md). Backend geliştirme yol haritasının [görev/kabul listesi](docs/remaining-work.md) ve [uygulama sırası](docs/production-queue.md) bu paketin `docs` klasöründedir; kaynak kabulü yalnız devir dosyasındadır. Üç teknik referans ve API eşlemesi `pnpm --filter @ftksaas/backend docs:update` ile üretilir; değişen akış önce `docs:review` ile incelenir.
