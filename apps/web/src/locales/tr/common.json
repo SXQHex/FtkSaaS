@@ -1671,7 +1671,9 @@
       "cancelledSeries_one": "Seri bitirildi: {{count}} seans iptal edildi",
       "cancelledSeries_other": "Seri bitirildi: {{count}} seans iptal edildi"
     },
-    "endSeries": "Seriyi bu seanstan itibaren bitir"
+    "endSeries": "Seriyi bu seanstan itibaren bitir",
+    "endSeriesTitle": "Seri bu seanstan itibaren bitirilsin mi?",
+    "endSeriesConfirm": "Seriyi bitir"
   },
   "settings": {
     "title": "Ayarlar",

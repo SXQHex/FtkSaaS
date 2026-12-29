@@ -2139,7 +2139,7 @@ test("cancelling shows its effect at once and applies the server preview with on
   expect(applied).toBe(2);
 });
 
-test("ending a series shows every affected session before one approval cancels them together", async ({
+test("ending a series asks with every affected session listed before cancelling them together", async ({
   page,
 }) => {
   const state = await scheduleFixture(page, { withSession: true, managed: true });
@@ -2234,20 +2234,25 @@ test("ending a series shows every affected session before one approval cancels t
   await expect(end).toBeDisabled();
   await panel.getByLabel("Neden", { exact: true }).selectOption("Katılım yetersiz");
   await activate(end);
-  await expect(effect).toContainText("2 seans iptal edilir. Önceki seanslar kalır.");
-  await expect(effect).toContainText("1 seans zaten iptal");
-  await expect(effect.getByRole("listitem").filter({ hasText: /^16 Kas/ })).toHaveCount(1);
-  await expect(effect.getByRole("listitem").filter({ hasText: /^23 Kas/ })).toHaveCount(1);
-  await expect(effect).toContainText(/zaten iptal: 30 Kas/);
-  await expect(effect).toContainText("6 kayıt");
-  await expect(effect).toContainText("4 hak iade edilir.");
-  await expect(panel.getByRole("status")).toContainText("Sonuçları inceleyip ayrıca onayla.");
+  const ask = page.getByRole("alertdialog", { name: "Seri bu seanstan itibaren bitirilsin mi?" });
+  await expect(ask).toContainText("2 seans iptal edilir. Önceki seanslar kalır.");
+  await expect(ask).toContainText("1 seans zaten iptal");
+  await expect(ask.getByRole("listitem").filter({ hasText: /^16 Kas/ })).toHaveCount(1);
+  await expect(ask.getByRole("listitem").filter({ hasText: /^23 Kas/ })).toHaveCount(1);
+  await expect(ask).toContainText(/zaten iptal: 30 Kas/);
+  await expect(ask).toContainText("6 kayıt");
+  await expect(ask).toContainText("4 hak iade edilir.");
   expect((await scanAccessibility(page, "schedule-cancel-series")).violations).toEqual([]);
+  await activate(ask.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(ask).toHaveCount(0);
+  await expect(effect).toContainText("İptal edilecek seansları onaydan önce görürsün.");
   expect(applied).toHaveLength(0);
   await activate(end);
+  await expect(ask).toBeVisible();
+  await activate(ask.getByRole("button", { name: "Seriyi bitir", exact: true }));
   await expectCompletion(page, "Seri bitirildi: 2 seans iptal edildi", panel);
   expect(applied).toEqual([token]);
-  expect(previews).toHaveLength(1);
+  expect(previews).toHaveLength(2);
   expect(previews[0]).toMatchObject({ scope: "this_and_future", notify_members: true });
   expect(reread).toEqual(expect.arrayContaining([first.id, later.id]));
 });

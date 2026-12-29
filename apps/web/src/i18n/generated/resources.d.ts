@@ -6288,6 +6288,8 @@ export default interface Resources {
       "empty": "Bu aralıkta görünür seans yok.",
       "emptyRoster": "Sabit grup üyesi yok.",
       "endSeries": "Seriyi bu seanstan itibaren bitir",
+      "endSeriesConfirm": "Seriyi bitir",
+      "endSeriesTitle": "Seri bu seanstan itibaren bitirilsin mi?",
       "errors": {
         "capacity": "Seçilen kapasite veya kaynak kontenjanı işlemi karşılamıyor.",
         "configuration": "Gerekli yapılandırma tamamlanmamış. Merkez ayarlarını ve geçerli anlaşmaları kontrol et.",

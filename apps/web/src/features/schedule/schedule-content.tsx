@@ -29,6 +29,7 @@ import {
 } from "./schedule-session-sheet";
 import { partnerCapacity } from "./schedule-capacity";
 import { ScheduleChangeDialog } from "./schedule-change-dialog";
+import { ScheduleEndSeriesDialog } from "./schedule-end-series-dialog";
 import { ScheduleDiscardDialog } from "./schedule-discard-dialog";
 import {
   readScheduleSources,
@@ -815,9 +816,8 @@ export function ScheduleContent({
       setReview(next);
       const { blockers, effects, sessions = [], notify_member_count: notified = 0 } = next.preview;
       if (blockers.length) return;
-      // A series cancellation names its sessions only in the preview, so it always gets a look first.
-      if (mode === "cancel" && sessionDraft.scope === "this_and_future")
-        return setNotice(t(($) => $.schedule.previewReady));
+      // A series cancellation names its sessions only in the preview, so the ready preview opens a confirmation.
+      if (mode === "cancel" && sessionDraft.scope === "this_and_future") return;
       // The person confirmed the effect on screen; anything the preview adds needs a new look.
       const count = members.get(selected.session.id);
       const shown =
@@ -1477,6 +1477,16 @@ export function ScheduleContent({
           }
         />
       )}
+      <ScheduleEndSeriesDialog
+        open={
+          mode === "cancel" && sessionDraft?.scope === "this_and_future" && !readOnly && canApply
+        }
+        effects={panel?.effects ?? []}
+        onClose={resetReview}
+        onConfirm={() => {
+          void apply();
+        }}
+      />
       {changesOpen && (
         <ScheduleChangeDialog
           recoveryActions={recovery}
