@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronRightIcon } from "lucide-react";
 import { Text } from "react-aria-components";
 import { Button } from "@ftksaas/ui/components/button";
+import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
 import { Sheet, SheetDescription, SheetHeader, SheetTitle } from "@ftksaas/ui/components/sheet";
 import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import type { ScheduleEvent } from "./schedule-view";
@@ -51,6 +52,11 @@ export function ScheduleCancelledSheet({
           <SheetDescription>{t(($) => $.schedule.cancelledList[period])}</SheetDescription>
         </Text>
       </SheetHeader>
+      {events.length === 0 && (
+        <Empty>
+          <EmptyDescription>{t(($) => $.schedule.cancelledList.empty)}</EmptyDescription>
+        </Empty>
+      )}
       <ul className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
         {events
           .toSorted((a, b) => Date.parse(a.start) - Date.parse(b.start))

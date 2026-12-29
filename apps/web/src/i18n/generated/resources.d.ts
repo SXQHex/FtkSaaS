@@ -6229,6 +6229,7 @@ export default interface Resources {
       "cancellationEffect": "İptal edince",
       "cancelledList": {
         "day": "Takvimde açık olan günün iptalleri. Filtreler burada da geçerlidir.",
+        "empty": "İptal edilen seans yok.",
         "open": "İptal edilenler ({{count}})" | "İptal edilenler ({{count}})",
         "title": "İptal edilenler",
         "week": "Takvimde açık olan haftanın iptalleri. Filtreler burada da geçerlidir."

@@ -2335,14 +2335,15 @@ test("a replaced cancellation leaves the calendar and opens from the list of can
   const list = page.getByRole("button", { name: /^İptal edilenler/ });
   const cancelled = page.getByRole("button", { name: /Sentetik program seansı/ });
   await expect(cancelled).toBeVisible();
-  await expect(list).toHaveCount(0);
+  await activate(list);
+  await expect(page.getByRole("dialog")).toContainText("İptal edilen seans yok.");
   state.session!.state = "cancelled";
   state.future!.starts_at = state.session!.starts_at;
   state.future!.ends_at = state.session!.ends_at;
   await page.reload();
   await expect(page.getByRole("button", { name: /İleri program seansı/ })).toBeVisible();
   await expect(cancelled).toHaveCount(0);
-  await expect(list).toHaveText("İptal edilenler (1)");
+  await expect(list).toHaveAccessibleName("İptal edilenler (1)");
   await activate(list);
   const sheet = page.getByRole("dialog", { name: "İptal edilenler", exact: true });
   await expect(sheet.getByRole("listitem")).toHaveCount(1);

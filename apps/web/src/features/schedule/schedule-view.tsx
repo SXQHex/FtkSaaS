@@ -24,6 +24,8 @@ import type {
   CalendarOptions,
 } from "@fullcalendar/react";
 import { Button } from "@ftksaas/ui/components/button";
+import { CalendarXIcon } from "lucide-react";
+import { Tooltip, TooltipTrigger } from "@ftksaas/ui/components/tooltip";
 import { ReadRetryButton } from "../../components/read-retry-button";
 import { Card, CardContent, CardFooter } from "@ftksaas/ui/components/card";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
@@ -229,6 +231,7 @@ export function ScheduleView({
   const visibleRange = useRef<DatesSetInfo>(null);
   const [shownView, setShownView] = useState("timeGridWeek");
   const [listOpen, setListOpen] = useState(false);
+  const cancelledLabel = t(($) => $.schedule.cancelledList.open, { count: cancelled.length });
   const lookup = useMemo(() => new Map(events.map((event) => [event.id, event])), [events]);
   const period = useMemo(
     () =>
@@ -566,6 +569,18 @@ export function ScheduleView({
                   {onRetrySources && (
                     <ReadRetryButton onPress={onRetrySources} isDisabled={locked} />
                   )}
+                  <TooltipTrigger>
+                    <Button
+                      variant="outline-subtle"
+                      size="icon"
+                      aria-label={cancelledLabel}
+                      isDisabled={locked || state !== "ready"}
+                      onPress={() => setListOpen(true)}
+                    >
+                      <CalendarXIcon />
+                    </Button>
+                    <Tooltip>{cancelledLabel}</Tooltip>
+                  </TooltipTrigger>
                 </>
               }
             />
@@ -584,16 +599,6 @@ export function ScheduleView({
           <span className="text-[0.8125rem] leading-normal text-muted-foreground">
             {t(($) => $.schedule.keyboardHint)}
           </span>
-          {state === "ready" && cancelled.length > 0 && (
-            <Button
-              variant="link"
-              className="ms-auto h-6 p-0 text-[0.8125rem]"
-              isDisabled={locked}
-              onPress={() => setListOpen(true)}
-            >
-              {t(($) => $.schedule.cancelledList.open, { count: cancelled.length })}
-            </Button>
-          )}
           <span className="inline-flex items-center gap-1.5 text-[0.8125rem] leading-normal text-muted-foreground">
             <Badge
               aria-hidden

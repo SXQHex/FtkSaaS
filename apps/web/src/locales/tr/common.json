@@ -1676,7 +1676,8 @@
       "open_one": "İptal edilenler ({{count}})",
       "open_other": "İptal edilenler ({{count}})",
       "week": "Takvimde açık olan haftanın iptalleri. Filtreler burada da geçerlidir.",
-      "day": "Takvimde açık olan günün iptalleri. Filtreler burada da geçerlidir."
+      "day": "Takvimde açık olan günün iptalleri. Filtreler burada da geçerlidir.",
+      "empty": "İptal edilen seans yok."
     },
     "endSeriesTitle": "Seri bu seanstan itibaren bitirilsin mi?",
     "endSeriesConfirm": "Seriyi bitir",
