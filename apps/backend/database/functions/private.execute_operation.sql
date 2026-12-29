@@ -674,6 +674,13 @@ begin
     perform private.assert_availability(org,center,'person',(entry->>'person_id')::uuid,(r#>>'{interval,starts_at}')::timestamptz,(r#>>'{interval,ends_at}')::timestamptz);
    end if;
   end loop;
+  if r#>>'{venue,kind}'='internal' and exists(select 1 from core.availability_exceptions x where x.org_id=org and x.center_id=center
+    and x.resource_kind='room' and x.resource_id=(r#>>'{venue,room_id}')::uuid and x.state='active'
+    and x.starts_at<(r#>>'{interval,ends_at}')::timestamptz and x.ends_at>(r#>>'{interval,starts_at}')::timestamptz)
+   and not exists(select 1 from core.events v where v.org_id=org and v.center_id=center and v.id=(r->>'event_id')::uuid
+    and v.venue->>'kind'='internal' and (v.venue->>'room_id')::uuid=(r#>>'{venue,room_id}')::uuid
+    and v.starts_at=(r#>>'{interval,starts_at}')::timestamptz and v.ends_at=(r#>>'{interval,ends_at}')::timestamptz)
+  then perform private.fail('RESOURCE_CONFLICT');end if;
   if r->>'event_id' is null then
    if r ? 'expected_version' then perform private.fail('VERSION_CONFLICT');end if;
    insert into core.events(id,org_id,center_id,name,starts_at,ends_at,timezone,venue,nominal,maximum,state,terms,terms_pending,published,attendance_state,attendance_revision)

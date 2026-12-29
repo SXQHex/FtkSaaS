@@ -291,6 +291,19 @@ test('Event duties respect active leave, and a new leave lists the events it tou
   await api('event_save_v1',await edit(id,{name:'Synthetic workshop renamed'}));
   const from=Date.parse(late.interval.starts_at);
   await fail('event_save_v1',await edit(id,{interval:{starts_at:new Date(from+60000).toISOString(),ends_at:late.interval.ends_at}}),'RESOURCE_CONFLICT');
+  // A closed room takes no new event; one already there stays editable until its time or room changes.
+  const closed=(await api('room_save_v1',{name:'Synthetic closed room',capacity:2})).primary_id,room={kind:'room',id:closed};
+  const venue={kind:'internal',room_id:closed,timezone:'Europe/Istanbul'},held=input({venue}),heldId=(await api('event_save_v1',held)).primary_id;
+  await close(held.interval,room);
+  await api('event_save_v1',await edit(heldId,{name:'Synthetic room event renamed'}));
+  const heldFrom=Date.parse(held.interval.starts_at);
+  await fail('event_save_v1',await edit(heldId,{interval:{starts_at:new Date(heldFrom+60000).toISOString(),ends_at:held.interval.ends_at}}),'RESOURCE_CONFLICT');
+  const blocked=input({venue}),closure=await close(blocked.interval,room);
+  await fail('event_save_v1',blocked,'RESOURCE_CONFLICT');
+  const {venue:outside}=input(),moved=(await api('event_save_v1',{...blocked,venue:outside})).primary_id;
+  await fail('event_save_v1',await edit(moved,{venue}),'RESOURCE_CONFLICT');
+  await api(operation,{resource:room,action:'cancel',expected_version:closure.version,reason:'Synthetic reopening',exception_id:closure.primary_id});
+  await api('event_save_v1',await edit(moved,{venue}));
   // A center holiday closes lessons only.
   const holiday=input({assignments}),centre={kind:'center',id:center};
   await close(holiday.interval,centre);

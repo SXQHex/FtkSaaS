@@ -2277,7 +2277,7 @@ Yeni işlem, seçici veya alan adını backend belirler. Bu talep sözleşme de�
 
 **Backend talebi, 29 Aralık 2026 · İzin önizlemesinde etkinlikler.** Kullanıcı kararı: tatil günü etkinlik yapılabilir, izinli eğitmen veya asistan ise etkinlikte görev alamaz. `event_save_v1` bu durumda `RESOURCE_CONFLICT` verir. İzin önizlemesindeki `availability_impact` artık `events` ve `events_total` alanlarını taşır; kural [WF02](workflows.md#wf02) içindedir.
 
-**Kabul.** İzin veya salon kapanışı kaydedilmeden önce etkilenen etkinlikler seanslardan ayrı gösterilir. Metin, seans iptali seçeneğinin etkinliği iptal etmediğini söyler. Etkinlik kaydındaki `RESOURCE_CONFLICT`, görevlinin meşgul veya izinli olabileceğini anlatır.
+**Kabul.** İzin veya salon kapanışı kaydedilmeden önce etkilenen etkinlikler seanslardan ayrı gösterilir. Metin, seans iptali seçeneğinin etkinliği iptal etmediğini söyler. Etkinlik kaydındaki `RESOURCE_CONFLICT`, görevlinin meşgul veya izinli, salonun dolu veya kapalı olabileceğini anlatır.
 
 ## XREQ-118
 
