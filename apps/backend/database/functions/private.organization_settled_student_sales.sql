@@ -20,7 +20,7 @@ AS $function$
   join core.operation_receipts r on r.org_id=c.org_id and r.id=c.operation_id and r.business_reference=c.id
    and r.operation='collection_record_v1' and r.actor_account_id is not null
    and ((r.state='succeeded' and r.result#>>'{data,primary_id}'=c.id::text)
-     or (r.state='result_expired' and r.result is null))
+     or (r.state in ('succeeded','result_expired') and r.result is null))
   join core.audit_events e on e.org_id=r.org_id and e.operation_id=r.id and e.action=r.operation
    and e.subject_table='cash_movements' and e.subject_id=c.id and e.actor_account_id=r.actor_account_id
   join core.outbox_jobs q on q.org_id=e.org_id and q.dedupe_key=r.id::text

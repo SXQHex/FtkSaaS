@@ -463,7 +463,7 @@ begin
   end if;
   if receipt.payload_hash<>payload_digest then perform private.fail('IDEMPOTENCY_PAYLOAD_MISMATCH');end if;
   if p_operation='notifications_read_set_v1' and r?'all_unread' and receipt.state='succeeded'
-   and private.p07_same_person(org,(receipt.result#>>'{data,primary_id}')::uuid,person) is not true then perform private.fail('NOT_FOUND');end if;
+   and private.p07_same_person(org,receipt.business_reference,person) is not true then perform private.fail('NOT_FOUND');end if;
   operation_id:=receipt.id;
   if receipt.state='succeeded' then
    if receipt.result_expires_at<now() then perform private.fail('OPERATION_RESULT_EXPIRED');end if;

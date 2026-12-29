@@ -83,6 +83,13 @@ test('P14 native transactional email: opt-in, source freshness, leases, retry, d
    const view=(await list()).items.find(n=>n.id===nid);assert.equal(view.email_job.state,'succeeded');assert.equal(view.email_job.email_delivery.state,'bounced');assert.equal((await claim()),undefined);
    assert.equal((await db.query('select count(*)::int n from core.notifications where id=$1',[nid])).rows[0].n,1);
   });
+  await t.test('a claim reports another due job; a repeated request never does',async()=>{
+   await notice();await notice('reservation_create_v1');const r={request_id:id()};
+   const first=await worker(r,{invitation_phase:'claim'});assert(first._internal_email);assert.equal(first.more,true);
+   assert.deepEqual(await worker(r,{invitation_phase:'claim'}),{_internal_invitation:null,more:false});
+   const second=await worker({request_id:id()},{invitation_phase:'claim'});assert(second._internal_email);assert.equal(second.more,false);
+   for(const one of [first,second])await worker({...one._internal_email,request_id:id()},{email_phase:'finish',retryable:false});
+  });
   await t.test('live preference loss and changed source cancel queued mail',async()=>{
    const nid=await notice(),c=await claim();await pref(false);assert.equal((await worker(c,{email_phase:'authorize'})).authorized,false);assert.equal((await worker(c,{email_phase:'finish',retryable:false})).state,'cancelled');
    await pref(true);const stale=await notice();await db.query('update core.sessions set version=version+1 where id=$1',[sid]);assert.equal(await claim(),undefined);assert.equal((await db.query('select state from core.outbox_jobs where id=$1',[stale])).rows[0].state,'cancelled');

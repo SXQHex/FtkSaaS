@@ -211,6 +211,32 @@ test('OPS-W01 native scheduler identity, bounded heartbeat and committed lease r
   const filters={center_ids:[center],interval:{starts_at:new Date(Date.now()-86400000).toISOString(),ends_at:new Date(Date.now()+86400000).toISOString()}};
   const job=(await must(owner,'report_export_start_v1',{org_id:org,center_id:center,report:'collections_debts',filters,format:'csv'},key())).job_id;
   worker=await login('p06');
+  await t.test('expired previews lose their unapplied request copy and expired receipts only their result',async()=>{
+   const account=(await must(owner,'account_get_v1')).id,ids={open:key(),held:key(),applied:key()},hold=key(),name='Expiry '+key();
+   for(const [kind,id] of Object.entries(ids)){
+    await db.query("insert into core.previews(id,created_at,org_id,actor_account_id,operation,scope_hash,dependencies,result,state) values($1,'2001-01-01',$2,$3,'sale_apply_v1','synthetic','{}','{}',$4)",[id,org,account,kind==='applied'?'applied':'current']);
+    await db.query("insert into private.preview_payloads values($1,'{}','2001-01-01',$1::uuid::text)",[id]);
+   }
+   await db.query("insert into core.retention_holds(id,org_id,subject_table,subject_id,reason,authority_reference,review_at) values($1,$2,'core.previews',$3,'Synthetic expiry','native',now())",[hold,org,ids.held]);
+   const body={org_id:org,name,state:'active'},operation_key=key(),saved=await must(owner,'discipline_save_v1',body,operation_key);
+   const receipt=async()=>(await q("select id,state,result from core.operation_receipts where org_id=$1 and operation='discipline_save_v1' and business_reference=$2",[org,saved.primary_id]));
+   const [{id}]=await receipt();await db.query("update core.operation_receipts set result_expires_at='2001-01-01' where id=$1",[id]);
+   const kept=async()=>(await q('select preview_id from private.preview_payloads where preview_id=any($1)',[Object.values(ids)])).map(x=>x.preview_id).sort();
+   const keeper=await login('p06');
+   try{
+    await keeper.query('select private.ops_expire_windows(1)');
+    assert.deepEqual(await kept(),[ids.held,ids.applied].sort());
+    assert.equal((await q('select state from core.previews where id=$1',[ids.open]))[0].state,'expired');
+    assert.deepEqual(await receipt(),[{id,state:'succeeded',result:null}]);
+    const repeated=await call(owner,'discipline_save_v1',body,operation_key);assert.equal(repeated.result.error.code,'OPERATION_RESULT_EXPIRED');
+    assert.equal((await q('select count(*)::int n from core.disciplines where org_id=$1 and name=$2',[org,name]))[0].n,1);
+    await db.query('delete from core.retention_holds where id=$1',[hold]);
+    await keeper.query('select private.ops_expire_windows(1)');assert.deepEqual(await kept(),[ids.applied]);
+   }finally{
+    await keeper.end();await db.query('delete from core.retention_holds where id=$1',[hold]);
+    await db.query('delete from private.preview_payloads where preview_id=any($1)',[Object.values(ids)]);await db.query('delete from core.previews where id=any($1)',[Object.values(ids)]);
+   }
+  });
   await t.test('canceled execution preserves its committed claim and rolls back business effects',async()=>{
    trigger='ops_delay_'+key().replaceAll('-','');await db.query(`create function private.${trigger}() returns trigger language plpgsql as $$begin if new.org_id='${org}'::uuid and new.action='report_build_v1' then perform pg_sleep(4);end if;return new;end$$`);await db.query(`create trigger ${trigger} before insert on core.audit_events for each row execute function private.${trigger}()`);
    await worker.query("set statement_timeout='1500ms'");await assert.rejects(runOpsTick(worker,'p06'),e=>e.code==='57014');await worker.end();worker=null;

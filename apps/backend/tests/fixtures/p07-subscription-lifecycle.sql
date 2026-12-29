@@ -64,10 +64,21 @@ begin
  perform pg_temp.invoke('saas_payment_verify_v1',jsonb_build_object('org_id',u[5],'payment_id',payment_id,'accepted',true),u[1],w[1]);
  if (select plan_version_id from core.saas_subscriptions where id=sub_id)<>w[30] then raise exception 'PARTIAL_PAYMENT_UPGRADED';end if;
  update core.saas_quotes set expires_at=clock_timestamp()-interval '1 second' where id=quote_id;
+ answer:=private.execute_operation('saas_payment_submit_v1',jsonb_build_object('client_api_version',1,'request_id',(pg_temp.bank(1))[1],'operation_key',(pg_temp.bank(1))[1],'org_id',u[5],'quote_id',quote_id,'amount_minor','1','currency','TRY','reference','after expiry','occurred_at',clock_timestamp()),u[1],w[1],pg_temp.bank(512),null);
+ if answer#>>'{error,code}' is distinct from 'VERSION_CONFLICT' then raise exception 'EXPIRED_QUOTE_ACCEPTED_NEW_PAYMENT %',answer;end if;
  answer:=pg_temp.invoke('subscription_renewal_set_v1',jsonb_build_object('org_id',u[5],'expected_version',(select version from core.saas_subscriptions where id=sub_id),'renew',true),u[1],w[1]);
  answer:=pg_temp.invoke('subscription_upgrade_quote_v1',jsonb_build_object('org_id',u[5],'target_plan_id',w[31]),u[1],w[1]);quote_id:=(answer->>'id')::uuid;
  if (answer->>'amount_minor')::bigint<>1 then raise exception 'EXPIRED_QUOTE_PARTIAL_MONEY_LOST %',answer;end if;
  answer:=pg_temp.invoke('saas_payment_submit_v1',jsonb_build_object('org_id',u[5],'quote_id',quote_id,'amount_minor','1','currency','TRY','reference','remaining','occurred_at',clock_timestamp()),u[1],w[1]);payment_id:=(answer->>'primary_id')::uuid;
+ -- The payment arrived in time. A late review may still accept it, but only while the quoted period runs.
+ update core.saas_quotes set expires_at=clock_timestamp()-interval '1 second' where id=quote_id;
+ begin
+  update private.p07_quote_context x set period_end=clock_timestamp()-interval '1 second' where x.quote_id=(select b.quote_id from private.p07_payment_quotes b where b.payment_id=(answer->>'primary_id')::uuid);
+  answer:=private.execute_operation('saas_payment_verify_v1',jsonb_build_object('client_api_version',1,'request_id',(pg_temp.bank(1))[1],'operation_key',(pg_temp.bank(1))[1],'org_id',u[5],'payment_id',payment_id,'accepted',true),u[1],w[1],pg_temp.bank(512),null);
+  if answer#>>'{error,code}' is distinct from 'VERSION_CONFLICT' then raise exception 'ENDED_PERIOD_PAYMENT_ACCEPTED %',answer;end if;
+  raise exception 'P07_ENDED_PERIOD_ROLLBACK';
+ exception when SQLSTATE 'P0001' then if SQLERRM<>'P07_ENDED_PERIOD_ROLLBACK' then raise;end if;
+ end;
  perform pg_temp.invoke('saas_payment_verify_v1',jsonb_build_object('org_id',u[5],'payment_id',payment_id,'accepted',true),u[1],w[1]);
  if not exists(select 1 from core.saas_subscriptions where id=sub_id and plan_version_id=w[31] and period_end=original_end) then raise exception 'UPGRADE_RENEWAL_CHANGED';end if;
  -- Isolated financial case rolls back its own additional money and plan changes.

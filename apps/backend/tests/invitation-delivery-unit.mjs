@@ -75,6 +75,28 @@ test('lost completion is surfaced and an empty/replayed claim never sends',async
  const f=await fixture({failFinish:true});assert.equal((await f.run()).status,503);
  const empty=await fixture({claimOverride:null});assert.deepEqual(await (await empty.run()).json(),{claimed:0});assert.equal(empty.sent.length,0);
 });
+test('one tick empties the due queue, passes over skipped jobs and stops on provider trouble or an empty queue',async()=>{
+ const run=async(queue,status=200)=>{
+  const claims=[],sent=[];
+  const response=await invitationTick(await request(),env,async(url,options)=>{
+   const body=JSON.parse(options.body);
+   if(url==='https://api.resend.com/emails'){sent.push(body.subject);return Response.json({id:id()},{status});}
+   if(body.p_aux.invitation_phase!=='claim')return Response.json({authorized:true,state:'succeeded'});
+   claims.push(body.p_request.request_id);const subject=queue[claims.length-1],more=claims.length<queue.length;
+   return Response.json(subject===null?{_internal_invitation:null,more}:{_internal_email:{job_id:id(),org_id:id(),lease_token:'synthetic-lease',api_key:'synthetic-provider',payload:{from:'sender@ftksaas.invalid',to:['recipient@ftksaas.invalid'],subject,text:'Synthetic text'}},more});
+  },now);
+  assert.equal(new Set(claims).size,claims.length,'every claim needs its own request id');
+  return {status:response.status,body:await response.json(),claims:claims.length,sent};
+ };
+ assert.deepEqual(await run(['one',null,'two','three']),{status:200,body:{claimed:3,accepted:true},claims:4,sent:['one','two','three']});
+ assert.deepEqual(await run(['one','two'],429),{status:200,body:{claimed:1,accepted:false},claims:1,sent:['one']});
+ assert.deepEqual(await run(['one','two'],422),{status:200,body:{claimed:2,accepted:false},claims:2,sent:['one','two']});
+});
+test('a tick stops taking work after its time budget',async t=>{
+ let clock=now,claims=0;t.mock.method(Date,'now',()=>clock);
+ const response=await invitationTick(await request(),env,async()=>{claims++;clock+=3000;return Response.json({_internal_invitation:null,more:true});},now);
+ assert.deepEqual(await response.json(),{claimed:0});assert.equal(claims,3);
+});
 test('invitation installation defaults to read-only and scopes credentials to the explicit tenant',async()=>{
  const calls=[],org=id();const source={org,origin:'https://app.ftksaas.invalid',from:'sender@ftksaas.invalid',providerKey:'re_synthetic_provider',anonKey:'synthetic-anon',signingKey:workerSigning};
  const query=configurationSql(source);assert(query.includes(Buffer.from('ftk_invitation_resend_'+org).toString('hex')));assert(!query.includes(service));

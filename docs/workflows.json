@@ -381,8 +381,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "b2d71e5a82a66b634ecfa15a8197c52606a8af3d4799166564be5f94a0520ad3",
-        "reason": "Takvime isteğe bağlı seri türü, seans iptaline seri kapsamı eklendi; kural WF03 içindedir, bu akışın sırası ve kuralları değişmedi."
+        "fingerprint": "ba1b53e50cac9da22d3044d9214a656825c676a80b2896087ff0ebfff2b36246",
+        "reason": "E-posta kuyruğunun tek çağrıda boşalması, süresi dolan önizleme kopyası ve işlem sonucunun temizliği, geç incelenen SaaS ödemesinin kabulü kaynak ve rehberle karşılaştırıldı."
       }
     },
     {
@@ -1793,8 +1793,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "51fc359bc7f69354188840a192966052c8fa22647c7c8fbb5942bef5a9bfff3d",
-        "reason": "event_save_v1 artık salon kapanışını da denetler; bu akışın kuralları ve sırası değişmedi."
+        "fingerprint": "69d9e0bf34575b9b57bb1eede5b9f6405566556d0f0830fae9e406a1284d8a8e",
+        "reason": "E-posta kuyruğunun tek çağrıda boşalması, süresi dolan önizleme kopyası ve işlem sonucunun temizliği, geç incelenen SaaS ödemesinin kabulü kaynak ve rehberle karşılaştırıldı."
       }
     },
     {
@@ -2029,8 +2029,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "5a2762de70c9122263794168f465b649c970f9eaae7edcf0eae04cbb64b54eca",
-        "reason": "Bağlı Stüdyo kabul testine yalnız ileri tarihli platform faturası reddi eklendi; akış davranışı ve anlatımı değişmedi."
+        "fingerprint": "e3e8d6c781cd3ca425fb4610bbcb3dd86512cfdf5d5c65ece72bf349d9c6d030",
+        "reason": "E-posta kuyruğunun tek çağrıda boşalması, süresi dolan önizleme kopyası ve işlem sonucunun temizliği, geç incelenen SaaS ödemesinin kabulü kaynak ve rehberle karşılaştırıldı."
       }
     },
     {
@@ -2478,7 +2478,8 @@
         "apps/backend/supabase/migrations/20261225100000_plan_sales.sql",
         "apps/backend/supabase/migrations/20261226124021_optional_person_details.sql",
         "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql",
-        "apps/backend/supabase/migrations/20261229020000_document_publication_history_and_invoice_date.sql"
+        "apps/backend/supabase/migrations/20261229020000_document_publication_history_and_invoice_date.sql",
+        "apps/backend/supabase/migrations/20261229210000_email_backlog_expired_copies_late_payment.sql"
       ],
       "operations": [
         "account_delete_preview_v1",
@@ -2506,8 +2507,8 @@
         "platform_plan_sale_set_v1"
       ],
       "review": {
-        "fingerprint": "9a9f447115f02ae60887760c50a4de5f7320f494883cda0049b3e933b91a071e",
-        "reason": "İleri tarihli platform faturası İstanbul takvimine göre reddedilir; rehber kaynak ve testle karşılaştırıldı."
+        "fingerprint": "5dc144493ba98eb65c2e7ec9737d62931f161a1fa6bffccc0e80898e18abc969",
+        "reason": "E-posta kuyruğunun tek çağrıda boşalması, süresi dolan önizleme kopyası ve işlem sonucunun temizliği, geç incelenen SaaS ödemesinin kabulü kaynak ve rehberle karşılaştırıldı."
       }
     },
     {
@@ -2793,7 +2794,8 @@
         "apps/backend/supabase/migrations/20261202062637_waitlist_management_outcomes.sql",
         "apps/backend/scripts/worker-run.mjs",
         "apps/backend/supabase/migrations/20261229030000_drop_unused_functions.sql",
-        "apps/backend/scripts/sql-functions.mjs"
+        "apps/backend/scripts/sql-functions.mjs",
+        "apps/backend/supabase/migrations/20261229210000_email_backlog_expired_copies_late_payment.sql"
       ],
       "operations": [
         "seat_offer_issue_v1",
@@ -2808,8 +2810,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "4c3c37fd7406cd7f81cd978bf22ebbfd05af1c984eb2734c016e1c19fa19eb0d",
-        "reason": "SQL fonksiyonlarının güncel metni artık database/functions altında üretilir ve test:db ile karşılaştırılır; akış, API ve çalışma zamanı değişmedi."
+        "fingerprint": "1248a2bf3cba6333c9a20f385ff515fad7166cb4bf5d5746bf95d026d79919d8",
+        "reason": "E-posta kuyruğunun tek çağrıda boşalması, süresi dolan önizleme kopyası ve işlem sonucunun temizliği, geç incelenen SaaS ödemesinin kabulü kaynak ve rehberle karşılaştırıldı."
       }
     }
   ]
