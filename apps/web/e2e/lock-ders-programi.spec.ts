@@ -459,7 +459,7 @@ const LINUX_CHROMIUM_DESKTOP: Record<keyof typeof L, Rect> = {
   eventBadge: [964.16, 817.88, 55, 22],
   nowLine: [646.58, 612.39, 151.28, 2],
   footer: [289, 836, 1118, 40.5],
-  hint: [309, 847, 446, 19.5],
+  hint: [309, 847, 443, 19.5],
   legend: [1239, 847, 148, 19.5],
   draftMark: [1239, 851.75, 14, 10],
 };
