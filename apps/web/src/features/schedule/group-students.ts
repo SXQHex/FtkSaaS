@@ -1,5 +1,6 @@
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
+import { gatheringBackend } from "../../lib/page-reads";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import type { EntitlementView, Interval, RequestReservationCreate } from "@ftksaas/api-contracts";
 import { readProfileRights } from "../member-profile/profile-read";
@@ -19,7 +20,7 @@ export async function readGroupStudents(
   cursor?: string,
   readContext?: AccountReadContext,
 ) {
-  const backend = await scopedBackend(scope, undefined, readContext);
+  const backend = await gatheringBackend(scope, undefined, readContext);
   const page = await backend.call("management_state_get_v1", {
     ...request(scope),
     operation: "reservation_cancel_v1",

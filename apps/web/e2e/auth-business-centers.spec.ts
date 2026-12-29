@@ -1,6 +1,7 @@
 import { expectCompletion } from "./completion.js";
 import { activate, hasTouchInput } from "./device-input.js";
 import { closeWorkspaceNavigation, openWorkspaceNavigation } from "./auth-fixture.js";
+import { backendReads } from "./opening-reads.js";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./test.js";
 import { mockSettingsCompletion } from "./settings-native-fixture.js";
@@ -1192,10 +1193,12 @@ for (const role of ["center_manager", "staff"] as const) {
       ["finance", "finance", "finance_directory_get_v1"],
     ];
     for (const [direct, safe, operation] of destinations) {
-      const centerRead = page.waitForResponse(
-        (response) =>
-          response.url().endsWith(`/${operation}`) &&
-          response.request().postDataJSON()?.center_id === I.center,
+      const centerRead = page.waitForResponse((response) =>
+        backendReads(response.request()).some(
+          (read) =>
+            read.operation === operation &&
+            (read.request as { center_id?: string }).center_id === I.center,
+        ),
       );
       await page.goto(`/o/${I.org}/c/${second}/${direct}`);
       await expect(page).toHaveURL(new RegExp(`/c/${I.center}/${safe}$`));

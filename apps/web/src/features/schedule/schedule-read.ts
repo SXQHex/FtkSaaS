@@ -1,6 +1,6 @@
 import { v7 as uuidv7 } from "uuid";
 import { gatheringBackend } from "../../lib/page-reads";
-import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
+import type { ClientScope, AccountReadContext } from "../../lib/scoped-backend";
 import { getTemporal } from "../../lib/temporal";
 import { managementStateRequest } from "../../lib/management-state-request";
 import { BackendError, queryBackendRead } from "../../lib/backend";
@@ -75,7 +75,7 @@ export async function readScheduleSession(
     include_series?: boolean;
   },
 ) {
-  const backend = await scopedBackend(scope, undefined, readContext);
+  const backend = await gatheringBackend(scope, undefined, readContext);
   return sessionIdentity(
     await queryBackendRead(
       backend,
@@ -233,7 +233,7 @@ export async function readScheduleDraftMembers(
   sessionId: string,
   readContext: AccountReadContext,
 ) {
-  const backend = await scopedBackend(scope, undefined, readContext);
+  const backend = await gatheringBackend(scope, undefined, readContext);
   const members = new Set<string>(),
     cursors = new Set<string>();
   let cursor: string | undefined;
@@ -267,7 +267,7 @@ export async function readScheduleHasFutureSessions(
   sessionId: string,
   readContext: AccountReadContext,
 ) {
-  const backend = await scopedBackend(scope, undefined, readContext);
+  const backend = await gatheringBackend(scope, undefined, readContext);
   const cursors = new Set<string>();
   let cursor: string | undefined;
   do {
@@ -313,12 +313,32 @@ export async function readScheduleHasFutureSessions(
 export async function readScheduleEditor(
   scope: ClientScope,
   sessionId: string,
-  signal?: AbortSignal,
+  readContext?: AccountReadContext,
   access: ScheduleAccess = "decide",
+  /** The known start lets an upcoming session read its edit projection in the same request. */
+  startsAt?: string,
 ) {
-  const backend = await scopedBackend(scope, signal);
-  const session = sessionIdentity(
-    await backend.call("session_get_v1", {
+  const backend = await gatheringBackend(scope, readContext?.signal, readContext);
+  const readProjection = () =>
+    backend
+      .call(
+        "management_state_get_v1",
+        managementStateRequest(
+          scope,
+          {
+            operation: "session_change_preview_v1",
+            key: { session_id: sessionId, scope: "single" },
+          },
+          { limit: 1 },
+        ),
+      )
+      .catch((error: unknown) => {
+        // Missing scheduling policy must not hide an independently readable session.
+        if (error instanceof BackendError && error.code === "POLICY_NOT_CONFIGURED") return null;
+        throw error;
+      });
+  const [source, early] = await Promise.all([
+    backend.call("session_get_v1", {
       client_api_version: 1,
       request_id: uuidv7(),
       org_id: scope.orgId,
@@ -328,24 +348,12 @@ export async function readScheduleEditor(
       include_title: true,
       include_series: true,
     }),
-    sessionId,
-  );
+    access !== "view" && Date.parse(startsAt ?? "") > Date.now() ? readProjection() : undefined,
+  ]);
+  const session = sessionIdentity(source, sessionId);
   if (access === "view" || Date.parse(session.starts_at) <= Date.now())
     return { session, resources: null };
-  const page = await backend
-    .call(
-      "management_state_get_v1",
-      managementStateRequest(
-        scope,
-        { operation: "session_change_preview_v1", key: { session_id: sessionId, scope: "single" } },
-        { limit: 1 },
-      ),
-    )
-    .catch((error: unknown) => {
-      // Missing scheduling policy must not hide an independently readable session.
-      if (error instanceof BackendError && error.code === "POLICY_NOT_CONFIGURED") return null;
-      throw error;
-    });
+  const page = early === undefined ? await readProjection() : early;
   if (!page) return { session, resources: null };
   const item = page.items[0];
   const versions = item?.versions.filter(
@@ -372,7 +380,7 @@ export async function readScheduleReplacements(
   replacesId: string,
   readContext?: AccountReadContext,
 ) {
-  const backend = await scopedBackend(scope, undefined, readContext);
+  const backend = await gatheringBackend(scope, undefined, readContext);
   const items: { id: string; version: number; state: SessionView["state"]; interval: Interval }[] =
     [];
   const ids = new Set<string>(),

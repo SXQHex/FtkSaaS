@@ -131,6 +131,7 @@ export async function singleSessionIntent(
 export async function previewScheduleProgram(
   sources: Sources,
   draft: ScheduleCreateDraft,
+  timezone = sources.center.timezone,
 ): Promise<ScheduleReview> {
   const value = createValues(sources, draft),
     temporal = await getTemporal();
@@ -140,7 +141,7 @@ export async function previewScheduleProgram(
   if (!weekdays.length || weekdays.some((day) => !Number.isSafeInteger(day) || day < 1 || day > 7))
     throw new Error("SCHEDULE_INVALID");
   const offsets = await programOffsetChoices({
-    timezone: sources.center.timezone,
+    timezone,
     startsOn: from.toString(),
     endsOn: until.toString(),
     time: draft.time,
@@ -152,6 +153,7 @@ export async function previewScheduleProgram(
     ...common(sources.scope),
     class_id: value.lesson.id,
     schedule: {
+      timezone,
       weekdays: weekdays as [number, ...number[]],
       local_start: temporal.PlainTime.from(draft.time).toString({ smallestUnit: "second" }),
       starts_on: from.toString(),

@@ -7,10 +7,11 @@ import { invalidateCachedFamilies } from "../../lib/cache-invalidation";
 import { useBlocker, useRouter, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Button } from "@ftksaas/ui/components/button";
+import { ReadRetryButton } from "../../components/read-retry-button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Card, CardContent } from "@ftksaas/ui/components/card";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
-import { BackendError, temporaryReadRetry } from "../../lib/backend";
+import { BackendError, keepsReadContent, temporaryReadRetry } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { getTemporal } from "../../lib/temporal";
 import type { Interval, SessionPatch } from "@ftksaas/api-contracts";
@@ -32,7 +33,7 @@ import {
   scheduleLocalDate,
   type ScheduleAccess,
 } from "./schedule-read";
-import { scheduleRangeQuery } from "./schedule-query";
+import { openScheduleEditor, scheduleRangeQuery } from "./schedule-query";
 import { scheduleCacheKeys, sessionScheduleFamilies } from "./schedule-cache";
 import { sessionDetailKeys } from "../session-detail/session-detail-query";
 import {
@@ -54,6 +55,7 @@ import {
 import {
   scheduleInterval,
   ScheduleTimeError,
+  sessionInTimeZone,
   useScheduleClock,
   type ScheduleOffsetRequest,
 } from "./schedule-time";
@@ -175,6 +177,7 @@ export function ScheduleContent({
         "schedule-range",
         "schedule-draft-members",
         "schedule-draft-series",
+        "schedule-editor",
         "schedule-group",
         "schedule-group-people",
         "schedule-group-rights",
@@ -241,11 +244,12 @@ export function ScheduleContent({
         controller.abort();
       };
     }
-    void readScheduleEditor(
+    void openScheduleEditor(
+      queries,
       { accountId: scope.accountId, orgId: scope.orgId, centerId: scope.centerId },
       initialSession!,
-      controller.signal,
       access,
+      displayTimeZone ?? source.center.timezone,
     )
       .then(async (editor) => {
         const draft = await scheduleSessionDraft(
@@ -299,6 +303,7 @@ export function ScheduleContent({
     accessLost,
     t,
     displayTimeZone,
+    queries,
   ]);
   const calendarOptions = scheduleRangeQuery(
     scope,
@@ -312,13 +317,18 @@ export function ScheduleContent({
   const calendar = useQuery({
     ...calendarOptions,
     enabled: Boolean(sources.data && range),
+    // Another room or instructor of the same week keeps the shown rows until its own rows arrive.
+    placeholderData: (previous, query) =>
+      query?.queryKey[4] === range?.starts_at && query?.queryKey[5] === range?.ends_at
+        ? previous
+        : undefined,
   });
   const hasFuture = useQuery({
     queryKey: [...scheduleCacheKeys.draftSeries(scope), firstDraft?.id],
     queryFn: ({ client, signal }) =>
       readScheduleHasFutureSessions(scope, firstDraft!.id, { client, signal }),
     enabled: Boolean(changesOpen && firstDraft && canDecide),
-    retry: false,
+    ...temporaryReadRetry,
   });
   const scopeToPreview = hasFuture.data ? changeScope : "single";
   const previewIds =
@@ -332,7 +342,7 @@ export function ScheduleContent({
       queryKey: [...scheduleCacheKeys.draftMembers(scope), id],
       queryFn: ({ client, signal }: { client: typeof queries; signal: AbortSignal }) =>
         readScheduleDraftMembers(scope, id, { client, signal }),
-      retry: false,
+      ...temporaryReadRetry,
     })),
   });
   const members = new Map(
@@ -446,7 +456,11 @@ export function ScheduleContent({
         const session = await readScheduleSession(scope, selected.session.id, false, undefined, {
           include_series: true,
         });
-        if (mounted.current) setSelected({ ...selected, session });
+        const shown = await sessionInTimeZone(
+          session,
+          displayTimeZone ?? sources.data!.center.timezone,
+        );
+        if (mounted.current) setSelected({ ...selected, session: shown });
       }
       if (!mounted.current) return;
       setCompletion({ message: completionMessage(intent), keepsPanel: awaitsReplacement });
@@ -550,12 +564,16 @@ export function ScheduleContent({
       return;
     }
     await perform(async () => {
-      const editor = await readScheduleEditor(scope, entry.item.id, undefined, access);
-      const draft = await scheduleSessionDraft(
-        editor.session,
-        editor.resources,
-        displayTimeZone ?? sources.data!.center.timezone,
+      const timezone = displayTimeZone ?? sources.data!.center.timezone;
+      const editor = await openScheduleEditor(
+        queries,
+        scope,
+        entry.item.id,
+        access,
+        timezone,
+        entry.item.starts_at,
       );
+      const draft = await scheduleSessionDraft(editor.session, editor.resources, timezone);
       if (!mounted.current) return;
       resetReview();
       setSelected(editor);
@@ -597,7 +615,7 @@ export function ScheduleContent({
         command.reset();
         await command.start(intent);
       } else {
-        const next = await previewScheduleProgram(fresh, createDraft);
+        const next = await previewScheduleProgram(fresh, createDraft, displayTimeZone);
         if (mounted.current) {
           setReview(next);
           setNotice(next.preview.blockers.length ? undefined : t(($) => $.schedule.previewReady));
@@ -781,7 +799,7 @@ export function ScheduleContent({
               ? t(($) => $.schedule.receiptPending)
               : notice;
   const source = sources.data;
-  if (!source || sources.isError)
+  if (!source || !keepsReadContent(sources))
     return (
       <Card>
         <CardContent>
@@ -792,14 +810,11 @@ export function ScheduleContent({
                 : t(($) => $.schedule.loadingSources)}
             </EmptyDescription>
             {sources.isError && (
-              <Button
-                variant="outline"
+              <ReadRetryButton
                 onPress={() => {
                   void sources.refetch();
                 }}
-              >
-                {t(($) => $.people.refresh)}
-              </Button>
+              />
             )}
           </Empty>
         </CardContent>
@@ -826,7 +841,7 @@ export function ScheduleContent({
     );
   // Background refreshes keep the last verified range on screen. Commands read
   // the current session again before their preview.
-  const ready = calendar.isSuccess;
+  const ready = keepsReadContent(calendar);
   const format = (value: string) =>
     displayDateTime({
       timeZone: source.center.timezone,
@@ -962,7 +977,9 @@ export function ScheduleContent({
         instructors={teachers}
         room={room}
         instructor={instructor}
-        state={calendar.isError ? "error" : ready ? "ready" : "loading"}
+        state={ready ? "ready" : calendar.isError ? "error" : "loading"}
+        failed={calendar.isError || sources.isError}
+        replacing={calendar.isPlaceholderData}
         refreshing={calendar.isFetching}
         locked={locked}
         pending={draftRows.length}
@@ -1026,7 +1043,8 @@ export function ScheduleContent({
           setChangesOpen(true);
         }}
         onRetry={() => {
-          void calendar.refetch();
+          if (calendar.isError) void calendar.refetch();
+          if (sources.isError) void sources.refetch();
         }}
       />
       <ScheduleCreateSheet
@@ -1198,11 +1216,13 @@ export function ScheduleContent({
                     scheduleCacheKeys.instructorSession(scope),
                   ]);
                   await calendar.refetch({ throwOnError: true });
-                  const fresh = await readScheduleEditor(
+                  const fresh = await openScheduleEditor(
+                    queries,
                     scope,
                     selected.session.id,
-                    undefined,
                     access,
+                    displayTimeZone ?? source.center.timezone,
+                    selected.session.starts_at,
                   );
                   if (mounted.current) setSelected(fresh);
                 }}

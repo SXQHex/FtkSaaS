@@ -5,9 +5,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { GroupStudentReservation, Interval, SessionView } from "@ftksaas/api-contracts";
-import { BackendError } from "../../lib/backend";
+import { BackendError, keepsReadContent, temporaryReadRetry } from "../../lib/backend";
 import { invalidateAndReadFirstPage } from "../../lib/cache-invalidation";
 import { Button } from "@ftksaas/ui/components/button";
+import { ReadRetryButton } from "../../components/read-retry-button";
 import { PendingButton } from "../../components/completion-notice";
 import { Input } from "@ftksaas/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
@@ -93,7 +94,7 @@ export function ScheduleRoster({
     queryKey: [...groupPeriod, cursors[page]],
     queryFn: (readContext) =>
       readGroupStudents(scope, classId, interval, "", cursors[page], readContext),
-    retry: false,
+    ...temporaryReadRetry,
   });
   async function refreshRoster() {
     await invalidateAndReadFirstPage({
@@ -125,13 +126,13 @@ export function ScheduleRoster({
         readContext,
       ),
     enabled: editing && query !== undefined,
-    retry: false,
+    ...temporaryReadRetry,
   });
   const rights = useQuery({
     queryKey: ["schedule-group-rights", scope.accountId, scope.orgId, scope.centerId, personId],
     queryFn: (readContext) => readProfileRights(scope, personId, undefined, readContext),
     enabled: editing && Boolean(personId),
-    retry: false,
+    ...temporaryReadRetry,
   });
   const sessions = useQuery({
     ...scheduleRangeQuery(scope, interval),
@@ -234,6 +235,8 @@ export function ScheduleRoster({
       setBusy(false);
     }
   }
+  const failedReads = [group, people, rights, sessions].filter((read) => read.isError);
+  const showsGroup = keepsReadContent(group);
   const groupNext = group.isError ? undefined : group.data?.next_cursor;
   const peopleNext = people.isError ? undefined : people.data?.next_cursor;
   function clearPersonSelection() {
@@ -263,40 +266,29 @@ export function ScheduleRoster({
           </p>
         )}
         {group.isPending && <p>{t(($) => $.scheduleRoster.loading)}</p>}
-        {(group.isError || people.isError || rights.isError || sessions.isError) && (
-          <Alert variant="destructive">
-            <AlertDescription>
-              {t(($) => $.scheduleRoster.readError)}
-              <Button
-                variant="outline"
-                isDisabled={locked}
-                onPress={() => {
-                  void group.refetch();
-                  if (query !== undefined) void people.refetch();
-                  if (personId) void rights.refetch();
-                  if (editing) void sessions.refetch();
-                }}
-              >
-                {t(($) => $.people.retry)}
-              </Button>
-            </AlertDescription>
-          </Alert>
+        {failedReads.length > 0 && (
+          <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+            <p role="status">{t(($) => $.scheduleRoster.readError)}</p>
+            <ReadRetryButton
+              isDisabled={locked || failedReads.some((read) => read.isFetching)}
+              onPress={() => {
+                for (const read of failedReads) void read.refetch();
+              }}
+            />
+          </div>
         )}
-        {!group.isError &&
-          page === 0 &&
-          group.data?.items.length === 0 &&
-          !group.data.next_cursor && (
-            <p
-              className={
-                editing
-                  ? undefined
-                  : "rounded-[0.625rem] border px-3 py-2.5 text-[0.8125rem] text-muted-foreground"
-              }
-            >
-              {t(($) => $.schedule.emptyRoster)}
-            </p>
-          )}
-        {!group.isError && Boolean(group.data?.items.length) && (
+        {showsGroup && page === 0 && group.data?.items.length === 0 && !group.data.next_cursor && (
+          <p
+            className={
+              editing
+                ? undefined
+                : "rounded-[0.625rem] border px-3 py-2.5 text-[0.8125rem] text-muted-foreground"
+            }
+          >
+            {t(($) => $.schedule.emptyRoster)}
+          </p>
+        )}
+        {showsGroup && Boolean(group.data?.items.length) && (
           <ItemGroup
             className={editing ? undefined : "gap-0 overflow-hidden rounded-[0.625rem] border"}
           >
@@ -326,7 +318,7 @@ export function ScheduleRoster({
                           <Button
                             size="sm"
                             variant="outline"
-                            isDisabled={locked}
+                            isDisabled={locked || group.isError}
                             onPress={() => {
                               setCursors([undefined]);
                               setPage(0);
@@ -352,7 +344,7 @@ export function ScheduleRoster({
             ))}
           </ItemGroup>
         )}
-        {!editing && !group.isError && group.data?.next_cursor && (
+        {!editing && showsGroup && group.data?.next_cursor && (
           <p className="text-xs text-muted-foreground">{t(($) => $.scheduleRoster.moreMembers)}</p>
         )}
         {editing && (

@@ -3,8 +3,8 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
-import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
-import { Button } from "@ftksaas/ui/components/button";
+import { keepsReadContent, temporaryReadRetry } from "../../lib/backend";
+import { ReadRetryButton } from "../../components/read-retry-button";
 import {
   Item,
   ItemGroup,
@@ -30,7 +30,7 @@ export function ScheduleReplacements({
   const query = useQuery({
     queryKey: ["schedule-replacements", scope.accountId, scope.orgId, scope.centerId, sessionId],
     queryFn: (readContext) => readScheduleReplacements(scope, sessionId, readContext),
-    retry: false,
+    ...temporaryReadRetry,
   });
   useEffect(() => {
     if (query.error) onAccessLost(query.error);
@@ -42,28 +42,26 @@ export function ScheduleReplacements({
   });
   return (
     <section className="flex flex-col gap-2" aria-label={t(($) => $.schedule.replacementHistory)}>
-      <h3 className="text-sm font-medium">{t(($) => $.schedule.replacementHistory)}</h3>
-      {query.isError ? (
-        <Alert variant="destructive">
-          <AlertDescription>
-            {t(($) => $.scheduleRoster.readError)}
-            <Button
-              variant="outline"
-              onPress={() => {
-                void query.refetch();
-              }}
-            >
-              {t(($) => $.people.retry)}
-            </Button>
-          </AlertDescription>
-        </Alert>
+      <div className="flex items-center gap-2">
+        <h3 className="text-sm font-medium">{t(($) => $.schedule.replacementHistory)}</h3>
+        {query.isError && (
+          <ReadRetryButton
+            isDisabled={query.isFetching}
+            onPress={() => {
+              void query.refetch();
+            }}
+          />
+        )}
+      </div>
+      {query.isError && !keepsReadContent(query) ? (
+        <p role="status">{t(($) => $.scheduleRoster.readError)}</p>
       ) : query.isPending ? (
         <p>{t(($) => $.products.historyLoading)}</p>
-      ) : query.data.length === 0 ? (
+      ) : query.data?.length === 0 ? (
         <p>{t(($) => $.schedule.noReplacements)}</p>
       ) : (
         <ItemGroup>
-          {query.data.map((row) => (
+          {query.data?.map((row) => (
             <Item key={row.id} role="listitem" variant="outline" size="sm">
               <ItemContent>
                 <ItemTitle>
