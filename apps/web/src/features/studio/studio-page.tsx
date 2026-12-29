@@ -32,6 +32,7 @@ import { StudioAvailabilityReader } from "./availability-reader";
 import { readStudioSnapshot, type StudioSnapshot } from "./management-snapshot";
 import { refreshStudioRooms, studioRoomsQuery } from "./studio-rooms-query";
 import { studioViewData } from "./studio-data";
+import { scheduleCacheKeys } from "../schedule/schedule-cache";
 import type { StudioScope } from "./studio";
 import { readInstructorProposals, saveInstructorProposals } from "./instructor-enrollment";
 import { NewInstructorPerson } from "./new-instructor-person";
@@ -250,6 +251,7 @@ function StudioContent({
     await invalidateCachedFamilies(queries, [
       ["studio", scope.accountId, scope.orgId, scope.centerId],
       ["schedule-sources", scope.accountId, scope.orgId, scope.centerId],
+      scheduleCacheKeys.availability(scope),
     ]);
     assertCurrent();
     // Several native commands use this snapshot as their mandatory result.

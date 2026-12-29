@@ -6351,6 +6351,12 @@ export default interface Resources {
         "warning": "Uyarı"
       },
       "instructor": "Eğitmen",
+      "instructorConflicts": "{{count}} seans uygunluk, izin ya da kapanış dışında" | "{{count}} seans uygunluk, izin ya da kapanış dışında",
+      "instructorLoad": {
+        "day": "Bu gün {{count}} seans, {{hours}} sa {{minutes}} dk" | "Bu gün {{count}} seans, {{hours}} sa {{minutes}} dk",
+        "week": "Bu hafta {{count}} seans, {{hours}} sa {{minutes}} dk" | "Bu hafta {{count}} seans, {{hours}} sa {{minutes}} dk"
+      },
+      "instructorNoConflict": "Uygunluk ve izinlerle çakışma yok",
       "instructorReasons": {
         "availability": "Uygunluk değişti",
         "handover": "Eğitmen devri",
@@ -6360,7 +6366,7 @@ export default interface Resources {
       "invalid": "Gerekli alanları ve tarih/saat seçimlerini kontrol et.",
       "invalidMove": "Seans buraya taşınamaz.",
       "keepEditing": "Düzenlemeye devam et",
-      "keyboardHint": "Sürükleyerek taşı, alt kenardan süreyi değiştir. Klavyeyle açıp panelden düzenle.",
+      "keyboardHint": "Alt kenardan çekerek süreyi değiştir. Klavyede Shift + ok tuşları seansı taşır.",
       "loading": "Program yükleniyor…",
       "loadingSources": "Merkez ve program kaynakları yükleniyor…",
       "minutes": "Dakika",
@@ -6456,6 +6462,10 @@ export default interface Resources {
       "timezoneNote": "Saatler {{timezone}} saat dilimindedir.",
       "title": "Ders programı",
       "today": "Bugün",
+      "unavailable": {
+        "closure": "Kapalı",
+        "leave": "İzinli"
+      },
       "undo": "Geri al",
       "unknown": "Bilgi okunamadı",
       "unsaved": "Kaydedilmemiş değişiklikler",
