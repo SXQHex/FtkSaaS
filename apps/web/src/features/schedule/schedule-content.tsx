@@ -43,6 +43,7 @@ import {
   scheduleSessionDraft,
   scheduleSessionPanel,
   scheduleImpact,
+  scheduleWarnings,
 } from "./schedule-presentation";
 import {
   singleSessionIntent,
@@ -728,20 +729,21 @@ export function ScheduleContent({
       }
       if (!mounted.current) return;
       setReview(next);
-      if (mode === "cancel") {
-        const { blockers, effects } = next.preview;
-        if (blockers.length) return;
-        // The person confirmed the effect on screen; anything the preview adds needs a new look.
-        const shown =
-          effects.filter(({ entity }) => entity.type === "reservations").length ===
-            members.get(selected.session.id) &&
-          !effects.some(({ entity }) => entity.type === "waitlist_entries");
-        if (!shown) return setNotice(t(($) => $.schedule.cancelChanged));
-        command.reset();
-        await command.start(scheduleApplyIntent(next));
-        return;
-      }
-      setNotice(next.preview.blockers.length ? undefined : t(($) => $.schedule.previewReady));
+      const { blockers, effects, sessions = [], notify_member_count: notified = 0 } = next.preview;
+      if (blockers.length) return;
+      // The person confirmed the effect on screen; anything the preview adds needs a new look.
+      const count = members.get(selected.session.id);
+      const shown =
+        count !== undefined &&
+        (mode === "cancel"
+          ? effects.filter(({ entity }) => entity.type === "reservations").length === count &&
+            !effects.some(({ entity }) => entity.type === "waitlist_entries")
+          : sessions.length === 1 &&
+            !scheduleWarnings(next.preview, t).length &&
+            (!sessionDraft.notify || notified <= count));
+      if (!shown) return setNotice(t(($) => $.schedule.effectChanged));
+      command.reset();
+      await command.start(scheduleApplyIntent(next));
     });
   }
   const failDraftPreview = useEffectEvent(handle);

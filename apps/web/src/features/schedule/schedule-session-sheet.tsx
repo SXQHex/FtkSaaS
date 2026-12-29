@@ -1057,17 +1057,15 @@ export function ScheduleSessionSheet({
                     </PendingButton>
                   ) : (
                     <PendingButton
-                      type="submit"
+                      type={onApply ? "button" : "submit"}
                       form="schedule-session"
-                      pending={submitting}
-                      isDisabled={disabled || !onPreview}
+                      pending={submitting || applying}
+                      onPress={onApply}
+                      isDisabled={disabled || (!onApply && !onPreview)}
                     >
-                      {t(($) => $.schedule.previewEffect)}
-                    </PendingButton>
-                  )}
-                  {onApply && !cancelling && (
-                    <PendingButton pending={applying} onPress={onApply} isDisabled={disabled}>
-                      {t(($) => $.schedule.apply)}
+                      {onApply && !submitting && !applying
+                        ? t(($) => $.schedule.apply)
+                        : t(($) => $.schedule.saveChange)}
                     </PendingButton>
                   )}
                 </>

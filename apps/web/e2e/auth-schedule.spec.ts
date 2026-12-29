@@ -115,6 +115,8 @@ async function scheduleFixture(
   const saleId = "019a7b00-0000-7000-8000-000000000086",
     reservationId = "019a7b00-0000-7000-8000-000000000087";
   const groupKeys = new Set<string>();
+  /** Extra facts the next change previews report. */
+  const previewEffect: { notify_member_count?: number } = {};
   /** People holding an active seat, for panels that count them. */
   const roster: string[] = [];
   const changes: Record<string, unknown>[] = [];
@@ -162,6 +164,7 @@ async function scheduleFixture(
       };
       return send({
         ...reviewed,
+        ...previewEffect,
         scope_hash: "synthetic",
         expires_at: "2099-01-01T00:00:00Z",
         blockers: [],
@@ -626,6 +629,7 @@ async function scheduleFixture(
     reads,
     fixture,
     roster,
+    previewEffect,
     group,
     changes,
     previews,
@@ -1001,7 +1005,9 @@ test("upcoming session keeps target summary actions and supports keyboard draft 
     panel.getByRole("button", { name: "Seans sayfasını aç", exact: true }),
   ).toBeVisible();
   await activate(footer.getByRole("button", { name: "Seansı düzenle", exact: true }));
-  await expect(panel.getByRole("button", { name: "Etkiyi önizle", exact: true })).toBeVisible();
+  await expect(
+    panel.getByRole("button", { name: "Değişikliği kaydet", exact: true }),
+  ).toBeVisible();
   const dayField = panel.locator('[data-slot="field"]:has(#schedule-session-day)');
   await expect(dayField).toHaveCSS("row-gap", "4px");
   const timingGrid = panel.locator('[data-slot="field-group"].grid:has(#schedule-session-time)');
@@ -1074,7 +1080,9 @@ test("elapsed planned session opens a read-only summary by keyboard or touch", a
 
   await page.goto(`${scheduleUrl}?session=${state.session!.id}&action=edit`);
   await expect(panel.getByText("Geçmiş seans değiştirilemez.", { exact: true })).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Etkiyi önizle", exact: true })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "Değişikliği kaydet", exact: true })).toHaveCount(
+    0,
+  );
   expect(state.reads).not.toContain("editor-policy-rejection");
 });
 
@@ -1345,10 +1353,12 @@ test("managed session edits invalidate the old review and apply the newly review
   const state = await scheduleFixture(page, { withSession: true, managed: true });
   await activate(page.getByText("Sentetik program seansı", { exact: true }));
   const panel = page.getByRole("dialog");
+  // More people to notify than the panel counted, so the save waits for a second look.
+  state.previewEffect.notify_member_count = 3;
   await activate(panel.getByRole("button", { name: "Seansı düzenle", exact: true }));
   const notify = panel.getByRole("switch", { name: "Üyelere bildirim gönder", exact: true });
   await expect(notify).toBeChecked();
-  const preview = panel.getByRole("button", { name: "Etkiyi önizle", exact: true });
+  const preview = panel.getByRole("button", { name: "Değişikliği kaydet", exact: true });
   const capacity = panel.locator("#schedule-session-capacity");
   const reason = panel.locator("#schedule-session-reason");
   await expect(preview).toBeDisabled();
@@ -1365,12 +1375,12 @@ test("managed session edits invalidate the old review and apply the newly review
   await panel.locator("#schedule-session-capacity").fill("13");
   await panel.locator("#schedule-session-reason").fill("Kontrollü kapasite düzenlemesi");
   await expect(preview).toBeEnabled();
-  await activate(panel.getByRole("button", { name: "Etkiyi önizle", exact: true }));
+  await activate(panel.getByRole("button", { name: "Değişikliği kaydet", exact: true }));
   await expect(panel.getByRole("button", { name: "Onayla ve uygula", exact: true })).toBeVisible();
   expect(state.changes).toHaveLength(0);
   await panel.locator("#schedule-session-capacity").fill("14");
   await expect(panel.getByRole("button", { name: "Onayla ve uygula", exact: true })).toHaveCount(0);
-  await activate(panel.getByRole("button", { name: "Etkiyi önizle", exact: true }));
+  await activate(panel.getByRole("button", { name: "Değişikliği kaydet", exact: true }));
   const apply = panel.getByRole("button", { name: "Onayla ve uygula", exact: true });
   await expect(apply).toBeVisible();
   expect(state.previews[1]).toMatchObject({ scope: "single", notify_members: true });
@@ -1378,8 +1388,7 @@ test("managed session edits invalidate the old review and apply the newly review
   await expect(notify).not.toBeChecked();
   await expect(apply).toHaveCount(0);
   expect(state.changes).toHaveLength(0);
-  await activate(panel.getByRole("button", { name: "Etkiyi önizle", exact: true }));
-  await activate(panel.getByRole("button", { name: "Onayla ve uygula", exact: true }));
+  await activate(panel.getByRole("button", { name: "Değişikliği kaydet", exact: true }));
   await expectCompletion(page, "Yalnız {{date}} seansı değişti", panel);
   expect(state.changes).toHaveLength(1);
   expect(state.previews[2]).toMatchObject({
@@ -1756,11 +1765,10 @@ test("a partnered session shows and edits separate leader and follower limits", 
   await follower.blur();
   await expect(follower).toHaveAccessibleDescription(common.schedule.categoryCapacityInvalid);
   await panel.locator("#schedule-session-reason").fill("Takipçi yeri artıyor");
-  const preview = panel.getByRole("button", { name: "Etkiyi önizle", exact: true });
+  const preview = panel.getByRole("button", { name: "Değişikliği kaydet", exact: true });
   await expect(preview).toBeDisabled();
   await follower.fill("6");
   await activate(preview);
-  await activate(panel.getByRole("button", { name: "Onayla ve uygula", exact: true }));
   await expectCompletion(page, "Yalnız {{date}} seansı değişti", panel);
   expect(state.previews).toHaveLength(1);
   expect(state.previews[0]!.patch).toEqual({
@@ -1779,12 +1787,12 @@ test("an empty partnered session without role limits can be given them", async (
     panel.getByText("Boş bırakırsan toplam 12 kişilik kontenjan korunur.", { exact: true }),
   ).toBeVisible();
   await panel.locator("#schedule-session-reason").fill("Roller ayrılıyor");
-  const preview = panel.getByRole("button", { name: "Etkiyi önizle", exact: true });
+  const preview = panel.getByRole("button", { name: "Değişikliği kaydet", exact: true });
   await panel.getByLabel(common.schedule.capacityCategories.leader, { exact: true }).fill("4");
   await expect(preview).toBeDisabled();
   await panel.getByLabel(common.schedule.capacityCategories.follower, { exact: true }).fill("5");
   await activate(preview);
-  await expect(panel.getByRole("button", { name: "Onayla ve uygula", exact: true })).toBeVisible();
+  await expectCompletion(page, "Yalnız {{date}} seansı değişti", panel);
   expect(state.previews[0]!.patch).toEqual({
     capacity: { total: 9, categories: { leader: 4, follower: 5 } },
   });
@@ -2072,7 +2080,7 @@ test("time and instructor changes apply an explicitly reviewed future scope and 
   await duration.selectOption("45");
   await activate(panel.locator('input[value="this_and_future"]'), "Space");
   await panel.locator("#schedule-session-reason").fill("Kontrollü ileri oluşum saat düzenlemesi");
-  await activate(panel.getByRole("button", { name: "Etkiyi önizle", exact: true }));
+  await activate(panel.getByRole("button", { name: "Değişikliği kaydet", exact: true }));
   expect(f.changes).toHaveLength(0);
   await activate(panel.getByRole("button", { name: "Onayla ve uygula", exact: true }));
   await expectCompletion(page, "Bu ve sonraki seanslar güncellendi", panel);
@@ -2090,7 +2098,7 @@ test("time and instructor changes apply an explicitly reviewed future scope and 
   await panel.locator("#schedule-session-instructor").selectOption(nextInstructor);
   await activate(panel.locator('input[value="this_and_future"]'), "Space");
   await panel.locator("#schedule-session-reason").fill("Kontrollü ileri oluşum eğitmen değişimi");
-  await activate(panel.getByRole("button", { name: "Etkiyi önizle", exact: true }));
+  await activate(panel.getByRole("button", { name: "Değişikliği kaydet", exact: true }));
   expect(f.changes).toHaveLength(1);
   await activate(panel.getByRole("button", { name: "Onayla ve uygula", exact: true }));
   await expectCompletion(page, "Bu ve sonraki seanslar güncellendi", panel);
@@ -2258,9 +2266,11 @@ async function verifyNativeScheduleScope(page: Page, scenario: "single" | "this_
     await activate(panel.locator(`input[value="${changeScope}"]`), "Space");
     await panel.locator("#schedule-session-reason").fill("Sentetik seans saati düzeltmesi");
     const previous = f.changes.length;
-    await activate(panel.getByRole("button", { name: "Etkiyi önizle", exact: true }));
-    expect(f.changes).toHaveLength(previous);
-    await activate(panel.getByRole("button", { name: "Onayla ve uygula", exact: true }));
+    await activate(panel.getByRole("button", { name: "Değişikliği kaydet", exact: true }));
+    if (changeScope === "this_and_future") {
+      expect(f.changes).toHaveLength(previous);
+      await activate(panel.getByRole("button", { name: "Onayla ve uygula", exact: true }));
+    }
     await expectCompletion(
       page,
       changeScope === "single"
@@ -2354,8 +2364,7 @@ test("staff with schedule management move one session without a capacity or canc
   await expect(panel.locator("#schedule-session-capacity")).toHaveCount(0);
   await panel.getByLabel("Başlangıç", { exact: true }).fill("10:00");
   await panel.locator("#schedule-session-reason").fill("Eğitmenin isteği");
-  await activate(panel.getByRole("button", { name: "Etkiyi önizle", exact: true }));
-  await activate(panel.getByRole("button", { name: "Onayla ve uygula", exact: true }));
+  await activate(panel.getByRole("button", { name: "Değişikliği kaydet", exact: true }));
   await expectCompletion(page, "Yalnız {{date}} seansı değişti", panel);
   expect(state.previews).toHaveLength(1);
   expect(state.previews[0]).toMatchObject({ scope: "single" });

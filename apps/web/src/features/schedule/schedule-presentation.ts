@@ -293,6 +293,31 @@ export function scheduleSessionPanel(
   };
 }
 
+/** Conditions the server allows but the person should see before a change is applied. */
+export function scheduleWarnings(review: Preview | undefined, t: TFunction): ScheduleFact[] {
+  const sessions = review?.sessions ?? [];
+  const room = sessions.find((item) => item.room_warning)?.room_warning;
+  const label = t(($) => $.schedule.impact.warning);
+  return [
+    ...(room
+      ? [
+          {
+            label,
+            value: t(($) => $.schedule.impact.roomSmall),
+            detail: t(($) => $.schedule.impact.roomSmallDetail, {
+              room: room.room_capacity,
+              total: room.total,
+              held: room.held,
+            }),
+          },
+        ]
+      : []),
+    ...(sessions.some((item) => item.outside_weekly_hours?.length)
+      ? [{ label, value: t(($) => $.schedule.impact.outsideHours) }]
+      : []),
+  ];
+}
+
 /** What the open form changes, shown before the preview; the preview then supplies exact counts. */
 export function scheduleImpact(
   {
@@ -410,6 +435,7 @@ export function scheduleImpact(
         review?.notify_member_count ?? (future ? undefined : members),
         t(($) => $.schedule.notificationDescription),
       ),
+      ...scheduleWarnings(review, t),
     ];
   if (mode !== "edit") return [];
   const time = createDisplayDateTimeFormat({
@@ -459,6 +485,7 @@ export function scheduleImpact(
         ? t(($) => $.schedule.impact.membersMoveFuture)
         : t(($) => $.schedule.impact.membersMove),
     },
+    ...scheduleWarnings(review, t),
   ];
 }
 
