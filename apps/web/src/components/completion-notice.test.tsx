@@ -104,6 +104,28 @@ it("özel içerik gizlenince bildirimi siler ve geri getirmez", () => {
   expect(screen.queryByText("Sentetik kişi kaydedildi")).toBeNull();
 });
 
+it("art arda gelen aynı sonuçta tek bildirim durur ve süre baştan başlar", () => {
+  render(<CompletionNotice hidden={false} />);
+  act(() => showCompletionNotice("Kaydedildi"));
+  act(() => void vi.advanceTimersByTime(2_000));
+  act(() => showCompletionNotice("Kaydedildi"));
+  act(() => void vi.advanceTimersByTime(0));
+  expect(screen.getAllByRole("status")).toHaveLength(1);
+  act(() => void vi.advanceTimersByTime(2_599));
+  expect(screen.getByRole("status")).toBeVisible();
+});
+
+it("kapanmakta olan bildirimin ardından geleni kaybetmez", () => {
+  render(<CompletionNotice hidden={false} />);
+  act(() => showCompletionNotice("Birinci"));
+  act(() => void vi.advanceTimersByTime(0));
+  act(() => void vi.advanceTimersByTime(2_600));
+  act(() => showCompletionNotice("İkinci"));
+  act(() => void vi.advanceTimersByTime(0));
+  act(() => void vi.advanceTimersByTime(1_000));
+  expect(screen.getByRole("status")).toHaveTextContent("İkinci");
+});
+
 it("başarısız sonucu başarı işaretiyle göstermez", () => {
   render(<CompletionNotice hidden={false} />);
   act(() => showCompletionNotice("Adres kopyalanamadı", "error"));

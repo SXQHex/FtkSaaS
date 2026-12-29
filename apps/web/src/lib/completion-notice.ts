@@ -3,14 +3,26 @@ import { toast } from "@ftksaas/ui/components/sonner";
 
 const NOTICE_MS = 2_600;
 
+/** Ekrandaki bildirim; kapanmaya başlayınca boşalır, çünkü kapanan bildirim güncellenirse kaybolur. */
+let current: string | number | undefined;
+const forget = () => {
+  current = undefined;
+};
+
 export function clearCompletionNotice() {
+  forget();
   toast.dismiss();
 }
 
 /** Uygulamanın tek sonuç bildirimi; yenisi öncekinin yerine geçer. Süre ve görünüm burada belirlenir. */
 export function showCompletionNotice(text: string, type: "success" | "info" | "error" = "success") {
-  clearCompletionNotice();
-  toast[type](createElement("span", { role: "status" }, text), { duration: NOTICE_MS });
+  // Yeni anahtar, aynı metnin de yeniden duyurulmasını sağlar.
+  current = toast[type](createElement("span", { key: performance.now(), role: "status" }, text), {
+    id: current,
+    duration: NOTICE_MS,
+    onAutoClose: forget,
+    onDismiss: forget,
+  });
 }
 
 /**
