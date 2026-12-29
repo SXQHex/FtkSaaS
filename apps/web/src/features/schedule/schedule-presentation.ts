@@ -175,30 +175,7 @@ export function scheduleSessionPanel(
           }),
         }
       : undefined;
-  const categoryFacts = limitedCategories(session.capacity.categories).map(
-    (category): ScheduleFact => {
-      const limit = categoryCount(session.capacity.categories, category)!;
-      const held = categoryCount(session.capacity.category_held, category) ?? 0;
-      const free = categoryCount(session.capacity.category_remaining, category) ?? limit - held;
-      return {
-        label: t(($) => $.schedule.capacityCategories[category]),
-        value: t(($) => $.schedule.occupancy, { reserved: held, capacity: limit }),
-        detail:
-          free > 0 ? t(($) => $.schedule.freeSeats, { count: free }) : t(($) => $.schedule.full),
-      };
-    },
-  );
-  if (totalBinds(session.capacity))
-    categoryFacts.push({
-      label: t(($) => $.sessionDetail.totalLimit),
-      value: t(($) => $.schedule.occupancy, {
-        reserved: session.capacity.held,
-        capacity: session.capacity.total,
-      }),
-      detail: session.capacity.remaining
-        ? t(($) => $.schedule.freeSeats, { count: session.capacity.remaining })
-        : t(($) => $.schedule.full),
-    });
+  const seatFacts = capacityFacts(session.capacity, t);
   const unknown = t(($) => $.schedule.unknown);
   const discipline =
     sources.resources.disciplines.find((item) => item.id === session.discipline_id)?.name ??
@@ -240,20 +217,7 @@ export function scheduleSessionPanel(
         ...(seriesBadge ? [seriesBadge] : []),
       ],
       facts: [
-        ...(categoryFacts.length
-          ? categoryFacts
-          : [
-              {
-                label: t(($) => $.sessionDetail.capacity),
-                value: t(($) => $.schedule.occupancy, {
-                  reserved: session.capacity.held,
-                  capacity: session.capacity.total,
-                }),
-                detail: session.capacity.remaining
-                  ? t(($) => $.schedule.freeSeats, { count: session.capacity.remaining })
-                  : t(($) => $.schedule.full),
-              },
-            ]),
+        ...seatFacts,
         {
           label: t(($) => $.schedule.instructor),
           value: teachers || unknown,
@@ -288,17 +252,7 @@ export function scheduleSessionPanel(
       },
       { label: t(($) => $.schedule.room), value: rooms || unknown },
       { label: t(($) => $.schedule.instructor), value: teachers || unknown },
-      ...(categoryFacts.length
-        ? categoryFacts
-        : [
-            {
-              label: t(($) => $.schedule.capacity),
-              value: t(($) => $.schedule.occupancy, {
-                reserved: session.capacity.held,
-                capacity: session.capacity.total,
-              }),
-            },
-          ]),
+      ...seatFacts,
       ...(seriesFact ? [seriesFact] : []),
     ],
     roster: null,
@@ -306,6 +260,34 @@ export function scheduleSessionPanel(
   };
 }
 
+/** Role limits when the session has them, otherwise the total; both only where the total still decides. */
+export function capacityFacts(capacity: SessionView["capacity"], t: TFunction): ScheduleFact[] {
+  const fact = (label: string, reserved: number, limit: number, free: number) => ({
+    label,
+    value: t(($) => $.schedule.occupancy, { reserved, capacity: limit }),
+    detail: free > 0 ? t(($) => $.schedule.freeSeats, { count: free }) : t(($) => $.schedule.full),
+  });
+  const facts = limitedCategories(capacity.categories).map((category) => {
+    const limit = categoryCount(capacity.categories, category)!;
+    const held = categoryCount(capacity.category_held, category) ?? 0;
+    return fact(
+      t(($) => $.schedule.capacityCategories[category]),
+      held,
+      limit,
+      categoryCount(capacity.category_remaining, category) ?? limit - held,
+    );
+  });
+  if (!facts.length || totalBinds(capacity))
+    facts.push(
+      fact(
+        facts.length ? t(($) => $.sessionDetail.totalLimit) : t(($) => $.sessionDetail.capacity),
+        capacity.held,
+        capacity.total,
+        capacity.remaining,
+      ),
+    );
+  return facts;
+}
 /** Conditions the server allows but the person should see before a change is applied. */
 export function scheduleWarnings(review: Preview | undefined, t: TFunction): ScheduleFact[] {
   const sessions = review?.sessions ?? [];

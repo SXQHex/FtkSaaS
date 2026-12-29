@@ -32,7 +32,8 @@ import { useCompletion } from "@/lib/completion-notice";
 import { readScheduleSession } from "./schedule-read";
 import { scheduleRangeQuery } from "./schedule-query";
 import { invalidateMemberReservationViews } from "../member-reservations/member-reservations-query";
-import { scheduleBackendError } from "./schedule-presentation";
+import { FactList } from "./schedule-session-sheet";
+import { capacityFacts, scheduleBackendError } from "./schedule-presentation";
 import {
   readGroupStudents,
   priorityIntent,
@@ -184,9 +185,8 @@ export function ScheduleRoster({
           : [],
       ) ?? [])
     : [];
-  const categories = limitedCategories(
-    targets.find((row) => row.id === sessionId)?.capacity.categories,
-  );
+  const target = targets.find((row) => row.id === sessionId);
+  const categories = limitedCategories(target?.capacity.categories);
   const selectedPerson = !people.isError
     ? people.data?.items.find((row) => row.id === personId)
     : undefined;
@@ -204,7 +204,6 @@ export function ScheduleRoster({
     setError(undefined);
     try {
       const sale = sales.find((row) => row.sale_id === saleId);
-      const target = targets.find((row) => row.id === sessionId);
       if (!selectedPerson || !sale || !target) throw new Error("SCHEDULE_GROUP_SOURCE_UNAVAILABLE");
       const fresh = await readScheduleSession(scope, sessionId);
       if (
@@ -484,6 +483,7 @@ export function ScheduleRoster({
                   ))}
                 </NativeSelect>
               </Field>
+              {target && <FactList facts={capacityFacts(target.capacity, t)} />}
               {categories.length > 0 && (
                 <Field>
                   <FieldLabel htmlFor="group-category">
@@ -517,7 +517,7 @@ export function ScheduleRoster({
                 locked ||
                 !selectedPerson ||
                 !saleId ||
-                !targets.some((row) => row.id === sessionId) ||
+                !target ||
                 (categories.length > 0 && !category)
               }
               onPress={() => {

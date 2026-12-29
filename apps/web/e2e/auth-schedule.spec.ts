@@ -1809,6 +1809,12 @@ test("the fixed group of a partnered session needs an explicit leader or followe
   await panel.locator("#group-sale").selectOption(state.saleId);
   const add = panel.getByRole("button", { name: "Üye ekle", exact: true });
   await expect(add).toBeDisabled();
+  await expect(panel.getByRole("listitem").filter({ hasText: "Lider kontenjanı" })).toContainText(
+    "2 / 7",
+  );
+  await expect(panel.getByRole("listitem").filter({ hasText: "Takipçi kontenjanı" })).toContainText(
+    "0 / 5",
+  );
   await panel.getByLabel("Kategori", { exact: true }).selectOption({ label: "Takipçi" });
   await activate(add);
   await expectCompletion(page, "{{name}} sabit gruba eklendi");
