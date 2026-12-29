@@ -1129,6 +1129,32 @@ test("a weekly series is previewed, saved and reread in the account time zone, n
   );
 });
 
+test("a single session shows its resulting time before it is created", async ({ page }) => {
+  const state = await scheduleFixture(page, {
+    verifiedInstructor: true,
+    accountTimezone: "America/New_York",
+  });
+  await activate(page.getByRole("button", { name: "Seans ekle", exact: true }));
+  const panel = page.getByRole("dialog");
+  const result = panel.getByRole("region", { name: "Oluşacak seanslar", exact: true });
+  await expect(result).toHaveCount(0);
+  await panel.locator("#schedule-create-class").selectOption(I.lesson);
+  await panel.locator("#schedule-create-room").selectOption(I.room);
+  await expect(
+    panel.locator('[data-slot="field"]:has(> div > [for="schedule-create-capacity"])'),
+  ).toContainText("Oda sınırı 20");
+  await panel.locator("#schedule-create-duration").fill("90");
+  await panel.locator("#schedule-create-date").fill("2027-03-14");
+  // New York jumps from 02:00 to 03:00 that night, so 90 minutes end at 04:00 on the clock.
+  await panel.locator("#schedule-create-time").fill("01:30");
+  await expect(result).toContainText("Paz 14 Mar 2027 01:30 - 04:00");
+  await expect(result).toContainText("Ana salon");
+  await panel.locator("#schedule-create-time").fill("02:30");
+  await expect(result).toHaveCount(0);
+  expect((await scanAccessibility(page, "schedule-create-single")).violations).toEqual([]);
+  expect(state.writes).toEqual([]);
+});
+
 test("upcoming session keeps target summary actions and supports keyboard draft moves", async ({
   page,
 }) => {

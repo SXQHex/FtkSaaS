@@ -115,6 +115,10 @@ export function ScheduleCreateSheet({
   const [showPartnerErrors, setShowPartnerErrors] = useState(false);
   const selectedClass = classes.find((lesson) => lesson.id === draft.classId);
   const selectedRoom = rooms.find((room) => room.id === draft.roomId);
+  const roomLimit =
+    selectedRoom?.capacity == null
+      ? undefined
+      : t(($) => $.schedule.roomLimit, { capacity: selectedRoom.capacity });
   const paired =
     canRepeat &&
     selectedClass?.paired === true &&
@@ -221,7 +225,7 @@ export function ScheduleCreateSheet({
                   <ToggleGroupItem id="single">{t(($) => $.schedule.single)}</ToggleGroupItem>
                   <ToggleGroupItem id="weekly">{t(($) => $.schedule.weekly)}</ToggleGroupItem>
                 </ToggleGroup>
-                <FieldDescription>
+                <FieldDescription variant="hint">
                   {draft.mode === "weekly"
                     ? t(($) => $.schedule.seriesHint)
                     : t(($) => $.schedule.singleHint)}
@@ -301,14 +305,7 @@ export function ScheduleCreateSheet({
                 </NativeSelect>
               </Field>
               <Field>
-                <HintedLabel
-                  htmlFor="schedule-create-room"
-                  hint={
-                    selectedRoom?.capacity == null
-                      ? undefined
-                      : t(($) => $.schedule.roomLimit, { capacity: selectedRoom.capacity })
-                  }
-                >
+                <HintedLabel htmlFor="schedule-create-room" hint={paired ? roomLimit : undefined}>
                   {t(($) => $.schedule.room)}
                 </HintedLabel>
                 <NativeSelect
@@ -327,37 +324,11 @@ export function ScheduleCreateSheet({
                   ))}
                 </NativeSelect>
               </Field>
-              {draft.mode === "single" && (
-                <Field>
-                  <FieldLabel htmlFor="schedule-create-format">
-                    {t(($) => $.schedule.format)}
-                  </FieldLabel>
-                  <NativeSelect
-                    id="schedule-create-format"
-                    name="format"
-                    required
-                    value={draft.format ?? ""}
-                    disabled={locked || !onDraft}
-                    onChange={(event) => {
-                      const format = event.target.value;
-                      if (format === "group" || format === "private") set("format", format);
-                    }}
-                  >
-                    <NativeSelectOption value="">{t(($) => $.schedule.choose)}</NativeSelectOption>
-                    <NativeSelectOption value="group">
-                      {t(($) => $.schedule.formats.group)}
-                    </NativeSelectOption>
-                    <NativeSelectOption value="private">
-                      {t(($) => $.schedule.formats.private)}
-                    </NativeSelectOption>
-                  </NativeSelect>
-                </Field>
-              )}
               {!paired && (
                 <Field>
-                  <FieldLabel htmlFor="schedule-create-capacity">
+                  <HintedLabel htmlFor="schedule-create-capacity" hint={roomLimit}>
                     {t(($) => $.sessionDetail.capacity)}
-                  </FieldLabel>
+                  </HintedLabel>
                   <Input
                     id="schedule-create-capacity"
                     name="capacity"
@@ -370,7 +341,7 @@ export function ScheduleCreateSheet({
                     onChange={(event) => set("capacity", event.target.value)}
                   />
                   {!canRepeat && (
-                    <FieldDescription id="schedule-create-capacity-hint">
+                    <FieldDescription variant="hint" id="schedule-create-capacity-hint">
                       {t(($) => $.schedule.capacityLimitHint)}
                     </FieldDescription>
                   )}
@@ -481,12 +452,38 @@ export function ScheduleCreateSheet({
                   disabled={locked || !onDraft}
                   onChange={(event) => set("duration", event.target.value)}
                 />
-                <FieldDescription id="schedule-create-duration-hint">
+                <FieldDescription variant="hint" id="schedule-create-duration-hint">
                   {draft.mode === "weekly"
                     ? t(($) => $.schedule.seriesDurationHint)
                     : t(($) => $.schedule.minutes)}
                 </FieldDescription>
               </Field>
+              {draft.mode === "single" && (
+                <Field>
+                  <FieldLabel htmlFor="schedule-create-format">
+                    {t(($) => $.schedule.format)}
+                  </FieldLabel>
+                  <NativeSelect
+                    id="schedule-create-format"
+                    name="format"
+                    required
+                    value={draft.format ?? ""}
+                    disabled={locked || !onDraft}
+                    onChange={(event) => {
+                      const format = event.target.value;
+                      if (format === "group" || format === "private") set("format", format);
+                    }}
+                  >
+                    <NativeSelectOption value="">{t(($) => $.schedule.choose)}</NativeSelectOption>
+                    <NativeSelectOption value="group">
+                      {t(($) => $.schedule.formats.group)}
+                    </NativeSelectOption>
+                    <NativeSelectOption value="private">
+                      {t(($) => $.schedule.formats.private)}
+                    </NativeSelectOption>
+                  </NativeSelect>
+                </Field>
+              )}
               {draft.mode === "weekly" && (
                 <Field>
                   <FieldLabel htmlFor="schedule-create-weeks">
@@ -502,7 +499,7 @@ export function ScheduleCreateSheet({
                     disabled={locked || !onDraft}
                     onChange={(event) => set("weeks", event.target.value)}
                   />
-                  <FieldDescription>{t(($) => $.schedule.weeks)}</FieldDescription>
+                  <FieldDescription variant="hint">{t(($) => $.schedule.weeks)}</FieldDescription>
                 </Field>
               )}
             </FieldGroup>
@@ -551,7 +548,9 @@ export function ScheduleCreateSheet({
                     </NativeSelectOption>
                   ))}
                 </NativeSelect>
-                <FieldDescription>{t(($) => $.schedule.offsetHint)}</FieldDescription>
+                <FieldDescription variant="hint">
+                  {t(($) => $.schedule.offsetHint)}
+                </FieldDescription>
               </Field>
             ))}
             {offsetRequests.length === 0 && offsetChoices.length > 0 && (
@@ -574,7 +573,9 @@ export function ScheduleCreateSheet({
                     </NativeSelectOption>
                   ))}
                 </NativeSelect>
-                <FieldDescription>{t(($) => $.schedule.offsetHint)}</FieldDescription>
+                <FieldDescription variant="hint">
+                  {t(($) => $.schedule.offsetHint)}
+                </FieldDescription>
               </Field>
             )}
           </FieldGroup>

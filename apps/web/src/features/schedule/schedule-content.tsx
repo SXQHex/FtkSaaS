@@ -413,6 +413,29 @@ export function ScheduleContent({
     staleTime: Infinity,
     gcTime: 0,
   });
+  const newSession = createDraft.mode === "single" ? createDraft : undefined;
+  const newInterval = useQuery({
+    queryKey: [
+      "schedule-draft-interval",
+      draftTimezone,
+      newSession?.date,
+      newSession?.time,
+      newSession?.duration,
+      newSession?.offset,
+    ],
+    queryFn: () =>
+      scheduleInterval(
+        draftTimezone!,
+        newSession!.date,
+        newSession!.time,
+        Number(newSession!.duration),
+        newSession!.offset,
+      ),
+    enabled: createOpen && Boolean(draftTimezone && newSession?.date && newSession.time),
+    retry: false,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
   function retryMembers(ids: string[]) {
     const failed = ids.flatMap((id) => memberReads[countedIds.indexOf(id)] ?? []);
     if (!failed.some((read) => read.isError)) return undefined;
@@ -975,11 +998,16 @@ export function ScheduleContent({
     const date = new Date(value);
     return `${shortDate.format(date)} ${shortTime.format(date)}`;
   };
-  const previewRows =
-    review?.preview.sessions?.map((item) => ({
-      label: `${format(item.interval.starts_at)} - ${shortTime.format(new Date(item.interval.ends_at))}`,
-      value: rooms.find((room) => room.id === createDraft.roomId)?.label ?? "",
-    })) ?? [];
+  const newIntervals = newSession
+    ? newInterval.data
+      ? [newInterval.data]
+      : []
+    : (review?.preview.sessions ?? []).map((item) => item.interval);
+  const previewRows = newIntervals.map((interval) => ({
+    label: `${shortDate.format(new Date(interval.starts_at))} ${format(interval.starts_at)} - ${shortTime.format(new Date(interval.ends_at))}`,
+    value: rooms.find((room) => room.id === createDraft.roomId)?.label ?? "",
+    quiet: true,
+  }));
   const previewError =
     error ??
     (review?.preview.blockers.length
