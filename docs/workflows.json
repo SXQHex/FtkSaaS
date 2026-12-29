@@ -381,8 +381,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "ac05a995761141bf147efa0da573eb18da9e2424e6857b32a2e8da6f85355c5e",
-        "reason": "event_save_v1 artık görevlilerin etkin iznini denetler ve izin önizlemesi etkinlikleri ekler; bu akışın kuralları ve sırası değişmedi."
+        "fingerprint": "e81d2e844b4734cd941844a8d998845cc3f700ba7bc61c5659bf6198fa928383",
+        "reason": "SQL fonksiyonlarının güncel metni artık database/functions altında üretilir ve test:db ile karşılaştırılır; akış, API ve çalışma zamanı değişmedi."
       }
     },
     {
@@ -2789,7 +2789,8 @@
         "apps/backend/supabase/migrations/20261201002612_accelerate_exact_erasure_reference_checks.sql",
         "apps/backend/supabase/migrations/20261202062637_waitlist_management_outcomes.sql",
         "apps/backend/scripts/worker-run.mjs",
-        "apps/backend/supabase/migrations/20261229030000_drop_unused_functions.sql"
+        "apps/backend/supabase/migrations/20261229030000_drop_unused_functions.sql",
+        "apps/backend/scripts/sql-functions.mjs"
       ],
       "operations": [
         "seat_offer_issue_v1",
@@ -2804,8 +2805,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "6bd61e3b5cff612edfc47d7172f9c4408a7479ed9fe0e7e1e04d99388c58e829",
-        "reason": "Üç işçinin başlatma, döngü ve kapanış kodu worker-run.mjs içinde birleşti; bütün şemalarda çağrısı olmayan SQL yardımcıları silindi. Ortam değişkenleri ve işçi davranışı aynı kaldı."
+        "fingerprint": "4c3c37fd7406cd7f81cd978bf22ebbfd05af1c984eb2734c016e1c19fa19eb0d",
+        "reason": "SQL fonksiyonlarının güncel metni artık database/functions altında üretilir ve test:db ile karşılaştırılır; akış, API ve çalışma zamanı değişmedi."
       }
     }
   ]

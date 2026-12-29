@@ -51,7 +51,7 @@ export function validateWorkflows(manifest,contract,root,{allowStale=false}={}){
 export function contextFiles(root){
  const files=execFileSync('git',['ls-files','-z','--cached','--others','--exclude-standard'],{cwd:root,encoding:'utf8'}).split('\0');
  return [...new Set(files)].filter(p=>p&&fs.existsSync(path.join(root,p))&&(
-  /^apps\/backend\/(database\/.*\.sql|supabase\/(migrations\/.*\.sql|functions\/.*\.(ts|js|json)|config\.toml)|tests\/.*\.(mjs|sql)|scripts\/.*\.(mjs|sql|py|json)|transports\/.*\.mjs|api\/.*\.js|config\/.*\.json)$/.test(p)||
+  /^apps\/backend\/(database\/(?!functions\/).*\.sql|supabase\/(migrations\/.*\.sql|functions\/.*\.(ts|js|json)|config\.toml)|tests\/.*\.(mjs|sql)|scripts\/.*\.(mjs|sql|py|json)|transports\/.*\.mjs|api\/.*\.js|config\/.*\.json)$/.test(p)||
   /^packages\/api-contracts\/(schema\/.*\.json|src\/.*\.ts)$/.test(p)
  )).sort().map(p=>({path:p,sha256:sha(regular(root,p))}));
 }
