@@ -569,18 +569,6 @@ export function ScheduleView({
                   {onRetrySources && (
                     <ReadRetryButton onPress={onRetrySources} isDisabled={locked} />
                   )}
-                  <TooltipTrigger>
-                    <Button
-                      variant="outline-subtle"
-                      size="icon"
-                      aria-label={cancelledLabel}
-                      isDisabled={locked || state !== "ready"}
-                      onPress={() => setListOpen(true)}
-                    >
-                      <CalendarXIcon />
-                    </Button>
-                    <Tooltip>{cancelledLabel}</Tooltip>
-                  </TooltipTrigger>
                 </>
               }
             />
@@ -599,7 +587,7 @@ export function ScheduleView({
           <span className="text-[0.8125rem] leading-normal text-muted-foreground">
             {t(($) => $.schedule.keyboardHint)}
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[0.8125rem] leading-normal text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 sm:ms-auto text-[0.8125rem] leading-normal text-muted-foreground">
             <Badge
               aria-hidden
               variant="outline"
@@ -607,6 +595,19 @@ export function ScheduleView({
             />
             {t(($) => $.schedule.draft)}
           </span>
+          <TooltipTrigger>
+            <Button
+              variant="outline-subtle"
+              size="icon-sm"
+              className="-my-1.5"
+              aria-label={cancelledLabel}
+              isDisabled={locked || state !== "ready"}
+              onPress={() => setListOpen(true)}
+            >
+              <CalendarXIcon />
+            </Button>
+            <Tooltip>{cancelledLabel}</Tooltip>
+          </TooltipTrigger>
         </CardFooter>
       </Card>
       <ScheduleCancelledSheet

@@ -80,6 +80,7 @@ const FACTS: Record<string, FactLock> = {
       "18:00 - 19:00 Etkinlik Tango atölyesi Etkinlik Ana salon",
       "Etkinlik",
       "",
+      "",
     ],
   ],
   actions: [
@@ -119,6 +120,14 @@ const FACTS: Record<string, FactLock> = {
         tag: "div",
         role: "button",
         name: "18:00 - 19:00 Etkinlik Tango atölyesi Etkinlik Ana salon",
+        href: null,
+        disabled: false,
+        checked: null,
+      },
+      {
+        tag: "button",
+        role: null,
+        name: "İptal edilenler (0)",
         href: null,
         disabled: false,
         checked: null,
@@ -377,8 +386,8 @@ const DESKTOP: Record<keyof typeof L, Rect> = {
   nowLine: [646.58, 612.39, 151.28, 2],
   footer: [289, 836, 1118, 40.5],
   hint: [309, 847, 447.5, 19.5],
-  legend: [1240.02, 847, 146.98, 19.5],
-  draftMark: [1240.02, 851.75, 14, 10],
+  legend: [1196.02, 847, 146.98, 19.5],
+  draftMark: [1196.02, 851.75, 14, 10],
 };
 const MOBILE: Record<keyof typeof L, Rect> = {
   container: [0, 56, 390, 1021.5],
@@ -460,8 +469,8 @@ const LINUX_CHROMIUM_DESKTOP: Record<keyof typeof L, Rect> = {
   nowLine: [646.58, 612.39, 151.28, 2],
   footer: [289, 836, 1118, 40.5],
   hint: [309, 847, 443, 19.5],
-  legend: [1239, 847, 148, 19.5],
-  draftMark: [1239, 851.75, 14, 10],
+  legend: [1195, 847, 148, 19.5],
+  draftMark: [1195, 851.75, 14, 10],
 };
 
 const LINUX_CHROMIUM_MOBILE: Record<keyof typeof L, Rect> = {
