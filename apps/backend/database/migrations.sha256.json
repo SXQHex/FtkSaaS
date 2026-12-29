@@ -427,5 +427,8 @@
   "20261226124703_invitation_class_defaults.sql": "0da3f5fa0221ecec6354c9bc5d59dfada36e69ec085fc84c3b003a307a54f134",
   "20261226174525_document_directory_studio.sql": "8331aacfc1f3b9925729070ccffcc0fa6742d1be5769a6360071b58fcb5158c7",
   "20261226174802_weekly_agreement_signal.sql": "450d36d0ad811d6f3909263f1597fb2eb4f3d54a1baa968e367077c1dba69237",
-  "20261228190000_studio_center_reads.sql": "c181c08d906232970f7f1d9e3c2df9eaffbdcd13b480ea21cf16bae889c7a2b9"
+  "20261228190000_studio_center_reads.sql": "c181c08d906232970f7f1d9e3c2df9eaffbdcd13b480ea21cf16bae889c7a2b9",
+  "20261229000000_scope_preview_dependencies.sql": "888a9edbc3b50899c10ff49a48287fa0250aa2b37279526c9e3458a0f2c48a83",
+  "20261229000100_collection_allocation.sql": "9e8eb549f43f88b24fee7ddf36cd43cfb2f63cb1b29ca2f095a610b12051e160",
+  "20261229000200_refund_date_and_lock_errors.sql": "a87a2e972ba6148b8ef657877666c98e83e5f977c5a787261122fcfa8d8f2c4d"
 }

@@ -282,7 +282,7 @@
     },
     {
       "path": "apps/backend/tests/event-payment.test.mjs",
-      "sha256": "5ef3883fcd1e2e0a5c1b3fb289c8ed109e24e705a2c406d845ef86f0d7170e80",
+      "sha256": "8cc245a3d710bf22765d3a881f5474a1249471b9e68be37ca3d62f80d6137aec",
       "shared": [
         [
           3,
@@ -351,7 +351,7 @@
           "ranges": [
             [
               322,
-              533
+              554
             ]
           ]
         }
@@ -368,37 +368,37 @@
           "sha256": "e6f5c26016b889b2d70b8024912ee93244cbb63051c1aabee456bbb896078655"
         },
         {
-          "line": 534,
+          "line": 555,
           "path": "apps/backend/tests/event-directory-finance-acceptance.mjs",
           "sha256": "5bce9eb463252982838ac121eefe363a946e25e32a6d8d61f2082bd7d8fdf649"
         },
         {
-          "line": 535,
+          "line": 556,
           "path": "apps/backend/tests/ledger-inbox-automation-acceptance.mjs",
           "sha256": "69aa57f2ddbb3595939ea928fedf5aeb005b2dc4797037fdba92d71a76348459"
         },
         {
-          "line": 536,
+          "line": 557,
           "path": "apps/backend/tests/intake-crm-work-acceptance.mjs",
           "sha256": "6e6e2891c4ccd9bc878a215536c63fbf351582eb53be88c48bb802b25c68068a"
         },
         {
-          "line": 537,
+          "line": 558,
           "path": "apps/backend/tests/public-program-discovery-acceptance.mjs",
           "sha256": "8b70b419e524ad2e278f10da38edaeb79fa111504335f617b3cbb3936315aa49"
         },
         {
-          "line": 538,
+          "line": 559,
           "path": "apps/backend/tests/report-finance-tracking-acceptance.mjs",
           "sha256": "9fe195d1a8d258ff9f649bb7b2942977e0bebce0a3baf21bdf915d0c5f0f847c"
         },
         {
-          "line": 539,
+          "line": 560,
           "path": "apps/backend/tests/document-directory-acceptance.mjs",
           "sha256": "ebad4be5de5104f289d979de456e19114834922d2de8781e83da548bd29d81f8"
         },
         {
-          "line": 540,
+          "line": 561,
           "path": "apps/backend/tests/long-running-work-acceptance.mjs",
           "sha256": "b8c1ed7d99730a2714d27ffc73b9418a0ca80c5a28bfe2d171fd3b4a9e5dd08d"
         }
@@ -713,7 +713,7 @@
     },
     {
       "path": "apps/backend/tests/program-session-lifecycle.test.mjs",
-      "sha256": "b51fea2c720030a6e44b0bed15e3f67f6c8666a9384c179ef8579166c7703b6f",
+      "sha256": "7cf575fc886888766102bcc67a8560567fee5da92ab8876a1d7dbbb5ced09318",
       "shared": [
         [
           1,
@@ -724,8 +724,8 @@
           10
         ],
         [
-          690,
-          690
+          697,
+          697
         ]
       ],
       "parts": [
@@ -734,7 +734,7 @@
           "ranges": [
             [
               11,
-              689
+              696
             ]
           ]
         },
@@ -742,8 +742,8 @@
           "id": "program-session-lifecycle-root-2",
           "ranges": [
             [
-              691,
-              952
+              698,
+              959
             ]
           ]
         }
@@ -860,7 +860,7 @@
         {
           "line": 11,
           "path": "apps/backend/tests/frontend-settings-acceptance.mjs",
-          "sha256": "8c13062a631d42788905dec539c51aad5dd398634c432bd134065ed6a1073a17",
+          "sha256": "7f23440f0efb255f7aa71a021202150624d79998cbf82620b8566f390d7d49ce",
           "shared": [
             [
               1,

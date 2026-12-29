@@ -299,6 +299,13 @@ test('Program lifecycle through real Auth -> Edge -> RPC',async t=>{
   await mut('session_capacity_set_v1',{session_id:sids[0],expected_version:(await get(sids[0])).version,capacity:{total:7},reason:'Concurrent manager'});
   await fail('session_change_apply_v1',{preview:token(p3)},'PREVIEW_STALE');
  });
+ await t.test('an unrelated student and session keep an open session preview valid',async()=>{
+  const own=(await session(null,'2027-05-03T09:00:00Z')).primary_id,p=await change(own,{capacity:{total:5}});assert.deepEqual(p.blockers,[]);
+  await person('unrelated-preview');await session(null,'2027-05-04T09:00:00Z');
+  await applyChange(p);
+  const cancel=await must(owner,'session_cancel_preview_v1',scope({session_id:own,reason:'Unrelated writes'}));await session(null,'2027-05-05T09:00:00Z');
+  await mut('session_cancel_apply_v1',{preview:token(cancel)});assert.equal((await get(own)).state,'cancelled');
+ });
  await t.test('availability, legacy assignments and ordinary session writer share global resource conflict checks',async()=>{
   const cl=await cls('Conflicts'),p=await preview(cl,spec({room_id:room}));assert.equal(p.blockers[0].code,'RESOURCE_CONFLICT');
   const before=await counts();await fail('program_apply_v1',{preview:token(p)},'RESOURCE_CONFLICT');assert.deepEqual(await counts(),before);

@@ -363,7 +363,9 @@
         "apps/backend/supabase/migrations/20261225150000_audit_row_detail_plans.sql",
         "apps/backend/supabase/migrations/20261225160000_share_remaining_screen_reads.sql",
         "apps/backend/supabase/migrations/20261226030000_audit_subject_scopes_by_table.sql",
-        "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql"
+        "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql",
+        "apps/backend/supabase/migrations/20261229000000_scope_preview_dependencies.sql",
+        "apps/backend/supabase/migrations/20261229000200_refund_date_and_lock_errors.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -378,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "a524b0ad509736270cf5ff1882358adfc462034f6964d656001cf3ff015461d9",
-        "reason": "Toplu okuma toplayıcısı tek kalan izinli okumayı da page_reads_get_v1 ile gönderir ve geçici hatayı kendisi yinelemez. Tek yineleme Query katmanındadır. Rehberdeki istek, yanıt ve yetki kuralı değişmedi."
+        "fingerprint": "e8b0a5832707c1b6f307340ed92c632b564571a210a034e0752d8e7586ff85e5",
+        "reason": "Kilit çakışması TEMPORARY_FAILURE ve retryable:true döner; hata ve yeniden deneme anlatımı, ana daldaki toplu okuma değişikliğiyle birlikte kaynakla karşılaştırıldı."
       }
     },
     {
@@ -647,8 +649,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "ab86ab5beca49144de8f0c5ab5ff5a4aa6393453d815580d6a484e183e351cfe",
-        "reason": "XREQ-115. Eğitmen atamaları isteğe bağlı kişi kaydıyla, uygunluk ve kapanışlar kimlik vermeden merkez genelinde okunur. Yönetici yetkisi, kişi görünürlüğü, Starter seçimi ve sayfalama kabul testleriyle incelendi."
+        "fingerprint": "ea04ebf17468efea9227defca4fc2d9461e84a99f3ddba3250c1d2804089a4f5",
+        "reason": "Yalnız ortak seans testine ilgisiz kayıt senaryosu eklendi; kurulum ve yetki anlatımı okundu, davranışı değişmedi."
       }
     },
     {
@@ -771,7 +773,8 @@
         "apps/backend/supabase/migrations/20261226123558_studio_session_defaults.sql",
         "apps/backend/supabase/migrations/20261226124343_studio_availability.sql",
         "apps/backend/supabase/migrations/20261226124703_invitation_class_defaults.sql",
-        "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql"
+        "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql",
+        "apps/backend/supabase/migrations/20261229000000_scope_preview_dependencies.sql"
       ],
       "operations": [
         "availability_save_v1",
@@ -794,8 +797,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "bda491b414d034eedf84bf8c73d5dd7ad536d5d897ebb9570abd08ee60d95d2c",
-        "reason": "XREQ-113 ve 115. Program isteğe bağlı IANA saat dilimiyle kurulur ve merkez genelinde okunur. Yaz/kış saati, yeniden okuma, seri değişikliği ve Starter disiplin sınırı incelendi."
+        "fingerprint": "3966185e39dc79a741ca96bb1f55d653d034d59d3c884928d9ed5c784a7df435",
+        "reason": "Program ve seans önizlemesinin izlediği kayıtlar daraltıldı; rehber kaynak ve testle karşılaştırıldı."
       }
     },
     {
@@ -1080,7 +1083,8 @@
         "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
-        "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql"
+        "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql",
+        "apps/backend/supabase/migrations/20261229000000_scope_preview_dependencies.sql"
       ],
       "operations": [
         "products_list_v1",
@@ -1112,8 +1116,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "da8a9483e4df252888ffb4def55e4f9c2554c770b4c02b9f5dd6b470117b259c",
-        "reason": "Ortak program test dosyasına Stüdyo okuması ve saat dilimi senaryoları eklendi. Paket ve hak kuralları ile mevcut beklentiler değişmedi."
+        "fingerprint": "8b971d0fc0abfa2d941c30b1b04d4d0bbef9fe521202b49593102636cc30ec8e",
+        "reason": "Satış ve finans önizlemesinin izlediği kayıtlar daraltıldı; rehber kaynak ve testle karşılaştırıldı."
       }
     },
     {
@@ -1258,8 +1262,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "aebea381c6db9b545cf45f66f60ee61cf324a1586113b4182e7909c23f44f2cb",
-        "reason": "Ortak program test dosyasına Stüdyo okuması ve saat dilimi senaryoları eklendi. Rezervasyon kuralları ve mevcut beklentiler değişmedi."
+        "fingerprint": "ec4ad9b4fe0396ff33d787b58de24d239dec96b140619af136a231c11b538ec9",
+        "reason": "Yalnız ortak seans testine ilgisiz kayıt senaryosu eklendi; rezervasyon anlatımı okundu, davranışı değişmedi."
       }
     },
     {
@@ -1428,7 +1432,10 @@
         "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
         "apps/backend/supabase/migrations/20261218181335_collection_actions.sql",
         "apps/backend/supabase/migrations/20261220011735_instructor_finance_and_offers.sql",
-        "apps/backend/supabase/migrations/20261224092000_collection_staff_debt_read.sql"
+        "apps/backend/supabase/migrations/20261224092000_collection_staff_debt_read.sql",
+        "apps/backend/supabase/migrations/20261229000000_scope_preview_dependencies.sql",
+        "apps/backend/supabase/migrations/20261229000100_collection_allocation.sql",
+        "apps/backend/supabase/migrations/20261229000200_refund_date_and_lock_errors.sql"
       ],
       "operations": [
         "finance_get_v1",
@@ -1442,8 +1449,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "aa63106ccffe591bc816286bdcb63118e0448a2399b2523db61c4cfd8c31146b",
-        "reason": "W1-BE-30 seansı mevcut rapor dönemine sabitlendi. Satış, tahsilat, tarih aralığı ve denetimler değişmedi."
+        "fingerprint": "a69eed90c6a7f26cb572c13fefdbb5ea286f8b384695c912347d30fc6432b4eb",
+        "reason": "Gelecek tarihli tahsilat ve alacak iadesi reddi ile finans önizleme kapsamı rehbere işlendi ve testle karşılaştırıldı."
       }
     },
     {
@@ -1926,8 +1933,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "b5aa49961a425ebe4135f9b88e025cb587038384b78d8d7bb7f5a711a281bbe4",
-        "reason": "Ayar kataloğu v26 başlangıç ve sıfırlama süresi 50 dakika. Eşli şablonlar ve mevcut kopyalar incelendi."
+        "fingerprint": "60aa297b5ead298eae8572ec40b59c520fd3196bf08edf9e35513596b16995b7",
+        "reason": "Ayar testindeki kilit bekleme beklentisi TEMPORARY_FAILURE oldu; ayar anlatımı okundu, sürüm ve yetki davranışı değişmedi."
       }
     },
     {
@@ -2098,8 +2105,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "65091cdb0c574cd2e3435d293777ed2fdae759872a636299b52ca6fc420f8624",
-        "reason": "XREQ-115. Anlaşma listesi kişi kimliği vermeden merkez genelinde okunur. earnings.manage izni, sayfalama ve satır içeriği değişmedi."
+        "fingerprint": "1d42598355638fd5053822cf606148691648fc39912054776937150d26fda838",
+        "reason": "Program önizlemesi görevli eğitmenin anlaşmasını izlemeyi sürdürür; anlaşma sonrası yeni önizleme anlatımı kaynakla karşılaştırıldı, değişmedi."
       }
     },
     {
@@ -2170,7 +2177,8 @@
         "apps/backend/supabase/migrations/20261130215312_maintain_period_quota_deltas.sql",
         "apps/backend/supabase/migrations/20261130215834_evaluate_posted_credit_movements.sql",
         "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql",
-        "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql"
+        "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql",
+        "apps/backend/supabase/migrations/20261229000100_collection_allocation.sql"
       ],
       "operations": [
         "event_save_v1",
@@ -2193,8 +2201,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "57fa8978aaa70dc1fe99bb3f5fcd8b73907e757c23bd0fa6e058e0ad2742c88e",
-        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
+        "fingerprint": "2883cef4009467d272a8e8f9f0f6767d11686a79293d8bc3f664d52591a529a5",
+        "reason": "Tahsilat dağıtımına yalnız gelecek tarih denetimi eklendi; etkinlik ödeme sırası değişmedi."
       }
     },
     {

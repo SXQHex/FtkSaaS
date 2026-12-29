@@ -51,6 +51,8 @@ begin
  end if;
 
  if not private.collection_payment_valid(request->'payment') then perform private.fail('VALIDATION_FAILED');end if;
+ -- Five minutes absorbs a client clock that runs ahead.
+ if (request->>'occurred_at')::timestamptz>clock_timestamp()+interval '5 minutes' then perform private.fail('VALIDATION_FAILED');end if;
  insert into core.cash_movements(id,org_id,center_id,person_id,kind,amount_minor,currency,occurred_at,reason,operation_id,payment)
  values(cash_id,org,center,payer,'collection',remaining,payment_currency,(request->>'occurred_at')::timestamptz,request->>'note',receipt_id,request->'payment');
  loop
