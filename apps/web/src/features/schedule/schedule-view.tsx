@@ -375,10 +375,7 @@ export function ScheduleView({
       }}
     >
       <ScheduleHeader
-        retry={
-          (failed || state === "error") &&
-          onRetry && <ReadRetryButton onPress={onRetry} isDisabled={locked || refreshing} />
-        }
+        retry={onRetry && <ReadRetryButton onPress={onRetry} isDisabled={locked || refreshing} />}
         offersAdd={offersAdd}
         onAdd={locked ? undefined : onAdd}
       />

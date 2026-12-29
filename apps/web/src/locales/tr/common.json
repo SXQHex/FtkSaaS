@@ -1609,7 +1609,6 @@
     "replacementAction": "Telafi seansını ayrıca oluştur",
     "previewExpired": "Önizlemenin süresi doldu. Yeniden önizle.",
     "sourceUnavailable": "Okunamadı",
-    "sessionUnread": "Seans okunamadı",
     "previewReady": "Güncel etki önizlemesi hazır. Sonuçları inceleyip ayrıca onayla.",
     "errors": {
       "configuration": "Gerekli yapılandırma tamamlanmamış. Merkez ayarlarını ve geçerli anlaşmaları kontrol et.",

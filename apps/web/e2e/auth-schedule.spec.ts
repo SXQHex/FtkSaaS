@@ -711,7 +711,7 @@ test("opening an upcoming session reads its detail and edit projection in one re
     .toEqual([["session_get_v1", "management_state_get_v1"], ["management_state_get_v1"]]);
 });
 
-test("a session that cannot be read names itself and opens from one retry icon", async ({
+test("a session that cannot be read adds only the retry icon and opens from it", async ({
   page,
 }) => {
   const state = await scheduleFixture(page, {
@@ -739,7 +739,8 @@ test("a session that cannot be read names itself and opens from one retry icon",
   const retry = page.getByRole("button", { name: "Yeniden dene", exact: true });
   const panel = page.getByRole("dialog");
   await activate(card, "Enter");
-  await expect(page.getByRole("alert")).toHaveText("Seans okunamadı");
+  await expect(retry).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
   expect(failed).toBe(2);
   await expect(card).toBeVisible();
   await expect(panel).toHaveCount(0);
@@ -753,7 +754,8 @@ test("a session that cannot be read names itself and opens from one retry icon",
   failing = true;
   failed = 0;
   await page.goto(`${scheduleUrl}?session=${state.session!.id}`);
-  await expect(page.getByRole("alert")).toHaveText("Seans okunamadı");
+  await expect(retry).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
   expect(failed).toBe(2);
   failing = false;
   await activate(retry);

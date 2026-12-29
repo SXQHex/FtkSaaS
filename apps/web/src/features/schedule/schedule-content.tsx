@@ -8,7 +8,7 @@ import { useBlocker, useRouter, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Button } from "@ftksaas/ui/components/button";
 import { ReadRetryButton } from "../../components/read-retry-button";
-import { Alert, AlertAction, AlertDescription } from "@ftksaas/ui/components/alert";
+import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Card, CardContent } from "@ftksaas/ui/components/card";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
 import {
@@ -1040,14 +1040,6 @@ export function ScheduleContent({
   ) : undefined;
   return (
     <>
-      {unread && (
-        <Alert className="mb-4">
-          <AlertDescription>{t(($) => $.schedule.sessionUnread)}</AlertDescription>
-          <AlertAction>
-            <ReadRetryButton onPress={unread.retry} isDisabled={locked} />
-          </AlertAction>
-        </Alert>
-      )}
       {(message || error) && (
         <Alert id="schedule-notice" className="mb-4" role={error ? "alert" : "status"}>
           <AlertDescription>{error ?? message}</AlertDescription>
@@ -1128,10 +1120,15 @@ export function ScheduleContent({
           setDraftNotifyMembers(true);
           setChangesOpen(true);
         }}
-        onRetry={() => {
-          if (calendar.isError) void calendar.refetch();
-          if (sources.isError) void sources.refetch();
-        }}
+        onRetry={
+          calendar.isError || sources.isError || unread
+            ? () => {
+                if (calendar.isError) void calendar.refetch();
+                if (sources.isError) void sources.refetch();
+                unread?.retry();
+              }
+            : undefined
+        }
       />
       <ScheduleCreateSheet
         canRepeat={canDecide}
