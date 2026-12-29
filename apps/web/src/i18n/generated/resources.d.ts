@@ -6352,7 +6352,6 @@ export default interface Resources {
         "scope": "Kapsam",
         "series": "Seri",
         "seriesEnds": "Bu seanstan itibaren biter",
-        "seriesPending": "Önceki seanslar kalır. İptal edilecek seansları onaydan önce görürsün.",
         "seriesSessions": "{{count}} seans iptal edilir. Önceki seanslar kalır." | "{{count}} seans iptal edilir. Önceki seanslar kalır.",
         "session": "Seans",
         "skipped": "Değişmeyen seanslar",
@@ -6460,6 +6459,13 @@ export default interface Resources {
       "seriesHint": "Her hafta aynı gün ve saatte açılan sabit grup.",
       "seriesLastSession": "Son seans {{date}}",
       "seriesLength": "Seri uzunluğu",
+      "seriesMembers": {
+        "credits": "{{count}} hak" | "{{count}} hak",
+        "kept": "İade edilecek hakkı olmayanlar",
+        "reservations": "{{count}} kayıt" | "{{count}} kayıt",
+        "returned": "Hakkı iade edilenler",
+        "title": "Kişiler"
+      },
       "seriesPattern": "Her {{days}} {{time}}",
       "seriesTitle": "Seri oluştur",
       "sessionMode": "Seans türü",

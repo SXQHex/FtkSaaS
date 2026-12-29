@@ -2199,6 +2199,58 @@ test("ending a series asks with every affected session listed before cancelling 
       },
     });
   });
+  const memberReads: string[] = [];
+  let creditsVisible = false;
+  const seriesMember = (sessionId: string, name: string, n: number, lesson_credit?: object) => ({
+    id: `019a7b00-0000-7000-8000-${sessionId.slice(-6)}${String(n).padStart(6, "0")}`,
+    person_id: `019a7b00-0000-7000-8000-${String(700 + n).padStart(12, "0")}`,
+    person_display_name: name,
+    session_id: sessionId,
+    version: 1,
+    state: "active",
+    mode: "priority",
+    source_summary: creditsVisible
+      ? {
+          status: "available",
+          as_of: "2026-11-16T06:00:00Z",
+          source_sale_id: "019ab7b0-0000-7000-8000-000000000155",
+          product_version_id: "019ab7b0-0000-7000-8000-000000000156",
+          product_name: "Sentetik paket",
+          kind: lesson_credit ? "credits" : "timed",
+          booking_mode: "priority",
+          sale_state: "active",
+          state: "active",
+          start_date: "2026-11-01",
+          end_date: "2026-12-31",
+          timezone: "Europe/Istanbul",
+          available_credits: lesson_credit ? "4" : null,
+          reserved: "4",
+          consumed: "0",
+          sale_version: 1,
+          ...(lesson_credit ? { lesson_credit } : {}),
+        }
+      : { status: "restricted", as_of: "2026-11-16T06:00:00Z" },
+  });
+  await page.route("**/functions/v1/backend-v1/reservation_list_v1", async (route) => {
+    const { session_id, include_source_summary } = route.request().postDataJSON();
+    if (!include_source_summary) return route.fallback();
+    if (creditsVisible) memberReads.push(session_id);
+    await route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: {
+          items: [
+            seriesMember(session_id, "Haklı üye", 1, { state: "reserved", quantity: "2" }),
+            seriesMember(session_id, "Süreli üye", 2),
+            seriesMember(session_id, "Diğer süreli üye", 3),
+          ],
+          next_cursor: null,
+          as_of: "2026-11-16T06:00:00Z",
+        },
+      },
+    });
+  });
   const applied: unknown[] = [];
   await page.route("**/functions/v1/backend-v1/session_cancel_apply_v1", async (route) => {
     applied.push(route.request().postDataJSON().preview);
@@ -2229,7 +2281,7 @@ test("ending a series asks with every affected session listed before cancelling 
   await panel.getByText("Bu ve sonraki uygun seanslar", { exact: true }).click();
   await expect(replacement).toHaveCount(0);
   const effect = panel.locator("section").filter({ hasText: "İptal edince" });
-  await expect(effect).toContainText("İptal edilecek seansları onaydan önce görürsün.");
+  await expect(effect).toHaveCount(0);
   const end = panel.getByRole("button", { name: "Seriyi bu seanstan itibaren bitir", exact: true });
   await expect(end).toBeDisabled();
   await panel.getByLabel("Neden", { exact: true }).selectOption("Katılım yetersiz");
@@ -2242,10 +2294,28 @@ test("ending a series asks with every affected session listed before cancelling 
   await expect(ask).toContainText(/zaten iptal: 30 Kas/);
   await expect(ask).toContainText("6 kayıt");
   await expect(ask).toContainText("4 hak iade edilir.");
+  expect(memberReads).toEqual([]);
+  const people = ask.getByRole("button", { name: "Kişiler", exact: true });
+  await activate(people);
+  await expect(ask.getByRole("button", { name: "Yeniden dene", exact: true })).toBeVisible();
+  creditsVisible = true;
+  await activate(ask.getByRole("button", { name: "Yeniden dene", exact: true }));
+  const names = (title: string) =>
+    ask
+      .locator("div", { has: page.getByText(title, { exact: true }) })
+      .last()
+      .getByRole("listitem");
+  await expect(names("Hakkı iade edilenler")).toHaveText(["Haklı üye4 hak"]);
+  await expect(names("İade edilecek hakkı olmayanlar")).toHaveText([
+    "Süreli üye2 kayıt",
+    "Diğer süreli üye2 kayıt",
+  ]);
+  await expect(ask.getByRole("button", { name: "Yeniden dene", exact: true })).toHaveCount(0);
+  expect(memberReads.toSorted()).toEqual([first.id, later.id].toSorted());
   expect((await scanAccessibility(page, "schedule-cancel-series")).violations).toEqual([]);
   await activate(ask.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(ask).toHaveCount(0);
-  await expect(effect).toContainText("İptal edilecek seansları onaydan önce görürsün.");
+  await expect(effect).toHaveCount(0);
   expect(applied).toHaveLength(0);
   await activate(end);
   await expect(ask).toBeVisible();

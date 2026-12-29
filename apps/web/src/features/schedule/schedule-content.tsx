@@ -29,6 +29,7 @@ import {
 } from "./schedule-session-sheet";
 import { partnerCapacity } from "./schedule-capacity";
 import { ScheduleChangeDialog } from "./schedule-change-dialog";
+import { ScheduleSeriesMembers } from "./schedule-series-members";
 import { ScheduleEndSeriesDialog } from "./schedule-end-series-dialog";
 import { ScheduleDiscardDialog } from "./schedule-discard-dialog";
 import {
@@ -1482,6 +1483,15 @@ export function ScheduleContent({
           mode === "cancel" && sessionDraft?.scope === "this_and_future" && !readOnly && canApply
         }
         effects={panel?.effects ?? []}
+        members={
+          review?.preview.session_cancellation && (
+            <ScheduleSeriesMembers
+              scope={scope}
+              previewId={review.preview.id}
+              sessionIds={review.preview.session_cancellation.sessions.map((row) => row.session_id)}
+            />
+          )
+        }
         onClose={resetReview}
         onConfirm={() => {
           void apply();

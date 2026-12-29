@@ -1574,7 +1574,6 @@
       "programDetail": "Gün, saat, salon ve rezervasyonlar aynı kalır.",
       "series": "Seri",
       "seriesEnds": "Bu seanstan itibaren biter",
-      "seriesPending": "Önceki seanslar kalır. İptal edilecek seansları onaydan önce görürsün.",
       "skipped": "Değişmeyen seanslar",
       "notificationSent": "Gönderilir",
       "notifiedPerSession": "Üye, yeri olan her seans için ayrı bildirim alır.",
@@ -1673,7 +1672,16 @@
     },
     "endSeries": "Seriyi bu seanstan itibaren bitir",
     "endSeriesTitle": "Seri bu seanstan itibaren bitirilsin mi?",
-    "endSeriesConfirm": "Seriyi bitir"
+    "endSeriesConfirm": "Seriyi bitir",
+    "seriesMembers": {
+      "title": "Kişiler",
+      "returned": "Hakkı iade edilenler",
+      "kept": "İade edilecek hakkı olmayanlar",
+      "credits_one": "{{count}} hak",
+      "credits_other": "{{count}} hak",
+      "reservations_one": "{{count}} kayıt",
+      "reservations_other": "{{count}} kayıt"
+    }
   },
   "settings": {
     "title": "Ayarlar",

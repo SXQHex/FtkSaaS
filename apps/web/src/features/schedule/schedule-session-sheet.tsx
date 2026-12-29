@@ -92,6 +92,7 @@ export interface ScheduleFact {
   value: string;
   detail?: string;
   items?: string[];
+  more?: ReactNode;
   /** Set when the value could not be read. */
   onRetry?: () => void;
   quiet?: boolean;
@@ -141,6 +142,7 @@ export function FactList({ facts }: { facts: ScheduleFact[] }) {
                 ))}
               </ul>
             )}
+            {fact.more}
           </ItemContent>
         </Item>
       ))}
@@ -898,7 +900,7 @@ export function ScheduleSessionSheet({
                   />
                 </Field>
               )}
-              {cancelling && effects}
+              {cancelling && !endsSeries && effects}
             </FieldGroup>
           </form>
         )}

@@ -424,7 +424,8 @@ export function scheduleImpact(
       : [];
     if (draft.scope === "this_and_future") {
       const series = review?.session_cancellation;
-      const skipped = series?.skipped_sessions ?? [];
+      if (!series) return [];
+      const skipped = series.skipped_sessions;
       const when = createDisplayDateTimeFormat({
         timeZone: timezone,
         weekday: "short",
@@ -440,10 +441,8 @@ export function scheduleImpact(
         {
           label: t(($) => $.schedule.impact.series),
           value: t(($) => $.schedule.impact.seriesEnds),
-          detail: series
-            ? t(($) => $.schedule.impact.seriesSessions, { count: series.sessions.length })
-            : t(($) => $.schedule.impact.seriesPending),
-          items: series?.sessions.map(startsAt),
+          detail: t(($) => $.schedule.impact.seriesSessions, { count: series.sessions.length }),
+          items: series.sessions.map(startsAt),
         },
         ...(skipped.length
           ? [
@@ -465,12 +464,8 @@ export function scheduleImpact(
           : []),
         {
           label: t(($) => $.schedule.impact.reservations),
-          value: series
-            ? t(($) => $.schedule.impact.reservationCount, { count: series.reservations })
-            : "—",
-          detail: series
-            ? t(($) => $.schedule.impact.creditsReturned, { count: series.credits_returned })
-            : t(($) => $.schedule.impact.reservationsDetail),
+          value: t(($) => $.schedule.impact.reservationCount, { count: series.reservations }),
+          detail: t(($) => $.schedule.impact.creditsReturned, { count: series.credits_returned }),
         },
         ...waitlist,
         {

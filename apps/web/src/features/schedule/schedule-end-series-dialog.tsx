@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Text } from "react-aria-components";
 import {
@@ -13,15 +14,19 @@ import { FactList, type ScheduleFact } from "./schedule-session-sheet";
 export function ScheduleEndSeriesDialog({
   open,
   effects,
+  members,
   onClose,
   onConfirm,
 }: {
   open: boolean;
   effects: ScheduleFact[];
+  /** Opens under the reservation totals. */
+  members: ReactNode;
   onClose: () => void;
   onConfirm: () => void;
 }) {
   const { t } = useTranslation();
+  const reservations = t(($) => $.schedule.impact.reservations);
   return (
     <AlertDialog
       isOpen={open}
@@ -35,7 +40,11 @@ export function ScheduleEndSeriesDialog({
         <AlertDialogTitle>{t(($) => $.schedule.endSeriesTitle)}</AlertDialogTitle>
       </AlertDialogHeader>
       <Text slot="description" elementType="div">
-        <FactList facts={effects} />
+        <FactList
+          facts={effects.map((fact) =>
+            fact.label === reservations ? { ...fact, more: members } : fact,
+          )}
+        />
       </Text>
       <AlertDialogFooter>
         <AlertDialogCancel autoFocus>{t(($) => $.people.cancel)}</AlertDialogCancel>

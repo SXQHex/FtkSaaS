@@ -10,6 +10,7 @@ import type {
   DisciplineView,
   Interval,
   PersonView,
+  ReservationView,
   ResourceRef,
   SessionView,
 } from "@ftksaas/api-contracts";
@@ -229,13 +230,14 @@ export async function readScheduleRange(
   return { entries, reads: [{ resource, asOf }] };
 }
 
-export async function readScheduleDraftMembers(
+async function readActiveReservations(
   scope: ClientScope,
   sessionId: string,
   readContext: AccountReadContext,
+  details?: { include_source_summary: true; include_person_display_names: true },
 ) {
   const backend = await gatheringBackend(scope, undefined, readContext);
-  const members = new Set<string>(),
+  const rows: ReservationView[] = [],
     cursors = new Set<string>();
   let cursor: string | undefined;
   do {
@@ -248,19 +250,62 @@ export async function readScheduleDraftMembers(
         org_id: scope.orgId,
         center_id: scope.centerId,
         session_id: sessionId,
+        ...details,
         page: { limit: 50, sort: "created_at_asc", ...(cursor ? { cursor } : {}) },
       },
       readContext.signal,
     );
     for (const row of page.items) {
       if (row.session_id !== sessionId) throw new Error("SCHEDULE_INVALID");
-      if (row.state === "active") members.add(row.person_id);
+      if (row.state === "active") rows.push(row);
     }
     cursor = page.next_cursor ?? undefined;
     if (cursor && cursors.has(cursor)) throw new Error("SCHEDULE_CURSOR_UNAVAILABLE");
     if (cursor) cursors.add(cursor);
   } while (cursor);
-  return members.size;
+  return rows;
+}
+
+export async function readScheduleDraftMembers(
+  scope: ClientScope,
+  sessionId: string,
+  readContext: AccountReadContext,
+) {
+  const rows = await readActiveReservations(scope, sessionId, readContext);
+  return new Set(rows.map((row) => row.person_id)).size;
+}
+
+export interface SeriesMember {
+  id: string;
+  name?: string;
+  /** Credits that come back, or reservations that return none. */
+  count: number;
+}
+
+/** Who loses a place when the sessions are cancelled, split by whether a credit comes back. */
+export async function readSeriesMembers(
+  scope: ClientScope,
+  sessionIds: string[],
+  readContext: AccountReadContext,
+) {
+  const details = { include_source_summary: true, include_person_display_names: true } as const;
+  const rows = (
+    await Promise.all(
+      sessionIds.map((id) => readActiveReservations(scope, id, readContext, details)),
+    )
+  ).flat();
+  const returned = new Map<string, SeriesMember>(),
+    kept = new Map<string, SeriesMember>();
+  for (const { person_id: id, person_display_name: name, source_summary: source } of rows) {
+    // Without the source nobody can tell whether a credit comes back.
+    if (!source || source.status === "restricted" || source.status === "not_enabled")
+      throw new Error("SCHEDULE_CREDITS_UNAVAILABLE");
+    const credit = source.status === "available" ? source.lesson_credit : undefined;
+    const credits = credit && credit.state !== "released" ? Number(credit.quantity) : 0;
+    const group = credits ? returned : kept;
+    group.set(id, { id, name, count: (group.get(id)?.count ?? 0) + (credits || 1) });
+  }
+  return { returned: [...returned.values()], kept: [...kept.values()] };
 }
 
 export async function readScheduleHasFutureSessions(
