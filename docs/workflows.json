@@ -381,8 +381,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "23e727eccb7e21aa4404e16e7852230c3266b74a90f2cdc6654aef32454aca1d",
-        "reason": "event_save_v1 artık salon kapanışını da denetler; bu akışın kuralları ve sırası değişmedi."
+        "fingerprint": "8851e07a5bf88f8a3fd315aeeb5ddc5a4f203937d29e7263b29867639352d022",
+        "reason": "Seri oluşturma düğmesinin yeni yazısı için dört test istisnası eklendi; istek sırası, yetki ve API davranışı değişmedi."
       }
     },
     {
