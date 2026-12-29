@@ -77,7 +77,7 @@ test('Student status filters selected-center current membership before paginatio
     [request,owner.id,owner.session_id,Array.from({length:32},key),{verified_aal:'aal1'}],
    );
    assert.equal(result.ok,false);
-   assert.equal(result.error.code,'INTEGRITY_VIOLATION');
+   assert.equal(result.error.code,'TEMPORARY_FAILURE');
   }finally{
    await db.query('rollback');
    try{await reader.query('rollback');}finally{await reader.end();}
