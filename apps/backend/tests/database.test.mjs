@@ -4,6 +4,16 @@ const p=JSON.parse(fs.readFileSync('../../packages/api-contracts/schema/contract
 import {migrationBatch,migrationBody,migrationPlan,migrationTransportProbe} from '../scripts/ci/deploy-development.mjs';
 import {trialConfigurationSQL} from '../scripts/p04-trial-config.mjs';
 import {readLocalCatalog,structure} from '../scripts/capture-docs.mjs';
+import {currentFunctions,storedFunctions} from '../scripts/sql-functions.mjs';
+
+test('database/functions holds the current text of every function no migration contains in full',async()=>{
+ const db=await connect();
+ try{
+  const current=await currentFunctions(db),stored=storedFunctions();
+  const stale=[...new Set([...Object.keys(current),...Object.keys(stored)])].filter(n=>current[n]!==stored[n]);
+  assert.deepEqual(stale,[],'Run pnpm sql:functions with every migration applied');
+ }finally{await db.end();}
+});
 
 test('documentation captures the same schema across search paths and detects index changes',async()=>{
  const db=await connect();
