@@ -4,6 +4,7 @@ import {
   useCallback,
   useMemo,
   useRef,
+  useState,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
@@ -30,8 +31,14 @@ import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
 import { Badge } from "@ftksaas/ui/components/badge";
 import type { SessionFormat } from "@ftksaas/api-contracts";
+import type { ScheduleUnavailable } from "./schedule-availability";
+import { instructorPeriod } from "./schedule-presentation";
 import { LoadingProgress } from "@/components/loading-progress";
-import { ScheduleDayHeading, ScheduleEventLabel } from "@/components/schedule-calendar-parts";
+import {
+  ScheduleDayHeading,
+  ScheduleEventLabel,
+  ScheduleInstructorSummary,
+} from "@/components/schedule-calendar-parts";
 
 const Calendar = lazy(() =>
   import("../../components/event-calendar").then((module) => ({ default: module.EventCalendar })),
@@ -45,10 +52,10 @@ const timeGridViews: CalendarOptions["views"] = {
   timeGrid: {
     tableHeaderClass: "bg-card",
     dayHeaderInnerClass: "m-0 flex flex-col pb-px",
-    slotHeaderClass: "w-(--schedule-axis-width) justify-end",
+    slotHeaderClass: "w-(--schedule-axis-width) justify-end border-transparent!",
     slotHeaderInnerClass:
       "w-(--schedule-axis-width) -translate-y-1/2 pe-2 text-end text-[0.6875rem] text-muted-foreground tabular-nums",
-    columnEventClass: "mx-0.5 mb-0.5! rounded-md border border-border",
+    columnEventClass: "mx-0.5 mb-0.5! rounded-md border border-y-border! border-e-border!",
     columnEventInnerClass: "min-w-0",
     columnEventAfterClass: ({ isEndResizable, isSelected }) =>
       isEndResizable && !isSelected
@@ -152,6 +159,7 @@ export function ScheduleView({
   affectedMembers,
   notices = [],
   availability,
+  onRetryAvailability,
   onRoom,
   onInstructor,
   onAdd,
@@ -185,10 +193,13 @@ export function ScheduleView({
   pending?: number;
   affectedMembers?: number;
   notices?: string[];
+  /** The chosen instructor and when they cannot teach, once read. */
   availability?: {
-    summary: string;
-    ranges: { id: string; start: string; end: string; label: string }[];
+    name: string;
+    unavailable?: ScheduleUnavailable[];
+    failed: boolean;
   };
+  onRetryAvailability?: () => void;
   onRoom?: (id: string) => void;
   onInstructor?: (id: string) => void;
   onAdd?: () => void;
@@ -210,7 +221,17 @@ export function ScheduleView({
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const visibleRange = useRef<DatesSetInfo>(null);
+  const [shownView, setShownView] = useState("timeGridWeek");
   const lookup = useMemo(() => new Map(events.map((event) => [event.id, event])), [events]);
+  const period = useMemo(
+    () =>
+      instructorPeriod(
+        state === "ready" && !replacing ? events : undefined,
+        availability?.unavailable,
+        t,
+      ),
+    [events, state, replacing, availability?.unavailable, t],
+  );
   const calendarEvents = useMemo<EventInput[]>(
     () =>
       state !== "ready"
@@ -245,21 +266,23 @@ export function ScheduleView({
                   ? "var(--muted-foreground)"
                   : "var(--foreground)",
             })),
-            ...(availability?.ranges.map((range) => ({
-              id: range.id,
+            ...period.ranges.map((range) => ({
               title: range.label,
               start: range.start,
               end: range.end,
               display: "background",
+              className: "schedule-unavailable",
+              color: "transparent",
               interactive: false,
               editable: false,
-            })) ?? []),
+            })),
           ],
-    [events, state, availability],
+    [events, state, period.ranges],
   );
   const datesSet = useCallback(
     (info: DatesSetInfo) => {
       visibleRange.current = info;
+      setShownView(info.view.type);
       onRange?.({
         start: info.start.toISOString(),
         end: info.end.toISOString(),
@@ -484,12 +507,16 @@ export function ScheduleView({
               viewHint={(label) => label}
               beforeViews={
                 availability && (
-                  <p role="status" className="px-5 text-xs text-muted-foreground">
-                    {availability.summary}
-                  </p>
+                  <ScheduleInstructorSummary
+                    name={availability.name}
+                    sessions={period.sessions}
+                    conflicts={period.conflicts}
+                    onRetry={availability.failed ? onRetryAvailability : undefined}
+                    period={shownView === "timeGridDay" ? "day" : "week"}
+                  />
                 )
               }
-              toolbarDisabled={locked || state !== "ready"}
+              toolbarDisabled={locked}
               toolbarTitleAction={
                 onRetry && <ReadRetryButton onPress={onRetry} isDisabled={locked || refreshing} />
               }

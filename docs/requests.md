@@ -114,6 +114,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-115 | Frontend · Stüdyo | Backend | [Stüdyo açılışını daha az okumayla tamamlama](#xreq-115) · [WF02](workflows.md#wf02) · [WF03](workflows.md#wf03) | Eğitmen sayısı arttıkça açılıştaki kişi okuması artmaz; veri ve yetki sınırı değişmez | Backend [PR 723](https://github.com/SXQHex/FtkSaaS/pull/723) ile main'de · frontend adayı hazır, gerçek ortam kabulü açık | [İhtiyaç ve kabul](#xreq-115) |
 | XREQ-116 | Frontend · Merkez listesi taşıması | Backend | [`security.md` içindeki eski Data API anlatımını düzeltme](#xreq-116) · [İstemci protokolü](client-integration.md#gerçek-sözleşme) | Üretilen belge web istemcisinin merkez listesini Edge üzerinden okuduğunu söyler | Backend [PR 723](https://github.com/SXQHex/FtkSaaS/pull/723) ile main'de | [İhtiyaç ve kabul](#xreq-116) |
 | XREQ-117 | Backend · Etkinlik görevinde izin | Frontend | [İzin önizlemesinde etkinlikleri gösterme](#xreq-117) · [WF02](workflows.md#wf02) · `management_state_get_v1` | Yönetici izni kaydetmeden önce etkilenen etkinlikleri görür | Açık | [İhtiyaç ve kabul](#xreq-117) |
+| XREQ-118 | Frontend · Ders Programı | Backend | [Takvim satırında seri bilgisi](#xreq-118) · [WF03](workflows.md#wf03) · `calendar_get_v1` | Haftalık seriye bağlı seans takvimde seri simgesiyle görünür; seans başına ek okuma yapılmaz | Açık | [İhtiyaç ve kabul](#xreq-118) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -2276,3 +2277,11 @@ Yeni işlem, seçici veya alan adını backend belirler. Bu talep sözleşme de�
 **Backend talebi, 29 Aralık 2026 · İzin önizlemesinde etkinlikler.** Kullanıcı kararı: tatil günü etkinlik yapılabilir, izinli eğitmen veya asistan ise etkinlikte görev alamaz. `event_save_v1` bu durumda `RESOURCE_CONFLICT` verir. İzin önizlemesindeki `availability_impact` artık `events` ve `events_total` alanlarını taşır; kural [WF02](workflows.md#wf02) içindedir.
 
 **Kabul.** İzin veya salon kapanışı kaydedilmeden önce etkilenen etkinlikler seanslardan ayrı gösterilir. Metin, seans iptali seçeneğinin etkinliği iptal etmediğini söyler. Etkinlik kaydındaki `RESOURCE_CONFLICT`, görevlinin meşgul veya izinli olabileceğini anlatır.
+
+## XREQ-118
+
+**İhtiyaç.** Hedef çizimde haftalık seriye bağlı seansın kartında seri simgesi var. `calendar_get_v1` yanıtındaki `session_summary` seansın bir seriye bağlı olup olmadığını söylemiyor. Bu bilgi yalnız `session_get_v1` içinde `include_series` ile geliyor; takvimin her seansı için ayrı okuma gerekir.
+
+**Beklenen davranış.** `include_session_summary` istendiğinde takvim satırı seansın haftalık bir seriye bağlı olduğunu da taşır. Alanın adını ve biçimini backend belirler. Yetki, sayfalama ve filtre davranışı değişmez.
+
+**Kabul.** Haftalık seriden gelen ve tek başına eklenen seanslar aynı takvim yanıtında ayırt edilir. Seriye bağlı bir seans tek başına taşındığında da sonuç `session_get_v1` ile aynıdır.

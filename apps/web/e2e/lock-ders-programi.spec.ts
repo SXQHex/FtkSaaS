@@ -188,7 +188,7 @@ const FACTS: Record<string, FactLock> = {
   footer: [
     "alt bilgi metinleri",
     [
-      "Sürükleyerek taşı, alt kenardan süreyi değiştir. Klavyeyle açıp panelden düzenle.",
+      "Alt kenardan çekerek süreyi değiştir. Klavyede Shift + ok tuşları seansı taşır.",
       "Taslak (kaydedilmedi)",
     ],
   ],
@@ -376,7 +376,7 @@ const DESKTOP: Record<keyof typeof L, Rect> = {
   eventBadge: [964.16, 817.88, 55.86, 22],
   nowLine: [646.58, 612.39, 151.28, 2],
   footer: [289, 836, 1118, 40.5],
-  hint: [309, 847, 471.86, 19.5],
+  hint: [309, 847, 447.5, 19.5],
   legend: [1240.02, 847, 146.98, 19.5],
   draftMark: [1240.02, 851.75, 14, 10],
 };
@@ -459,7 +459,7 @@ const LINUX_CHROMIUM_DESKTOP: Record<keyof typeof L, Rect> = {
   eventBadge: [964.16, 817.88, 55, 22],
   nowLine: [646.58, 612.39, 151.28, 2],
   footer: [289, 836, 1118, 40.5],
-  hint: [309, 847, 470, 19.5],
+  hint: [309, 847, 446, 19.5],
   legend: [1239, 847, 148, 19.5],
   draftMark: [1239, 851.75, 14, 10],
 };
@@ -534,13 +534,13 @@ const COLORS: Record<keyof typeof L, ColorLock> = {
   axis09: { fg: "token:muted-foreground", bg: "transparent" },
   axis15: { fg: "token:muted-foreground", bg: "transparent" },
   sessionItem: { fg: "token:foreground", bg: "transparent" },
-  sessionCard: { fg: "token:muted-foreground", bg: "token:muted", bd: "transparent" },
+  sessionCard: { fg: "token:muted-foreground", bg: "token:muted", bd: "token:border" },
   sessionProgress: { fg: "token:muted-foreground", bg: "transparent" },
   eventItem: { fg: "token:foreground", bg: "transparent" },
   eventCard: {
     fg: "token:foreground",
     bg: ["oklab(0.9523 0 0)", "oklab(0.22922 0 0)", "oklab(0.9523 0 0)", "oklab(0.22922 0 0)"],
-    bd: "transparent",
+    bd: "token:border",
   },
   eventBadge: { fg: "token:foreground", bg: "transparent", bd: "token:border" },
   nowLine: { fg: "token:foreground", bg: "transparent", bd: "token:now" },

@@ -39,6 +39,7 @@ import {
   scheduleLocalDate,
   type ScheduleAccess,
 } from "./schedule-read";
+import { readScheduleAvailability, scheduleUnavailable } from "./schedule-availability";
 import { openScheduleEditor, scheduleRangeQuery } from "./schedule-query";
 import { scheduleCacheKeys, sessionScheduleFamilies } from "./schedule-cache";
 import { sessionDetailKeys } from "../session-detail/session-detail-query";
@@ -187,6 +188,7 @@ export function ScheduleContent({
         "schedule-range",
         "schedule-draft-members",
         "schedule-draft-series",
+        "schedule-availability",
         "schedule-editor",
         "schedule-group",
         "schedule-group-people",
@@ -344,6 +346,29 @@ export function ScheduleContent({
       Date.parse(String(query?.queryKey[5])) >= Date.parse(range.ends_at)
         ? previous
         : undefined,
+  });
+  const availability = useQuery({
+    queryKey: ["schedule-availability", scope.accountId, scope.orgId, scope.centerId, instructor],
+    queryFn: ({ client, signal }) =>
+      readScheduleAvailability(scope, instructor, { client, signal }),
+    // Only a center manager may read another person's hours and leave.
+    enabled: Boolean(instructor && canDecide),
+    ...temporaryReadRetry,
+  });
+  const hours = keepsReadContent(availability) ? availability.data : undefined;
+  const unavailable = useQuery({
+    queryKey: [
+      "schedule-unavailable",
+      hours,
+      range?.starts_at,
+      range?.ends_at,
+      sources.data?.center.timezone,
+    ],
+    queryFn: () => scheduleUnavailable(hours!, range!, sources.data!.center.timezone),
+    enabled: Boolean(hours && range && sources.data),
+    retry: false,
+    staleTime: Infinity,
+    gcTime: 0,
   });
   const hasFuture = useQuery({
     queryKey: [...scheduleCacheKeys.draftSeries(scope), firstDraft?.id],
@@ -920,6 +945,7 @@ export function ScheduleContent({
   // Background refreshes keep the last verified range on screen. Commands read
   // the current session again before their preview.
   const ready = keepsReadContent(calendar);
+  const teacher = teachers.find((row) => row.id === instructor);
   const format = (value: string) =>
     displayDateTime({
       timeZone: source.center.timezone,
@@ -1147,6 +1173,16 @@ export function ScheduleContent({
             : undefined
         }
         unread={unread?.id}
+        availability={
+          teacher && {
+            name: teacher.label,
+            unavailable: unavailable.data,
+            failed: isTemporaryFailure(availability.error),
+          }
+        }
+        onRetryAvailability={() => {
+          void availability.refetch();
+        }}
       />
       <ScheduleCreateSheet
         canRepeat={canDecide}

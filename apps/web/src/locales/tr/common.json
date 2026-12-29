@@ -1386,7 +1386,20 @@
     "instructor": "Eğitmen",
     "allRooms": "Tüm salonlar",
     "allInstructors": "Tüm eğitmenler",
-    "keyboardHint": "Sürükleyerek taşı, alt kenardan süreyi değiştir. Klavyeyle açıp panelden düzenle.",
+    "instructorConflicts_one": "{{count}} seans uygunluk, izin ya da kapanış dışında",
+    "instructorConflicts_other": "{{count}} seans uygunluk, izin ya da kapanış dışında",
+    "instructorLoad": {
+      "day_one": "Bu gün {{count}} seans, {{hours}} sa {{minutes}} dk",
+      "day_other": "Bu gün {{count}} seans, {{hours}} sa {{minutes}} dk",
+      "week_one": "Bu hafta {{count}} seans, {{hours}} sa {{minutes}} dk",
+      "week_other": "Bu hafta {{count}} seans, {{hours}} sa {{minutes}} dk"
+    },
+    "instructorNoConflict": "Uygunluk ve izinlerle çakışma yok",
+    "unavailable": {
+      "closure": "Kapalı",
+      "leave": "İzinli"
+    },
+    "keyboardHint": "Alt kenardan çekerek süreyi değiştir. Klavyede Shift + ok tuşları seansı taşır.",
     "unsaved": "Kaydedilmemiş değişiklikler",
     "pending_one": "{{count}} seans değişti",
     "pending_other": "{{count}} seans değişti",

@@ -194,6 +194,14 @@
     border-block-start: 2px solid var(--now);
   }
 
+  .schedule-unavailable {
+    background-image: repeating-linear-gradient(
+      135deg,
+      transparent 0 0.375rem,
+      color-mix(in oklab, var(--muted-foreground) 16%, transparent) 0.375rem 0.4375rem
+    );
+  }
+
   .schedule-draft-mark {
     --border: var(--foreground);
   }

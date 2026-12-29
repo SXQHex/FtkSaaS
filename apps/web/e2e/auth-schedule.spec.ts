@@ -883,6 +883,59 @@ test("changing the room keeps the week's sessions until the filtered read arrive
   );
 });
 
+test("choosing an instructor reads their hours with the calendar and shows what falls outside them", async ({
+  page,
+}) => {
+  await scheduleFixture(page, { withSession: true, managed: true });
+  const card = page.getByRole("button", { name: /Sentetik program seansı/ });
+  await expect(card).toBeVisible();
+  const read = await failReads(page, "management_state_get_v1");
+  const requests: string[][] = [];
+  page.on("request", (request) => {
+    const reads = backendReads(request).map(({ operation }) => operation);
+    if (reads.length) requests.push(reads);
+  });
+  const instructor = page.getByRole("combobox", { name: "Eğitmen", exact: true });
+  await instructor.selectOption(I.instructor);
+  const summary = page.getByRole("group", { name: "Örnek Eğitmen", exact: true });
+  await expect(summary).toContainText("Bu hafta 1 seans, 1 sa 0 dk");
+  const retry = summary.getByRole("button", { name: "Yeniden dene", exact: true });
+  await expect(retry).toBeVisible();
+  await expect(card).toBeVisible();
+  await expect(summary).not.toContainText("uygunluk");
+  expect(requests[0]!.toSorted()).toEqual([
+    "calendar_get_v1",
+    "management_state_get_v1",
+    "management_state_get_v1",
+  ]);
+  expect(requests.flat().filter((operation) => operation === "calendar_get_v1")).toHaveLength(1);
+
+  read.failing = false;
+  await activate(retry);
+  await expect(summary).toContainText("1 seans uygunluk, izin ya da kapanış dışında");
+  await expect(retry).toHaveCount(0);
+  await expect(page.locator(".schedule-unavailable")).toHaveCount(4);
+  expect((await scanAccessibility(page, "schedule-instructor")).violations).toEqual([]);
+
+  await activate(page.getByRole("radio", { name: "Gün", exact: true }));
+  await expect(summary).toContainText("Bu gün 1 seans");
+  await instructor.selectOption("");
+  await expect(summary).toHaveCount(0);
+  await expect(page.locator(".schedule-unavailable")).toHaveCount(0);
+});
+
+test("a week that cannot be read leaves the other periods within reach", async ({ page }) => {
+  await scheduleFixture(page, { withSession: true });
+  const card = page.getByRole("button", { name: /Sentetik program seansı/ });
+  await expect(card).toBeVisible();
+  await failReads(page, "calendar_get_v1");
+  await activate(page.getByRole("button", { name: "Sonraki dönem", exact: true }));
+  await expect(page.getByText("Okunamadı", { exact: true })).toBeVisible();
+  await activate(page.getByRole("button", { name: "Önceki dönem", exact: true }));
+  await expect(card).toBeVisible();
+  await expect(page.getByText("Okunamadı", { exact: true })).toHaveCount(0);
+});
+
 test("opening a day of the shown week keeps its sessions until the day's own read arrives", async ({
   page,
 }) => {
