@@ -381,8 +381,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "e81d2e844b4734cd941844a8d998845cc3f700ba7bc61c5659bf6198fa928383",
-        "reason": "SQL fonksiyonlarının güncel metni artık database/functions altında üretilir ve test:db ile karşılaştırılır; akış, API ve çalışma zamanı değişmedi."
+        "fingerprint": "23e727eccb7e21aa4404e16e7852230c3266b74a90f2cdc6654aef32454aca1d",
+        "reason": "event_save_v1 artık salon kapanışını da denetler; bu akışın kuralları ve sırası değişmedi."
       }
     },
     {
@@ -624,7 +624,8 @@
         "apps/backend/supabase/migrations/20261226123558_studio_session_defaults.sql",
         "apps/backend/supabase/migrations/20261226124343_studio_availability.sql",
         "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql",
-        "apps/backend/supabase/migrations/20261229040000_event_leave_conflicts.sql"
+        "apps/backend/supabase/migrations/20261229040000_event_leave_conflicts.sql",
+        "apps/backend/supabase/migrations/20261229050000_event_closed_room.sql"
       ],
       "operations": [
         "organizations_list_v1",
@@ -652,8 +653,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "373a3ff5aae8816a0a59957ef5f293aecbb90eb8edd7d93971a3b5570d5555c8",
-        "reason": "Etkin izin etkinlik görevinde de bağlayıcı oldu; izin önizlemesi etkilenen etkinlikleri ve toplamını verir, proof onları da kapsar."
+        "fingerprint": "65c5c57e387afb7c6ca97ff968767e7825788900e1e54d1d87a11670e4f57cf4",
+        "reason": "Kapatılmış salona etkinlik kaydı RESOURCE_CONFLICT ile reddedilir; aynı salon ve saatteki mevcut etkinlik düzenlenebilir."
       }
     },
     {
@@ -1120,8 +1121,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "a27aa0c8bd3a9138cdb32e6aac23617fcacd4c1ba394f9bd3cd560d8844adaa4",
-        "reason": "event_save_v1 artık görevlilerin etkin iznini denetler ve izin önizlemesi etkinlikleri ekler; bu akışın kuralları ve sırası değişmedi."
+        "fingerprint": "7d030115d8aca9ca48dba79e602a1a285dff000d6e38827114f49064c7af0bb7",
+        "reason": "event_save_v1 artık salon kapanışını da denetler; bu akışın kuralları ve sırası değişmedi."
       }
     },
     {
@@ -1266,8 +1267,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "ad84fa6ee5c89c4c4e2f0b623f6694cdd9581cfe9bdadb8e3028074a6bc35906",
-        "reason": "event_save_v1 artık görevlilerin etkin iznini denetler ve izin önizlemesi etkinlikleri ekler; bu akışın kuralları ve sırası değişmedi."
+        "fingerprint": "4968d592fe484147bffc3bbdce6af4fe7a1b646bec34d72c7f5ca68c6606eaab",
+        "reason": "event_save_v1 artık salon kapanışını da denetler; bu akışın kuralları ve sırası değişmedi."
       }
     },
     {
@@ -1355,8 +1356,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "be5aa40b7a7ee162021855a9f5143a76e6f684f9d26b93c7a580ed5abec7b836",
-        "reason": "event_save_v1 artık görevlilerin etkin iznini denetler ve izin önizlemesi etkinlikleri ekler; bu akışın kuralları ve sırası değişmedi."
+        "fingerprint": "19509a9f963a2d95c1df5ed077e51539a4c31a5130c38534c2517eda83ee8be8",
+        "reason": "event_save_v1 artık salon kapanışını da denetler; bu akışın kuralları ve sırası değişmedi."
       }
     },
     {
@@ -1791,8 +1792,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "0625e44aab2f7e739c5da7a20d1b1c49a47e18ce775c18f930962b8889c416e7",
-        "reason": "event_save_v1 artık görevlilerin etkin iznini denetler ve izin önizlemesi etkinlikleri ekler; bu akışın kuralları ve sırası değişmedi."
+        "fingerprint": "51fc359bc7f69354188840a192966052c8fa22647c7c8fbb5942bef5a9bfff3d",
+        "reason": "event_save_v1 artık salon kapanışını da denetler; bu akışın kuralları ve sırası değişmedi."
       }
     },
     {
@@ -2185,7 +2186,8 @@
         "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql",
         "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql",
         "apps/backend/supabase/migrations/20261229000100_collection_allocation.sql",
-        "apps/backend/supabase/migrations/20261229040000_event_leave_conflicts.sql"
+        "apps/backend/supabase/migrations/20261229040000_event_leave_conflicts.sql",
+        "apps/backend/supabase/migrations/20261229050000_event_closed_room.sql"
       ],
       "operations": [
         "event_save_v1",
@@ -2208,8 +2210,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "f97232e3f53ca37ed3e75cd19a6749098640425bdf037345c7ac8ea016f23161",
-        "reason": "Etkin izin etkinlik görevinde de bağlayıcı oldu; izin önizlemesi etkilenen etkinlikleri ve toplamını verir, proof onları da kapsar."
+        "fingerprint": "e51b274f37fde9c12e0221950b88b6857c8eef94a3f137864506a05b553ad125",
+        "reason": "Kapatılmış salona etkinlik kaydı RESOURCE_CONFLICT ile reddedilir; aynı salon ve saatteki mevcut etkinlik düzenlenebilir."
       }
     },
     {

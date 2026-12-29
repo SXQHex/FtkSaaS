@@ -1,5 +1,9 @@
 # Güncel kaynak ve kabul
 
+## Kapalı salonda etkinlik
+
+`20261229050000_event_closed_room` kapatılmış salona etkinlik kaydını reddeder ([WF02](../../../docs/workflows.md#wf02)). Tablo ve sözleşme alanı değişmez. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
+
 ## SQL fonksiyonlarının güncel metni
 
 Hiçbir migration'da tam hali bulunmayan 367 fonksiyon `database/functions` altında üretilir; core işindeki `test:db` dosyaları gerçek veritabanıyla karşılaştırır. Kullanımı [README](../README.md) içindedir. Migration ve davranış değişikliği yoktur.
