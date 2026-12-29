@@ -91,7 +91,7 @@ export function schedulePanelSchema(
           ? z.object({ leader: limit, follower: limit }).safeParse(draft)
           : undefined,
         mode === "cancel" && draft.replacement ? replacement.safeParse(draft) : undefined,
-        mode === "cancel" && !cancelled && draft.reason === otherReason
+        (mode === "instructor" || (mode === "cancel" && !cancelled)) && draft.reason === otherReason
           ? z.object({ note: reason }).safeParse(draft)
           : undefined,
       ];

@@ -104,7 +104,7 @@ export interface ScheduleSessionPanel {
   roster: { id: string; name: string; detail: string }[] | null;
   effects: ScheduleFact[];
 }
-function FactList({ facts }: { facts: ScheduleFact[] }) {
+export function FactList({ facts }: { facts: ScheduleFact[] }) {
   return (
     <ItemGroup className="gap-0 overflow-hidden rounded-[0.625rem] border">
       {facts.map((fact) => (
@@ -307,7 +307,18 @@ export function ScheduleSessionSheet({
       ))}
     </Field>
   );
-  const cancelReasonFields = (
+  const reasonChoices =
+    mode === "instructor"
+      ? [
+          ...(["sick", "leave", "availability", "handover"] as const).map((reason) =>
+            t(($) => $.schedule.instructorReasons[reason]),
+          ),
+          t(($) => $.schedule.cancelReasons.other),
+        ]
+      : (["instructor", "room", "attendance", "other"] as const).map((reason) =>
+          t(($) => $.schedule.cancelReasons[reason]),
+        );
+  const chosenReasonFields = (
     <>
       <Field>
         <div className="flex items-baseline justify-between gap-2">
@@ -330,9 +341,9 @@ export function ScheduleSessionSheet({
             <NativeSelectOption value="">
               {t(($) => $.schedule.cancelReasonChoose)}
             </NativeSelectOption>
-            {(["instructor", "room", "attendance", "other"] as const).map((reason) => (
-              <NativeSelectOption key={reason} value={t(($) => $.schedule.cancelReasons[reason])}>
-                {t(($) => $.schedule.cancelReasons[reason])}
+            {reasonChoices.map((reason) => (
+              <NativeSelectOption key={reason} value={reason}>
+                {reason}
               </NativeSelectOption>
             ))}
           </NativeSelect>
@@ -678,8 +689,8 @@ export function ScheduleSessionSheet({
                   )}
                 </Field>
               )}
-              {(mode === "instructor" || (mode === "cancel" && cancelled)) && reasonField}
-              {cancelling && cancelReasonFields}
+              {mode === "cancel" && cancelled && reasonField}
+              {(mode === "instructor" || cancelling) && chosenReasonFields}
               {canFuture && (mode === "edit" || mode === "instructor") && (
                 <FieldSet>
                   <FieldLegend variant="label">{t(($) => $.schedule.changeScope)}</FieldLegend>
