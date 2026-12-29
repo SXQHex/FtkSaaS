@@ -381,8 +381,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "b2d71e5a82a66b634ecfa15a8197c52606a8af3d4799166564be5f94a0520ad3",
-        "reason": "Takvime isteğe bağlı seri türü, seans iptaline seri kapsamı eklendi; kural WF03 içindedir, bu akışın sırası ve kuralları değişmedi."
+        "fingerprint": "8bfaff3c2fac20a2083f74f46a0be74c7062d590347633ab2322d11efbdc9d5c",
+        "reason": "Kullanıcı onayı, 29 Aralık 2026: Sabit gruba üye ekleme panelinin altı test beklentisi istisnası eklendi. WF00 anlatımı değişmedi."
       }
     },
     {

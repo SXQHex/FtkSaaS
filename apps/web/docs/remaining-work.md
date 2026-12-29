@@ -85,8 +85,6 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 <details>
 <summary><strong>Ders Programı</strong> · <code>schedule</code></summary>
 
-- [ ] Sabit grubu düzenle
-- [ ] Üye ekle
 - [ ] Seansı iptal et
 - [ ] Değişiklik önizlemesi ve onayı
 - [ ] Taslağı bırakma diyaloğu
