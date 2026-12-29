@@ -37,8 +37,8 @@ const FACTS: Record<string, FactLock> = {
       kindEventItems: 1,
       progressbars: 1,
       nowLines: 1,
-      footerSpans: 2,
-      draftMarks: 1,
+      footerSpans: 1,
+      draftMarks: 0,
       alerts: 0,
       statusRegions: 0,
     },
@@ -123,6 +123,14 @@ const FACTS: Record<string, FactLock> = {
         disabled: false,
         checked: null,
       },
+      {
+        tag: "button",
+        role: null,
+        name: "İptal edilenler (0)",
+        href: null,
+        disabled: false,
+        checked: null,
+      },
     ],
   ],
   selects: [
@@ -187,10 +195,7 @@ const FACTS: Record<string, FactLock> = {
   ],
   footer: [
     "alt bilgi metinleri",
-    [
-      "Alt kenardan çekerek süreyi değiştir. Klavyede Shift + ok tuşları seansı taşır.",
-      "Taslak (kaydedilmedi)",
-    ],
+    ["Alt kenardan çekerek süreyi değiştir. Klavyede Shift + ok tuşları seansı taşır."],
   ],
   overflow: ["yatay taşma yok", false],
 };
@@ -336,8 +341,8 @@ const L = {
   nowLine: (p: Page): Locator => L.scroll(p).locator(".schedule-now-line"),
   footer: (p: Page): Locator => L.card(p).locator("[data-slot=card-footer]"),
   hint: (p: Page): Locator => L.footer(p).locator("> span").nth(0),
-  legend: (p: Page): Locator => L.footer(p).locator("> span").nth(1),
-  draftMark: (p: Page): Locator => L.legend(p).locator("[data-slot=badge]"),
+  cancelledList: (p: Page): Locator =>
+    L.footer(p).getByRole("button", { name: "İptal edilenler (0)", exact: true }),
 } satisfies Record<string, (page: Page) => Locator>;
 
 const DESKTOP: Record<keyof typeof L, Rect> = {
@@ -377,8 +382,7 @@ const DESKTOP: Record<keyof typeof L, Rect> = {
   nowLine: [646.58, 612.39, 151.28, 2],
   footer: [289, 836, 1118, 40.5],
   hint: [309, 847, 447.5, 19.5],
-  legend: [1240.02, 847, 146.98, 19.5],
-  draftMark: [1240.02, 851.75, 14, 10],
+  cancelledList: [1358.99, 843, 28, 28],
 };
 const MOBILE: Record<keyof typeof L, Rect> = {
   container: [0, 56, 390, 1021.5],
@@ -417,8 +421,7 @@ const MOBILE: Record<keyof typeof L, Rect> = {
   nowLine: [270, 765.39, 103, 2],
   footer: [17, 933, 356, 95.5],
   hint: [37, 944, 316, 39],
-  legend: [37, 999, 146.98, 19.5],
-  draftMark: [37, 1003.75, 14, 10],
+  cancelledList: [325, 995, 28, 28],
 };
 
 // Linux Chromium kutuları CI'daki L02 `[lock-measure] ders-programi <varyant> chromium/linux` günlüğünden
@@ -460,8 +463,7 @@ const LINUX_CHROMIUM_DESKTOP: Record<keyof typeof L, Rect> = {
   nowLine: [646.58, 612.39, 151.28, 2],
   footer: [289, 836, 1118, 40.5],
   hint: [309, 847, 443, 19.5],
-  legend: [1239, 847, 148, 19.5],
-  draftMark: [1239, 851.75, 14, 10],
+  cancelledList: [1358.99, 843, 28, 28],
 };
 
 const LINUX_CHROMIUM_MOBILE: Record<keyof typeof L, Rect> = {
@@ -501,8 +503,7 @@ const LINUX_CHROMIUM_MOBILE: Record<keyof typeof L, Rect> = {
   nowLine: [270, 765.39, 103, 2],
   footer: [17, 933, 356, 95.5],
   hint: [37, 944, 316, 39],
-  legend: [37, 999, 148, 19.5],
-  draftMark: [37, 1003.75, 14, 10],
+  cancelledList: [325, 995, 28, 28],
 };
 
 const COLORS: Record<keyof typeof L, ColorLock> = {
@@ -555,8 +556,11 @@ const COLORS: Record<keyof typeof L, ColorLock> = {
     bd: "token:border",
   },
   hint: { fg: "token:muted-foreground", bg: "transparent" },
-  legend: { fg: "token:muted-foreground", bg: "transparent" },
-  draftMark: { fg: "token:foreground", bg: "transparent", bd: "token:foreground" },
+  cancelledList: {
+    fg: "token:foreground",
+    bg: "token:background",
+    bd: "token:control-outline-border",
+  },
 };
 
 // Görünüm alanı/tema lock.ts tarafından ayarlanır; burada yalnız ekran verisi ve hazır beklemesi.

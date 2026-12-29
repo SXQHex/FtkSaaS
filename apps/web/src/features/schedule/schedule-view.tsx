@@ -24,6 +24,8 @@ import type {
   CalendarOptions,
 } from "@fullcalendar/react";
 import { Button } from "@ftksaas/ui/components/button";
+import { CalendarXIcon } from "lucide-react";
+import { Tooltip, TooltipTrigger } from "@ftksaas/ui/components/tooltip";
 import { ReadRetryButton } from "../../components/read-retry-button";
 import { Card, CardContent, CardFooter } from "@ftksaas/ui/components/card";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
@@ -33,6 +35,7 @@ import { Badge } from "@ftksaas/ui/components/badge";
 import type { SessionFormat } from "@ftksaas/api-contracts";
 import type { ScheduleUnavailable } from "./schedule-availability";
 import { instructorPeriod } from "./schedule-presentation";
+import { ScheduleCancelledSheet } from "./schedule-cancelled-sheet";
 import { LoadingProgress } from "@/components/loading-progress";
 import {
   ScheduleDayHeading,
@@ -78,6 +81,8 @@ export interface ScheduleEvent {
   start: string;
   end: string;
   room: string | null;
+  /** Names repeat between rooms, so only the ids tell whether two sessions share one. */
+  roomIds?: string[];
   instructor: string | null;
   state: "planned" | "occurred" | "cancelled" | null;
   format: SessionFormat | null;
@@ -145,6 +150,7 @@ export function ScheduleLoading({ offersAdd }: { offersAdd: boolean }) {
 
 export function ScheduleView({
   events,
+  cancelled = [],
   timezone,
   initialDate,
   now,
@@ -177,6 +183,8 @@ export function ScheduleView({
   unread,
 }: {
   events: ScheduleEvent[];
+  /** Listed apart, because a replaced cancellation has no card. */
+  cancelled?: ScheduleEvent[];
   timezone: string;
   initialDate: string;
   now?: string;
@@ -224,6 +232,8 @@ export function ScheduleView({
   const locale = i18n.language;
   const visibleRange = useRef<DatesSetInfo>(null);
   const [shownView, setShownView] = useState("timeGridWeek");
+  const [listOpen, setListOpen] = useState(false);
+  const cancelledLabel = t(($) => $.schedule.cancelledList.open, { count: cancelled.length });
   const lookup = useMemo(() => new Map(events.map((event) => [event.id, event])), [events]);
   const period = useMemo(
     () =>
@@ -579,16 +589,44 @@ export function ScheduleView({
           <span className="text-[0.8125rem] leading-normal text-muted-foreground">
             {t(($) => $.schedule.keyboardHint)}
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[0.8125rem] leading-normal text-muted-foreground">
-            <Badge
-              aria-hidden
-              variant="outline"
-              className="schedule-draft-mark h-2.5 w-3.5 rounded-[3px] border-dashed p-0"
-            />
-            {t(($) => $.schedule.draft)}
-          </span>
+          <div className="ms-auto flex items-center gap-4">
+            {pending > 0 && (
+              <span className="inline-flex items-center gap-1.5 text-[0.8125rem] leading-normal text-muted-foreground">
+                <Badge
+                  aria-hidden
+                  variant="outline"
+                  className="schedule-draft-mark h-2.5 w-3.5 rounded-[3px] border-dashed p-0"
+                />
+                {t(($) => $.schedule.draft)}
+              </span>
+            )}{" "}
+            <TooltipTrigger>
+              <Button
+                variant="outline-subtle"
+                size="icon-sm"
+                className="-my-1"
+                aria-label={cancelledLabel}
+                isDisabled={locked || state !== "ready"}
+                onPress={() => setListOpen(true)}
+              >
+                <CalendarXIcon />
+              </Button>
+              <Tooltip>{cancelledLabel}</Tooltip>
+            </TooltipTrigger>
+          </div>
         </CardFooter>
       </Card>
+      <ScheduleCancelledSheet
+        open={listOpen}
+        period={shownView === "timeGridDay" ? "day" : "week"}
+        events={cancelled}
+        timezone={timezone}
+        onClose={() => setListOpen(false)}
+        onEvent={(id) => {
+          setListOpen(false);
+          onEvent?.(id);
+        }}
+      />
       {notices.map((notice, index) => (
         <Alert key={index} variant="destructive">
           <AlertDescription>{notice}</AlertDescription>

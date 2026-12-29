@@ -2,7 +2,13 @@ import type { Preview, SessionView } from "@ftksaas/api-contracts";
 import type { TFunction } from "i18next";
 import { expect, it } from "vitest";
 import { totalBinds } from "../../lib/booking-categories";
-import { scheduleImpact, scheduleSessionDraft, scheduleWarnings } from "./schedule-presentation";
+import {
+  scheduleImpact,
+  scheduleSessionDraft,
+  scheduleWarnings,
+  withoutReplacedCancellations,
+} from "./schedule-presentation";
+import type { ScheduleEvent } from "./schedule-view";
 import { scheduleInterval } from "./schedule-time";
 
 it("shows the real local end time of a session that crosses a clock change", async () => {
@@ -74,4 +80,24 @@ it("keeps the total only while it is lower than the category limits together", (
   expect(totalBinds({ total: 12, categories })).toBe(true);
   expect(totalBinds({ total: 15, categories })).toBe(false);
   expect(totalBinds({ total: 12 })).toBe(false);
+});
+
+it("gives a cancelled session's place to a later one only in the same room and time", () => {
+  const event = (id: string, state: string, room: string | null, from = 9, to = from + 1) =>
+    ({
+      id,
+      state,
+      room: "Salon",
+      roomIds: room ? [room] : [],
+      start: new Date(Date.UTC(2026, 10, 16, from)).toISOString(),
+      end: new Date(Date.UTC(2026, 10, 16, to)).toISOString(),
+    }) as ScheduleEvent;
+  const shown = (...events: ScheduleEvent[]) =>
+    withoutReplacedCancellations(events).map(({ id }) => id);
+  const cancelled = event("a", "cancelled", "Salon A");
+  expect(shown(cancelled, event("b", "planned", "Salon A"))).toEqual(["b"]);
+  expect(shown(cancelled, event("b", "cancelled", "Salon A"))).toEqual(["b"]);
+  expect(shown(cancelled, event("b", "planned", "Salon B"))).toEqual(["a", "b"]);
+  expect(shown(cancelled, event("b", "planned", "Salon A", 10))).toEqual(["a", "b"]);
+  expect(shown(event("a", "cancelled", null), event("b", "planned", null))).toEqual(["a", "b"]);
 });
