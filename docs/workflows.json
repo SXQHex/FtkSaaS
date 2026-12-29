@@ -381,8 +381,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "486b10f8b7e5bf1f8eacf66b9cd0eb4a59cb290fd3574fe901b4bcfc01c9d4a9",
-        "reason": "Sözleşmeden silinen SQL yardımcısının envanter satırı çıkarıldı ve migration sayısı güncellendi; ortak istemci protokolü değişmedi."
+        "fingerprint": "ac05a995761141bf147efa0da573eb18da9e2424e6857b32a2e8da6f85355c5e",
+        "reason": "event_save_v1 artık görevlilerin etkin iznini denetler ve izin önizlemesi etkinlikleri ekler; bu akışın kuralları ve sırası değişmedi."
       }
     },
     {
@@ -623,7 +623,8 @@
         "apps/backend/supabase/migrations/20261225090000_owner_center_authority.sql",
         "apps/backend/supabase/migrations/20261226123558_studio_session_defaults.sql",
         "apps/backend/supabase/migrations/20261226124343_studio_availability.sql",
-        "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql"
+        "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql",
+        "apps/backend/supabase/migrations/20261229040000_event_leave_conflicts.sql"
       ],
       "operations": [
         "organizations_list_v1",
@@ -651,8 +652,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "66847320d097fccbd45d3851d5d97bb0b597bfa967ec9e89b925ec0f8e4b20d4",
-        "reason": "Bağlı Stüdyo kabul testine yalnız ileri tarihli platform faturası reddi eklendi; akış davranışı ve anlatımı değişmedi."
+        "fingerprint": "373a3ff5aae8816a0a59957ef5f293aecbb90eb8edd7d93971a3b5570d5555c8",
+        "reason": "Etkin izin etkinlik görevinde de bağlayıcı oldu; izin önizlemesi etkilenen etkinlikleri ve toplamını verir, proof onları da kapsar."
       }
     },
     {
@@ -1119,8 +1120,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "dc788d1c52ceb649e06e3513a618e3b87d19667ee183cfd821c62d861861a382",
-        "reason": "Bağlı Stüdyo kabul testine yalnız ileri tarihli platform faturası reddi eklendi; politika ve satış önizlemesi anlatımı değişmedi."
+        "fingerprint": "a27aa0c8bd3a9138cdb32e6aac23617fcacd4c1ba394f9bd3cd560d8844adaa4",
+        "reason": "event_save_v1 artık görevlilerin etkin iznini denetler ve izin önizlemesi etkinlikleri ekler; bu akışın kuralları ve sırası değişmedi."
       }
     },
     {
@@ -1265,8 +1266,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "513321edbb2b85a888a58144c97a5953c8d0b2f19b1a918b156126034c311b3d",
-        "reason": "Bağlı Stüdyo kabul testine yalnız ileri tarihli platform faturası reddi eklendi; akış davranışı ve anlatımı değişmedi."
+        "fingerprint": "ad84fa6ee5c89c4c4e2f0b623f6694cdd9581cfe9bdadb8e3028074a6bc35906",
+        "reason": "event_save_v1 artık görevlilerin etkin iznini denetler ve izin önizlemesi etkinlikleri ekler; bu akışın kuralları ve sırası değişmedi."
       }
     },
     {
@@ -1354,8 +1355,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "e533bfa721f1e0691bf55f87ab234ea1c1e278e761e7a1109798a2b4a1560862",
-        "reason": "Bağlı Stüdyo kabul testine yalnız ileri tarihli platform faturası reddi eklendi; akış davranışı ve anlatımı değişmedi."
+        "fingerprint": "be5aa40b7a7ee162021855a9f5143a76e6f684f9d26b93c7a580ed5abec7b836",
+        "reason": "event_save_v1 artık görevlilerin etkin iznini denetler ve izin önizlemesi etkinlikleri ekler; bu akışın kuralları ve sırası değişmedi."
       }
     },
     {
@@ -1790,8 +1791,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "dd7c3a23a8fa2e81609624f4e6df50a317dfcfc1965910d28857379805ab5286",
-        "reason": "Yayın önizlemesi yalnız aktif ve henüz bitmemiş kayıtları listeler; yayından önce bitmiş kaydın yoklama düzeltmesi yeni belgeyi istemez. Rehber kaynak ve testle karşılaştırıldı."
+        "fingerprint": "0625e44aab2f7e739c5da7a20d1b1c49a47e18ce775c18f930962b8889c416e7",
+        "reason": "event_save_v1 artık görevlilerin etkin iznini denetler ve izin önizlemesi etkinlikleri ekler; bu akışın kuralları ve sırası değişmedi."
       }
     },
     {
@@ -2183,7 +2184,8 @@
         "apps/backend/supabase/migrations/20261130215834_evaluate_posted_credit_movements.sql",
         "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql",
         "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql",
-        "apps/backend/supabase/migrations/20261229000100_collection_allocation.sql"
+        "apps/backend/supabase/migrations/20261229000100_collection_allocation.sql",
+        "apps/backend/supabase/migrations/20261229040000_event_leave_conflicts.sql"
       ],
       "operations": [
         "event_save_v1",
@@ -2206,8 +2208,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "55cce57325793cf1fc02ce7ab5aa29285c64059a6ddfd2fae4809dd416879519",
-        "reason": "Bağlı kabul testine kilit çakışması, ileri tarih ve önizleme kapsamı senaryoları eklendi; akış anlatımı okundu, davranışı değişmedi."
+        "fingerprint": "f97232e3f53ca37ed3e75cd19a6749098640425bdf037345c7ac8ea016f23161",
+        "reason": "Etkin izin etkinlik görevinde de bağlayıcı oldu; izin önizlemesi etkilenen etkinlikleri ve toplamını verir, proof onları da kapsar."
       }
     },
     {

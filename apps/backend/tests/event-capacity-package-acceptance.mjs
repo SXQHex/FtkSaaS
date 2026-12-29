@@ -262,3 +262,39 @@ test('W1-BE-38 member discovers and accepts documents before a manager registers
  await denyRead(context);
  await denyRead({gate:'event_registration',subject:{type:'event_registrations',id:registration.primary_id},product_version_id:product});
 });
+test('Event duties respect active leave, and a new leave lists the events it touches',async()=>{
+ const f=await fixture('pro'),{db,center,api,fail,input,read,edit}=f;
+ try{
+  const operation='availability_exception_save_v1',teacher=(await api('person_create_v1',{display_name:'Synthetic teacher',contacts:[]})).primary_id;
+  await api('student_activate_v1',{person_id:teacher});
+  const resource={kind:'person',id:teacher},assignments=[{person_id:teacher,duty:'instructor',fee_minor:'0',currency:'TRY'}];
+  const impact=async(interval,target=resource)=>(await api('management_state_get_v1',{operation,selector:{operation,key:{resource:target,impact_interval:interval}}})).availability_impact;
+  const close=async(interval,target=resource,extra={})=>api(operation,{resource:target,interval,reason:'Synthetic leave',expected_version:(await impact(interval,target)).center_version,...extra});
+  // Leave first: neither duty may be given to the person until the leave is lifted.
+  const early=input({assignments}),leave=await close(early.interval);
+  await fail('event_save_v1',early,'RESOURCE_CONFLICT');
+  await fail('event_save_v1',{...early,assignments:[{...assignments[0],duty:'assistant'}]},'RESOURCE_CONFLICT');
+  await api(operation,{resource,action:'cancel',expected_version:leave.version,reason:'Synthetic return',exception_id:leave.primary_id});
+  await api('event_save_v1',early);
+  // Event first: the preview names it, a stale preview is refused and the leave keeps the event.
+  const late=input({assignments,name:'Synthetic workshop'}),empty=await impact(late.interval);
+  assert.deepEqual(empty.events,[]);assert.equal(empty.events_total,0);
+  const id=(await api('event_save_v1',late)).primary_id,seen=await impact(late.interval),view=await read(id);
+  assert.equal(seen.total,0);assert.equal(seen.events_total,1);
+  assert.equal(seen.events.length,1);
+  const [row]=seen.events;
+  assert.deepEqual({...row,starts_at:Date.parse(row.starts_at),ends_at:Date.parse(row.ends_at)},{event_id:id,name:'Synthetic workshop',state:'draft',version:view.version,starts_at:Date.parse(late.interval.starts_at),ends_at:Date.parse(late.interval.ends_at)});
+  await fail(operation,{resource,interval:late.interval,reason:'Synthetic leave',expected_version:empty.center_version,impact_proof:empty.proof},'PREVIEW_STALE');
+  await close(late.interval,resource,{impact_proof:seen.proof});
+  assert.equal((await read(id)).state,'draft');
+  // An untouched duty and time stay editable; moving the event inside the leave does not.
+  await api('event_save_v1',await edit(id,{name:'Synthetic workshop renamed'}));
+  const from=Date.parse(late.interval.starts_at);
+  await fail('event_save_v1',await edit(id,{interval:{starts_at:new Date(from+60000).toISOString(),ends_at:late.interval.ends_at}}),'RESOURCE_CONFLICT');
+  // A center holiday closes lessons only.
+  const holiday=input({assignments}),centre={kind:'center',id:center};
+  await close(holiday.interval,centre);
+  await api('event_save_v1',holiday);
+  assert.equal((await impact(holiday.interval,centre)).events_total,0);
+ }finally{await db.end();}
+});

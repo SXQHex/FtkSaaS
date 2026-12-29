@@ -1,5 +1,9 @@
 # Güncel kaynak ve kabul
 
+## Etkinlik görevinde izin
+
+`20261229040000_event_leave_conflicts` etkin izni etkinlik görevlerinde de bağlayıcı yapar ve izin önizlemesine etkilenen etkinlikleri ekler ([WF02](../../../docs/workflows.md#wf02)). Tablo değişmez. Ekran ihtiyacı [XREQ-117](../../../docs/requests.md#xreq-117) içindedir. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
+
 ## Kullanılmayan SQL fonksiyonları ve ortak yardımcılar
 
 `20261229030000_drop_unused_functions` hiçbir yerden çağrılmayan 16 `private` fonksiyonu siler. `p01`, `p05` ve `p06` işçilerinin başlatma, döngü ve kapanış kodu `scripts/worker-run.mjs` içinde, public geçitlerin gövde sınırı `transports/bounded-text.mjs` içinde tek kopyadır. Davranış, API ve ortam değişkenleri aynıdır ([WF20](../../../docs/workflows.md#wf20)). Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.

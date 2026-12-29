@@ -157,6 +157,8 @@ Merkez–disiplin ilişkisinde `management_state_get_v1(operation=center_discipl
 
 `availability_exception_save_v1` güncel merkez sürümünü ister. Eğitmenin `request` işlemi bekler. Yönetici `approve` veya `reject` ile karar verir ya da `save` ile doğrudan kayıt açar. `session_action:keep` varsayılandır. `cancel` ile seans iptali seçilirse önizlemenin `impact_proof` değeri zorunludur. Değişen kapsamda `PREVIEW_STALE` sonrası önizleme yenilenir. İptal, kesin görevle etkilenen seanslarda normal hak iadesi ve teklif kapatmayı uygular. Üye bildirimi varsayılan olarak açıktır ve `notify_members:false` ile kapatılabilir. Tatil veya izni `action:cancel` ile kaldırmak iptal edilmiş seansı geri açmaz.
 
+**Etkinlikler.** Merkez tatili yalnız dersleri kapatır; o gün etkinlik yapılabilir. Kişinin etkin izni ise etkinlik görevinde de bağlayıcıdır: `event_save_v1` izinli eğitmen veya asistanı `RESOURCE_CONFLICT` ile reddeder. Bekleyen izin talebi engellemez. Görevlisi ve saati değişmeyen etkinlik, sonradan girilen izinden sonra da düzenlenebilir. İzin önizlemesindeki `availability_impact.events`, seçilen kişi veya salonu kullanan taslak ve yayımlanmış etkinliklerin ilk 50'sini, `events_total` tamamının sayısını verir. `proof` etkinlikleri de kapsar. `session_action:cancel` etkinliği iptal etmez; yönetici etkinlikte görevliyi değiştirir veya etkinliği ayrıca iptal eder.
+
 Eğitmenin haftalık uygunluğu isteğe bağlıdır. Giriş bulunmayan her yerel günün tamamı uygundur. Aynı günün aralıkları birleştirilir. `availability_save_v1` ile eğitmen kendi saatlerini kaydedebilir. `outside_weekly_hours` program önizlemesinde ilgili kişileri, tekil teklif hazırlığında uyarı durumunu verir. Kesin görev çakışması ve etkin izin bağlayıcıdır. Salonun uygunluk koşulları korunur.
 
 **Oturumun kendi yönetim kapsamı:** `organizations_list_v1(page,include_self_management_scope:true)` her erişilebilir organizasyon için `self_management_scope` alanını ekler. Canlı native hesap bağı kullanılır ve kişi/rol filtresi alınmaz. `owner` gerçek organizasyon sahipliğini, `org_manager` etkin organizasyon yöneticiliğini, `managed_center_ids` erişilebilir merkezlerdeki etkin merkez yöneticisi yetkisini gösterir; Owner için bütün erişilebilir merkezleri içerir. Diğer erişilebilir merkezler mevcut `self_context.centers` alanında kalır. Bu yetki `roles_list_v1` içinde atama satırı üretmez. Yönetim kapsamı bulunmadığında veya organizasyon normal/grace dışında olduğunda alan null gelir. Bayrak atlanırsa veya false ise önceki DTO korunur. Bu kendi kapsamı okuması Starter’da kullanılabilir. Plan ve rol değişikliğinden sonra yeniden okunur. `roles_list_v1` ve diğer kişilerin rol ve personel yetkileri mevcut F05 kapısından geçer.
@@ -779,6 +781,8 @@ Yayımlanmış anlaşma zinciri immutable'dır; yerine geçen sürüm açık pre
 ## WF15
 
 Personelin yapabildiği işler ve yöneticide kalan kararlar [izin sınırındadır](#xreq-108).
+
+İzinli eğitmen veya asistan etkinlikte görev alamaz; merkez tatili etkinliği engellemez. Kural ve izin önizlemesi [WF02](#wf02) içindedir.
 
 Tam ödemeli etkinlikte hazırlık ve tahsilat koltuk ayırmaz. Ödeme hazırlığı okumasında `seat_confirmation_stage` kesin kayıt aşamasını, `seat_state` mevcut durumu bildirir. Tek yer için yarışta kesin kaydı alamayan öğrencinin ödemesi aynı merkez ve para biriminde öğrenci alacağı olur. Merkez yöneticisi kesinleşmemiş tek bir hazırlığı `event_registration_cancel_v1` ile gerekçe ve güncel sürüm bildirerek kapatabilir. Kalan borç kapanır, tahsil edilmiş tutar öğrenci alacağına geçer. Nakit iade ayrı finans işlemidir.
 

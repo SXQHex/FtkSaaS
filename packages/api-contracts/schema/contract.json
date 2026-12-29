@@ -76693,6 +76693,38 @@
       ],
       "additionalProperties": false
     },
+    "StudioImpactEvent": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "name": {
+          "$ref": "#/$defs/Text"
+        },
+        "state": {
+          "$ref": "#/$defs/EventState"
+        },
+        "version": {
+          "$ref": "#/$defs/PositiveInt"
+        },
+        "starts_at": {
+          "$ref": "#/$defs/Instant"
+        },
+        "ends_at": {
+          "$ref": "#/$defs/Instant"
+        }
+      },
+      "required": [
+        "event_id",
+        "name",
+        "state",
+        "version",
+        "starts_at",
+        "ends_at"
+      ],
+      "additionalProperties": false
+    },
     "StudioImpactRow": {
       "type": "object",
       "properties": {
@@ -76749,6 +76781,16 @@
         },
         "center_version": {
           "$ref": "#/$defs/PositiveInt"
+        },
+        "events": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/StudioImpactEvent"
+          }
+        },
+        "events_total": {
+          "$ref": "#/$defs/Count"
         },
         "proof": {
           "$ref": "#/$defs/Text"
@@ -128585,6 +128627,12 @@
         "generation": "uuidv7"
       },
       {
+        "path": "#/$defs/StudioImpactEvent/properties/event_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
         "path": "#/$defs/StudioImpactRow/properties/session_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
@@ -129125,7 +129173,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 435,
+      "migration_count": 436,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {
