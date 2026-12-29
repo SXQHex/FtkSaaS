@@ -38,12 +38,12 @@ Tarayıcı işleri `ubuntu-latest` runner'ında [olaya bağlı profil matrisini]
 
 | Tarayıcı profili | PR shard | Gecelik shard | Worker/shard |
 |---|---:|---:|---:|
-| Desktop Chromium | 3 | 2 | 2 |
+| Desktop Chromium | 4 | 2 | 2 |
 | Mobile Chromium (Pixel 7) | | 2 | 2 |
 | Mobile WebKit (iPhone 15) | 10 | 5 | 1 |
 | Desktop WebKit (MacBook Air) | | 4 | 2 |
 | Desktop Firefox | | 2 | 2 |
-| Toplam | **13** | **15** | |
+| Toplam | **14** | **15** | |
 
 [Frontend nightly](../.github/workflows/frontend-nightly.yml) her gün 01.00 UTC (Türkiye saatiyle 04.00) için planlanır. `main` üzerindeki olay SHA'sını derler ve [Frontend checks](../.github/workflows/frontend.yml) ile ortak build ve tarayıcı doğrulama araçlarını kullanarak beş profilin regresyon raporunu üretir. Merge kanıtı PR koşusuna bağlıdır. Mevcut manuel frontend tanısı Firefox dışındaki dört profilin gecelik shard dağılımıyla tam paketi çalıştırır.
 
