@@ -11,7 +11,7 @@ test('database/functions holds the current text of every function no migration c
  try{
   const current=await currentFunctions(db),stored=storedFunctions();
   const stale=[...new Set([...Object.keys(current),...Object.keys(stored)])].filter(n=>current[n]!==stored[n]);
-  assert.deepEqual(stale,[],'Run pnpm sql:functions with every migration applied');
+  assert.deepEqual(stale,[],'Run node scripts/sql-functions.mjs with every migration applied');
  }finally{await db.end();}
 });
 

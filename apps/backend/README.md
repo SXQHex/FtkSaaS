@@ -26,7 +26,7 @@ Yerel/CI Edge worker politikası [config.toml](supabase/config.toml) içindedir.
 
 Normatif makine kaynağı [ortak şema](../../packages/api-contracts/schema/contract.json); TypeScript ve embedded Edge sözleşmesi `pnpm generate` ile üretilir. Uygulanmış migration dosyası değiştirilmez. Runtime çıktısı `.artifacts` ve private yerel durum `.dev` altında kalır; tarihsel raporlar yeniden yazılmaz.
 
-Migration'ların çoğu canlı fonksiyonun metninde bul-değiştir yapar. Hiçbir migration'da tam hali bulunmayan fonksiyonların güncel metni [database/functions](database/functions/) altındadır. Kuralı oradan oku, değişikliği yeni migration ile yap. Migration'ı yerelde uyguladıktan sonra `pnpm sql:functions` çalıştır ve oluşan farkı aynı PR'a ekle. Bu dosyalar üretilir, elle düzenlenmez ve dağıtımda çalıştırılmaz; saparsa `pnpm test:db` düşer.
+Migration'ların çoğu canlı fonksiyonun metninde bul-değiştir yapar. Hiçbir migration'da tam hali bulunmayan fonksiyonların güncel metni [database/functions](database/functions/) altındadır. Kuralı oradan oku, değişikliği yeni migration ile yap. Migration'ı yerelde uyguladıktan sonra `node scripts/sql-functions.mjs` çalıştır ve oluşan farkı aynı PR'a ekle. Bu dosyalar üretilir, elle düzenlenmez ve dağıtımda çalıştırılmaz; saparsa `pnpm test:db` düşer.
 
 Tahsilat dağıtımının güncel tanımı [collection-allocation.sql](database/collection-allocation.sql) içindedir. Kural değiştiğinde bu dosyayı düzenle, `supabase migration new collection_allocation` ile yeni migration oluştur ve kaynağı bu dosyaya kopyala. Sözleşme testi en son tahsilat migration’ını güncel kaynakla birebir karşılaştırır.
 

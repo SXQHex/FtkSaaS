@@ -381,7 +381,7 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "f81e71be3c24dbf6e9d6b7e977fba0dfcf0953854b379d2f4754f9789adbcc44",
+        "fingerprint": "e81d2e844b4734cd941844a8d998845cc3f700ba7bc61c5659bf6198fa928383",
         "reason": "SQL fonksiyonlarının güncel metni artık database/functions altında üretilir ve test:db ile karşılaştırılır; akış, API ve çalışma zamanı değişmedi."
       }
     },
