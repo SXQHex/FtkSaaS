@@ -134,12 +134,10 @@ export async function readSaleRefundResult(intent: SaleRefundIntent, id?: string
   try {
     rights = await readProfileRights(intent.scope, source.personId);
   } catch (error) {
-    if (
-      !(
-        error instanceof BackendError &&
-        ["FORBIDDEN", "PLAN_FEATURE_UNAVAILABLE", "SUBSCRIPTION_RESTRICTED"].includes(error.code)
-      )
-    )
+    if (!(
+      error instanceof BackendError &&
+      ["FORBIDDEN", "PLAN_FEATURE_UNAVAILABLE", "SUBSCRIPTION_RESTRICTED"].includes(error.code)
+    ))
       throw error;
   }
   return { finance, rights };
