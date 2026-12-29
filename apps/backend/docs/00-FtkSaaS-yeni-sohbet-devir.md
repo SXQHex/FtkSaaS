@@ -1,5 +1,9 @@
 # Güncel kaynak ve kabul
 
+## Kapatma ve politika önizlemesi, geçici kilit hataları
+
+`20261229010000_scope_closure_policy_and_lock_errors` aynı üç hata kalıbının kalan örneklerini düzeltir. Organizasyon kapatma/silme önizlemesi ve politika etkisi önizlemesi yalnız kararın dayandığı kayıtları izler ([WF17](../../../docs/workflows.md#wf17), [WF05](../../../docs/workflows.md#wf05)). İleri tarihli SaaS ödeme bildirimi reddedilir. Herkese açık başvuru, oturum konumu, satış önizlemesi ve işçilerdeki kilit çakışması `TEMPORARY_FAILURE` olur ([WF00](../../../docs/workflows.md#wf00)). Dağıtımdan önce açılmış kapatma ve politika önizlemeleri `PREVIEW_STALE` verir. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
+
 ## Yeniden giriş kanıtı ve Edge günlüğü
 
 Auth'un 403 yanıtı artık `AUTH_REQUIRED` olur ([WF01](../../../docs/workflows.md#wf01)). `backend-v1` içinde başarısız olan veritabanı çağrıları, istemciye dönen `trace_id` ile `backend_unexpected_error` olarak Edge günlüğüne yazılır; gövde veya hata metni yazılmaz. Migration yoktur. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.

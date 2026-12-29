@@ -339,6 +339,10 @@ test('Starter policy impact, effective boundaries and sale snapshots',async t=>{
   const p=await linked('policy-student'),ses=(await makeSession()).primary_id,rv=(await book(ses,p.p)).primary_id;
   const change={kind:'policy',key:'negative_upper',value:{kind:'integer',value:0},effective_at:new Date().toISOString(),mandatory:false};
   await fail('policy_publish_v1',{center_id:null,...change,kind:undefined},'PREVIEW_STALE');
+  const open=await must(owner,'reservation_impact_preview_v1',scope({center_id:null,change,reason:'Policy reduction approval'}));
+  const newcomer=await linked('policy-newcomer');await book((await makeSession()).primary_id,newcomer.p);
+  // A reservation that became affected after the preview was never approved.
+  await fail('reservation_impact_apply_v1',{center_id:null,preview:token(open.preview),accepted_reservation_ids:open.affected.map(x=>x.reservation_id)},'PREVIEW_STALE');
   const pv=await must(owner,'reservation_impact_preview_v1',scope({center_id:null,change,reason:'Policy reduction approval'}));
   assert(pv.affected.some(x=>x.reservation_id===rv));
   const b={center_id:null,key:change.key,value:change.value,effective_at:change.effective_at,mandatory:false,impact_approval:token(pv.preview),accepted_reservation_ids:pv.affected.map(x=>x.reservation_id)};
@@ -347,6 +351,8 @@ test('Starter policy impact, effective boundaries and sale snapshots',async t=>{
   const v=await get(ses);assert(v.entries[0].protected);await mut('attendance_mark_v1',{reservation_id:rv,expected_version:v.entries[0].version,result:'attended'});
   // No-op publication cannot create a new exemption for an independently blocked reservation.
   const noop=await must(owner,'reservation_impact_preview_v1',scope({center_id:null,change:{...change,effective_at:new Date().toISOString()},reason:'No change'}));
+  // A student outside the affected list cannot invalidate the preview.
+  await db.query('update core.people set version=version+1 where org_id=$1 and id=$2',[org,p.p]);
   assert.deepEqual(noop.affected,[]);await mut('reservation_impact_apply_v1',{center_id:null,preview:token(noop.preview),accepted_reservation_ids:[]});
   await publish('negative_upper',{kind:'integer',value:10});
  });
