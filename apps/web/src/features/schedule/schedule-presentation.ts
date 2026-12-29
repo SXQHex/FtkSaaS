@@ -321,6 +321,7 @@ export function scheduleImpact(
     draft,
     initial,
     members,
+    onRetryMembers,
     review,
     roomName,
     instructorName,
@@ -333,6 +334,8 @@ export function scheduleImpact(
     draft: ScheduleSessionDraft;
     initial: ScheduleSessionDraft;
     members?: number;
+    /** Set when the member count could not be read. */
+    onRetryMembers?: () => void;
     review?: Preview;
     roomName: (id: string) => string | undefined;
     instructorName?: string;
@@ -389,6 +392,7 @@ export function scheduleImpact(
             ? "—"
             : t(($) => $.schedule.impact.reservationCount, { count: reservations }),
         detail: t(($) => $.schedule.impact.reservationsDetail),
+        onRetry: reservations === undefined ? onRetryMembers : undefined,
       },
       ...(waiting
         ? [
@@ -426,10 +430,13 @@ export function scheduleImpact(
         value: t(($) => $.schedule.impact.programSame),
         detail: t(($) => $.schedule.impact.programDetail),
       },
-      notification(
-        review?.notify_member_count ?? (future ? undefined : members),
-        t(($) => $.schedule.notificationDescription),
-      ),
+      {
+        ...notification(
+          review?.notify_member_count ?? (future ? undefined : members),
+          t(($) => $.schedule.notificationDescription),
+        ),
+        onRetry: draft.notify && !future && !review ? onRetryMembers : undefined,
+      },
       ...scheduleWarnings(review, t),
     ];
   if (mode !== "edit") return [];
@@ -479,6 +486,7 @@ export function scheduleImpact(
       detail: future
         ? t(($) => $.schedule.impact.membersMoveFuture)
         : t(($) => $.schedule.impact.membersMove),
+      onRetry: onRetryMembers,
     },
     // Members the preview adds are why it asks for a second look, so the count must be on screen.
     ...(draft.notify && review?.notify_member_count

@@ -1,3 +1,4 @@
+import { RepeatIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@ftksaas/ui/components/badge";
 import { Progress } from "@ftksaas/ui/components/progress";
@@ -29,10 +30,12 @@ export function ScheduleDayHeading({
 
 export function ScheduleEventLabel({
   event,
+  unread,
   timeText,
   title,
 }: {
   event?: ScheduleEvent;
+  unread?: boolean;
   timeText: string;
   title: string;
 }) {
@@ -65,10 +68,14 @@ export function ScheduleEventLabel({
           {timeText.replace(/\s*–\s*/g, " - ")}
           {state === "cancelled" && ` · ${t(($) => $.schedule.cancelledShort)}`}
         </span>
-        {initials && (
+        {initials && !unread && (
           <span aria-hidden className="max-w-[24%] shrink-0 truncate text-[0.625rem] font-semibold">
             {initials}
           </span>
+        )}
+        {unread && (
+          // The card is the button: pressing it reads the session again.
+          <RepeatIcon aria-hidden className="size-3.5 shrink-0 self-center text-destructive" />
         )}
       </span>
       {event?.kind === "event" && (
@@ -129,6 +136,7 @@ export function ScheduleEventLabel({
                 : t(($) => $.schedule.sessionStates[state])
               : null}
             {event.draft ? `, ${t(($) => $.schedule.draft)}` : ""}
+            {unread ? `, ${t(($) => $.people.retry)}` : ""}
           </span>
         </>
       )}

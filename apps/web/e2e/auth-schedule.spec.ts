@@ -711,56 +711,99 @@ test("opening an upcoming session reads its detail and edit projection in one re
     .toEqual([["session_get_v1", "management_state_get_v1"], ["management_state_get_v1"]]);
 });
 
-test("a session that cannot be read adds only the retry icon and opens from it", async ({
-  page,
-}) => {
-  const state = await scheduleFixture(page, {
-    withSession: true,
-    managed: true,
-  });
-  let failing = true,
-    failed = 0;
-  await page.route("**/functions/v1/backend-v1/session_get_v1", async (route) => {
-    if (!failing) return route.fallback();
-    failed++;
+/** Answers one operation with a temporary failure until it is told to stop. */
+async function failReads(page: Page, operation: string) {
+  const state = { failing: true, failed: 0 };
+  await page.route(`**/functions/v1/backend-v1/${operation}`, async (route) => {
+    if (!state.failing) return route.fallback();
+    state.failed++;
     await route.fulfill({
       status: 503,
       json: {
         ok: false,
-        error: {
-          code: "TEMPORARY_FAILURE",
-          retryable: true,
-          trace_id: I.role,
-        },
+        error: { code: "TEMPORARY_FAILURE", retryable: true, trace_id: I.role },
       },
     });
   });
+  return state;
+}
+
+test("a session that cannot be read is marked on its own card, which reads it again", async ({
+  page,
+}) => {
+  const state = await scheduleFixture(page, { withSession: true, managed: true });
+  const read = await failReads(page, "session_get_v1");
   const card = page.getByRole("button", { name: /Sentetik program seansı/ });
+  const unread = page.getByRole("button", { name: /Sentetik program seansı.*Yeniden dene/ });
   const retry = page.getByRole("button", { name: "Yeniden dene", exact: true });
   const panel = page.getByRole("dialog");
   await activate(card, "Enter");
-  await expect(retry).toBeVisible();
+  await expect(unread).toBeVisible();
+  await expect(unread.locator(".lucide-repeat")).toBeVisible();
+  expect(read.failed).toBe(2);
+  await expect(retry).toHaveCount(0);
   await expect(page.getByRole("alert")).toHaveCount(0);
-  expect(failed).toBe(2);
-  await expect(card).toBeVisible();
   await expect(panel).toHaveCount(0);
   expect((await scanAccessibility(page, "schedule-session-unread")).violations).toEqual([]);
 
-  failing = false;
-  await activate(retry);
+  read.failing = false;
+  await activate(unread);
   await expect(panel.getByText("Planlandı", { exact: true })).toBeVisible();
+  await expect(page.locator(".lucide-repeat")).toHaveCount(0);
+
+  read.failing = true;
+  read.failed = 0;
+  await page.goto(`${scheduleUrl}?session=${state.session!.id}&action=edit`);
+  await expect(unread).toBeVisible();
+  expect(read.failed).toBe(2);
+  read.failing = false;
+  await activate(unread);
+  await expect(
+    panel.getByRole("button", { name: "Değişikliği kaydet", exact: true }),
+  ).toBeVisible();
+
+  // Outside the shown week no card stands for it, so the page's own title carries the icon.
+  read.failing = true;
+  await page.clock.setFixedTime(new Date("2026-12-16T08:00:00Z"));
+  await page.goto(`${scheduleUrl}?session=${state.session!.id}`);
+  await expect(
+    page.getByRole("heading", { name: "Ders programı" }).locator("xpath=following-sibling::button"),
+  ).toHaveAccessibleName("Yeniden dene");
+  read.failing = false;
+  await activate(retry);
+  await expect(panel.getByText("Geçmiş", { exact: true })).toBeVisible();
+  expect(state.writes).toEqual([]);
+});
+
+test("an unread member count and member list carry the retry icon on their own row", async ({
+  page,
+}) => {
+  await scheduleFixture(page, { withSession: true, managed: true });
+  const counts = await failReads(page, "reservation_list_v1");
+  const people = await failReads(page, "people_list_v1");
+  await activate(page.getByRole("button", { name: /Sentetik program seansı/ }), "Enter");
+  const panel = page.getByRole("dialog");
+  const retry = panel.getByRole("button", { name: "Yeniden dene", exact: true });
+  await activate(panel.getByRole("button", { name: "Seansı iptal et", exact: true }));
+  const row = panel.getByRole("listitem").filter({ hasText: "Rezervasyonlar" });
+  await expect(row.getByRole("button", { name: "Yeniden dene", exact: true })).toBeVisible();
+  await expect(retry).toHaveCount(1);
+  expect((await scanAccessibility(page, "schedule-count-unread")).violations).toEqual([]);
+  counts.failing = false;
+  await activate(retry);
   await expect(retry).toHaveCount(0);
 
-  failing = true;
-  failed = 0;
-  await page.goto(`${scheduleUrl}?session=${state.session!.id}`);
-  await expect(retry).toBeVisible();
-  await expect(page.getByRole("alert")).toHaveCount(0);
-  expect(failed).toBe(2);
-  failing = false;
+  await activate(panel.getByRole("button", { name: "Geri", exact: true }));
+  await activate(panel.getByRole("button", { name: "Üye ekle", exact: true }));
+  const member = panel
+    .locator('[data-slot="field"]')
+    .filter({ has: page.locator("#group-person") });
+  await expect(member.getByRole("button", { name: "Yeniden dene", exact: true })).toBeVisible();
+  await expect(retry).toHaveCount(1);
+  people.failing = false;
   await activate(retry);
-  await expect(panel.getByText("Planlandı", { exact: true })).toBeVisible();
-  expect(state.writes).toEqual([]);
+  await expect(retry).toHaveCount(0);
+  await expect(panel.locator("#group-person")).toBeEnabled();
 });
 
 test("a temporary calendar failure is read twice, keeps the sessions and offers one retry icon", async ({
@@ -788,6 +831,9 @@ test("a temporary calendar failure is read twice, keeps the sessions and offers 
   await expect(retry).toBeVisible();
   expect(failed).toBe(2);
   await expect(card).toBeVisible();
+  await expect(
+    page.getByText(/^16 - 22 Kasım 2026$/).locator("xpath=following-sibling::button"),
+  ).toHaveAccessibleName("Yeniden dene");
   await expect(page.getByText("Okunamadı", { exact: true })).toHaveCount(0);
   await card.press("Shift+ArrowDown");
   await expect(card).toContainText("09:00 - 10:00");

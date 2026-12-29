@@ -12,6 +12,7 @@ import {
 } from "@ftksaas/ui/components/dialog";
 import { Button } from "@ftksaas/ui/components/button";
 import { PendingButton } from "../../components/completion-notice";
+import { ReadRetryButton } from "../../components/read-retry-button";
 import { Field, FieldError, FieldLabel } from "@ftksaas/ui/components/field";
 import { RadioGroup, RadioGroupItem } from "@ftksaas/ui/components/radio-group";
 import { Textarea } from "@ftksaas/ui/components/textarea";
@@ -23,6 +24,8 @@ interface ScheduleChangeRow {
   title: string;
   room: string | null;
   members?: number;
+  /** Set when the member count could not be read. */
+  onRetryMembers?: () => void;
   from: string;
   to: string;
   originalMinutes: number;
@@ -36,6 +39,8 @@ export function ScheduleChangeDialog({
   scope,
   showScope,
   affectedMembers,
+  onRetryMembers,
+  onRetryScope,
   error,
   locked,
   pending,
@@ -52,6 +57,10 @@ export function ScheduleChangeDialog({
   scope: ChangeScope;
   showScope: boolean;
   affectedMembers?: number;
+  /** Set when sessions without a row here could not be counted. */
+  onRetryMembers?: () => void;
+  /** Set when it could not be read whether later sessions exist. */
+  onRetryScope?: () => void;
   error?: string;
   locked: boolean;
   /** Hazırlık veya yazma sürerken basılan düğmede bekleme işareti gösterilir. */
@@ -119,12 +128,13 @@ export function ScheduleChangeDialog({
             <li key={row.id} className="flex items-start justify-between gap-3 py-3">
               <div>
                 <span className="font-medium">{row.title}</span>
-                <p className="text-[0.8125rem] text-muted-foreground">
+                <p className="flex items-center gap-1 text-[0.8125rem] text-muted-foreground">
                   {row.room ?? t(($) => $.schedule.unknown)}
                   {" · "}
                   {row.members === undefined
                     ? "—"
                     : t(($) => $.schedule.draftMemberCount, { members: row.members })}
+                  {row.onRetryMembers && <ReadRetryButton onPress={row.onRetryMembers} />}
                 </p>
               </div>
               <div className="text-end tabular-nums">
@@ -143,6 +153,12 @@ export function ScheduleChangeDialog({
             </li>
           ))}
         </ul>
+        {onRetryScope && (
+          <p className="mt-3 flex items-center gap-1 font-medium">
+            {t(($) => $.schedule.changeScope)}
+            <ReadRetryButton onPress={onRetryScope} />
+          </p>
+        )}
         {showScope && (
           <RadioGroup
             className="mt-3 gap-2"
@@ -191,6 +207,7 @@ export function ScheduleChangeDialog({
               {affectedMembers === undefined
                 ? "—"
                 : t(($) => $.schedule.draftAffected, { members: affectedMembers })}
+              {onRetryMembers && <ReadRetryButton onPress={onRetryMembers} />}
             </p>
           </div>
           <form.Field name="notifyMembers">

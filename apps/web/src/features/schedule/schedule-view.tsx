@@ -163,6 +163,8 @@ export function ScheduleView({
   onUndo,
   onSave,
   onRetry,
+  onRetrySources,
+  unread,
 }: {
   events: ScheduleEvent[];
   timezone: string;
@@ -198,7 +200,12 @@ export function ScheduleView({
   onDraftMoveRejected?: () => void;
   onUndo?: () => void;
   onSave?: () => void;
+  /** Reads the calendar's rows again. */
   onRetry?: () => void;
+  /** Reads the room and instructor lists again. */
+  onRetrySources?: () => void;
+  /** The row whose details could not be read; pressing it again reads them. */
+  unread?: string;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
@@ -361,11 +368,12 @@ export function ScheduleView({
     (info: EventDisplayInfo) => (
       <ScheduleEventLabel
         event={lookup.get(info.event.id)}
+        unread={info.event.id === unread}
         timeText={info.timeText}
         title={info.event.title}
       />
     ),
-    [lookup],
+    [lookup, unread],
   );
   return (
     <div
@@ -375,7 +383,13 @@ export function ScheduleView({
       }}
     >
       <ScheduleHeader
-        retry={onRetry && <ReadRetryButton onPress={onRetry} isDisabled={locked || refreshing} />}
+        // A session opened by its address may lie outside the shown period.
+        retry={
+          unread &&
+          !lookup.has(unread) && (
+            <ReadRetryButton onPress={() => onEvent?.(unread)} isDisabled={locked} />
+          )
+        }
         offersAdd={offersAdd}
         onAdd={locked ? undefined : onAdd}
       />
@@ -476,6 +490,9 @@ export function ScheduleView({
                 )
               }
               toolbarDisabled={locked || state !== "ready"}
+              toolbarTitleAction={
+                onRetry && <ReadRetryButton onPress={onRetry} isDisabled={locked || refreshing} />
+              }
               toolbarContent={
                 <>
                   <NativeSelect
@@ -512,6 +529,9 @@ export function ScheduleView({
                       </NativeSelectOption>
                     ))}
                   </NativeSelect>
+                  {onRetrySources && (
+                    <ReadRetryButton onPress={onRetrySources} isDisabled={locked} />
+                  )}
                 </>
               }
             />

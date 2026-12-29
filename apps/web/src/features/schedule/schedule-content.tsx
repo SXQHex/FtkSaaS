@@ -120,7 +120,7 @@ export function ScheduleContent({
   const [busy, setBusy] = useState(false),
     [notice, setNotice] = useState<string>(),
     [error, setError] = useState<string>();
-  const [unread, setUnread] = useState<{ retry: () => void }>(),
+  const [unread, setUnread] = useState<{ id: string; retry: () => void }>(),
     [openAttempt, setOpenAttempt] = useState(0);
   const [createOpen, setCreateOpen] = useState(false),
     [createSource, setCreateSource] = useState<Sources>(),
@@ -291,7 +291,10 @@ export function ScheduleContent({
       .catch((failure: unknown) => {
         if (controller.signal.aborted) return;
         if (isTemporaryFailure(failure)) {
-          setUnread({ retry: () => setOpenAttempt((attempt) => attempt + 1) });
+          setUnread({
+            id: `session:${initialSession}`,
+            retry: () => setOpenAttempt((attempt) => attempt + 1),
+          });
           return;
         }
         setUnread(undefined);
@@ -385,6 +388,13 @@ export function ScheduleContent({
     staleTime: Infinity,
     gcTime: 0,
   });
+  function retryMembers(ids: string[]) {
+    const failed = ids.flatMap((id) => memberReads[countedIds.indexOf(id)] ?? []);
+    if (!failed.some((read) => read.isError)) return undefined;
+    return () => {
+      for (const read of failed) if (read.isError) void read.refetch();
+    };
+  }
   function countMembers(ids: string[]) {
     const counts = ids.map((id) => members.get(id));
     return counts.every((count) => count !== undefined)
@@ -610,7 +620,7 @@ export function ScheduleContent({
       ).catch((failure: unknown) => {
         const temporary = isTemporaryFailure(failure);
         if (mounted.current)
-          setUnread(temporary ? { retry: () => void openSession(id) } : undefined);
+          setUnread(temporary ? { id, retry: () => void openSession(id) } : undefined);
         if (!temporary) throw failure;
       });
       if (!editor) return;
@@ -1001,6 +1011,7 @@ export function ScheduleContent({
         draft: sessionDraft,
         initial: initialDraft,
         members: members.get(editedId),
+        onRetryMembers: retryMembers([editedId]),
         review: review?.preview,
         roomName: (id) => rooms.find((room) => room.id === id)?.label,
         instructorName: teachers.find((x) => x.id === sessionDraft.instructorId)?.label,
@@ -1078,7 +1089,8 @@ export function ScheduleContent({
             : undefined
         }
         onEvent={(id) => {
-          void openSession(id);
+          if (id === unread?.id) unread.retry();
+          else void openSession(id);
         }}
         onDraftMoveRejected={() => setError(t(($) => $.schedule.invalidMove))}
         onDraftChange={
@@ -1121,14 +1133,20 @@ export function ScheduleContent({
           setChangesOpen(true);
         }}
         onRetry={
-          calendar.isError || sources.isError || unread
+          calendar.isError
             ? () => {
-                if (calendar.isError) void calendar.refetch();
-                if (sources.isError) void sources.refetch();
-                unread?.retry();
+                void calendar.refetch();
               }
             : undefined
         }
+        onRetrySources={
+          sources.isError
+            ? () => {
+                void sources.refetch();
+              }
+            : undefined
+        }
+        unread={unread?.id}
       />
       <ScheduleCreateSheet
         canRepeat={canDecide}
@@ -1388,6 +1406,7 @@ export function ScheduleContent({
             title: draft.title,
             room: draft.room,
             members: members.get(draft.id),
+            onRetryMembers: retryMembers([draft.id]),
             from: formatDraftTime(draft.originalStart),
             to: formatDraftTime(draft.start),
             originalMinutes:
@@ -1397,6 +1416,14 @@ export function ScheduleContent({
           scope={scopeToPreview}
           showScope={hasFuture.data === true}
           affectedMembers={countMembers(reviewedIds)}
+          onRetryMembers={retryMembers(reviewedIds.filter((id) => !draftIds.includes(id)))}
+          onRetryScope={
+            hasFuture.isError
+              ? () => {
+                  void hasFuture.refetch();
+                }
+              : undefined
+          }
           error={
             previewError ??
             (["unknown", "pending", "saved-unread", "stale", "rejected"].includes(command.state)
