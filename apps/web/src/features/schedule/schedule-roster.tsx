@@ -230,7 +230,15 @@ export function ScheduleRoster({
       setBusy(false);
     }
   }
-  const failedReads = [group, people, rights, sessions].filter((read) => read.isError);
+  const retry = (read: typeof group | typeof people | typeof rights | typeof sessions) =>
+    read.isError && (
+      <ReadRetryButton
+        isDisabled={locked || read.isFetching}
+        onPress={() => {
+          void read.refetch();
+        }}
+      />
+    );
   const showsGroup = keepsReadContent(group);
   const groupNext = group.isError ? undefined : group.data?.next_cursor;
   const peopleNext = people.isError ? undefined : people.data?.next_cursor;
@@ -265,15 +273,10 @@ export function ScheduleRoster({
             {t(($) => $.scheduleRoster.loading)}
           </p>
         )}
-        {failedReads.length > 0 && (
+        {group.isError && (
           <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
             <p role="status">{t(($) => $.scheduleRoster.readError)}</p>
-            <ReadRetryButton
-              isDisabled={locked || failedReads.some((read) => read.isFetching)}
-              onPress={() => {
-                for (const read of failedReads) void read.refetch();
-              }}
-            />
+            {retry(group)}
           </div>
         )}
         {showsGroup && page === 0 && group.data?.items.length === 0 && !group.data.next_cursor && (
@@ -396,7 +399,12 @@ export function ScheduleRoster({
             </form>
             <FieldGroup>
               <Field>
-                <FieldLabel htmlFor="group-person">{t(($) => $.scheduleRoster.member)}</FieldLabel>
+                <div className="flex items-center gap-1">
+                  <FieldLabel htmlFor="group-person">
+                    {t(($) => $.scheduleRoster.member)}
+                  </FieldLabel>
+                  {retry(people)}
+                </div>
                 <NativeSelect
                   id="group-person"
                   value={personId}
@@ -442,7 +450,10 @@ export function ScheduleRoster({
                 }
               />
               <Field>
-                <FieldLabel htmlFor="group-sale">{t(($) => $.scheduleRoster.sale)}</FieldLabel>
+                <div className="flex items-center gap-1">
+                  <FieldLabel htmlFor="group-sale">{t(($) => $.scheduleRoster.sale)}</FieldLabel>
+                  {retry(rights)}
+                </div>
                 <NativeSelect
                   id="group-sale"
                   value={saleId}
@@ -462,9 +473,12 @@ export function ScheduleRoster({
                 </NativeSelect>
               </Field>
               <Field>
-                <FieldLabel htmlFor="group-session">
-                  {t(($) => $.scheduleRoster.session)}
-                </FieldLabel>
+                <div className="flex items-center gap-1">
+                  <FieldLabel htmlFor="group-session">
+                    {t(($) => $.scheduleRoster.session)}
+                  </FieldLabel>
+                  {retry(sessions)}
+                </div>
                 <NativeSelect
                   id="group-session"
                   value={sessionId}

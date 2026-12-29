@@ -13,6 +13,7 @@ import {
 } from "@ftksaas/ui/components/sheet";
 import { Button } from "@ftksaas/ui/components/button";
 import { PendingButton } from "../../components/completion-notice";
+import { ReadRetryButton } from "../../components/read-retry-button";
 import { Badge } from "@ftksaas/ui/components/badge";
 import {
   Field,
@@ -93,6 +94,8 @@ export interface ScheduleFact {
   label: string;
   value: string;
   detail?: string;
+  /** Set when the value could not be read. */
+  onRetry?: () => void;
 }
 export interface ScheduleSessionPanel {
   title: string;
@@ -117,7 +120,10 @@ export function FactList({ facts }: { facts: ScheduleFact[] }) {
           <ItemContent className="gap-0.5 leading-tight">
             <div className="flex justify-between gap-3">
               <span>{fact.label}</span>
-              <span className="text-end font-semibold tabular-nums">{fact.value}</span>
+              <span className="flex items-center gap-1 text-end font-semibold tabular-nums">
+                {fact.value}
+                {fact.onRetry && <ReadRetryButton onPress={fact.onRetry} />}
+              </span>
             </div>
             {fact.detail && (
               <ItemDescription size="sm" className="leading-tight">

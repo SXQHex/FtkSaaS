@@ -97,6 +97,24 @@ export function RootLayout() {
   }, [unscopedRoute, queries, router]);
   const privateAuthPending = !authReady && !unscopedRoute;
   const privatePresentationHidden = (checkingAccess || privateAuthPending) && !unscopedRoute;
+  // The hidden overlay cannot take focus back itself when its focused button was disabled meanwhile.
+  useEffect(() => {
+    if (privatePresentationHidden || !portalContainer) return;
+    // The loading dialog restores the previous field in the next frame; act only if that found none.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        if (document.activeElement === document.body)
+          [
+            ...portalContainer.querySelectorAll<HTMLElement>(
+              '[role="dialog"], [role="alertdialog"]',
+            ),
+          ]
+            .at(-1)
+            ?.focus();
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [privatePresentationHidden, portalContainer]);
   // Preserve in-flight native commands without exposing any old private UI.
   // Queries were already evicted and Router guards must finish before reveal.
   const preserveCommandTree = privateAuthPending && sameActorHandoff;
