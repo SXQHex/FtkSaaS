@@ -111,6 +111,7 @@ it("art arda gelen aynı sonuçta tek bildirim durur ve süre baştan başlar", 
   act(() => showCompletionNotice("Kaydedildi"));
   act(() => void vi.advanceTimersByTime(0));
   expect(screen.getAllByRole("status")).toHaveLength(1);
+  expect(screen.queryByRole("region")).toBeNull();
   act(() => void vi.advanceTimersByTime(2_599));
   expect(screen.getByRole("status")).toBeVisible();
 });

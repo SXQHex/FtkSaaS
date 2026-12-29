@@ -1,4 +1,5 @@
-import { Toaster as Sonner, toast, type ToasterProps } from "sonner";
+import type { ComponentProps } from "react";
+import { Toaster as Sonner, toast } from "sonner";
 import {
   CircleCheckIcon,
   InfoIcon,
@@ -7,7 +8,7 @@ import {
   Loader2Icon,
 } from "lucide-react";
 
-const Toaster = ({ ...props }: ToasterProps) => {
+const Toaster = ({ ...props }: ComponentProps<typeof Sonner>) => {
   return (
     <Sonner
       className="toaster group"

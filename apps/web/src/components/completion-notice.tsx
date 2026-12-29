@@ -7,7 +7,6 @@ import { clearCompletionNotice } from "../lib/completion-notice";
 
 /** Kök düzende bir kez durur; `hidden`, oturum değişirken bildirimi siler. Yalnız gizleme kök düzendedir. */
 export function CompletionNotice({ hidden }: { hidden: boolean }) {
-  const { t } = useTranslation();
   useEffect(() => {
     if (hidden) clearCompletionNotice();
   }, [hidden]);
@@ -15,7 +14,8 @@ export function CompletionNotice({ hidden }: { hidden: boolean }) {
   return (
     <Toaster
       position="bottom-center"
-      customAriaLabel={t(($) => $.app.notices)}
+      // Adsız bölüm yer işareti sayılmaz; bildirim yokken sayfada boş bir bölge listelenmesin.
+      ref={(section) => section?.removeAttribute("aria-label")}
       className="z-40! font-sans!"
     />
   );
