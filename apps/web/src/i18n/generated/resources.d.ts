@@ -189,6 +189,7 @@ export default interface Resources {
     "app": {
       "description": "Vite + React + TanStack Router + React Aria",
       "inProgress": "İşlem sürüyor",
+      "notices": "Sonuç bildirimleri",
       "title": "FtkSaaS"
     },
     "appearance": {
