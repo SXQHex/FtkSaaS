@@ -50,6 +50,7 @@ import {
   scheduleBackendError,
   scheduleSessionDraft,
   scheduleSessionPanel,
+  withoutReplacedCancellations,
   scheduleImpact,
   scheduleWarnings,
 } from "./schedule-presentation";
@@ -957,10 +958,11 @@ export function ScheduleContent({
         </CardContent>
       </Card>
     );
-  const events = scheduleEvents(calendar.data?.entries ?? [], source, clock).map((event) => {
+  const allEvents = scheduleEvents(calendar.data?.entries ?? [], source, clock).map((event) => {
     const draft = drafts[event.id.replace(/^session:/, "")];
     return draft ? { ...event, start: draft.start, end: draft.end, draft: true } : event;
   });
+  const events = withoutReplacedCancellations(allEvents);
   const rooms = source.resources.rooms.map((x) => ({
       id: x.id,
       label: x.name,
@@ -1129,6 +1131,7 @@ export function ScheduleContent({
       <ScheduleView
         key={displayTimeZone ?? source.center.timezone}
         events={events}
+        cancelled={allEvents.filter((event) => event.state === "cancelled")}
         timezone={displayTimeZone ?? source.center.timezone}
         initialDate={source.initialDate}
         rooms={rooms}

@@ -2327,6 +2327,36 @@ test("ending a series asks with every affected session listed before cancelling 
   expect(reread).toEqual(expect.arrayContaining([first.id, later.id]));
 });
 
+test("a replaced cancellation leaves the calendar and opens from the list of cancellations", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-11-16T05:30:00Z"));
+  const state = await scheduleFixture(page, { withSession: true, managed: true, series: true });
+  const list = page.getByRole("button", { name: /^İptal edilenler/ });
+  const cancelled = page.getByRole("button", { name: /Sentetik program seansı/ });
+  await expect(cancelled).toBeVisible();
+  await activate(list);
+  await expect(page.getByRole("dialog")).toContainText("İptal edilen seans yok.");
+  state.session!.state = "cancelled";
+  state.future!.starts_at = state.session!.starts_at;
+  state.future!.ends_at = state.session!.ends_at;
+  await page.reload();
+  await expect(page.getByRole("button", { name: /İleri program seansı/ })).toBeVisible();
+  await expect(cancelled).toHaveCount(0);
+  await expect(list).toHaveAccessibleName("İptal edilenler (1)");
+  await activate(list);
+  const sheet = page.getByRole("dialog", { name: "İptal edilenler", exact: true });
+  await expect(sheet.getByRole("listitem")).toHaveCount(1);
+  await expect(sheet).toContainText("09:00 - 10:00");
+  expect((await scanAccessibility(page, "schedule-cancelled-list")).violations).toEqual([]);
+  await activate(cancelled);
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toContainText("Sentetik program seansı");
+  await expect(
+    page.getByRole("dialog").getByText("İptal edildi", { exact: true }).first(),
+  ).toBeVisible();
+});
+
 test("unsaved moves are kept or dropped only by an explicit choice", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-11-16T05:59:00Z"));
   const state = await scheduleFixture(page, {
@@ -2339,7 +2369,11 @@ test("unsaved moves are kept or dropped only by an explicit choice", async ({ pa
   const card = page.getByRole("button", { name: /Sentetik program seansı/ });
   const draft = page.getByRole("region", { name: "Kaydedilmemiş değişiklikler" });
   const ask = page.getByRole("alertdialog", { name: "Taslak değişiklikler bırakılsın mı?" });
+  const legend = page.getByText("Taslak (kaydedilmedi)", { exact: true });
+  await expect(card).toBeVisible();
+  await expect(legend).toHaveCount(0);
   await card.press("Shift+ArrowDown");
+  await expect(legend).toBeVisible();
   await activate(draft.getByRole("button", { name: "Geri al", exact: true }));
   await expect(ask).toBeVisible();
   expect((await scanAccessibility(page, "schedule-discard")).violations).toEqual([]);
@@ -2354,6 +2388,7 @@ test("unsaved moves are kept or dropped only by an explicit choice", async ({ pa
   await activate(draft.getByRole("button", { name: "Geri al", exact: true }));
   await activate(ask.getByRole("button", { name: "Taslakları bırak", exact: true }));
   await expect(draft).toHaveCount(0);
+  await expect(legend).toHaveCount(0);
   await expect(card).toBeVisible();
   expect(state.previews).toHaveLength(0);
   expect(state.changes).toHaveLength(0);
