@@ -1455,7 +1455,7 @@
     "createNotice": "Uygunluk ve çakışmalar kayıtta yeniden denetlenir. Seanslar sonradan tek tek taşınır ya da iptal edilir.",
     "previewSessions": "Seansları önizle",
     "createSingle": "Seansı oluştur",
-    "createSeries": "Seriyi oluştur",
+    "createSeries": "Seriyi oluştur ({{total}} seans)",
     "saveTitle": "Değişiklikleri kaydet",
     "draftSaveHints": {
       "single": "Yalnızca bu haftanın seansları değişir.",

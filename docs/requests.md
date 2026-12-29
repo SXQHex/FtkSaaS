@@ -115,6 +115,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-116 | Frontend · Merkez listesi taşıması | Backend | [`security.md` içindeki eski Data API anlatımını düzeltme](#xreq-116) · [İstemci protokolü](client-integration.md#gerçek-sözleşme) | Üretilen belge web istemcisinin merkez listesini Edge üzerinden okuduğunu söyler | Backend [PR 723](https://github.com/SXQHex/FtkSaaS/pull/723) ile main'de | [İhtiyaç ve kabul](#xreq-116) |
 | XREQ-117 | Backend · Etkinlik görevinde izin | Frontend | [İzin önizlemesinde etkinlikleri gösterme](#xreq-117) · [WF02](workflows.md#wf02) · `management_state_get_v1` | Yönetici izni kaydetmeden önce etkilenen etkinlikleri görür | Açık | [İhtiyaç ve kabul](#xreq-117) |
 | XREQ-118 | Frontend · Ders Programı | Backend | [Takvim satırında seri bilgisi](#xreq-118) · [WF03](workflows.md#wf03) · `calendar_get_v1` | Haftalık seriye bağlı seans takvimde seri simgesiyle görünür; seans başına ek okuma yapılmaz | Açık | [İhtiyaç ve kabul](#xreq-118) |
+| XREQ-119 | Frontend · Ders Programı | Backend | [Bir seriyi seçilen seanstan itibaren iptal etme](#xreq-119) · [WF03](workflows.md#wf03) · `session_cancel_preview_v1` | Yönetici seçilen seansı ve serinin sonraki seanslarını tek önizleme ve tek onayla iptal eder | Açık | [İhtiyaç ve kabul](#xreq-119) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -2285,3 +2286,22 @@ Yeni işlem, seçici veya alan adını backend belirler. Bu talep sözleşme de�
 **Beklenen davranış.** `include_session_summary` istendiğinde takvim satırı seansın haftalık bir seriye bağlı olduğunu da taşır. Alanın adını ve biçimini backend belirler. Yetki, sayfalama ve filtre davranışı değişmez.
 
 **Kabul.** Haftalık seriden gelen ve tek başına eklenen seanslar aynı takvim yanıtında ayırt edilir. Seriye bağlı bir seans tek başına taşındığında da sonuç `session_get_v1` ile aynıdır.
+
+<a id="xreq-119"></a>
+
+## XREQ-119
+
+**Kullanıcı kararı, 29 Aralık 2026.** Seans iptalinde seriyi iptal etme seçeneği de olmalı. Hedef çizimde iptal panelinde “Yalnız bu seans” ve “Bu ve sonraki seanslar” seçenekleri var.
+
+**İhtiyaç.** `session_cancel_preview_v1` yalnız tek `session_id` alıyor. Seans değişikliğindeki `this_and_future` kapsamının iptalde karşılığı yok. Seansları tek tek iptal etmek yarıda kalabilir ve üyeye her seans için ayrı bildirim gönderebilir.
+
+**Beklenen davranış.** İptal önizlemesi kapsam alır. Sonraki seanslar seçilince önizleme etkilenen seansları, rezervasyon sayısını, iade edilecek hakları ve engelleri bir arada döndürür. Onay hepsini birlikte iptal eder veya hiçbirini etmez. Alanın adını ve biçimini backend belirler.
+
+**Kabul.**
+
+- Seçilenden önceki seanslar, başka serinin seansları ve tek başına eklenen seanslar değişmez.
+- Geçmiş, yoklaması kapanmış veya daha önce iptal edilmiş seansların nasıl ele alındığı önizlemede görünür.
+- Kayıtlar silinmez. Seanslar iptal edilmiş olarak kalır ve haklar tekil iptaldeki kuralla iade edilir.
+- Sabit grup üyeleri için iptal edilen haftalarda yeni rezervasyon oluşmaz.
+- Üye bildirimi tercihi bütün kapsam için bir kez seçilir.
+- Yetki `center.manage` olarak kalır. Kapsam verilmezse bugünkü tekil iptal aynen çalışır.

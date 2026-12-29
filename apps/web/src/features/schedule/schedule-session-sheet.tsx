@@ -96,6 +96,7 @@ export interface ScheduleFact {
   detail?: string;
   /** Set when the value could not be read. */
   onRetry?: () => void;
+  quiet?: boolean;
 }
 export interface ScheduleSessionPanel {
   title: string;
@@ -120,7 +121,12 @@ export function FactList({ facts }: { facts: ScheduleFact[] }) {
           <ItemContent className="gap-0.5 leading-tight">
             <div className="flex justify-between gap-3">
               <span>{fact.label}</span>
-              <span className="flex items-center gap-1 text-end font-semibold tabular-nums">
+              <span
+                className={cn(
+                  "flex items-center gap-1 text-end font-semibold tabular-nums",
+                  fact.quiet && "font-medium text-muted-foreground",
+                )}
+              >
                 {fact.value}
                 {fact.onRetry && <ReadRetryButton onPress={fact.onRetry} />}
               </span>
@@ -295,9 +301,14 @@ export function ScheduleSessionSheet({
   );
   const reasonField = (
     <Field>
-      <FieldLabel htmlFor="schedule-session-reason">
-        {t(($) => $.schedule.reason)} {!cancelled && <span aria-hidden="true">*</span>}
-      </FieldLabel>
+      <div className="flex items-baseline justify-between gap-2">
+        <FieldLabel htmlFor="schedule-session-reason">{t(($) => $.schedule.reason)}</FieldLabel>
+        {!cancelled && (
+          <span className="text-xs text-muted-foreground">
+            {t(($) => $.schedule.cancelReasonRequired)}
+          </span>
+        )}
+      </div>
       {validatedField("reason", (props) => (
         <Textarea
           {...props}
@@ -689,7 +700,7 @@ export function ScheduleSessionSheet({
                     </NativeSelect>
                   ))}
                   {panel.currentInstructor && (
-                    <FieldDescription>
+                    <FieldDescription variant="hint">
                       {t(($) => $.schedule.currentInstructor, { name: panel.currentInstructor })}
                     </FieldDescription>
                   )}
@@ -1082,7 +1093,9 @@ export function ScheduleSessionSheet({
                     >
                       {onApply && !submitting && !applying
                         ? t(($) => $.schedule.apply)
-                        : t(($) => $.schedule.saveChange)}
+                        : mode === "instructor"
+                          ? t(($) => $.schedule.panelTitles.instructor)
+                          : t(($) => $.schedule.saveChange)}
                     </PendingButton>
                   )}
                 </>
