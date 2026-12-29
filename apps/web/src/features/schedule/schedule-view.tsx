@@ -587,27 +587,31 @@ export function ScheduleView({
           <span className="text-[0.8125rem] leading-normal text-muted-foreground">
             {t(($) => $.schedule.keyboardHint)}
           </span>
-          <span className="inline-flex items-center gap-1.5 sm:ms-auto text-[0.8125rem] leading-normal text-muted-foreground">
-            <Badge
-              aria-hidden
-              variant="outline"
-              className="schedule-draft-mark h-2.5 w-3.5 rounded-[3px] border-dashed p-0"
-            />
-            {t(($) => $.schedule.draft)}
-          </span>
-          <TooltipTrigger>
-            <Button
-              variant="outline-subtle"
-              size="icon-sm"
-              className="-my-1.5"
-              aria-label={cancelledLabel}
-              isDisabled={locked || state !== "ready"}
-              onPress={() => setListOpen(true)}
-            >
-              <CalendarXIcon />
-            </Button>
-            <Tooltip>{cancelledLabel}</Tooltip>
-          </TooltipTrigger>
+          <div className="ms-auto flex items-center gap-4">
+            {pending > 0 && (
+              <span className="inline-flex items-center gap-1.5 text-[0.8125rem] leading-normal text-muted-foreground">
+                <Badge
+                  aria-hidden
+                  variant="outline"
+                  className="schedule-draft-mark h-2.5 w-3.5 rounded-[3px] border-dashed p-0"
+                />
+                {t(($) => $.schedule.draft)}
+              </span>
+            )}{" "}
+            <TooltipTrigger>
+              <Button
+                variant="outline-subtle"
+                size="icon-sm"
+                className="-my-1"
+                aria-label={cancelledLabel}
+                isDisabled={locked || state !== "ready"}
+                onPress={() => setListOpen(true)}
+              >
+                <CalendarXIcon />
+              </Button>
+              <Tooltip>{cancelledLabel}</Tooltip>
+            </TooltipTrigger>
+          </div>
         </CardFooter>
       </Card>
       <ScheduleCancelledSheet

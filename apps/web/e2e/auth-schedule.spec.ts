@@ -2369,7 +2369,11 @@ test("unsaved moves are kept or dropped only by an explicit choice", async ({ pa
   const card = page.getByRole("button", { name: /Sentetik program seansı/ });
   const draft = page.getByRole("region", { name: "Kaydedilmemiş değişiklikler" });
   const ask = page.getByRole("alertdialog", { name: "Taslak değişiklikler bırakılsın mı?" });
+  const legend = page.getByText("Taslak (kaydedilmedi)", { exact: true });
+  await expect(card).toBeVisible();
+  await expect(legend).toHaveCount(0);
   await card.press("Shift+ArrowDown");
+  await expect(legend).toBeVisible();
   await activate(draft.getByRole("button", { name: "Geri al", exact: true }));
   await expect(ask).toBeVisible();
   expect((await scanAccessibility(page, "schedule-discard")).violations).toEqual([]);
@@ -2384,6 +2388,7 @@ test("unsaved moves are kept or dropped only by an explicit choice", async ({ pa
   await activate(draft.getByRole("button", { name: "Geri al", exact: true }));
   await activate(ask.getByRole("button", { name: "Taslakları bırak", exact: true }));
   await expect(draft).toHaveCount(0);
+  await expect(legend).toHaveCount(0);
   await expect(card).toBeVisible();
   expect(state.previews).toHaveLength(0);
   expect(state.changes).toHaveLength(0);
