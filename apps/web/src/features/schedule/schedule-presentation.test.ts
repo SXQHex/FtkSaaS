@@ -1,6 +1,7 @@
 import type { Preview, SessionView } from "@ftksaas/api-contracts";
 import type { TFunction } from "i18next";
 import { expect, it } from "vitest";
+import { totalBinds } from "../../lib/booking-categories";
 import { scheduleImpact, scheduleSessionDraft, scheduleWarnings } from "./schedule-presentation";
 import { scheduleInterval } from "./schedule-time";
 
@@ -40,4 +41,37 @@ it("reports a small room and hours outside the instructor's week, and nothing ot
   expect(
     scheduleWarnings(review({ room_warning: { room_capacity: 5, held: 6, total: 8 } }), t)[0],
   ).toMatchObject({ detail: 5 });
+});
+
+it("shows how many members an edit notifies once the preview has counted them", async () => {
+  const session = {
+    starts_at: "2027-03-01T06:30:00Z",
+    ends_at: "2027-03-01T07:30:00Z",
+    assignments: [],
+    capacity: { total: 10 },
+  } as unknown as SessionView;
+  const initial = await scheduleSessionDraft(session, null, "UTC");
+  const values = (notify: boolean, review?: object) =>
+    scheduleImpact(
+      {
+        mode: "edit",
+        session,
+        draft: { ...initial, notify },
+        initial,
+        members: 2,
+        review: review as Preview | undefined,
+        roomName: () => undefined,
+      },
+      ((_: unknown, options?: { count?: number }) => options?.count ?? "") as unknown as TFunction,
+    ).map(({ value }) => value);
+  const review = { effects: [], sessions: [{}], notify_member_count: 5 };
+  expect(values(true, review)).toContain(5);
+  expect(values(false, review)).not.toContain(5);
+});
+
+it("keeps the total only while it is lower than the category limits together", () => {
+  const categories = { leader: 8, follower: 7 };
+  expect(totalBinds({ total: 12, categories })).toBe(true);
+  expect(totalBinds({ total: 15, categories })).toBe(false);
+  expect(totalBinds({ total: 12 })).toBe(false);
 });

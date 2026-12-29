@@ -1,4 +1,4 @@
-import { bookingCategories, categoryCount } from "@/lib/booking-categories";
+import { categoryCount, limitedCategories, totalBinds } from "@/lib/booking-categories";
 import { useTranslation } from "react-i18next";
 import type { SessionCapacityView } from "@ftksaas/api-contracts";
 import { Avatar, AvatarFallback } from "@ftksaas/ui/components/avatar";
@@ -57,13 +57,26 @@ function SessionCapacity({ capacity }: { capacity: SessionCapacityView }) {
       <CardContent className="pt-3.5">
         {categories ? (
           <div className="flex flex-col gap-2.5">
-            {bookingCategories.map((category) => {
-              const limit = categoryCount(categories, category);
-              const filled = categoryCount(categoryHeld, category);
-              if (limit == null) return null;
-              const label = t(($) => $.sessionDetail[category]);
+            {[
+              ...limitedCategories(categories).map((category) => ({
+                key: category,
+                label: t(($) => $.sessionDetail[category]),
+                limit: categoryCount(categories, category) ?? 0,
+                filled: categoryCount(categoryHeld, category),
+              })),
+              ...(totalBinds(capacity)
+                ? [
+                    {
+                      key: "total",
+                      label: t(($) => $.sessionDetail.totalLimit),
+                      limit: total,
+                      filled: held,
+                    },
+                  ]
+                : []),
+            ].map(({ key, label, limit, filled }) => {
               return (
-                <div key={category} className="flex flex-col gap-1">
+                <div key={key} className="flex flex-col gap-1">
                   <div className="flex justify-between gap-2 text-[0.8125rem] leading-normal tabular-nums">
                     <span>{label}</span>
                     <span>

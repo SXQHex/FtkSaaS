@@ -1,4 +1,4 @@
-import { categoryCount, limitedCategories } from "@/lib/booking-categories";
+import { categoryCount, limitedCategories, totalBinds } from "@/lib/booking-categories";
 import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import { isoWeekdays } from "../../lib/iso-weekdays";
 import type { TFunction } from "i18next";
@@ -175,17 +175,30 @@ export function scheduleSessionPanel(
           }),
         }
       : undefined;
-  const categoryFacts = limitedCategories(session.capacity.categories).map((category) => {
-    const limit = categoryCount(session.capacity.categories, category)!;
-    const held = categoryCount(session.capacity.category_held, category) ?? 0;
-    const free = categoryCount(session.capacity.category_remaining, category) ?? limit - held;
-    return {
-      label: t(($) => $.schedule.capacityCategories[category]),
-      value: t(($) => $.schedule.occupancy, { reserved: held, capacity: limit }),
-      detail:
-        free > 0 ? t(($) => $.schedule.freeSeats, { count: free }) : t(($) => $.schedule.full),
-    };
-  });
+  const categoryFacts = limitedCategories(session.capacity.categories).map(
+    (category): ScheduleFact => {
+      const limit = categoryCount(session.capacity.categories, category)!;
+      const held = categoryCount(session.capacity.category_held, category) ?? 0;
+      const free = categoryCount(session.capacity.category_remaining, category) ?? limit - held;
+      return {
+        label: t(($) => $.schedule.capacityCategories[category]),
+        value: t(($) => $.schedule.occupancy, { reserved: held, capacity: limit }),
+        detail:
+          free > 0 ? t(($) => $.schedule.freeSeats, { count: free }) : t(($) => $.schedule.full),
+      };
+    },
+  );
+  if (totalBinds(session.capacity))
+    categoryFacts.push({
+      label: t(($) => $.sessionDetail.totalLimit),
+      value: t(($) => $.schedule.occupancy, {
+        reserved: session.capacity.held,
+        capacity: session.capacity.total,
+      }),
+      detail: session.capacity.remaining
+        ? t(($) => $.schedule.freeSeats, { count: session.capacity.remaining })
+        : t(($) => $.schedule.full),
+    });
   const unknown = t(($) => $.schedule.unknown);
   const discipline =
     sources.resources.disciplines.find((item) => item.id === session.discipline_id)?.name ??
@@ -485,6 +498,15 @@ export function scheduleImpact(
         ? t(($) => $.schedule.impact.membersMoveFuture)
         : t(($) => $.schedule.impact.membersMove),
     },
+    // Members the preview adds are why it asks for a second look, so the count must be on screen.
+    ...(draft.notify && review?.notify_member_count
+      ? [
+          notification(
+            review.notify_member_count,
+            t(($) => $.schedule.notificationDescription),
+          ),
+        ]
+      : []),
     ...scheduleWarnings(review, t),
   ];
 }

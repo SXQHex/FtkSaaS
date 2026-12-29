@@ -6787,6 +6787,7 @@ export default interface Resources {
       "time": "Saat",
       "timedRight": "Süreli hak",
       "title": "Seans detayı",
+      "totalLimit": "Toplam sınır",
       "unknown": "Okunamadı",
       "unmarked": "İşaretlenmedi",
       "visibleWaitlistPosition": "Görünen sıra",

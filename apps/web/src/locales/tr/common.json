@@ -3281,6 +3281,7 @@
     "room": "Salon",
     "capacity": "Kontenjan",
     "capacityValue": "{{held}} / {{total}}",
+    "totalLimit": "Toplam sınır",
     "remaining": "{{remaining}} yer boş",
     "allocatedSeats": "Ayrılan {{held}}",
     "availableSeats": "Boş {{remaining}}",
