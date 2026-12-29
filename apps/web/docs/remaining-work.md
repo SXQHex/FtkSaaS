@@ -85,7 +85,6 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 <details>
 <summary><strong>Ders Programı</strong> · <code>schedule</code></summary>
 
-- [ ] Ana görünüm
 - [ ] Hafta
 - [ ] Gün
 - [ ] Tek seans ekleme

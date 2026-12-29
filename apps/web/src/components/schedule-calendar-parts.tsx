@@ -106,7 +106,7 @@ export function ScheduleEventLabel({
                 {t(($) => $.schedule.eventLabel)}
               </Badge>
             )}
-            {event.room && <span className="max-w-[55%] shrink-0 truncate">{event.room}</span>}
+            {event.room && <span className="max-w-[55%] min-w-0 truncate">{event.room}</span>}
             {showCapacity && (
               <>
                 {event.room && <span aria-hidden>·</span>}

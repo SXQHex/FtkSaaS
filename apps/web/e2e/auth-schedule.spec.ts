@@ -1129,6 +1129,20 @@ test("a weekly series is previewed, saved and reread in the account time zone, n
   );
 });
 
+test("a session card on a phone keeps its whole occupancy count visible", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await scheduleFixture(page, { withSession: true });
+  const card = page.locator("[data-schedule-event-id]").filter({ hasText: "Sentetik program" });
+  const count = card.getByText(/^\d+\/\d+$/);
+  await expect(count).toBeVisible();
+  await expect
+    .poll(async () => {
+      const [inner, outer] = await Promise.all([count.boundingBox(), card.boundingBox()]);
+      return inner && outer ? inner.x + inner.width <= outer.x + outer.width : false;
+    })
+    .toBe(true);
+});
+
 test("a single session shows its resulting time before it is created", async ({ page }) => {
   const state = await scheduleFixture(page, {
     verifiedInstructor: true,
