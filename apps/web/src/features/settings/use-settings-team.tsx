@@ -310,7 +310,10 @@ export function useSettingsTeam({
               setInviting(false);
               void invalidateCachedFamilies(queries, [permissionKey]);
               void directory.refetch();
-              showCompletionNotice(t(($) => $.studio.invitationJobStates[state]));
+              showCompletionNotice(
+                t(($) => $.studio.invitationJobStates[state]),
+                state === "succeeded" ? "success" : state === "failed" ? "error" : "info",
+              );
             }}
             onLockChange={onLockChange}
             onAccessLost={onAccessLost}

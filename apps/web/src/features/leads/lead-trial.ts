@@ -1,3 +1,4 @@
+import { bookingCategories, limitedCategories } from "@/lib/booking-categories";
 import { z } from "zod";
 import { v7 as uuidv7 } from "uuid";
 import type { ClientScope, AccountReadContext } from "../../lib/scoped-backend";
@@ -185,7 +186,8 @@ export async function trialOfferIntent(
       Date.parse(live.starts_at) <= Date.now()
     )
       throw Error("TRIAL_SOURCE_CHANGED");
-    if (live.capacity.category_remaining !== null) z.enum(["male", "female"]).parse(category);
+    if (live.capacity.category_remaining !== null)
+      z.enum(limitedCategories(live.capacity.category_remaining)).parse(category);
     else if (category) throw Error("TRIAL_SOURCE_CHANGED");
   } else if (category) throw Error("TRIAL_SOURCE_CHANGED");
   const request = {
@@ -204,7 +206,7 @@ export async function trialOfferIntent(
       lead_id: lead.id,
       product_version_id: product.product_version_id,
       session_id: session?.id ?? null,
-      ...(category ? { booking_category: z.enum(["male", "female"]).parse(category) } : {}),
+      ...(category ? { booking_category: z.enum(bookingCategories).parse(category) } : {}),
     },
   };
 }

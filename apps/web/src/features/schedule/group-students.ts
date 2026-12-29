@@ -2,7 +2,12 @@ import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { gatheringBackend } from "../../lib/page-reads";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
-import type { EntitlementView, Interval, RequestReservationCreate } from "@ftksaas/api-contracts";
+import type {
+  BookingCategory,
+  EntitlementView,
+  Interval,
+  RequestReservationCreate,
+} from "@ftksaas/api-contracts";
 import { readProfileRights } from "../member-profile/profile-read";
 import { readScheduleSession } from "./schedule-read";
 
@@ -77,6 +82,7 @@ export function priorityIntent(
   personId: string,
   sessionId: string,
   sale: EntitlementView,
+  category?: BookingCategory,
 ): PriorityIntent {
   if (sale.person_id !== personId || sale.state !== "active" || sale.booking_mode !== "priority")
     throw new Error("SCHEDULE_GROUP_SOURCE_UNAVAILABLE");
@@ -91,6 +97,7 @@ export function priorityIntent(
       session_id: z.uuid().parse(sessionId),
       source_sale_id: z.uuid().parse(sale.sale_id),
       mode: "priority",
+      ...(category ? { booking_category: category } : {}),
     },
   };
 }

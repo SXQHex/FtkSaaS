@@ -1,3 +1,4 @@
+import { bookingCategories } from "@/lib/booking-categories";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { scopedBackend, type ClientScope } from "../../lib/scoped-backend";
@@ -33,7 +34,7 @@ export function waitlistIntent(
 ): WaitlistIntent {
   z.uuid().parse(sessionId);
   z.uuid().parse(personId);
-  if (category) z.enum(["male", "female"]).parse(category);
+  if (category) z.enum(bookingCategories).parse(category);
   if (
     action !== "join" &&
     (!entry ||

@@ -72,6 +72,7 @@ export function SessionBookingSheet({
   draft,
   people,
   sales,
+  categories,
   canOverride,
   onDraft,
   onSearch,
@@ -91,6 +92,8 @@ export function SessionBookingSheet({
   draft: SessionBookingDraft;
   people: { id: string; label: string }[];
   sales: { id: string; label: string }[];
+  /** Categories with their own limit in this session; the member must take one of them. */
+  categories: BookingCategory[];
   canOverride: boolean;
   onDraft: (draft: SessionBookingDraft) => void;
   onSearch: () => void;
@@ -265,31 +268,31 @@ export function SessionBookingSheet({
                 </Field>
               </>
             )}
-            <Field>
-              <FieldLabel htmlFor={`${id}-category`}>
-                {t(($) => $.sessionDetail.category)}
-              </FieldLabel>
-              <NativeSelect
-                id={`${id}-category`}
-                value={draft.category}
-                disabled={locked}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  if (value === "" || value === "male" || value === "female")
-                    set("category", value);
-                }}
-              >
-                <NativeSelectOption value="">
-                  {t(($) => $.sessionDetail.noCategory)}
-                </NativeSelectOption>
-                <NativeSelectOption value="male">
-                  {t(($) => $.sessionDetail.male)}
-                </NativeSelectOption>
-                <NativeSelectOption value="female">
-                  {t(($) => $.sessionDetail.female)}
-                </NativeSelectOption>
-              </NativeSelect>
-            </Field>
+            {categories.length > 0 && (
+              <Field>
+                <FieldLabel htmlFor={`${id}-category`}>
+                  {t(($) => $.sessionDetail.category)}
+                </FieldLabel>
+                <NativeSelect
+                  id={`${id}-category`}
+                  required
+                  value={draft.category}
+                  disabled={locked}
+                  onChange={(event) =>
+                    set("category", categories.find((item) => item === event.target.value) ?? "")
+                  }
+                >
+                  <NativeSelectOption value="">
+                    {t(($) => $.sessionDetail.categoryChoose)}
+                  </NativeSelectOption>
+                  {categories.map((category) => (
+                    <NativeSelectOption key={category} value={category}>
+                      {t(($) => $.sessionDetail[category])}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </Field>
+            )}
             {!waitlist && canOverride && (
               <FieldSet>
                 <FieldLegend>{t(($) => $.sessionDetail.capacity)}</FieldLegend>
@@ -348,6 +351,7 @@ export function SessionBookingSheet({
             !onSubmit ||
             !draft.reviewed ||
             !draft.personId ||
+            (categories.length > 0 && !draft.category) ||
             (!waitlist && !draft.saleId) ||
             (!waitlist && draft.override && (!canOverride || !draft.reason.trim()))
           }

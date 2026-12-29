@@ -1,3 +1,4 @@
+import { limitedCategories } from "@/lib/booking-categories";
 import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -165,7 +166,8 @@ export function LeadTrialEditor({
         : [];
   const product = productRows.find((row) => row.product_version_id === draft.productVersionId),
     offer = historyRows.find((row) => row.offer_id === draft.offerId),
-    session = sessionRows.find((row) => row.session.id === draft.sessionId)?.session;
+    session = sessionRows.find((row) => row.session.id === draft.sessionId)?.session,
+    categories = limitedCategories(session?.capacity.category_remaining);
   const readError = history.isError || (mode === "offer" && products.isError);
   const ready =
     !readError &&
@@ -198,8 +200,8 @@ export function LeadTrialEditor({
     }
     if (
       mode === "offer" &&
-      session?.capacity.category_remaining != null &&
-      !["male", "female"].includes(category)
+      categories.length > 0 &&
+      !categories.some((item) => item === category)
     ) {
       setCategoryError(t(($) => $.leads.required));
       return;
@@ -280,7 +282,7 @@ export function LeadTrialEditor({
               setCategoryError("");
               setDraft((value) => ({ ...value, reviewed: false }));
             }}
-            split={session?.capacity.category_remaining != null}
+            categories={categories}
             error={categoryError}
             disabled={locked || command.state !== "ready"}
           />

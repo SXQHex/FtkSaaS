@@ -69,7 +69,10 @@ const lesson = z.object({
     })
     .nullable(),
 });
-const categories = z.object({ male: count, female: count });
+const categories = z.union([
+  z.object({ male: count, female: count }),
+  z.object({ leader: count, follower: count }),
+]);
 const capacity = z.object({
   total: count,
   held: count,

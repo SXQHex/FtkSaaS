@@ -17,7 +17,7 @@ import type { readScheduleSources } from "./schedule-read";
 import { readScheduleSession, readScheduleReplacements } from "./schedule-read";
 import { readOffers } from "../earnings/instructor-offers";
 import { programOffsetChoices, scheduleInterval } from "./schedule-time";
-import { partnerCapacitySchema } from "./schedule-capacity";
+import { partnerCapacity } from "./schedule-capacity";
 
 type Sources = Awaited<ReturnType<typeof readScheduleSources>>;
 type PartnerLimits = { total: number; categories: { leader: number; follower: number } };
@@ -78,17 +78,15 @@ function createValues(sources: Sources, draft: ScheduleCreateDraft) {
     (item) => item.person.id === draft.instructorId && item.assignable,
   );
   if (!lesson || !room || !instructor) throw new Error("SCHEDULE_INVALID");
-  const capacity: SessionCapacity = { total: integer(draft.capacity) };
   const categories = draft.capacityCategories;
-  const paired = sources.resources.disciplines.find((item) => item.id === lesson.disciplineId)
-    ?.studio?.paired;
-  if (paired) {
-    const result = partnerCapacitySchema.safeParse(categories);
-    if (!result.success) throw new Error("SCHEDULE_INVALID");
-    capacity.categories = result.data;
-  } else if (draft.mode === "weekly" && categories && "male" in categories) {
+  const paired =
+    (draft.mode === "weekly" || draft.format !== "private") &&
+    sources.resources.disciplines.find((item) => item.id === lesson.disciplineId)?.studio?.paired;
+  const capacity: SessionCapacity = paired
+    ? partnerCapacity(categories)
+    : { total: integer(draft.capacity) };
+  if (!paired && draft.mode === "weekly" && categories && "male" in categories)
     capacity.categories = { male: integer(categories.male), female: integer(categories.female) };
-  }
   return {
     lesson,
     room,
@@ -212,12 +210,14 @@ export async function previewScheduleChange(
     sessionId: session.id,
     sourceVersion: session.version,
     notifyMembers: change.notifyMembers,
+    partnerCapacity: partnerLimits(patch.capacity),
   };
 }
 export async function previewScheduleCancel(
   scope: ClientScope,
   session: SessionView,
   reason: string,
+  notifyMembers: boolean,
 ): Promise<ScheduleReview> {
   if (!reason.trim()) throw new Error("SCHEDULE_INVALID");
   const backend = await scopedBackend(scope);
@@ -225,6 +225,7 @@ export async function previewScheduleCancel(
     ...common(scope),
     session_id: session.id,
     reason: reason.trim(),
+    notify_members: notifyMembers,
   });
   validateSessionDependency(preview, session);
   if (

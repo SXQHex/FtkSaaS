@@ -1,4 +1,4 @@
-import { bookingCategories, categoryCount } from "@/lib/booking-categories";
+import { bookingCategories, categoryCount, limitedCategories } from "@/lib/booking-categories";
 import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -605,6 +605,7 @@ export function SessionWaitlistController({
           timezone={timezone}
           draft={draft}
           sales={[]}
+          categories={limitedCategories(session.capacity.categories)}
           canOverride={false}
           locked={locked}
           pending={busy || command.busy}

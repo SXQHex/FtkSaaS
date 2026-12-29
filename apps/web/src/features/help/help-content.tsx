@@ -46,9 +46,11 @@ export function HelpContent({
   }
   async function copy() {
     let message: string;
+    let copied = false;
     try {
       await navigator.clipboard.writeText(support.email);
       message = t(($) => $.help.copied);
+      copied = true;
     } catch {
       message = t(($) => $.help.copyFailed);
       const selection = window.getSelection();
@@ -60,7 +62,7 @@ export function HelpContent({
         message = t(($) => $.help.copySelected);
       }
     }
-    if (mounted.current) showCompletionNotice(message);
+    if (mounted.current) showCompletionNotice(message, copied ? "success" : "error");
   }
   return (
     <HelpView

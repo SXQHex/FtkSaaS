@@ -1,3 +1,4 @@
+import { bookingCategories } from "@/lib/booking-categories";
 import { useForm, useStore } from "@tanstack/react-form";
 import { z } from "zod";
 import type { SessionBookingDraft } from "./session-detail-panels";
@@ -16,7 +17,7 @@ const initialDraft: SessionBookingDraft = {
 const reviewedSelection = z.object({
   query: z.string(),
   personId: z.uuid(),
-  category: z.enum(["", "male", "female"]),
+  category: z.enum(["", ...bookingCategories]),
   reviewed: z.literal(true),
 });
 
