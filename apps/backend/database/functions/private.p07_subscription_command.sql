@@ -104,7 +104,7 @@ begin
   select * into ctx from private.p07_quote_context where quote_id=q.id;
   if pay.id is null or q.id is null then perform private.fail('NOT_FOUND');end if;
   if pay.state<>'pending' or q.state<>'active' or ctx.subscription_id<>s.id or ctx.subscription_version<>s.version or ctx.original_period_end<>s.period_end then perform private.fail('VERSION_CONFLICT');end if;
-  if (r->>'accepted')::bool and q.expires_at<=at then perform private.fail('VERSION_CONFLICT');end if;
+  if (r->>'accepted')::bool and ctx.period_end<=at then perform private.fail('VERSION_CONFLICT');end if;
   update core.saas_payment_verifications set state=case when (r->>'accepted')::bool then 'accepted' else 'rejected' end,verified_at=at,verified_by=actor_account,version=version+1 where id=pay.id returning id,version into id,v;
   paid:=private.p07_funds(org,p.currency);
   if paid>=ctx.arrears_minor+ctx.delta_minor and (r->>'accepted')::bool then
