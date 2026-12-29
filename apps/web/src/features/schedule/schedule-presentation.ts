@@ -15,6 +15,24 @@ import type {
 } from "./schedule-session-sheet";
 
 type Sources = Awaited<ReturnType<typeof readScheduleSources>>;
+
+/** Cards side by side mean different rooms, so a cancelled session gives its place to what now uses its room. */
+export function withoutReplacedCancellations(events: ScheduleEvent[]) {
+  return events.filter(
+    (event) =>
+      event.state !== "cancelled" ||
+      !event.room ||
+      !events.some(
+        (other) =>
+          other.id !== event.id &&
+          other.room === event.room &&
+          Date.parse(other.start) < Date.parse(event.end) &&
+          Date.parse(other.end) > Date.parse(event.start) &&
+          (other.state !== "cancelled" || other.id > event.id),
+      ),
+  );
+}
+
 export function scheduleEvents(
   entries: ScheduleReadItem[],
   sources: Sources,
