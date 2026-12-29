@@ -317,9 +317,11 @@ export function ScheduleContent({
   const calendar = useQuery({
     ...calendarOptions,
     enabled: Boolean(sources.data && range),
-    // Another room or instructor of the same week keeps the shown rows until its own rows arrive.
+    // Another room or instructor, or a day of the shown week, keeps the rows until its own arrive.
     placeholderData: (previous, query) =>
-      query?.queryKey[4] === range?.starts_at && query?.queryKey[5] === range?.ends_at
+      range &&
+      Date.parse(String(query?.queryKey[4])) <= Date.parse(range.starts_at) &&
+      Date.parse(String(query?.queryKey[5])) >= Date.parse(range.ends_at)
         ? previous
         : undefined,
   });

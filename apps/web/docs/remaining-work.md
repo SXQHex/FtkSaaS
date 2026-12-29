@@ -102,7 +102,6 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 
 **Ek kabul koşulları** · [Hedef](../design-reference/index.html#program)
 
-- [ ] **Haftalık seri.** Hesap ve merkez saat dilimleri farklıyken seriyi kaydet, yeniden oku ve oluşumların önizlemeyle aynı kaldığını [program testinde](../e2e/auth-schedule.spec.ts) doğrula. Yaz/kış geçişinde çift ve var olmayan saat seçimini aynı ekranda sına. “Bu ve sonraki seanslar” değişikliğinin kayıtlı program dilimini koruduğunu [WF03](../../../docs/workflows.md#xreq-113) gereği denetle.
 - [ ] **Seans kartları.** [XREQ-090](../../../docs/requests.md#xreq-090) kapsamında geçmiş ve yaklaşan seansların güncellenen kart, özet ve panelleri için görsel onayı tamamla. Geçmişte soluk kart, salt okunur özet, seri bilgisi ve yoklama geçişini kontrol et. Yaklaşan seansta taşıma imlecini, Enter ve Shift+ok kısayollarını, sabit grup üye panelini, düzenleme ve iptal sırasını karşılaştır. [Program testi](../e2e/auth-schedule.spec.ts) · [Yoklama geçişi](../e2e/auth-session-detail.spec.ts)
 
 </details>
