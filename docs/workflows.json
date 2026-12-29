@@ -381,8 +381,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "23e727eccb7e21aa4404e16e7852230c3266b74a90f2cdc6654aef32454aca1d",
-        "reason": "event_save_v1 artık salon kapanışını da denetler; bu akışın kuralları ve sırası değişmedi."
+        "fingerprint": "76b8cbb9cfccd7e65354812d12471764d50ff728fc6bfb5b195e904738c76057",
+        "reason": "Takvime isteğe bağlı seri türü, seans iptaline seri kapsamı eklendi; kural WF03 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
     {
@@ -653,8 +653,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "65c5c57e387afb7c6ca97ff968767e7825788900e1e54d1d87a11670e4f57cf4",
-        "reason": "Kapatılmış salona etkinlik kaydı RESOURCE_CONFLICT ile reddedilir; aynı salon ve saatteki mevcut etkinlik düzenlenebilir."
+        "fingerprint": "48691b19a02d7f4ce772bf4be2898e0df8a5fac0ece97eb8f17bbe2db34284fb",
+        "reason": "Takvime isteğe bağlı seri türü, seans iptaline seri kapsamı eklendi; kural WF03 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
     {
@@ -778,7 +778,8 @@
         "apps/backend/supabase/migrations/20261226124343_studio_availability.sql",
         "apps/backend/supabase/migrations/20261226124703_invitation_class_defaults.sql",
         "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql",
-        "apps/backend/supabase/migrations/20261229000000_scope_preview_dependencies.sql"
+        "apps/backend/supabase/migrations/20261229000000_scope_preview_dependencies.sql",
+        "apps/backend/supabase/migrations/20261229160000_session_series_calendar_and_cancel.sql"
       ],
       "operations": [
         "availability_save_v1",
@@ -801,8 +802,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "abe826bfaca550dc98aff662d2f36d26e739c8edb4e7a32ef9d5c7c21767b356",
-        "reason": "Bağlı Stüdyo kabul testine yalnız ileri tarihli platform faturası reddi eklendi; akış davranışı ve anlatımı değişmedi."
+        "fingerprint": "90edf3526b03ed28ac574777f0c611567691509dab365a6d02f3b04149a8bef3",
+        "reason": "Takvim satırı include_series ile seri türünü taşır (XREQ-118); seans iptali this_and_future kapsamını tek önizleme ve onayla uygular (XREQ-119)."
       }
     },
     {
@@ -1121,8 +1122,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "7d030115d8aca9ca48dba79e602a1a285dff000d6e38827114f49064c7af0bb7",
-        "reason": "event_save_v1 artık salon kapanışını da denetler; bu akışın kuralları ve sırası değişmedi."
+        "fingerprint": "44cc4025ddec652ccc4df66cff4124d4e7129d719d48fbf29dd60db029a15a47",
+        "reason": "Takvime isteğe bağlı seri türü, seans iptaline seri kapsamı eklendi; kural WF03 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
     {
@@ -1267,8 +1268,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "4968d592fe484147bffc3bbdce6af4fe7a1b646bec34d72c7f5ca68c6606eaab",
-        "reason": "event_save_v1 artık salon kapanışını da denetler; bu akışın kuralları ve sırası değişmedi."
+        "fingerprint": "1ceeea823bec8a4b9558fcaffc6e2c1c0be379ec19da6ab23f70404c1929ce34",
+        "reason": "Takvime isteğe bağlı seri türü, seans iptaline seri kapsamı eklendi; kural WF03 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
     {
@@ -2112,8 +2113,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "4996abec51d5754e7d3d242ba86f161f407ad523b94f9169c8a64af8b1bbd61f",
-        "reason": "Bağlı kabul testine kilit çakışması, ileri tarih ve önizleme kapsamı senaryoları eklendi; akış anlatımı okundu, davranışı değişmedi."
+        "fingerprint": "163b6db3846d5e20cfe17a35edb1cc11b05147f67b08e7131efaabc100e9909d",
+        "reason": "Takvime isteğe bağlı seri türü, seans iptaline seri kapsamı eklendi; kural WF03 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
     {
