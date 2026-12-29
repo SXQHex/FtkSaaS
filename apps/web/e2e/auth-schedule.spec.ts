@@ -2048,7 +2048,7 @@ test("cancelling shows its effect at once and applies the server preview with on
   state.session!.series = weeklySeries;
   state.roster.push(I.self, I.instructor);
   const token = { id: "019a7b00-0000-7000-8000-000000000095", token: "synthetic-cancel-preview" };
-  const previews: { reason: string; notify_members: boolean }[] = [];
+  const previews: { reason: string; notify_members: boolean; scope?: string }[] = [];
   let waiting = true;
   await page.route("**/functions/v1/backend-v1/session_cancel_preview_v1", async (route) => {
     const request = route.request().postDataJSON();
@@ -2125,6 +2125,7 @@ test("cancelling shows its effect at once and applies the server preview with on
     reason: "Salon kullanılamıyor: Tadilat",
     notify_members: false,
   });
+  expect(previews[0]).not.toHaveProperty("scope");
 
   waiting = false;
   state.session!.state = "planned";
@@ -2136,6 +2137,116 @@ test("cancelling shows its effect at once and applies the server preview with on
   await activate(cancel);
   await expectCompletion(page, "Seans iptal edildi", panel);
   expect(applied).toBe(2);
+});
+
+test("ending a series shows every affected session before one approval cancels them together", async ({
+  page,
+}) => {
+  const state = await scheduleFixture(page, { withSession: true, managed: true });
+  state.session!.series = weeklySeries;
+  const first = state.session!;
+  const later = {
+    ...first,
+    id: "019a7b00-0000-7000-8000-000000000096",
+    starts_at: "2026-11-23T06:00:00Z",
+    ends_at: "2026-11-23T07:00:00Z",
+  };
+  const token = { id: "019a7b00-0000-7000-8000-000000000095", token: "synthetic-series-preview" };
+  const interval = ({ starts_at, ends_at }: typeof first) => ({ starts_at, ends_at });
+  const previews: Record<string, unknown>[] = [];
+  await page.route("**/functions/v1/backend-v1/session_cancel_preview_v1", async (route) => {
+    const request = route.request().postDataJSON();
+    previews.push(request);
+    const sessions = [first, later];
+    await route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: {
+          ...token,
+          scope_hash: "synthetic-series-scope",
+          expires_at: "2099-01-01T00:00:00Z",
+          dependencies: {
+            versions: sessions.map(({ id, version }) => ({
+              entity: { type: "sessions", id },
+              version,
+            })),
+          },
+          effects: sessions.map(({ id }) => ({
+            entity: { type: "sessions", id },
+            action: "cancel",
+          })),
+          blockers: [],
+          session_cancellation: {
+            scope: request.scope,
+            sessions: sessions.map((session) => ({
+              session_id: session.id,
+              interval: interval(session),
+              reservations: 3,
+              credits_returned: 2,
+            })),
+            skipped_sessions: [
+              {
+                session_id: "019a7b00-0000-7000-8000-000000000097",
+                interval: { starts_at: "2026-11-30T06:00:00Z", ends_at: "2026-11-30T07:00:00Z" },
+                reason: "cancelled",
+              },
+            ],
+            reservations: 6,
+            credits_returned: 4,
+          },
+        },
+      },
+    });
+  });
+  const applied: unknown[] = [];
+  await page.route("**/functions/v1/backend-v1/session_cancel_apply_v1", async (route) => {
+    applied.push(route.request().postDataJSON().preview);
+    for (const session of [first, later]) {
+      session.state = "cancelled";
+      session.version += 1;
+    }
+    await route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: { primary_id: first.id, changed: [], jobs: [] },
+      },
+    });
+  });
+  const reread: string[] = [];
+  await page.route("**/functions/v1/backend-v1/session_get_v1", async (route) => {
+    const { session_id } = route.request().postDataJSON();
+    if (applied.length) reread.push(session_id);
+    if (session_id !== later.id) return route.fallback();
+    await route.fulfill({ json: { ok: true, trace_id: I.role, data: later } });
+  });
+  await activate(page.getByRole("button", { name: /Sentetik program seansı/ }));
+  const panel = page.getByRole("dialog");
+  await activate(panel.getByRole("button", { name: "Seansı iptal et", exact: true }));
+  const replacement = panel.getByRole("switch", { name: "Telafi seansı planla", exact: true });
+  await expect(replacement).toBeVisible();
+  await panel.getByText("Bu ve sonraki uygun seanslar", { exact: true }).click();
+  await expect(replacement).toHaveCount(0);
+  const effect = panel.locator("section").filter({ hasText: "İptal edince" });
+  await expect(effect).toContainText("İptal edilecek seansları onaydan önce görürsün.");
+  const end = panel.getByRole("button", { name: "Seriyi bu seanstan itibaren bitir", exact: true });
+  await expect(end).toBeDisabled();
+  await panel.getByLabel("Neden", { exact: true }).selectOption("Katılım yetersiz");
+  await activate(end);
+  await expect(effect).toContainText("2 seans iptal edilir. Önceki seanslar kalır.");
+  await expect(effect).toContainText("1 seans zaten iptal");
+  await expect(effect).toContainText("6 kayıt");
+  await expect(effect).toContainText("4 hak iade edilir.");
+  await expect(panel.getByRole("status")).toContainText("Sonuçları inceleyip ayrıca onayla.");
+  expect((await scanAccessibility(page, "schedule-cancel-series")).violations).toEqual([]);
+  expect(applied).toHaveLength(0);
+  await activate(end);
+  await expectCompletion(page, "Seri bitirildi: 2 seans iptal edildi", panel);
+  expect(applied).toEqual([token]);
+  expect(previews).toHaveLength(1);
+  expect(previews[0]).toMatchObject({ scope: "this_and_future", notify_members: true });
+  expect(reread).toEqual(expect.arrayContaining([first.id, later.id]));
 });
 
 test("a newer detail version does not borrow resources from a stale calendar row", async ({

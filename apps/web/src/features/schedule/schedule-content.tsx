@@ -473,7 +473,11 @@ export function ScheduleContent({
             t(($) => $.schedule.unknown),
         });
       case "session_cancel_apply_v1":
-        return t(($) => $.schedule.completed.cancelled);
+        return sessionDraft?.scope === "this_and_future"
+          ? t(($) => $.schedule.completed.cancelledSeries, {
+              count: intent.expectedSessions.length,
+            })
+          : t(($) => $.schedule.completed.cancelled);
       case "replacement_session_create_v1":
         return t(($) => $.schedule.completed.replacement);
       case "session_change_apply_v1":
@@ -743,7 +747,13 @@ export function ScheduleContent({
         .join(": ");
       let next: ScheduleReview;
       if (mode === "cancel")
-        next = await previewScheduleCancel(scope, fresh.session, chosenReason, sessionDraft.notify);
+        next = await previewScheduleCancel(
+          scope,
+          fresh.session,
+          chosenReason,
+          sessionDraft.notify,
+          sessionDraft.scope,
+        );
       else {
         if (!fresh.resources) throw new Error("SCHEDULE_EDITOR_UNAVAILABLE");
         const patch: SessionPatch = {};
@@ -805,6 +815,9 @@ export function ScheduleContent({
       setReview(next);
       const { blockers, effects, sessions = [], notify_member_count: notified = 0 } = next.preview;
       if (blockers.length) return;
+      // A series cancellation names its sessions only in the preview, so it always gets a look first.
+      if (mode === "cancel" && sessionDraft.scope === "this_and_future")
+        return setNotice(t(($) => $.schedule.previewReady));
       // The person confirmed the effect on screen; anything the preview adds needs a new look.
       const count = members.get(selected.session.id);
       const shown =

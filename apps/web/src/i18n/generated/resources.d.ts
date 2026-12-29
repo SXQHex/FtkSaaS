@@ -6226,7 +6226,6 @@ export default interface Resources {
         "room": "Salon kullanılamıyor"
       },
       "cancelScope": "İptal kapsamı",
-      "cancelSingleHint": "Seri devam eder",
       "cancellationEffect": "İptal edince",
       "cancelledReadOnly": "Bu seans iptal edildi, kaydı silinmedi.",
       "cancelledShort": "İptal",
@@ -6245,6 +6244,7 @@ export default interface Resources {
       "close": "Kapat",
       "completed": {
         "cancelled": "Seans iptal edildi",
+        "cancelledSeries": "Seri bitirildi: {{count}} seans iptal edildi" | "Seri bitirildi: {{count}} seans iptal edildi",
         "created": "Seans oluşturuldu: {{date}}",
         "drafts": "{{count}} seans kaydedildi" | "{{count}} seans kaydedildi",
         "future": "Bu ve sonraki seanslar güncellendi",
@@ -6287,6 +6287,7 @@ export default interface Resources {
       "effectChanged": "Etki güncellendi. Kontrol edip yeniden onayla.",
       "empty": "Bu aralıkta görünür seans yok.",
       "emptyRoster": "Sabit grup üyesi yok.",
+      "endSeries": "Seriyi bu seanstan itibaren bitir",
       "errors": {
         "capacity": "Seçilen kapasite veya kaynak kontenjanı işlemi karşılamıyor.",
         "configuration": "Gerekli yapılandırma tamamlanmamış. Merkez ayarlarını ve geçerli anlaşmaları kontrol et.",
@@ -6323,6 +6324,7 @@ export default interface Resources {
         "cancelled": "İptal edilir",
         "cancelledDetail": "{{date}} seansı programda üstü çizili kalır.",
         "cancelledSeriesDetail": "{{date}} seansı programda üstü çizili kalır. Seri devam eder.",
+        "creditsReturned": "İptal edilir, {{count}} hak iade edilir." | "İptal edilir, {{count}} hak iade edilir.",
         "futureSessions": "{{count}} seans" | "{{count}} seans",
         "memberReservations": "{{count}} rezervasyon" | "{{count}} rezervasyon",
         "members": "Üyeler",
@@ -6331,7 +6333,9 @@ export default interface Resources {
         "newTime": "Yeni zaman",
         "notNotified": "Gönderilmez",
         "notification": "Bildirim",
+        "notificationSent": "Gönderilir",
         "notified": "{{count}} üyeye bildirim" | "{{count}} üyeye bildirim",
+        "notifiedPerSession": "Üye, yeri olan her seans için ayrı bildirim alır.",
         "oneSession": "{{date}} (1 seans)",
         "outsideHours": "Eğitmenin haftalık saatleri dışında",
         "previous": "Önceki: {{value}}",
@@ -6344,7 +6348,17 @@ export default interface Resources {
         "roomSmall": "Salon küçük kalıyor",
         "roomSmallDetail": "Salon {{room}} kişilik. Kontenjan {{total}}, dolu yer {{held}}.",
         "scope": "Kapsam",
+        "series": "Seri",
+        "seriesEnds": "Bu seanstan itibaren biter",
+        "seriesPending": "Önceki seanslar kalır. İptal edilecek seansları onaydan önce görürsün.",
+        "seriesSessions": "{{count}} seans iptal edilir. Önceki seanslar kalır." | "{{count}} seans iptal edilir. Önceki seanslar kalır.",
         "session": "Seans",
+        "skipped": "Değişmeyen seanslar",
+        "skippedReasons": {
+          "attendance_closed": "{{count}} seansın yoklaması kapalı" | "{{count}} seansın yoklaması kapalı",
+          "cancelled": "{{count}} seans zaten iptal" | "{{count}} seans zaten iptal",
+          "started": "{{count}} seans başlamış" | "{{count}} seans başlamış"
+        },
         "unchanged": "Henüz değişiklik yok.",
         "waitlist": "Bekleme listesi",
         "waitlistDetail": "Bekleyenlerin kaydı ve açık yer teklifleri kapanır.",
@@ -6422,6 +6436,10 @@ export default interface Resources {
       "saveTitle": "Değişiklikleri kaydet",
       "savedUnread": "İşlem kaydedildi; güncel sonuç okunamadı. Yalnız sonucu yeniden oku.",
       "scopeHints": {
+        "cancel": {
+          "single": "Seri devam eder",
+          "this_and_future": "Seri bu seanstan itibaren biter"
+        },
         "edit": {
           "single": "Seri aynı kalır.",
           "this_and_future": "Serinin bu seans ve sonrasındaki uygun seansları değişir."

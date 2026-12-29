@@ -4,6 +4,7 @@ import { queryBackendRead } from "../../lib/backend";
 import { getTemporal } from "../../lib/temporal";
 import type { Operations } from "@ftksaas/api-contracts";
 import type {
+  ChangeScope,
   Interval,
   DutyInput,
   Preview,
@@ -218,6 +219,7 @@ export async function previewScheduleCancel(
   session: SessionView,
   reason: string,
   notifyMembers: boolean,
+  changeScope: ChangeScope = "single",
 ): Promise<ScheduleReview> {
   if (!reason.trim()) throw new Error("SCHEDULE_INVALID");
   const backend = await scopedBackend(scope);
@@ -226,9 +228,13 @@ export async function previewScheduleCancel(
     session_id: session.id,
     reason: reason.trim(),
     notify_members: notifyMembers,
+    ...(changeScope === "this_and_future" ? { scope: changeScope } : {}),
   });
   validateSessionDependency(preview, session);
   if (
+    (changeScope === "this_and_future" &&
+      (preview.session_cancellation?.scope !== changeScope ||
+        !preview.session_cancellation.sessions.some((row) => row.session_id === session.id))) ||
     !preview.effects.some(
       (effect) =>
         effect.entity.type === "sessions" &&
@@ -264,7 +270,15 @@ export function scheduleApplyIntent(review: ScheduleReview): ScheduleIntent {
     throw new Error("SCHEDULE_PREVIEW_UNAVAILABLE");
   const expectedSessions =
     review.operation === "session_cancel_apply_v1"
-      ? [{ id: review.sessionId!, version: review.sourceVersion, state: "cancelled" as const }]
+      ? (preview.session_cancellation?.sessions ?? [{ session_id: review.sessionId! }]).map(
+          ({ session_id: id }) => ({
+            id,
+            version: preview.dependencies.versions.find(
+              ({ entity }) => entity.type === "sessions" && entity.id === id,
+            )?.version,
+            state: "cancelled" as const,
+          }),
+        )
       : preview.sessions!.map((item) => ({
           id: item.session_id,
           version:

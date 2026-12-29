@@ -261,12 +261,17 @@ export function ScheduleSessionSheet({
   const set = <K extends keyof ScheduleSessionDraft>(key: K, value: ScheduleSessionDraft[K]) => {
     const next = { ...form.getFieldValue("draft"), [key]: value };
     if (key === "date" || key === "time") next.offset = "";
+    if (mode === "cancel" && key === "scope") next.replacement = false;
     if (key === "replacementDate" || key === "replacementTime") next.replacementOffset = "";
     form.setFieldValue("draft", next);
     onDraft?.(next);
   };
   const compactFacts = past || upcoming;
   const cancelling = mode === "cancel" && !cancelled;
+  const endsSeries = cancelling && draft.scope === "this_and_future";
+  const scopeLabel = cancelling
+    ? t(($) => $.schedule.cancelScope)
+    : t(($) => $.schedule.changeScope);
   const canChooseNotification = mode === "edit" || mode === "instructor" || cancelling;
   const fieldsDisabled = locked || !onDraft;
 
@@ -704,12 +709,12 @@ export function ScheduleSessionSheet({
               )}
               {mode === "cancel" && cancelled && reasonField}
               {(mode === "instructor" || cancelling) && chosenReasonFields}
-              {canFuture && (mode === "edit" || mode === "instructor") && (
+              {(cancelling ? seriesContinues : canFuture && mode !== "cancel") && (
                 <FieldSet>
-                  <FieldLegend variant="label">{t(($) => $.schedule.changeScope)}</FieldLegend>
+                  <FieldLegend variant="label">{scopeLabel}</FieldLegend>
                   <RadioGroup
                     value={draft.scope}
-                    aria-label={t(($) => $.schedule.changeScope)}
+                    aria-label={scopeLabel}
                     className="gap-2"
                     isDisabled={fieldsDisabled}
                     onChange={(value) => {
@@ -739,9 +744,11 @@ export function ScheduleSessionSheet({
                             id={`schedule-session-scope-hint-${scope}`}
                             variant="hint"
                           >
-                            {mode === "instructor"
-                              ? t(($) => $.schedule.scopeHints.instructor[scope])
-                              : t(($) => $.schedule.scopeHints.edit[scope])}
+                            {cancelling
+                              ? t(($) => $.schedule.scopeHints.cancel[scope])
+                              : mode === "instructor"
+                                ? t(($) => $.schedule.scopeHints.instructor[scope])
+                                : t(($) => $.schedule.scopeHints.edit[scope])}
                           </FieldDescription>
                         </div>
                       </Field>
@@ -749,19 +756,8 @@ export function ScheduleSessionSheet({
                   </RadioGroup>
                 </FieldSet>
               )}
-              {cancelling && seriesContinues && (
-                <FieldSet>
-                  <FieldLegend variant="label">{t(($) => $.schedule.cancelScope)}</FieldLegend>
-                  <div className="rounded-lg border border-foreground px-3 py-2">
-                    <p className="text-sm font-medium">{t(($) => $.schedule.scopes.single)}</p>
-                    <FieldDescription variant="hint">
-                      {t(($) => $.schedule.cancelSingleHint)}
-                    </FieldDescription>
-                  </div>
-                </FieldSet>
-              )}
               {mode !== "instructor" && mode !== "cancel" && reasonField}
-              {mode === "cancel" && (
+              {mode === "cancel" && !endsSeries && (
                 <>
                   <Field orientation="horizontal">
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -1009,7 +1005,9 @@ export function ScheduleSessionSheet({
                       onPress={onApply}
                       isDisabled={disabled || (!onApply && !onPreview)}
                     >
-                      {t(($) => $.schedule.panelTitles.cancel)}
+                      {endsSeries
+                        ? t(($) => $.schedule.endSeries)
+                        : t(($) => $.schedule.panelTitles.cancel)}
                     </PendingButton>
                   ) : onReplacement ? (
                     <PendingButton

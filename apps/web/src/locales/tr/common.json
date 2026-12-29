@@ -1489,6 +1489,10 @@
       "instructor": {
         "single": "Serinin eğitmeni aynı kalır.",
         "this_and_future": "Serinin bu seans ve sonrasındaki uygun seanslarına yeni eğitmen atanır."
+      },
+      "cancel": {
+        "single": "Seri devam eder",
+        "this_and_future": "Seri bu seanstan itibaren biter"
       }
     },
     "reason": "Gerekçe",
@@ -1507,7 +1511,6 @@
     "newInstructor": "Yeni eğitmen",
     "currentInstructor": "Şu an: {{name}}. Yalnız aktif eğitmenler listelenir.",
     "cancelScope": "İptal kapsamı",
-    "cancelSingleHint": "Seri devam eder",
     "planReplacement": "Telafi seansı planla",
     "replacementHint": "Aynı ders, yeni bir günde. İptalden sonra ayrıca onaylarsın.",
     "effect": "Etki",
@@ -1568,7 +1571,25 @@
       "availabilityBlocked": "Sorun var",
       "program": "Program",
       "programSame": "Değişmez",
-      "programDetail": "Gün, saat, salon ve rezervasyonlar aynı kalır."
+      "programDetail": "Gün, saat, salon ve rezervasyonlar aynı kalır.",
+      "series": "Seri",
+      "seriesEnds": "Bu seanstan itibaren biter",
+      "seriesPending": "Önceki seanslar kalır. İptal edilecek seansları onaydan önce görürsün.",
+      "skipped": "Değişmeyen seanslar",
+      "notificationSent": "Gönderilir",
+      "notifiedPerSession": "Üye, yeri olan her seans için ayrı bildirim alır.",
+      "seriesSessions_one": "{{count}} seans iptal edilir. Önceki seanslar kalır.",
+      "creditsReturned_one": "İptal edilir, {{count}} hak iade edilir.",
+      "skippedReasons": {
+        "cancelled_one": "{{count}} seans zaten iptal",
+        "attendance_closed_one": "{{count}} seansın yoklaması kapalı",
+        "started_one": "{{count}} seans başlamış",
+        "cancelled_other": "{{count}} seans zaten iptal",
+        "attendance_closed_other": "{{count}} seansın yoklaması kapalı",
+        "started_other": "{{count}} seans başlamış"
+      },
+      "seriesSessions_other": "{{count}} seans iptal edilir. Önceki seanslar kalır.",
+      "creditsReturned_other": "İptal edilir, {{count}} hak iade edilir."
     },
     "openDetail": "Seans sayfasını aç",
     "openAttendance": "Yoklamayı aç",
@@ -1646,8 +1667,11 @@
       "series_one": "Seri oluşturuldu: {{count}} seans, {{name}}",
       "series_other": "Seri oluşturuldu: {{count}} seans, {{name}}",
       "drafts_one": "{{count}} seans kaydedildi",
-      "drafts_other": "{{count}} seans kaydedildi"
-    }
+      "drafts_other": "{{count}} seans kaydedildi",
+      "cancelledSeries_one": "Seri bitirildi: {{count}} seans iptal edildi",
+      "cancelledSeries_other": "Seri bitirildi: {{count}} seans iptal edildi"
+    },
+    "endSeries": "Seriyi bu seanstan itibaren bitir"
   },
   "settings": {
     "title": "Ayarlar",
