@@ -381,8 +381,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "8d106fcf1c88956ec0f556918e8131c0dbd3344ade387404994048c33320234e",
-        "reason": "Herkese açık başvuru ve oturum konumundaki kilit çakışması da TEMPORARY_FAILURE ve retryable:true döner; yeniden deneme anlatımı kaynakla karşılaştırıldı. PR #735 buna yalnız floor-exceptions.json içindeki üç onaylı test istisnasını ekler; protokol, API ve hata davranışı değişmedi."
+        "fingerprint": "c23f632a85fe4155ee18e15cbd12fab2fb4b9780892648bde09ceb6b57ac1a7c",
+        "reason": "PR #735 yalnız floor-exceptions.json içindeki onaylı test istisnalarını, bu değişiklik yalnız sözleşmedeki migration sayısını günceller; ortak istemci protokolü ve hata zarfı aynı kaldı."
       }
     },
     {
@@ -650,8 +650,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "02576e11fbc2c6a0e42ef7b7d86beedc33a2c92ec101dbf5f247190c109c8e06",
-        "reason": "Bağlı kabul testine kilit çakışması, ileri tarih ve önizleme kapsamı senaryoları eklendi; akış anlatımı okundu, davranışı değişmedi."
+        "fingerprint": "66847320d097fccbd45d3851d5d97bb0b597bfa967ec9e89b925ec0f8e4b20d4",
+        "reason": "Bağlı Stüdyo kabul testine yalnız ileri tarihli platform faturası reddi eklendi; akış davranışı ve anlatımı değişmedi."
       }
     },
     {
@@ -798,8 +798,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "9ba4f7e12038a85d6fbed0322ba515cb50327e26b9f8d0fe353f1f86502d9eb5",
-        "reason": "Bağlı kabul testine kilit çakışması, ileri tarih ve önizleme kapsamı senaryoları eklendi; akış anlatımı okundu, davranışı değişmedi."
+        "fingerprint": "abe826bfaca550dc98aff662d2f36d26e739c8edb4e7a32ef9d5c7c21767b356",
+        "reason": "Bağlı Stüdyo kabul testine yalnız ileri tarihli platform faturası reddi eklendi; akış davranışı ve anlatımı değişmedi."
       }
     },
     {
@@ -960,8 +960,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "caa28ef6dd5e86b41d2f539996bef18ef23bc7cd7c521e492826539cfe7c69b4",
-        "reason": "Öğrenci filtresi testindeki kilit bekleme beklentisi TEMPORARY_FAILURE oldu; akış anlatımı okundu, davranışı değişmedi."
+        "fingerprint": "191971060a4e70acb3d318975e96e0dc33d7b588eb952f105b13d97649ed36c7",
+        "reason": "Bağlı Stüdyo kabul testine yalnız ileri tarihli platform faturası reddi eklendi; akış davranışı ve anlatımı değişmedi."
       }
     },
     {
@@ -1118,8 +1118,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "27c347324b01f948b22b72c90c165203403fc012703553dec8a45fe102004ce6",
-        "reason": "Politika etkisi önizlemesi yalnız etkilenen rezervasyonları ve öğrencilerini izler; satış önizlemesindeki kilit çakışması engel yerine yeniden denenebilir hatadır. Anlatım kaynak ve testlerle karşılaştırıldı."
+        "fingerprint": "dc788d1c52ceb649e06e3513a618e3b87d19667ee183cfd821c62d861861a382",
+        "reason": "Bağlı Stüdyo kabul testine yalnız ileri tarihli platform faturası reddi eklendi; politika ve satış önizlemesi anlatımı değişmedi."
       }
     },
     {
@@ -1264,8 +1264,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "1f2c7fd9fcd36551b5d4ceff2f6a3deb0abd433d3707770525b6ec462c8590c2",
-        "reason": "Bağlı kabul testine kilit çakışması, ileri tarih ve önizleme kapsamı senaryoları eklendi; akış anlatımı okundu, davranışı değişmedi."
+        "fingerprint": "513321edbb2b85a888a58144c97a5953c8d0b2f19b1a918b156126034c311b3d",
+        "reason": "Bağlı Stüdyo kabul testine yalnız ileri tarihli platform faturası reddi eklendi; akış davranışı ve anlatımı değişmedi."
       }
     },
     {
@@ -1353,8 +1353,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "6b89dce99522bd0730a26e455e3e57bbb73832715c5b0834e65c0e997cd79138",
-        "reason": "Bağlı kabul testine kilit çakışması, ileri tarih ve önizleme kapsamı senaryoları eklendi; akış anlatımı okundu, davranışı değişmedi."
+        "fingerprint": "e533bfa721f1e0691bf55f87ab234ea1c1e278e761e7a1109798a2b4a1560862",
+        "reason": "Bağlı Stüdyo kabul testine yalnız ileri tarihli platform faturası reddi eklendi; akış davranışı ve anlatımı değişmedi."
       }
     },
     {
@@ -1451,8 +1451,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "ff0742cfacfe0fa287646a717a598ac51b75a32838de8e294ce2fb13dba9eb59",
-        "reason": "Bağlı kabul testine kilit çakışması, ileri tarih ve önizleme kapsamı senaryoları eklendi; akış anlatımı okundu, davranışı değişmedi."
+        "fingerprint": "688b5a82f4f2b3121204bfe82fecf046c6dfd814f42853e9dc1aed689d1e85f2",
+        "reason": "Bağlı Stüdyo kabul testine yalnız ileri tarihli platform faturası reddi eklendi; akış davranışı ve anlatımı değişmedi."
       }
     },
     {
@@ -1579,8 +1579,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "56a23e4e389e449543d3483bd10abf0c5e4f28a30d86b68c089cbd88a73620b5",
-        "reason": "Başvurudaki kilit çakışması yeniden denenebilir hata döner; aynı client_request_key ile tekrar anlatımı korunur ve testle doğrulandı."
+        "fingerprint": "b263a00b9dac8b5e0d5216a97d2ae9af2203abf0415faac8810215a5d5247c74",
+        "reason": "Bağlı Stüdyo kabul testine yalnız ileri tarihli platform faturası reddi eklendi; akış davranışı ve anlatımı değişmedi."
       }
     },
     {
@@ -1683,8 +1683,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "8ad0789efc61c1f1fb33c3bdbcd885e52075988183927daf0ca1df000bfe98f7",
-        "reason": "W1-BE-30 seans kaydı mevcut rapor dönemine sabitlendi. Seans metrikleri, sayfa imleci ve yoklama kontrolleri korundu."
+        "fingerprint": "8194cbf7bd7c7a6f4e0fd04df3a59b2d7471bc2978c4d1a32ceaf7eeda731a5e",
+        "reason": "Bağlı Stüdyo kabul testine yalnız ileri tarihli platform faturası reddi eklendi; akış davranışı ve anlatımı değişmedi."
       }
     },
     {
@@ -1771,7 +1771,8 @@
         "apps/backend/supabase/migrations/20261130194813_allow_independent_worker_jobs_to_progress.sql",
         "apps/backend/supabase/migrations/20261201000340_index_pinned_document_versions.sql",
         "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql",
-        "apps/backend/supabase/migrations/20261226174525_document_directory_studio.sql"
+        "apps/backend/supabase/migrations/20261226174525_document_directory_studio.sql",
+        "apps/backend/supabase/migrations/20261229020000_document_publication_history_and_invoice_date.sql"
       ],
       "operations": [
         "notifications_list_v1",
@@ -1788,8 +1789,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "677154ea99855af6eedf6ac50be4f56b483dc20cbc402e1d8ceff21bb8fe680c",
-        "reason": "Merkez kabul listesi, sürümler, sayfalı katalog ve yayın üye sayımı WF11 ile eşlendi."
+        "fingerprint": "dd7c3a23a8fa2e81609624f4e6df50a317dfcfc1965910d28857379805ab5286",
+        "reason": "Yayın önizlemesi yalnız aktif ve henüz bitmemiş kayıtları listeler; yayından önce bitmiş kaydın yoklama düzeltmesi yeni belgeyi istemez. Rehber kaynak ve testle karşılaştırıldı."
       }
     },
     {
@@ -2024,8 +2025,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "4a09b68856115167bdae5f9637ecc589335adba80ad6be69c9fb4514f6a45281",
-        "reason": "Bağlı kabul testine kilit çakışması, ileri tarih ve önizleme kapsamı senaryoları eklendi; akış anlatımı okundu, davranışı değişmedi."
+        "fingerprint": "5a2762de70c9122263794168f465b649c970f9eaae7edcf0eae04cbb64b54eca",
+        "reason": "Bağlı Stüdyo kabul testine yalnız ileri tarihli platform faturası reddi eklendi; akış davranışı ve anlatımı değişmedi."
       }
     },
     {
@@ -2300,8 +2301,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "068b5a51908c2faa67885860f2c1f49bcd018501585daef3fc29e071d13fc033",
-        "reason": "Başvuru formu kaynağında yalnız kilit çakışması yanıtı değişti; başvuru kutusu, segment ve otomasyon anlatımı okundu, davranışı değişmedi."
+        "fingerprint": "0080c64f4145f5c4f61c8bea34e711dd510af9fe3e1c784a6014282760dee391",
+        "reason": "Bağlı kabul testlerine belge yayın kapsamı ve ileri tarihli fatura senaryoları eklendi; segment, otomasyon ve başvuru davranışı değişmedi."
       }
     },
     {
@@ -2470,7 +2471,8 @@
         "apps/backend/supabase/migrations/20261201002612_accelerate_exact_erasure_reference_checks.sql",
         "apps/backend/supabase/migrations/20261225100000_plan_sales.sql",
         "apps/backend/supabase/migrations/20261226124021_optional_person_details.sql",
-        "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql"
+        "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql",
+        "apps/backend/supabase/migrations/20261229020000_document_publication_history_and_invoice_date.sql"
       ],
       "operations": [
         "account_delete_preview_v1",
@@ -2498,8 +2500,8 @@
         "platform_plan_sale_set_v1"
       ],
       "review": {
-        "fingerprint": "bc4f10cf9e39fa603d9a1d9c5a634fa957bc057a21004a3a029113c36f3978fb",
-        "reason": "Kapatma ve silme önizlemesi kararın dayandığı kayıtlara ve açık borç, alacak, hak ediş toplamlarına bağlandı; ileri tarihli SaaS ödeme bildirimi reddedilir. Rehber kaynak ve testlerle karşılaştırıldı."
+        "fingerprint": "9a9f447115f02ae60887760c50a4de5f7320f494883cda0049b3e933b91a071e",
+        "reason": "İleri tarihli platform faturası İstanbul takvimine göre reddedilir; rehber kaynak ve testle karşılaştırıldı."
       }
     },
     {
@@ -2797,8 +2799,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "f50c737e6ed22f5c0c1145087f129b5149472a07623993081799d56b65a0e0f9",
-        "reason": "Bağlı kabul testine kilit çakışması, ileri tarih ve önizleme kapsamı senaryoları eklendi; akış anlatımı okundu, davranışı değişmedi."
+        "fingerprint": "acdc9fe1726664dce7125ab00953f7b5dff8c6a6d66160fb2c0c6526537c39b7",
+        "reason": "Bağlı belge kabul testine bitmiş derslerin yayın önizlemesinden çıkması eklendi; işçi ve bakım davranışı değişmedi."
       }
     }
   ]

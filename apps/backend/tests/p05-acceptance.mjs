@@ -82,6 +82,8 @@ test('P05 actual Auth/Storage/documents/inbox/scoped worker acceptance',async t=
   const request={file_id:f.file_id,version_label:'attendance-v1',scope:{kind:'center',center_id:center},requirements:required('attendance')};
   await fail('document_version_publish_v1',request,'PREVIEW_STALE');
   const before=await must(owner,'document_publication_preview_v1',scope(request));assert(before.affected.some(x=>x.subject.id===reservation));assert.equal(before.preserves_reservations,true);
+  // A finished lesson is exempt without being listed or approved.
+  assert.equal(before.affected.some(x=>x.subject.id===history),false);
   const approval=p=>({preview:{id:p.preview.id,token:p.preview.token},accepted_subjects:p.affected.map(x=>x.subject)});
   await fail('document_version_publish_v1',{...request,impact_approval:{...approval(before),accepted_subjects:[]}},'VALIDATION_FAILED');
   await fail('document_version_publish_v1',{...request,version_label:'changed',impact_approval:approval(before)},'PREVIEW_STALE');
@@ -93,6 +95,9 @@ test('P05 actual Auth/Storage/documents/inbox/scoped worker acceptance',async t=
   assert.equal((await requirements(attendance(reservation)))[0].accepted,false); // protection never invents acceptance evidence
   await db.query("update core.attendance_entries set result='attended',version=version+1 where org_id=$1 and reservation_id=$2",[org,history]);
   const next=(await mut('reservation_create_v1',{session_id:await session(45),person_id:person,mode:'flexible'},student)).primary_id;
+  await assert.rejects(db.query('select private.p05_assert_documents($1,$2,$3,$4)',[org,center,person,attendance(next)]),/DOCUMENT_REQUIRED/);
+  // Booking after publication still needs the document, even for a lesson that is already over.
+  await db.query("update core.sessions set starts_at=clock_timestamp()-interval '72 hours',ends_at=clock_timestamp()-interval '71 hours' where id=(select session_id from core.reservations where id=$1)",[next]);
   await assert.rejects(db.query('select private.p05_assert_documents($1,$2,$3,$4)',[org,center,person,attendance(next)]),/DOCUMENT_REQUIRED/);
   assert.equal((await rows('select count(*)::int n from private.p05_document_protections where org_id=$1 and document_version_id=$2',[org,published.primary_id]))[0].n,preview.affected.length);
  });
