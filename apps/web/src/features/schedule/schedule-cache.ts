@@ -8,6 +8,8 @@ export const scheduleCacheKeys = {
     ["schedule-draft-members", scope.accountId, scope.orgId, scope.centerId] as const,
   draftSeries: (scope: ClientScope) =>
     ["schedule-draft-series", scope.accountId, scope.orgId, scope.centerId] as const,
+  availability: (scope: ClientScope) =>
+    ["schedule-availability", scope.accountId, scope.orgId, scope.centerId] as const,
   editor: (scope: ClientScope) =>
     ["schedule-editor", scope.accountId, scope.orgId, scope.centerId] as const,
   overview: (scope: ClientScope) =>

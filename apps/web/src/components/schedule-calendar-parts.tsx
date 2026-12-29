@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Badge } from "@ftksaas/ui/components/badge";
 import { Progress } from "@ftksaas/ui/components/progress";
 import { cn } from "@ftksaas/ui/lib/utils";
+import { ReadRetryButton } from "./read-retry-button";
 import type { ScheduleEvent } from "@/features/schedule/schedule-view";
 
 export function ScheduleDayHeading({
@@ -141,5 +142,48 @@ export function ScheduleEventLabel({
         </>
       )}
     </span>
+  );
+}
+
+export function ScheduleInstructorSummary({
+  name,
+  sessions,
+  conflicts,
+  period,
+  onRetry,
+}: {
+  name: string;
+  sessions?: { count: number; minutes: number };
+  /** Undefined until the instructor's hours and leave are read. */
+  conflicts?: number;
+  period: "week" | "day";
+  onRetry?: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div
+      role="group"
+      aria-label={name}
+      className="flex min-h-9 flex-wrap items-center gap-x-4 gap-y-1 border-t px-5 py-2 text-[0.8125rem]/[1.5] text-muted-foreground tabular-nums"
+    >
+      <span className="font-medium text-foreground">{name}</span>
+      {sessions && (
+        <span>
+          {t(($) => $.schedule.instructorLoad[period], {
+            count: sessions.count,
+            hours: Math.floor(sessions.minutes / 60),
+            minutes: sessions.minutes % 60,
+          })}
+        </span>
+      )}
+      {sessions && conflicts !== undefined && (
+        <span className={cn(conflicts > 0 && "text-destructive")}>
+          {conflicts > 0
+            ? t(($) => $.schedule.instructorConflicts, { count: conflicts })
+            : t(($) => $.schedule.instructorNoConflict)}
+        </span>
+      )}
+      {onRetry && <ReadRetryButton onPress={onRetry} />}
+    </div>
   );
 }

@@ -6,6 +6,7 @@ import { getTemporal } from "../../lib/temporal";
 import type { Interval, Preview, ResourceRef, SessionView } from "@ftksaas/api-contracts";
 import type { ScheduleReadItem, readScheduleSources } from "./schedule-read";
 import type { ScheduleEvent } from "./schedule-view";
+import type { ScheduleUnavailable } from "./schedule-availability";
 import type {
   ScheduleFact,
   SchedulePanelMode,
@@ -78,6 +79,43 @@ export function scheduleEvents(
       capacity: entry.type === "session" ? entry.session.capacity.total : null,
     };
   });
+}
+/** What the chosen instructor teaches in the shown period, and how much of it falls in unavailable time. */
+export function instructorPeriod(
+  events: ScheduleEvent[] | undefined,
+  unavailable: ScheduleUnavailable[] | undefined,
+  t: TFunction,
+) {
+  const taught = events?.filter((event) => event.kind === "session" && event.state !== "cancelled");
+  const length = (event: ScheduleEvent) => Date.parse(event.end) - Date.parse(event.start);
+  return {
+    sessions: taught && {
+      count: taught.length,
+      minutes: taught.reduce((sum, event) => sum + length(event), 0) / 60_000,
+    },
+    conflicts:
+      unavailable &&
+      taught?.filter(
+        (event) =>
+          event.state === "planned" &&
+          !event.past &&
+          unavailable.some(
+            (item) =>
+              Date.parse(item.starts_at) < Date.parse(event.end) &&
+              Date.parse(item.ends_at) > Date.parse(event.start),
+          ),
+      ).length,
+    ranges: (unavailable ?? []).map((item) => ({
+      start: item.starts_at,
+      end: item.ends_at,
+      label:
+        item.reason === "leave"
+          ? t(($) => $.schedule.unavailable.leave)
+          : item.reason === "closure"
+            ? t(($) => $.schedule.unavailable.closure)
+            : "",
+    })),
+  };
 }
 export async function scheduleSessionDraft(
   session: SessionView,
