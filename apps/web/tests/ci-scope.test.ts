@@ -92,7 +92,7 @@ test("PR and nightly matrices select their exact profile, engine and shard combi
   const jobs = (profile: string, engine: string, count: number) =>
     Array.from({ length: count }, (_, index) => ({ profile, engine, shard: index + 1 }));
   expect(browserMatrixForEvent("pull_request")).toEqual([
-    ...jobs("chromium", "chromium", 3),
+    ...jobs("chromium", "chromium", 4),
     ...jobs("mobile-webkit", "webkit", 10),
   ]);
   expect(browserMatrixForEvent("schedule")).toEqual([

@@ -381,8 +381,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "f1bf34d1fdace50e1ad457a558ff68050a556c523642fb124672773dbd003ae2",
-        "reason": "E-posta kuyruğunun tek çağrıda boşalması, süresi dolan önizleme kopyası ve işlem sonucunun temizliği, geç incelenen SaaS ödemesinin kabulü kaynak ve rehberle karşılaştırıldı. Kullanıcı onayı, 29 Aralık 2026: Sabit gruba üye ekleme panelinin altı test beklentisi istisnası eklendi; WF00 anlatımı değişmedi."
+        "fingerprint": "cfd0f7ba3c0cc0965d78b2db23c069ed801beeeded8ceedbe29b4e93e48176ab",
+        "reason": "main ile birleştirildi: P05 iş araması, fatura günü ve seri iptali değişiklikleri birlikte incelendi."
       }
     },
     {
@@ -1926,7 +1926,8 @@
         "apps/backend/supabase/migrations/20261201000551_build_bounded_csv_once.sql",
         "apps/backend/supabase/migrations/20261201000930_compress_new_report_and_media_payloads.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
-        "apps/backend/supabase/migrations/20261226123558_studio_session_defaults.sql"
+        "apps/backend/supabase/migrations/20261226123558_studio_session_defaults.sql",
+        "apps/backend/supabase/migrations/20261230010000_worker_discovery_and_billing_day.sql"
       ],
       "operations": [
         "notification_preferences_set_v1",
@@ -1941,8 +1942,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "60aa297b5ead298eae8572ec40b59c520fd3196bf08edf9e35513596b16995b7",
-        "reason": "Ayar testindeki kilit bekleme beklentisi TEMPORARY_FAILURE oldu; ayar anlatımı okundu, sürüm ve yetki davranışı değişmedi."
+        "fingerprint": "9b64f39ce2825fd84e6f323fe6a9a66c3ed2cc26c6365ecf75a7e5bc755c2784",
+        "reason": "Yeni fatura günü fonksiyonlarına ödeme yolunun kullandığı servis yetkisi eklendi; rehber metniyle karşılaştırıldı."
       }
     },
     {
@@ -2017,7 +2018,8 @@
         "apps/backend/supabase/migrations/20261130192948_index_due_jobs_and_expired_leases.sql",
         "apps/backend/supabase/migrations/20261130194406_seek_authorized_worker_scope.sql",
         "apps/backend/supabase/migrations/20261130194813_allow_independent_worker_jobs_to_progress.sql",
-        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql"
+        "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
+        "apps/backend/supabase/migrations/20261230010000_worker_discovery_and_billing_day.sql"
       ],
       "operations": [
         "subscription_get_v1",
@@ -2029,8 +2031,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "e3e8d6c781cd3ca425fb4610bbcb3dd86512cfdf5d5c65ece72bf349d9c6d030",
-        "reason": "E-posta kuyruğunun tek çağrıda boşalması, süresi dolan önizleme kopyası ve işlem sonucunun temizliği, geç incelenen SaaS ödemesinin kabulü kaynak ve rehberle karşılaştırıldı."
+        "fingerprint": "5cb2d655274000e833da7ce8461aa73db2ee44b7e7c64f871fe2703e6b48f146",
+        "reason": "Yeni fatura günü fonksiyonlarına ödeme yolunun kullandığı servis yetkisi eklendi; rehber metniyle karşılaştırıldı."
       }
     },
     {
@@ -2479,7 +2481,8 @@
         "apps/backend/supabase/migrations/20261226124021_optional_person_details.sql",
         "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql",
         "apps/backend/supabase/migrations/20261229020000_document_publication_history_and_invoice_date.sql",
-        "apps/backend/supabase/migrations/20261229210000_email_backlog_expired_copies_late_payment.sql"
+        "apps/backend/supabase/migrations/20261229210000_email_backlog_expired_copies_late_payment.sql",
+        "apps/backend/supabase/migrations/20261230010000_worker_discovery_and_billing_day.sql"
       ],
       "operations": [
         "account_delete_preview_v1",
@@ -2507,8 +2510,8 @@
         "platform_plan_sale_set_v1"
       ],
       "review": {
-        "fingerprint": "5df11bb8baac052682f9ae48bd14576d75fd85366f50092a29dba34350f4e9d4",
-        "reason": "E-posta kuyruğunun tek çağrıda boşalması, süresi dolan önizleme kopyası ve işlem sonucunun temizliği, geç incelenen SaaS ödemesinin kabulü kaynak ve rehberle karşılaştırıldı."
+        "fingerprint": "230e62c45d73903dd2ce55de551f0196d4271f3ee5ce7120ebf44d7076a97249",
+        "reason": "Yeni fatura günü fonksiyonlarına ödeme yolunun kullandığı servis yetkisi eklendi; rehber metniyle karşılaştırıldı."
       }
     },
     {
@@ -2795,7 +2798,8 @@
         "apps/backend/scripts/worker-run.mjs",
         "apps/backend/supabase/migrations/20261229030000_drop_unused_functions.sql",
         "apps/backend/scripts/sql-functions.mjs",
-        "apps/backend/supabase/migrations/20261229210000_email_backlog_expired_copies_late_payment.sql"
+        "apps/backend/supabase/migrations/20261229210000_email_backlog_expired_copies_late_payment.sql",
+        "apps/backend/supabase/migrations/20261230010000_worker_discovery_and_billing_day.sql"
       ],
       "operations": [
         "seat_offer_issue_v1",
@@ -2810,8 +2814,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "6133b1ff54559a1aeed6fbf93f76e70bd87fdf83d4902596edc38112fd86cb5f",
-        "reason": "E-posta kuyruğunun tek çağrıda boşalması, süresi dolan önizleme kopyası ve işlem sonucunun temizliği, geç incelenen SaaS ödemesinin kabulü kaynak ve rehberle karşılaştırıldı."
+        "fingerprint": "8949cd24609f8433bb669e476a327a746da9ad379aafc3f538b3f0ed2606277b",
+        "reason": "Yeni fatura günü fonksiyonlarına ödeme yolunun kullandığı servis yetkisi eklendi; rehber metniyle karşılaştırıldı."
       }
     }
   ]
