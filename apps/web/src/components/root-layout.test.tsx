@@ -302,6 +302,38 @@ it.each(["dialog", "sheet"])(
 );
 
 it.each(["dialog", "sheet"])(
+  "returns focus to a private %s whose pressed button was disabled before the handoff",
+  async (kind) => {
+    state.command.mockImplementation(() => new Promise<void>(() => {}));
+    state.pathname = "/account";
+    state.overlay = kind;
+    const { rerender } = await renderRoot();
+    await userEvent.click(screen.getByRole("button", { name: "Run native command" }));
+    // The dialog refocuses itself once, half a second after it opens; the handoff comes later.
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    // A browser drops focus from the disabled button to the page.
+    act(() => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    });
+    expect(document.body).toHaveFocus();
+    await act(async () => {
+      state.onSessionHandoff?.(true);
+      state.ready = false;
+    });
+    await act(async () => rerender(<RootLayout />));
+    expect(screen.getByRole("dialog", { name: /yükleniyor/i })).toBeVisible();
+    await act(async () => {
+      state.ready = true;
+      state.onSessionHandoff?.(false);
+    });
+    await act(async () => rerender(<RootLayout />));
+    await waitFor(() =>
+      expect(screen.getByRole("dialog", { name: `Private ${kind}` })).toHaveFocus(),
+    );
+  },
+);
+
+it.each(["dialog", "sheet"])(
   "blocks the private %s during access revalidation and restores its existing draft",
   async (kind) => {
     state.pathname = "/account";
