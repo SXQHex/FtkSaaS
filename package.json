@@ -27,8 +27,8 @@
     "knip": "knip"
   },
   "devDependencies": {
-    "knip": "6.48.0",
-    "turbo": "2.11.13"
+    "knip": "6.57.0",
+    "turbo": "2.11.17"
   },
   "knip": {
     "workspaces": {
