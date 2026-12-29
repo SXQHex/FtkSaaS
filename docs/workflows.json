@@ -380,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "b1b53d85763337b8e1019090449e119cce6e5f20764fa6a49a161d5acd83e707",
-        "reason": "Başarısız veritabanı çağrısı istemciye dönen trace_id ile günlüğe yazılır, reauth kanıtının 403 reddi AUTH_REQUIRED olur; ortak yanıt kuralı değişmedi."
+        "fingerprint": "cbbf51f9d2c0355e9b6106cc563935c38a66aa8cf5ba5b4980b8282d35fea421",
+        "reason": "PR #735: kaynak farkı yalnız floor-exceptions.json içindeki üç onaylı test istisnasıdır (tek kaydetme düğmesi). Ortak istemci protokolü, API ve hata davranışı değişmedi; rehber geçerlidir."
       }
     },
     {
