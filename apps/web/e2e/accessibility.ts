@@ -144,11 +144,18 @@ export async function scanAccessibility(
   // Preserve all default rules and explicitly enable every available WCAG 2.2 A/AA rule.
   const axeBuilder = new AxeBuilder({ page });
   if (scope) axeBuilder.include(scope.selector);
+  // A result notice can start fading out while axe reads colors; scan it at full opacity.
+  const steadyNotice = await page.addStyleTag({
+    content: "[data-sonner-toast] { opacity: 1 !important; transition: none !important; }",
+  });
   const results = await axeBuilder
     .options({
       rules: Object.fromEntries(conformanceRules.map((id) => [id, { enabled: true }])),
     })
     .analyze();
+  await steadyNotice.evaluate((style) => {
+    style.parentNode?.removeChild(style);
+  });
   const evaluated = new Set(
     [...results.passes, ...results.violations, ...results.incomplete, ...results.inapplicable].map(
       (rule) => rule.id,

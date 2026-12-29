@@ -381,8 +381,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "c23f632a85fe4155ee18e15cbd12fab2fb4b9780892648bde09ceb6b57ac1a7c",
-        "reason": "PR #735 yalnız floor-exceptions.json içindeki onaylı test istisnalarını, bu değişiklik yalnız sözleşmedeki migration sayısını günceller; ortak istemci protokolü ve hata zarfı aynı kaldı."
+        "fingerprint": "601d7ec804da4f59bf5bcea68e96ae78ca121ac0f7fc8373684c0a85ad3cc070",
+        "reason": "Kalite istisnalarına sabit gruba üye eklemenin üç değişen test beklentisi eklendi; ortak istemci protokolü değişmedi."
       }
     },
     {

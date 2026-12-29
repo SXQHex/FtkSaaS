@@ -6478,17 +6478,14 @@ export default interface Resources {
       "writeUnknown": "İşlem sonucu bilinmiyor. Aynı isteği yeniden dene veya işlem durumunu oku."
     },
     "scheduleRoster": {
-      "accepted": "Bu kişi, satış kaynağı ve somut ders için öncelikli rezervasyon oluşturmayı onaylıyorum.",
       "completed": "{{name}} sabit gruba eklendi",
       "loading": "Sabit grup yükleniyor…",
       "member": "Üye",
       "moreMembers": "Diğer üyeleri düzenleme ekranında görebilirsin.",
-      "newAction": "Yeni açık işlem",
       "pagination": "Sabit grup sayfaları",
       "readError": "Okunamadı",
       "remove": "Bu dersten çıkar",
       "removeLabel": "Bu dersten çıkar — {{name}} — {{date}}",
-      "review": "Seçilen dersi ve kaynağı incele",
       "sale": "Öncelikli satış kaynağı",
       "scope": "{{interval}} aralığındaki seanslara öncelikli rezervasyon ekleyebilirsin.",
       "search": "Kişileri ara",

@@ -1273,6 +1273,7 @@ export function ScheduleContent({
                 key={`${selected.session.id}:${range.starts_at}:${range.ends_at}:${mode === "roster"}`}
                 scope={scope}
                 classId={selected.session.class_id}
+                openSessionId={selected.session.id}
                 interval={range}
                 timezone={sources.data.center.timezone}
                 editing={mode === "roster"}

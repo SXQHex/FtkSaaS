@@ -1291,17 +1291,10 @@ test("fixed group uses explicit priority sale and lesson, recovers its ACK, and 
   await expect(panel.getByRole("group", { name: "Üye sayfaları" })).toHaveCount(0);
   await expect(panel.getByRole("navigation", { name: "Üye sayfaları" })).toHaveCount(0);
   await panel.locator("#group-sale").selectOption(state.saleId);
-  await panel.locator("#group-session").selectOption(state.session!.id);
+  await expect(panel.locator("#group-session")).toHaveValue(state.session!.id);
   const beforeCapacity = { ...state.session!.capacity };
-  await activate(
-    panel.getByRole("button", { name: "Seçilen dersi ve kaynağı incele", exact: true }),
-  );
-  await expect(panel.getByRole("button", { name: "Üye ekle", exact: true })).toBeDisabled();
+  await expect(panel.getByRole("button", { name: "Üye ekle", exact: true })).toBeEnabled();
   expect(state.group.creates).toHaveLength(0);
-  await activate(
-    panel.getByRole("checkbox", { name: /Bu kişi, satış kaynağı ve somut ders/ }),
-    "Space",
-  );
   state.group.lostReply = true;
   await activate(panel.getByRole("button", { name: "Üye ekle", exact: true }));
   await expect(
@@ -1814,20 +1807,16 @@ test("the fixed group of a partnered session needs an explicit leader or followe
   await activate(panel.getByRole("button", { name: "Kişileri ara", exact: true }));
   await panel.locator("#group-person").selectOption(I.self);
   await panel.locator("#group-sale").selectOption(state.saleId);
-  await expect(panel.getByLabel("Kategori", { exact: true })).toHaveCount(0);
-  await panel.locator("#group-session").selectOption(state.session!.id);
-  const review = panel.getByRole("button", {
-    name: "Seçilen dersi ve kaynağı incele",
-    exact: true,
-  });
-  await expect(review).toBeDisabled();
-  await panel.getByLabel("Kategori", { exact: true }).selectOption({ label: "Takipçi" });
-  await activate(review);
-  await activate(
-    panel.getByRole("checkbox", { name: /Bu kişi, satış kaynağı ve somut ders/ }),
-    "Space",
+  const add = panel.getByRole("button", { name: "Üye ekle", exact: true });
+  await expect(add).toBeDisabled();
+  await expect(panel.getByRole("listitem").filter({ hasText: "Lider kontenjanı" })).toContainText(
+    "2 / 7",
   );
-  await activate(panel.getByRole("button", { name: "Üye ekle", exact: true }));
+  await expect(panel.getByRole("listitem").filter({ hasText: "Takipçi kontenjanı" })).toContainText(
+    "0 / 5",
+  );
+  await panel.getByLabel("Kategori", { exact: true }).selectOption({ label: "Takipçi" });
+  await activate(add);
   await expectCompletion(page, "{{name}} sabit gruba eklendi");
   expect(state.group.creates).toHaveLength(1);
   expect(state.group.creates[0]).toMatchObject({ booking_category: "follower" });
