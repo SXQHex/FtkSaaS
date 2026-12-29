@@ -80,6 +80,25 @@ test('P15 native settings inheritance, scheduler freshness and independent remin
    assert.equal(await seed(),0);assert.equal(await queued(due.rid),1);
    await db.query("update core.sessions set starts_at=starts_at-interval '1 hour',ends_at=ends_at-interval '1 hour',version=version+1 where id=$1",[due.sid]);
    assert.equal(await seed(),2);assert.equal(await queued(due.rid),2);
+   const unreachable=await session(22);await db.query('update core.account_links set verified_at=null where org_id=$1 and person_id=$2',[org,ownerPerson]);
+   assert.equal(await seed(),0,'a member without an account costs no context');assert.equal(await queued(unreachable.rid),0);
+  }finally{await db.query('rollback');}
+ });
+ await t.test('a claim looks for new work only when prepared jobs run out, and still finds work that became due meanwhile',async()=>{
+  await db.query('begin');
+  try{
+   await db.query("set local track_functions='pl'");
+   await db.query('insert into private.p05_worker_scopes values(session_user,$1)',[org]);
+   const searches=async()=>Number((await db.query("select coalesce((select calls from pg_stat_xact_user_functions where funcid='private.reminder_jobs_seed(uuid,uuid[])'::regprocedure),0)::int n")).rows[0].n);
+   const take=async(limit=1)=>{const before=await searches(),{jobs}=(await db.query('select private.p05_jobs_claim($1,$2,$3) jobs',[org,Array.from({length:512},()=>id()),limit])).rows[0];
+    const targets=(await db.query('select target_id from private.p05_jobs where job_id=any($1)',[jobs.map(j=>j.request.job_id)])).rows.map(r=>r.target_id);return {targets,searches:await searches()-before};};
+   await take(50);
+   const [first,second]=[await session(20),await session(21)];
+   assert.deepEqual(await take(),{targets:[first.rid],searches:1});
+   const meanwhile=await session(19);
+   assert.deepEqual(await take(),{targets:[second.rid],searches:0});
+   assert.deepEqual(await take(),{targets:[meanwhile.rid],searches:1});
+   assert.deepEqual(await take(),{targets:[],searches:1});
   }finally{await db.query('rollback');}
  });
  await t.test('historical paid plan cannot reopen current F27 loss or Starter; mandatory F26 remains claimable',async()=>{

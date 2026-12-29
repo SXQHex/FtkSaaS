@@ -21,7 +21,7 @@ const matrix = (counts) =>
     })),
   );
 
-export const pullRequestBrowserMatrix = matrix({ chromium: 3, "mobile-webkit": 10 });
+export const pullRequestBrowserMatrix = matrix({ chromium: 4, "mobile-webkit": 10 });
 const manualBrowserMatrix = matrix({
   chromium: 2,
   "mobile-chromium": 2,

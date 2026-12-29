@@ -1,5 +1,9 @@
 # Güncel kaynak ve kabul
 
+## P05 iş araması, fatura günü ve tekrar eden borç indeksi
+
+`20261230010000_worker_discovery_and_billing_day` P05 işçisinin yeni iş aramasını hazır işler bitince yapar ([WF20](../../../docs/workflows.md#wf20)) ve aboneliğin ilk fatura gününü `private.p07_subscription_scope.anchor_day` alanında korur ([WF13](../../../docs/workflows.md#wf13)). `core.ix_149_debts` aynı sütunlu kısmi indeks bulunduğu için kaldırılır; diğer örtüşen indeksler için [mevcut ölçüm kararı](physical-invariants.md#ortusen-indeksler) geçerlidir. Sözleşme alanı değişmez. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
+
 ## E-posta kuyruğu, süresi dolan kopyalar ve geç incelenen ödeme
 
 `20261229210000_email_backlog_expired_copies_late_payment` üç davranışı düzeltir. E-posta çağrısı kuyruktaki işleri süre bütçesi boyunca gönderir ([kurulum](remote-backend-setup.md)). Uygulanmamış önizlemenin istek kopyası ve süresi dolmuş işlem sonucu gece bakımında silinir ([WF20](../../../docs/workflows.md#wf20)). Süresinde bildirilen SaaS ödemesi geç incelense de kabul edilir ([WF17](../../../docs/workflows.md#wf17)). Tablo ve sözleşme alanı değişmez; iki kısmi indeks eklenir. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
