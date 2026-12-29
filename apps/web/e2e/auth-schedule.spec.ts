@@ -2249,6 +2249,38 @@ test("ending a series shows every affected session before one approval cancels t
   expect(reread).toEqual(expect.arrayContaining([first.id, later.id]));
 });
 
+test("unsaved moves are kept or dropped only by an explicit choice", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-11-16T05:59:00Z"));
+  const state = await scheduleFixture(page, {
+    withSession: true,
+    verifiedInstructor: true,
+    managed: true,
+    series: true,
+    dragCase: true,
+  });
+  const card = page.getByRole("button", { name: /Sentetik program seansı/ });
+  const draft = page.getByRole("region", { name: "Kaydedilmemiş değişiklikler" });
+  const ask = page.getByRole("alertdialog", { name: "Taslak değişiklikler bırakılsın mı?" });
+  await card.press("Shift+ArrowDown");
+  await activate(draft.getByRole("button", { name: "Geri al", exact: true }));
+  await expect(ask).toBeVisible();
+  expect((await scanAccessibility(page, "schedule-discard")).violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(ask).toHaveCount(0);
+  await expect(draft).toBeVisible();
+  await page.getByRole("combobox", { name: "Salon", exact: true }).selectOption({ index: 1 });
+  await expect(ask).toBeVisible();
+  await activate(ask.getByRole("button", { name: "Düzenlemeye devam et", exact: true }));
+  await expect(page.getByRole("combobox", { name: "Salon", exact: true })).toHaveValue("");
+  await expect(draft).toBeVisible();
+  await activate(draft.getByRole("button", { name: "Geri al", exact: true }));
+  await activate(ask.getByRole("button", { name: "Taslakları bırak", exact: true }));
+  await expect(draft).toHaveCount(0);
+  await expect(card).toBeVisible();
+  expect(state.previews).toHaveLength(0);
+  expect(state.changes).toHaveLength(0);
+});
+
 test("a newer detail version does not borrow resources from a stale calendar row", async ({
   page,
 }) => {

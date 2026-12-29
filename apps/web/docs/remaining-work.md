@@ -85,8 +85,6 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 <details>
 <summary><strong>Ders Programı</strong> · <code>schedule</code></summary>
 
-- [ ] Değişiklik önizlemesi ve onayı
-- [ ] Taslağı bırakma diyaloğu
 
 **Ek kabul koşulları** · [Hedef](../design-reference/index.html#program)
 
