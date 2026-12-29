@@ -85,7 +85,6 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 <details>
 <summary><strong>Ders Programı</strong> · <code>schedule</code></summary>
 
-
 **Ek kabul koşulları** · [Hedef](../design-reference/index.html#program)
 
 - [ ] **Yoğun haftada takvim hızı.** Haftada 98 seansla Hafta görünümüne geçiş, Seans ekle ve klavyeyle taşıma masaüstünde 62–75 ms işlemci işi oluşturuyor. 390 px genişlik ve 4 kat işlemci yavaşlatmasında ilk tepki 135–497 ms sürüyor. [D1 ve B1](#sayfa-akicilik-kontrolu) sınırlarını bu yoğunlukta sağla. Kullanıcı kararıyla bu aşım diğer görünüm satırlarını açık tutmaz. [Ölçüm](https://github.com/SXQHex/FtkSaaS/pull/733)
