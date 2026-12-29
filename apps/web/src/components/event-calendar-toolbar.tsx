@@ -17,6 +17,8 @@ export interface EventCalendarToolbarProps {
   controller: CalendarController;
   availableViews: string[];
   content?: ReactNode;
+  /** Stands at the end of the period title. */
+  titleAction?: ReactNode;
   disabled?: boolean;
   timeZone?: string;
   variant?: "card";
@@ -34,6 +36,7 @@ export function EventCalendarToolbar({
   availableViews,
   addButton,
   content,
+  titleAction,
   disabled = false,
   timeZone,
   variant,
@@ -104,6 +107,7 @@ export function EventCalendarToolbar({
         <div className={cn("text-sm leading-normal font-semibold tabular-nums", inCard && "ms-2")}>
           {weekday ? `${title}, ${weekday}` : title}
         </div>
+        {titleAction}
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {content}

@@ -78,6 +78,7 @@ export interface EventCalendarProps extends Omit<
   className?: string;
   availableViews?: string[];
   toolbarContent?: ReactNode;
+  toolbarTitleAction?: ReactNode;
   toolbarVariant?: EventCalendarToolbarProps["variant"];
   beforeViews?: ReactNode;
   toolbarDisabled?: boolean;
@@ -99,6 +100,7 @@ export function EventCalendar({
   availableViews = defaultAvailableViews,
   addButton,
   toolbarContent,
+  toolbarTitleAction,
   toolbarVariant,
   beforeViews,
   toolbarDisabled,
@@ -160,6 +162,7 @@ export function EventCalendar({
           availableViews={availableViews}
           addButton={addButton}
           content={toolbarContent}
+          titleAction={toolbarTitleAction}
           disabled={toolbarDisabled}
           timeZone={restOptions.timeZone}
           variant={toolbarVariant}
