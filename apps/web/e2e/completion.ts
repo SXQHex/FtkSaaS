@@ -12,5 +12,11 @@ export async function expectCompletion(page: Page, message: string, panel?: Loca
       .join(".+"),
   );
   await expect(page.getByRole("status").filter({ hasText: text })).toBeVisible();
+  // While the notice slides in it can move over the next control between Playwright's hit check and its tap.
+  await page.waitForFunction(
+    `[...document.querySelectorAll("[data-sonner-toast]")].every(
+      (toast) => toast.dataset.mounted === "true" && toast.getAnimations().length === 0,
+    )`,
+  );
   if (panel) await expect(panel).toHaveCount(0);
 }
