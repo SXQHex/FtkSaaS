@@ -331,12 +331,12 @@ test("Studio flow: replacement terms reset approval and unknown publication neve
     await activate(panel.getByRole("button", { name: "Seansları önizle", exact: true }));
     if (blocked) {
       await expect(panel.getByRole("alert")).toHaveText(common.schedule.errors.configuration);
-      await expect(panel.getByRole("button", { name: "Seriyi oluştur", exact: true })).toHaveCount(
-        0,
-      );
+      await expect(
+        panel.getByRole("button", { name: /^Seriyi oluştur \(\d+ seans\)$/ }),
+      ).toHaveCount(0);
     } else {
       await expect(
-        panel.getByRole("button", { name: "Seriyi oluştur", exact: true }),
+        panel.getByRole("button", { name: /^Seriyi oluştur \(\d+ seans\)$/ }),
       ).toBeVisible();
       await expect(panel.getByRole("alert")).toHaveCount(0);
     }

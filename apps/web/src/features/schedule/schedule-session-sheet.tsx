@@ -1093,7 +1093,9 @@ export function ScheduleSessionSheet({
                     >
                       {onApply && !submitting && !applying
                         ? t(($) => $.schedule.apply)
-                        : t(($) => $.schedule.saveChange)}
+                        : mode === "instructor"
+                          ? t(($) => $.schedule.panelTitles.instructor)
+                          : t(($) => $.schedule.saveChange)}
                     </PendingButton>
                   )}
                 </>

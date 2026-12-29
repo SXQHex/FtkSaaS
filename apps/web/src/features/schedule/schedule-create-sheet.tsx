@@ -620,7 +620,7 @@ export function ScheduleCreateSheet({
           {draft.mode === "single"
             ? t(($) => $.schedule.createSingle)
             : onApply
-              ? t(($) => $.schedule.createSeries)
+              ? t(($) => $.schedule.createSeries, { total: preview.length })
               : t(($) => $.schedule.previewSessions)}
         </PendingButton>
       </SheetFooter>

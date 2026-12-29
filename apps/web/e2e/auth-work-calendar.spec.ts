@@ -248,11 +248,13 @@ test("work calendar saves only after native impact and explicit review; local da
   await activate(panel.getByRole("button", { name: "Pzt", exact: true }));
   await activate(panel.getByRole("button", { name: "Seansları önizle", exact: true }));
   await expect(panel.getByRole("alert")).toContainText("uygunluk kurallarını");
-  await expect(panel.getByRole("button", { name: "Seriyi oluştur", exact: true })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: /^Seriyi oluştur \(\d+ seans\)$/ })).toHaveCount(
+    0,
+  );
   await panel.locator("#schedule-create-time").fill("11:30");
   await duration.fill("30");
   await activate(panel.getByRole("button", { name: "Seansları önizle", exact: true }));
-  await expect(panel.getByRole("button", { name: "Seriyi oluştur", exact: true })).toBeEnabled();
+  await expect(panel.getByRole("button", { name: /^Seriyi oluştur \(\d+ seans\)$/ })).toBeEnabled();
   expect(f.state.previews).toBe(2);
   expect(f.studio.writes).toHaveLength(0);
 });

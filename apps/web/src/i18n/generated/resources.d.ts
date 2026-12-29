@@ -6253,7 +6253,7 @@ export default interface Resources {
         "single": "Yalnız {{date}} seansı değişti"
       },
       "createNotice": "Uygunluk ve çakışmalar kayıtta yeniden denetlenir. Seanslar sonradan tek tek taşınır ya da iptal edilir.",
-      "createSeries": "Seriyi oluştur",
+      "createSeries": "Seriyi oluştur ({{total}} seans)",
       "createSingle": "Seansı oluştur",
       "currentInstructor": "Şu an: {{name}}. Yalnız aktif eğitmenler listelenir.",
       "date": "Tarih",

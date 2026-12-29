@@ -399,7 +399,10 @@ for (const [action, trigger, heading] of [
       await expect(panel.getByRole("button", { name: trigger, exact: true })).toBeDisabled();
     else
       await expect(
-        panel.getByRole("button", { name: "Değişikliği kaydet", exact: true }),
+        panel.getByRole("button", {
+          name: action === "edit" ? "Değişikliği kaydet" : heading,
+          exact: true,
+        }),
       ).toBeVisible();
     if (action === "edit") {
       const weekday = panel.getByLabel("Gün", { exact: true });

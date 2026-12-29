@@ -1122,7 +1122,7 @@ test("a weekly series is previewed, saved and reread in the account time zone, n
   expect(schedules).toMatchObject([
     { timezone: "America/New_York", weekdays: [2], local_start: "18:30:00" },
   ]);
-  await activate(panel.getByRole("button", { name: common.schedule.createSeries, exact: true }));
+  await activate(panel.getByRole("button", { name: "Seriyi oluştur (1 seans)", exact: true }));
   await expectCompletion(page, common.schedule.completed.series_one, panel);
   await expect(page.getByRole("button", { name: /New York serisi/ })).toContainText(
     "18:30 - 19:30",
@@ -1716,9 +1716,7 @@ for (const mode of ["Tek seans", "Haftalık seri"] as const) {
     if (weekly) {
       await expect(panel.getByText(common.schedule.previewReady)).toBeVisible();
       expect(calls).toEqual(["preview"]);
-      await activate(
-        panel.getByRole("button", { name: common.schedule.createSeries, exact: true }),
-      );
+      await activate(panel.getByRole("button", { name: "Seriyi oluştur (1 seans)", exact: true }));
     }
     await expectCompletion(
       page,
@@ -1855,7 +1853,9 @@ test("weekly preparation resolves the current scoped template without writing an
   await expect(panel.getByRole("alert")).toHaveText(
     "Seçilen saat, salon veya eğitmen uygunluk kurallarını karşılamıyor ya da başka bir kayıtla çakışıyor.",
   );
-  await expect(panel.getByRole("button", { name: "Seriyi oluştur", exact: true })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: /^Seriyi oluştur \(\d+ seans\)$/ })).toHaveCount(
+    0,
+  );
   expect(previews).toBe(1);
   expect(state.writes).toEqual([]);
   await page.setViewportSize({ width: 320, height: 900 });
@@ -2265,7 +2265,7 @@ test("time and instructor changes apply an explicitly reviewed future scope and 
   await activate(panel.locator('input[value="this_and_future"]'), "Space");
   await panel.getByLabel("Neden", { exact: true }).selectOption("Diğer");
   await panel.locator("#schedule-session-reason").fill("Kontrollü ileri oluşum eğitmen değişimi");
-  await activate(panel.getByRole("button", { name: "Değişikliği kaydet", exact: true }));
+  await activate(panel.getByRole("button", { name: "Eğitmeni değiştir", exact: true }));
   expect(f.changes).toHaveLength(1);
   await activate(panel.getByRole("button", { name: "Onayla ve uygula", exact: true }));
   await expectCompletion(page, "Bu ve sonraki seanslar güncellendi", panel);
