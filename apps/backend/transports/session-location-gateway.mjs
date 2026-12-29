@@ -1,4 +1,5 @@
 import {newUuidV7} from '../scripts/uuid.mjs';
+import {boundedText} from './bounded-text.mjs';
 import {signPublicRequest} from '../scripts/p04-public-ingress.mjs';
 export const sessionLocationPath='/functions/v1/backend-v1/account_session_location_record_v1';
 const codes=new Set(['AUTH_REQUIRED','SESSION_REVOKED','FORBIDDEN','TEMPORARY_FAILURE','SERVICE_UNAVAILABLE','VALIDATION_FAILED','CLIENT_UPDATE_REQUIRED','INTEGRITY_VIOLATION']);
@@ -10,11 +11,6 @@ const text=(value,max)=>{
  const clean=value.replace(/[\u0000-\u001f\u007f]/g,' ').trim();
  return clean?clean.slice(0,max):null;
 };
-async function boundedText(body){
- const reader=body?.getReader();if(!reader)throw Error('EMPTY');const parts=[];let bytes=0;
- for(;;){const {value,done}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>65536){await reader.cancel();throw Error('SIZE');}parts.push(value);}
- return new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(parts));
-}
 // Cloudflare sets request.cf at its edge. The browser cannot supply these
 // values; the IP is only part of the ingress signature and is never stored.
 export function cloudflareLocation(cf){

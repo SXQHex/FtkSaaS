@@ -128824,10 +128824,6 @@
         "kind": "atomic_existing_application_only_no_student"
       },
       {
-        "function": "private.crm_import_row_view",
-        "kind": "authorized_mapping_consent_and_phone_suggestions"
-      },
-      {
         "table": "private.content_templates",
         "kind": "scoped_content_catalog_and_server_owned_acceptance"
       },
@@ -129129,7 +129125,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 434,
+      "migration_count": 435,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {
