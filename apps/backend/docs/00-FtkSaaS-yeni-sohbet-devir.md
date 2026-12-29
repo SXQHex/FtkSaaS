@@ -1,5 +1,9 @@
 # Güncel kaynak ve kabul
 
+## Kullanılmayan SQL fonksiyonları ve ortak yardımcılar
+
+`20261229030000_drop_unused_functions` hiçbir yerden çağrılmayan 17 `private` fonksiyonu siler. `p01`, `p05` ve `p06` işçilerinin başlatma, döngü ve kapanış kodu `scripts/worker-run.mjs` içinde, public geçitlerin gövde sınırı `transports/bounded-text.mjs` içinde tek kopyadır. Davranış, API ve ortam değişkenleri aynıdır ([WF20](../../../docs/workflows.md#wf20)). Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
+
 ## Belge yayın listesi ve platform fatura tarihi
 
 `20261229020000_document_publication_history_and_invoice_date` taramanın son iki bulgusunu kapatır. Belge yayın önizlemesi bitmiş ders ve etkinlikleri listelemez ve onlar için onay istemez ([WF11](../../../docs/workflows.md#wf11)). İleri tarihli platform faturası reddedilir. Dağıtımdan önce açılmış, bitmiş kayıt içeren yayın önizlemeleri `PREVIEW_STALE` verir. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.

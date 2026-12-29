@@ -432,5 +432,6 @@
   "20261229000100_collection_allocation.sql": "9e8eb549f43f88b24fee7ddf36cd43cfb2f63cb1b29ca2f095a610b12051e160",
   "20261229000200_refund_date_and_lock_errors.sql": "a87a2e972ba6148b8ef657877666c98e83e5f977c5a787261122fcfa8d8f2c4d",
   "20261229010000_scope_closure_policy_and_lock_errors.sql": "27fdc93b431b5c6e07f8d72ad893deba31d97dfa58728f273cd85efe48b68ea3",
-  "20261229020000_document_publication_history_and_invoice_date.sql": "ac78a19a639989119d9e073d04b862b095976501dcc644c2ee42fadf8ef81636"
+  "20261229020000_document_publication_history_and_invoice_date.sql": "ac78a19a639989119d9e073d04b862b095976501dcc644c2ee42fadf8ef81636",
+  "20261229030000_drop_unused_functions.sql": "bbe0e5eb6149f2c4e0312b5d5cc08fe50c43c4569b531b62170717fa2a60b876"
 }

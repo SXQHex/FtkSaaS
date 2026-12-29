@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `c52e8d4e571b334385faee740c7b8320c9e08c7db3954d82477dde3cf9de5aad`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `c95496b1108e19984385cfb2a8e64ea5f8f5770a2f8922652043266fd839d8bb`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 434. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 435. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -442,3 +442,4 @@ Sıralı migration: 434. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261229000200_refund_date_and_lock_errors.sql](../apps/backend/supabase/migrations/20261229000200_refund_date_and_lock_errors.sql) | `a87a2e972ba6148b8ef657877666c98e83e5f977c5a787261122fcfa8d8f2c4d` |
 | [20261229010000_scope_closure_policy_and_lock_errors.sql](../apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql) | `27fdc93b431b5c6e07f8d72ad893deba31d97dfa58728f273cd85efe48b68ea3` |
 | [20261229020000_document_publication_history_and_invoice_date.sql](../apps/backend/supabase/migrations/20261229020000_document_publication_history_and_invoice_date.sql) | `ac78a19a639989119d9e073d04b862b095976501dcc644c2ee42fadf8ef81636` |
+| [20261229030000_drop_unused_functions.sql](../apps/backend/supabase/migrations/20261229030000_drop_unused_functions.sql) | `bbe0e5eb6149f2c4e0312b5d5cc08fe50c43c4569b531b62170717fa2a60b876` |
