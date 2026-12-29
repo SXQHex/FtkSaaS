@@ -365,7 +365,8 @@
         "apps/backend/supabase/migrations/20261226030000_audit_subject_scopes_by_table.sql",
         "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql",
         "apps/backend/supabase/migrations/20261229000000_scope_preview_dependencies.sql",
-        "apps/backend/supabase/migrations/20261229000200_refund_date_and_lock_errors.sql"
+        "apps/backend/supabase/migrations/20261229000200_refund_date_and_lock_errors.sql",
+        "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -380,8 +381,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "cbbf51f9d2c0355e9b6106cc563935c38a66aa8cf5ba5b4980b8282d35fea421",
-        "reason": "PR #735: kaynak farkı yalnız floor-exceptions.json içindeki üç onaylı test istisnasıdır (tek kaydetme düğmesi). Ortak istemci protokolü, API ve hata davranışı değişmedi; rehber geçerlidir."
+        "fingerprint": "8d106fcf1c88956ec0f556918e8131c0dbd3344ade387404994048c33320234e",
+        "reason": "Herkese açık başvuru ve oturum konumundaki kilit çakışması da TEMPORARY_FAILURE ve retryable:true döner; yeniden deneme anlatımı kaynakla karşılaştırıldı. PR #735 buna yalnız floor-exceptions.json içindeki üç onaylı test istisnasını ekler; protokol, API ve hata davranışı değişmedi."
       }
     },
     {
@@ -649,8 +650,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "1272fce7fa356a781e8b081746b7a937cb77ace318cb139bb9ae5e3924ea3968",
-        "reason": "Öğrenci filtresi testindeki kilit bekleme beklentisi TEMPORARY_FAILURE oldu; akış anlatımı okundu, davranışı değişmedi."
+        "fingerprint": "02576e11fbc2c6a0e42ef7b7d86beedc33a2c92ec101dbf5f247190c109c8e06",
+        "reason": "Bağlı kabul testine kilit çakışması, ileri tarih ve önizleme kapsamı senaryoları eklendi; akış anlatımı okundu, davranışı değişmedi."
       }
     },
     {
@@ -797,8 +798,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "d774080d09cd27bcc05f1bf5375d2f38ad376fdf876c99aa34b068310f01f728",
-        "reason": "Öğrenci filtresi testindeki kilit bekleme beklentisi TEMPORARY_FAILURE oldu; akış anlatımı okundu, davranışı değişmedi."
+        "fingerprint": "9ba4f7e12038a85d6fbed0322ba515cb50327e26b9f8d0fe353f1f86502d9eb5",
+        "reason": "Bağlı kabul testine kilit çakışması, ileri tarih ve önizleme kapsamı senaryoları eklendi; akış anlatımı okundu, davranışı değişmedi."
       }
     },
     {
@@ -1084,7 +1085,8 @@
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
         "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql",
-        "apps/backend/supabase/migrations/20261229000000_scope_preview_dependencies.sql"
+        "apps/backend/supabase/migrations/20261229000000_scope_preview_dependencies.sql",
+        "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql"
       ],
       "operations": [
         "products_list_v1",
@@ -1116,8 +1118,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "1886070762571ce6449bc881fccd2fd903aa9f2659187435dc2d6dfb47fbba0d",
-        "reason": "Öğrenci filtresi testindeki kilit bekleme beklentisi TEMPORARY_FAILURE oldu; akış anlatımı okundu, davranışı değişmedi."
+        "fingerprint": "27c347324b01f948b22b72c90c165203403fc012703553dec8a45fe102004ce6",
+        "reason": "Politika etkisi önizlemesi yalnız etkilenen rezervasyonları ve öğrencilerini izler; satış önizlemesindeki kilit çakışması engel yerine yeniden denenebilir hatadır. Anlatım kaynak ve testlerle karşılaştırıldı."
       }
     },
     {
@@ -1262,8 +1264,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "427f79b67adf1642a19b23b74aae7f1127e98b367c7f37442659b873d1f0bb3a",
-        "reason": "Öğrenci filtresi testindeki kilit bekleme beklentisi TEMPORARY_FAILURE oldu; akış anlatımı okundu, davranışı değişmedi."
+        "fingerprint": "1f2c7fd9fcd36551b5d4ceff2f6a3deb0abd433d3707770525b6ec462c8590c2",
+        "reason": "Bağlı kabul testine kilit çakışması, ileri tarih ve önizleme kapsamı senaryoları eklendi; akış anlatımı okundu, davranışı değişmedi."
       }
     },
     {
@@ -1351,8 +1353,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "a42886ec08aa27a9880cc411311958abaf9bfc9d989057c8bdb6388e1b79efee",
-        "reason": "Eğitmen kazancı testindeki sabit 2027 tarihleri çalışma gününe göre hesaplanır yapıldı; ürün davranışı, API sırası ve rehber metni değişmedi."
+        "fingerprint": "6b89dce99522bd0730a26e455e3e57bbb73832715c5b0834e65c0e997cd79138",
+        "reason": "Bağlı kabul testine kilit çakışması, ileri tarih ve önizleme kapsamı senaryoları eklendi; akış anlatımı okundu, davranışı değişmedi."
       }
     },
     {
@@ -1449,8 +1451,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "a69eed90c6a7f26cb572c13fefdbb5ea286f8b384695c912347d30fc6432b4eb",
-        "reason": "Gelecek tarihli tahsilat ve alacak iadesi reddi ile finans önizleme kapsamı rehbere işlendi ve testle karşılaştırıldı."
+        "fingerprint": "ff0742cfacfe0fa287646a717a598ac51b75a32838de8e294ce2fb13dba9eb59",
+        "reason": "Bağlı kabul testine kilit çakışması, ileri tarih ve önizleme kapsamı senaryoları eklendi; akış anlatımı okundu, davranışı değişmedi."
       }
     },
     {
@@ -1562,7 +1564,8 @@
         "apps/backend/supabase/migrations/20261130202359_typed_setting_scope_and_entry_positions.sql",
         "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
         "apps/backend/supabase/migrations/20261205133407_public_calendar_page_profiles.sql",
-        "apps/backend/supabase/migrations/20261205144033_closed_public_page_profiles.sql"
+        "apps/backend/supabase/migrations/20261205144033_closed_public_page_profiles.sql",
+        "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql"
       ],
       "operations": [
         "publication_set_v1",
@@ -1576,8 +1579,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "7506a107708592307a18f7644dbd5e34f919f99d170455eeb5b535e545a07c62",
-        "reason": "Öğrenci filtresi testindeki kilit bekleme beklentisi TEMPORARY_FAILURE oldu; akış anlatımı okundu, davranışı değişmedi."
+        "fingerprint": "56a23e4e389e449543d3483bd10abf0c5e4f28a30d86b68c089cbd88a73620b5",
+        "reason": "Başvurudaki kilit çakışması yeniden denenebilir hata döner; aynı client_request_key ile tekrar anlatımı korunur ve testle doğrulandı."
       }
     },
     {
@@ -2021,8 +2024,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "3ce2bf3cfdabcdce14546e72752599a2f295e9f97798c1a6bf52b457a1e8cab2",
-        "reason": "Starter plan testine merkez genelinde okumanın seçilmemiş kaynakları dışarıda bıraktığı senaryo eklendi. Abonelik ve plan geçişi kuralları değişmedi."
+        "fingerprint": "4a09b68856115167bdae5f9637ecc589335adba80ad6be69c9fb4514f6a45281",
+        "reason": "Bağlı kabul testine kilit çakışması, ileri tarih ve önizleme kapsamı senaryoları eklendi; akış anlatımı okundu, davranışı değişmedi."
       }
     },
     {
@@ -2105,8 +2108,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "1d42598355638fd5053822cf606148691648fc39912054776937150d26fda838",
-        "reason": "Program önizlemesi görevli eğitmenin anlaşmasını izlemeyi sürdürür; anlaşma sonrası yeni önizleme anlatımı kaynakla karşılaştırıldı, değişmedi."
+        "fingerprint": "4996abec51d5754e7d3d242ba86f161f407ad523b94f9169c8a64af8b1bbd61f",
+        "reason": "Bağlı kabul testine kilit çakışması, ileri tarih ve önizleme kapsamı senaryoları eklendi; akış anlatımı okundu, davranışı değişmedi."
       }
     },
     {
@@ -2201,8 +2204,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "2883cef4009467d272a8e8f9f0f6767d11686a79293d8bc3f664d52591a529a5",
-        "reason": "Tahsilat dağıtımına yalnız gelecek tarih denetimi eklendi; etkinlik ödeme sırası değişmedi."
+        "fingerprint": "55cce57325793cf1fc02ce7ab5aa29285c64059a6ddfd2fae4809dd416879519",
+        "reason": "Bağlı kabul testine kilit çakışması, ileri tarih ve önizleme kapsamı senaryoları eklendi; akış anlatımı okundu, davranışı değişmedi."
       }
     },
     {
@@ -2281,7 +2284,8 @@
         "apps/backend/supabase/migrations/20261130202925_typed_crm_lead_stage_and_tag_membership.sql",
         "apps/backend/supabase/migrations/20261130203048_index_people_and_crm_search_predicates.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
-        "apps/backend/supabase/migrations/20261224091000_staff_crm_center_scope.sql"
+        "apps/backend/supabase/migrations/20261224091000_staff_crm_center_scope.sql",
+        "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql"
       ],
       "operations": [
         "leads_list_v1",
@@ -2296,8 +2300,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "85313876b5fe0324e3b894067746083be4621fcd438a14485f8d3cb7f0262baf",
-        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
+        "fingerprint": "068b5a51908c2faa67885860f2c1f49bcd018501585daef3fc29e071d13fc033",
+        "reason": "Başvuru formu kaynağında yalnız kilit çakışması yanıtı değişti; başvuru kutusu, segment ve otomasyon anlatımı okundu, davranışı değişmedi."
       }
     },
     {
@@ -2465,7 +2469,8 @@
         "apps/backend/supabase/migrations/20261201001158_seek_receipts_by_operation_identity.sql",
         "apps/backend/supabase/migrations/20261201002612_accelerate_exact_erasure_reference_checks.sql",
         "apps/backend/supabase/migrations/20261225100000_plan_sales.sql",
-        "apps/backend/supabase/migrations/20261226124021_optional_person_details.sql"
+        "apps/backend/supabase/migrations/20261226124021_optional_person_details.sql",
+        "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql"
       ],
       "operations": [
         "account_delete_preview_v1",
@@ -2493,8 +2498,8 @@
         "platform_plan_sale_set_v1"
       ],
       "review": {
-        "fingerprint": "412c8462186fc7624ae21972a32df1863d3232d78b8998a9c44edf4ada13aec8",
-        "reason": "Silme ve kapatma adımlarının reauth kanıtı 403 yanıtında da AUTH_REQUIRED döner; akış sırası okundu, değişmedi."
+        "fingerprint": "bc4f10cf9e39fa603d9a1d9c5a634fa957bc057a21004a3a029113c36f3978fb",
+        "reason": "Kapatma ve silme önizlemesi kararın dayandığı kayıtlara ve açık borç, alacak, hak ediş toplamlarına bağlandı; ileri tarihli SaaS ödeme bildirimi reddedilir. Rehber kaynak ve testlerle karşılaştırıldı."
       }
     },
     {
@@ -2792,8 +2797,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "63a829ed34b809726529d517e7810fc99558f612036ef1bee9887c1c82dd4382",
-        "reason": "Starter plan testine merkez genelinde okuma senaryosu eklendi. İşçi, silme ve saklama davranışı değişmedi."
+        "fingerprint": "f50c737e6ed22f5c0c1145087f129b5149472a07623993081799d56b65a0e0f9",
+        "reason": "Bağlı kabul testine kilit çakışması, ileri tarih ve önizleme kapsamı senaryoları eklendi; akış anlatımı okundu, davranışı değişmedi."
       }
     }
   ]

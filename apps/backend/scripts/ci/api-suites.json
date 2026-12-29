@@ -282,7 +282,7 @@
     },
     {
       "path": "apps/backend/tests/event-payment.test.mjs",
-      "sha256": "8cc245a3d710bf22765d3a881f5474a1249471b9e68be37ca3d62f80d6137aec",
+      "sha256": "caf7e129d1140ca1ba42885dca8410f9dd73bac3bfbf10f83f702552d70d8e8c",
       "shared": [
         [
           3,
@@ -351,7 +351,7 @@
           "ranges": [
             [
               322,
-              554
+              559
             ]
           ]
         }
@@ -368,37 +368,37 @@
           "sha256": "e6f5c26016b889b2d70b8024912ee93244cbb63051c1aabee456bbb896078655"
         },
         {
-          "line": 555,
+          "line": 560,
           "path": "apps/backend/tests/event-directory-finance-acceptance.mjs",
           "sha256": "5bce9eb463252982838ac121eefe363a946e25e32a6d8d61f2082bd7d8fdf649"
         },
         {
-          "line": 556,
+          "line": 561,
           "path": "apps/backend/tests/ledger-inbox-automation-acceptance.mjs",
           "sha256": "69aa57f2ddbb3595939ea928fedf5aeb005b2dc4797037fdba92d71a76348459"
         },
         {
-          "line": 557,
+          "line": 562,
           "path": "apps/backend/tests/intake-crm-work-acceptance.mjs",
           "sha256": "6e6e2891c4ccd9bc878a215536c63fbf351582eb53be88c48bb802b25c68068a"
         },
         {
-          "line": 558,
+          "line": 563,
           "path": "apps/backend/tests/public-program-discovery-acceptance.mjs",
           "sha256": "8b70b419e524ad2e278f10da38edaeb79fa111504335f617b3cbb3936315aa49"
         },
         {
-          "line": 559,
+          "line": 564,
           "path": "apps/backend/tests/report-finance-tracking-acceptance.mjs",
           "sha256": "9fe195d1a8d258ff9f649bb7b2942977e0bebce0a3baf21bdf915d0c5f0f847c"
         },
         {
-          "line": 560,
+          "line": 565,
           "path": "apps/backend/tests/document-directory-acceptance.mjs",
           "sha256": "ebad4be5de5104f289d979de456e19114834922d2de8781e83da548bd29d81f8"
         },
         {
-          "line": 561,
+          "line": 566,
           "path": "apps/backend/tests/long-running-work-acceptance.mjs",
           "sha256": "b8c1ed7d99730a2714d27ffc73b9418a0ca80c5a28bfe2d171fd3b4a9e5dd08d"
         }
@@ -713,7 +713,7 @@
     },
     {
       "path": "apps/backend/tests/program-session-lifecycle.test.mjs",
-      "sha256": "7cf575fc886888766102bcc67a8560567fee5da92ab8876a1d7dbbb5ced09318",
+      "sha256": "7e71377a7d4fc35a42a3926efb2cd97441c3e7ddda177204040a0ae68fd6024e",
       "shared": [
         [
           1,
@@ -724,8 +724,8 @@
           10
         ],
         [
-          697,
-          697
+          699,
+          699
         ]
       ],
       "parts": [
@@ -734,7 +734,7 @@
           "ranges": [
             [
               11,
-              696
+              698
             ]
           ]
         },
@@ -742,8 +742,8 @@
           "id": "program-session-lifecycle-root-2",
           "ranges": [
             [
-              698,
-              959
+              700,
+              961
             ]
           ]
         }
@@ -1031,7 +1031,7 @@
         {
           "line": 143,
           "path": "apps/backend/tests/p07-lifecycle-acceptance.mjs",
-          "sha256": "53866d2729d2c4f8464428f0350e1d9206b4dcb247724bc042362f36e9c9b784"
+          "sha256": "d18b71cf18812b3701c2690c25aba5da71763ef2a693cc521383925ddf199027"
         },
         {
           "line": 145,
@@ -1086,7 +1086,7 @@
         {
           "line": 150,
           "path": "apps/backend/tests/crm-application-intake-acceptance.mjs",
-          "sha256": "6469e3c04f62ac23e4f15268c1b713025efcd38a4b936439417dd9759c96e113"
+          "sha256": "cdaeb151ce691df47d2d57ad5144d6f62fbfb6378191d8fdd4ed28405dca3f18"
         },
         {
           "line": 151,
@@ -1382,7 +1382,7 @@
     },
     {
       "path": "apps/backend/tests/starter-attendance-protection.test.mjs",
-      "sha256": "6ae43447188df73c5e549f19d26c8585b50f21b3c0d03dabfb2c3aef29457e74",
+      "sha256": "a3fb3938f5e33eba978905822c7f046950d10eef0d1b9071dbeb3e70684acd7d",
       "shared": [
         [
           3,
@@ -1434,7 +1434,7 @@
           "ranges": [
             [
               335,
-              594
+              600
             ]
           ]
         },
@@ -1442,8 +1442,8 @@
           "id": "starter-attendance-locks",
           "ranges": [
             [
-              595,
-              598
+              601,
+              604
             ]
           ]
         }
