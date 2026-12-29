@@ -81,6 +81,8 @@ export interface ScheduleEvent {
   instructor: string | null;
   state: "planned" | "occurred" | "cancelled" | null;
   format: SessionFormat | null;
+  /** Belongs to a weekly series. */
+  weekly?: boolean;
   canChange: boolean;
   past?: boolean;
   reserved: number | null;

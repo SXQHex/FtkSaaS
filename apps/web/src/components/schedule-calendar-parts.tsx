@@ -69,6 +69,9 @@ export function ScheduleEventLabel({
           {timeText.replace(/\s*–\s*/g, " - ")}
           {state === "cancelled" && ` · ${t(($) => $.schedule.cancelledShort)}`}
         </span>
+        {event?.weekly && state !== "cancelled" && !unread && (
+          <RepeatIcon aria-hidden className="size-2.75 shrink-0 self-center opacity-60" />
+        )}
         {initials && !unread && (
           <span aria-hidden className="max-w-[24%] shrink-0 truncate text-[0.625rem] font-semibold">
             {initials}
@@ -136,6 +139,7 @@ export function ScheduleEventLabel({
                 ? t(($) => $.schedule.past)
                 : t(($) => $.schedule.sessionStates[state])
               : null}
+            {event.weekly ? `, ${t(($) => $.schedule.weekly)}` : ""}
             {event.draft ? `, ${t(($) => $.schedule.draft)}` : ""}
             {unread ? `, ${t(($) => $.people.retry)}` : ""}
           </span>
