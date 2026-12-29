@@ -29,6 +29,8 @@ import {
 } from "./schedule-session-sheet";
 import { partnerCapacity } from "./schedule-capacity";
 import { ScheduleChangeDialog } from "./schedule-change-dialog";
+import { ScheduleSeriesMembers } from "./schedule-series-members";
+import { ScheduleEndSeriesDialog } from "./schedule-end-series-dialog";
 import { ScheduleDiscardDialog } from "./schedule-discard-dialog";
 import {
   readScheduleSources,
@@ -70,7 +72,7 @@ import {
 } from "./schedule-time";
 import { useScheduleCommand } from "./use-schedule-command";
 import { useCompletion } from "@/lib/completion-notice";
-import { ScheduleRoster } from "./schedule-roster";
+import { ScheduleRoster, type RosterAddState } from "./schedule-roster";
 import { ScheduleReplacements } from "./schedule-replacements";
 
 type Sources = Awaited<ReturnType<typeof readScheduleSources>>;
@@ -149,6 +151,7 @@ export function ScheduleContent({
   const draftRows = Object.values(drafts);
   const firstDraft = draftRows[0];
   const [rosterLocked, setRosterLocked] = useState(false);
+  const [rosterAdd, setRosterAdd] = useState<RosterAddState>("idle");
   const afterDiscard = useRef<(() => void) | undefined>(undefined);
   const reading = useRef(false),
     mounted = useRef(true),
@@ -472,7 +475,11 @@ export function ScheduleContent({
             t(($) => $.schedule.unknown),
         });
       case "session_cancel_apply_v1":
-        return t(($) => $.schedule.completed.cancelled);
+        return sessionDraft?.scope === "this_and_future"
+          ? t(($) => $.schedule.completed.cancelledSeries, {
+              count: intent.expectedSessions.length,
+            })
+          : t(($) => $.schedule.completed.cancelled);
       case "replacement_session_create_v1":
         return t(($) => $.schedule.completed.replacement);
       case "session_change_apply_v1":
@@ -742,7 +749,13 @@ export function ScheduleContent({
         .join(": ");
       let next: ScheduleReview;
       if (mode === "cancel")
-        next = await previewScheduleCancel(scope, fresh.session, chosenReason, sessionDraft.notify);
+        next = await previewScheduleCancel(
+          scope,
+          fresh.session,
+          chosenReason,
+          sessionDraft.notify,
+          sessionDraft.scope,
+        );
       else {
         if (!fresh.resources) throw new Error("SCHEDULE_EDITOR_UNAVAILABLE");
         const patch: SessionPatch = {};
@@ -804,6 +817,8 @@ export function ScheduleContent({
       setReview(next);
       const { blockers, effects, sessions = [], notify_member_count: notified = 0 } = next.preview;
       if (blockers.length) return;
+      // A series cancellation names its sessions only in the preview, so the ready preview opens a confirmation.
+      if (mode === "cancel" && sessionDraft.scope === "this_and_future") return;
       // The person confirmed the effect on screen; anything the preview adds needs a new look.
       const count = members.get(selected.session.id);
       const shown =
@@ -1359,6 +1374,7 @@ export function ScheduleContent({
           canEdit={Boolean(selected.resources)}
           pendingMove={pendingMove}
           canRoster={canRoster}
+          rosterAdd={rosterAdd}
           historyContent={
             selected.session.state === "cancelled" &&
             canPlan &&
@@ -1375,17 +1391,17 @@ export function ScheduleContent({
             !readOnly &&
             canRoster &&
             selected.session.class_id &&
-            range &&
             sources.data && (
               <ScheduleRoster
-                key={`${selected.session.id}:${range.starts_at}:${range.ends_at}:${mode === "roster"}`}
+                key={`${selected.session.id}:${mode === "roster"}`}
                 scope={scope}
-                classId={selected.session.class_id}
-                openSessionId={selected.session.id}
-                interval={range}
+                session={{ ...selected.session, class_id: selected.session.class_id }}
                 timezone={sources.data.center.timezone}
                 editing={mode === "roster"}
+                canRemove={canBook}
                 onLockChange={setRosterLocked}
+                onAddState={setRosterAdd}
+                onAdded={() => setMode("view")}
                 onAccessLost={accessLost}
                 onRefresh={async () => {
                   await invalidateCachedFamilies(queries, [
@@ -1462,6 +1478,25 @@ export function ScheduleContent({
           }
         />
       )}
+      <ScheduleEndSeriesDialog
+        open={
+          mode === "cancel" && sessionDraft?.scope === "this_and_future" && !readOnly && canApply
+        }
+        effects={panel?.effects ?? []}
+        members={
+          review?.preview.session_cancellation && (
+            <ScheduleSeriesMembers
+              scope={scope}
+              previewId={review.preview.id}
+              sessionIds={review.preview.session_cancellation.sessions.map((row) => row.session_id)}
+            />
+          )
+        }
+        onClose={resetReview}
+        onConfirm={() => {
+          void apply();
+        }}
+      />
       {changesOpen && (
         <ScheduleChangeDialog
           recoveryActions={recovery}

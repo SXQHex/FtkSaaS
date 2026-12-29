@@ -28,7 +28,6 @@ import { Input } from "@ftksaas/ui/components/input";
 import { Textarea } from "@ftksaas/ui/components/textarea";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { RadioGroup, RadioGroupItem } from "@ftksaas/ui/components/radio-group";
-import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Switch } from "@ftksaas/ui/components/switch";
 import {
   ItemGroup,
@@ -87,13 +86,13 @@ export interface ScheduleSessionDraft {
   replacementRoomId: string;
   replacementOffset?: string;
   offset: string;
-  selectedPeople: string[];
-  addPersonId: string;
 }
 export interface ScheduleFact {
   label: string;
   value: string;
   detail?: string;
+  items?: string[];
+  more?: ReactNode;
   /** Set when the value could not be read. */
   onRetry?: () => void;
   quiet?: boolean;
@@ -136,6 +135,14 @@ export function FactList({ facts }: { facts: ScheduleFact[] }) {
                 {fact.detail}
               </ItemDescription>
             )}
+            {fact.items && (
+              <ul className="mt-1 grid gap-0.5 text-xs text-muted-foreground tabular-nums">
+                {fact.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            )}
+            {fact.more}
           </ItemContent>
         </Item>
       ))}
@@ -152,8 +159,7 @@ export function ScheduleSessionSheet({
   rooms,
   instructors,
   offsetChoices = [],
-  rosterCandidates = [],
-  onAddMember,
+  rosterAdd = "idle",
   locked = false,
   submitting = false,
   applying = false,
@@ -192,8 +198,8 @@ export function ScheduleSessionSheet({
   rooms: ScheduleChoice[];
   instructors: ScheduleChoice[];
   offsetChoices?: ScheduleChoice[];
-  rosterCandidates?: ScheduleChoice[];
-  onAddMember?: () => void;
+  /** State of the add form that `rosterContent` renders; its button sits in the footer. */
+  rosterAdd?: "idle" | "ready" | "busy";
   locked?: boolean;
   /** Gönder düğmesinde bekleme işareti. */
   submitting?: boolean;
@@ -265,12 +271,17 @@ export function ScheduleSessionSheet({
   const set = <K extends keyof ScheduleSessionDraft>(key: K, value: ScheduleSessionDraft[K]) => {
     const next = { ...form.getFieldValue("draft"), [key]: value };
     if (key === "date" || key === "time") next.offset = "";
+    if (mode === "cancel" && key === "scope") next.replacement = false;
     if (key === "replacementDate" || key === "replacementTime") next.replacementOffset = "";
     form.setFieldValue("draft", next);
     onDraft?.(next);
   };
   const compactFacts = past || upcoming;
   const cancelling = mode === "cancel" && !cancelled;
+  const endsSeries = cancelling && draft.scope === "this_and_future";
+  const scopeLabel = cancelling
+    ? t(($) => $.schedule.cancelScope)
+    : t(($) => $.schedule.changeScope);
   const canChooseNotification = mode === "edit" || mode === "instructor" || cancelling;
   const fieldsDisabled = locked || !onDraft;
 
@@ -708,12 +719,12 @@ export function ScheduleSessionSheet({
               )}
               {mode === "cancel" && cancelled && reasonField}
               {(mode === "instructor" || cancelling) && chosenReasonFields}
-              {canFuture && (mode === "edit" || mode === "instructor") && (
+              {(cancelling ? seriesContinues : canFuture && mode !== "cancel") && (
                 <FieldSet>
-                  <FieldLegend variant="label">{t(($) => $.schedule.changeScope)}</FieldLegend>
+                  <FieldLegend variant="label">{scopeLabel}</FieldLegend>
                   <RadioGroup
                     value={draft.scope}
-                    aria-label={t(($) => $.schedule.changeScope)}
+                    aria-label={scopeLabel}
                     className="gap-2"
                     isDisabled={fieldsDisabled}
                     onChange={(value) => {
@@ -743,9 +754,11 @@ export function ScheduleSessionSheet({
                             id={`schedule-session-scope-hint-${scope}`}
                             variant="hint"
                           >
-                            {mode === "instructor"
-                              ? t(($) => $.schedule.scopeHints.instructor[scope])
-                              : t(($) => $.schedule.scopeHints.edit[scope])}
+                            {cancelling
+                              ? t(($) => $.schedule.scopeHints.cancel[scope])
+                              : mode === "instructor"
+                                ? t(($) => $.schedule.scopeHints.instructor[scope])
+                                : t(($) => $.schedule.scopeHints.edit[scope])}
                           </FieldDescription>
                         </div>
                       </Field>
@@ -753,78 +766,8 @@ export function ScheduleSessionSheet({
                   </RadioGroup>
                 </FieldSet>
               )}
-              {cancelling && seriesContinues && (
-                <FieldSet>
-                  <FieldLegend variant="label">{t(($) => $.schedule.cancelScope)}</FieldLegend>
-                  <div className="rounded-lg border border-foreground px-3 py-2">
-                    <p className="text-sm font-medium">{t(($) => $.schedule.scopes.single)}</p>
-                    <FieldDescription variant="hint">
-                      {t(($) => $.schedule.cancelSingleHint)}
-                    </FieldDescription>
-                  </div>
-                </FieldSet>
-              )}
-              {mode === "roster" && (
-                <FieldSet>
-                  <FieldLegend variant="label">{t(($) => $.schedule.fixedGroup)}</FieldLegend>
-                  <Field>
-                    <FieldLabel htmlFor="schedule-roster-add">
-                      {t(($) => $.schedule.addMember)}
-                    </FieldLabel>
-                    <NativeSelect
-                      id="schedule-roster-add"
-                      value={draft.addPersonId}
-                      disabled={locked || !onDraft}
-                      onChange={(event) => set("addPersonId", event.target.value)}
-                    >
-                      <NativeSelectOption value="">
-                        {t(($) => $.schedule.choose)}
-                      </NativeSelectOption>
-                      {rosterCandidates.map((person) => (
-                        <NativeSelectOption key={person.id} value={person.id}>
-                          {person.label}
-                        </NativeSelectOption>
-                      ))}
-                    </NativeSelect>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onPress={onAddMember}
-                      isDisabled={locked || !onAddMember || !draft.addPersonId}
-                    >
-                      {t(($) => $.schedule.addMember)}
-                    </Button>
-                  </Field>
-                  {panel.roster?.map((person) => (
-                    <Field key={person.id} orientation="horizontal">
-                      <Checkbox
-                        id={`schedule-roster-${person.id}`}
-                        isSelected={draft.selectedPeople.includes(person.id)}
-                        isDisabled={locked || !onDraft}
-                        onChange={(selected) =>
-                          set(
-                            "selectedPeople",
-                            selected
-                              ? [...draft.selectedPeople, person.id]
-                              : draft.selectedPeople.filter((id) => id !== person.id),
-                          )
-                        }
-                      />
-                      <FieldLabel
-                        htmlFor={`schedule-roster-${person.id}`}
-                        className="flex min-w-0 flex-col items-start gap-1 py-2 whitespace-normal"
-                      >
-                        <span>{person.name}</span>
-                        <span className="text-xs font-normal text-muted-foreground">
-                          {person.detail}
-                        </span>
-                      </FieldLabel>
-                    </Field>
-                  )) ?? <FieldDescription>{t(($) => $.schedule.unknown)}</FieldDescription>}
-                </FieldSet>
-              )}
               {mode !== "instructor" && mode !== "cancel" && reasonField}
-              {mode === "cancel" && (
+              {mode === "cancel" && !endsSeries && (
                 <>
                   <Field orientation="horizontal">
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -957,7 +900,7 @@ export function ScheduleSessionSheet({
                   />
                 </Field>
               )}
-              {cancelling && effects}
+              {cancelling && !endsSeries && effects}
             </FieldGroup>
           </form>
         )}
@@ -1072,7 +1015,9 @@ export function ScheduleSessionSheet({
                       onPress={onApply}
                       isDisabled={disabled || (!onApply && !onPreview)}
                     >
-                      {t(($) => $.schedule.panelTitles.cancel)}
+                      {endsSeries
+                        ? t(($) => $.schedule.endSeries)
+                        : t(($) => $.schedule.panelTitles.cancel)}
                     </PendingButton>
                   ) : onReplacement ? (
                     <PendingButton
@@ -1102,7 +1047,16 @@ export function ScheduleSessionSheet({
               );
             }}
           </form.Subscribe>
-        ) : null}
+        ) : (
+          <PendingButton
+            type="submit"
+            form="schedule-roster-add"
+            pending={rosterAdd === "busy"}
+            isDisabled={rosterAdd !== "ready"}
+          >
+            {t(($) => $.scheduleRoster.addAction)}
+          </PendingButton>
+        )}
       </SheetFooter>
     </Sheet>
   );

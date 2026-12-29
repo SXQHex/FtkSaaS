@@ -381,8 +381,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "daeee4d7224539a8e2ab54bfb4af8be2ec598159b77f3738367b8dda9448026b",
-        "reason": "E-posta kuyruğunun tek çağrıda boşalması, süresi dolan önizleme kopyası ve işlem sonucunun temizliği, geç incelenen SaaS ödemesinin kabulü kaynak ve rehberle karşılaştırıldı."
+        "fingerprint": "f1bf34d1fdace50e1ad457a558ff68050a556c523642fb124672773dbd003ae2",
+        "reason": "E-posta kuyruğunun tek çağrıda boşalması, süresi dolan önizleme kopyası ve işlem sonucunun temizliği, geç incelenen SaaS ödemesinin kabulü kaynak ve rehberle karşılaştırıldı. Kullanıcı onayı, 29 Aralık 2026: Sabit gruba üye ekleme panelinin altı test beklentisi istisnası eklendi; WF00 anlatımı değişmedi."
       }
     },
     {

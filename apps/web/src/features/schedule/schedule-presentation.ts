@@ -144,8 +144,6 @@ export async function scheduleSessionDraft(
     replacementTime: "",
     replacementRoomId: "",
     offset: start.offset,
-    selectedPeople: [],
-    addPersonId: "",
   };
 }
 export function scheduleSessionPanel(
@@ -415,6 +413,70 @@ export function scheduleImpact(
   if (mode === "cancel") {
     const reservations = review ? closes("reservations") : members;
     const waiting = closes("waitlist_entries");
+    const waitlist = waiting
+      ? [
+          {
+            label: t(($) => $.schedule.impact.waitlist),
+            value: t(($) => $.schedule.impact.reservationCount, { count: waiting }),
+            detail: t(($) => $.schedule.impact.waitlistDetail),
+          },
+        ]
+      : [];
+    if (draft.scope === "this_and_future") {
+      const series = review?.session_cancellation;
+      if (!series) return [];
+      const skipped = series.skipped_sessions;
+      const when = createDisplayDateTimeFormat({
+        timeZone: timezone,
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      const startsAt = (row: { interval: Interval }) =>
+        when.format(new Date(row.interval.starts_at));
+      return [
+        {
+          label: t(($) => $.schedule.impact.series),
+          value: t(($) => $.schedule.impact.seriesEnds),
+          detail: t(($) => $.schedule.impact.seriesSessions, { count: series.sessions.length }),
+          items: series.sessions.map(startsAt),
+        },
+        ...(skipped.length
+          ? [
+              {
+                label: t(($) => $.schedule.impact.skipped),
+                value: t(($) => $.schedule.impact.futureSessions, { count: skipped.length }),
+                items: (["cancelled", "attendance_closed", "started"] as const).flatMap(
+                  (reason) => {
+                    const rows = skipped.filter((row) => row.reason === reason);
+                    return rows.length
+                      ? [
+                          `${t(($) => $.schedule.impact.skippedReasons[reason], { count: rows.length })}: ${rows.map(startsAt).join(", ")}`,
+                        ]
+                      : [];
+                  },
+                ),
+              },
+            ]
+          : []),
+        {
+          label: t(($) => $.schedule.impact.reservations),
+          value: t(($) => $.schedule.impact.reservationCount, { count: series.reservations }),
+          detail: t(($) => $.schedule.impact.creditsReturned, { count: series.credits_returned }),
+        },
+        ...waitlist,
+        {
+          label: t(($) => $.schedule.impact.notification),
+          value: draft.notify
+            ? t(($) => $.schedule.impact.notificationSent)
+            : t(($) => $.schedule.impact.notNotified),
+          detail: draft.notify ? t(($) => $.schedule.impact.notifiedPerSession) : undefined,
+        },
+      ];
+    }
     return [
       {
         label: t(($) => $.schedule.impact.session),
@@ -433,15 +495,7 @@ export function scheduleImpact(
         detail: t(($) => $.schedule.impact.reservationsDetail),
         onRetry: reservations === undefined ? onRetryMembers : undefined,
       },
-      ...(waiting
-        ? [
-            {
-              label: t(($) => $.schedule.impact.waitlist),
-              value: t(($) => $.schedule.impact.reservationCount, { count: waiting }),
-              detail: t(($) => $.schedule.impact.waitlistDetail),
-            },
-          ]
-        : []),
+      ...waitlist,
       notification(
         reservations === undefined ? undefined : reservations + waiting,
         t(($) => $.schedule.cancelNotificationDescription),

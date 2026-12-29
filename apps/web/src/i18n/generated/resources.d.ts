@@ -6226,7 +6226,6 @@ export default interface Resources {
         "room": "Salon kullanılamıyor"
       },
       "cancelScope": "İptal kapsamı",
-      "cancelSingleHint": "Seri devam eder",
       "cancellationEffect": "İptal edince",
       "cancelledReadOnly": "Bu seans iptal edildi, kaydı silinmedi.",
       "cancelledShort": "İptal",
@@ -6245,6 +6244,7 @@ export default interface Resources {
       "close": "Kapat",
       "completed": {
         "cancelled": "Seans iptal edildi",
+        "cancelledSeries": "Seri bitirildi: {{count}} seans iptal edildi" | "Seri bitirildi: {{count}} seans iptal edildi",
         "created": "Seans oluşturuldu: {{date}}",
         "drafts": "{{count}} seans kaydedildi" | "{{count}} seans kaydedildi",
         "future": "Bu ve sonraki seanslar güncellendi",
@@ -6287,6 +6287,9 @@ export default interface Resources {
       "effectChanged": "Etki güncellendi. Kontrol edip yeniden onayla.",
       "empty": "Bu aralıkta görünür seans yok.",
       "emptyRoster": "Sabit grup üyesi yok.",
+      "endSeries": "Seriyi bu seanstan itibaren bitir",
+      "endSeriesConfirm": "Seriyi bitir",
+      "endSeriesTitle": "Seri bu seanstan itibaren bitirilsin mi?",
       "errors": {
         "capacity": "Seçilen kapasite veya kaynak kontenjanı işlemi karşılamıyor.",
         "configuration": "Gerekli yapılandırma tamamlanmamış. Merkez ayarlarını ve geçerli anlaşmaları kontrol et.",
@@ -6323,6 +6326,7 @@ export default interface Resources {
         "cancelled": "İptal edilir",
         "cancelledDetail": "{{date}} seansı programda üstü çizili kalır.",
         "cancelledSeriesDetail": "{{date}} seansı programda üstü çizili kalır. Seri devam eder.",
+        "creditsReturned": "İptal edilir, {{count}} hak iade edilir." | "İptal edilir, {{count}} hak iade edilir.",
         "futureSessions": "{{count}} seans" | "{{count}} seans",
         "memberReservations": "{{count}} rezervasyon" | "{{count}} rezervasyon",
         "members": "Üyeler",
@@ -6331,7 +6335,9 @@ export default interface Resources {
         "newTime": "Yeni zaman",
         "notNotified": "Gönderilmez",
         "notification": "Bildirim",
+        "notificationSent": "Gönderilir",
         "notified": "{{count}} üyeye bildirim" | "{{count}} üyeye bildirim",
+        "notifiedPerSession": "Üye, yeri olan her seans için ayrı bildirim alır.",
         "oneSession": "{{date}} (1 seans)",
         "outsideHours": "Eğitmenin haftalık saatleri dışında",
         "previous": "Önceki: {{value}}",
@@ -6344,7 +6350,16 @@ export default interface Resources {
         "roomSmall": "Salon küçük kalıyor",
         "roomSmallDetail": "Salon {{room}} kişilik. Kontenjan {{total}}, dolu yer {{held}}.",
         "scope": "Kapsam",
+        "series": "Seri",
+        "seriesEnds": "Bu seanstan itibaren biter",
+        "seriesSessions": "{{count}} seans iptal edilir. Önceki seanslar kalır." | "{{count}} seans iptal edilir. Önceki seanslar kalır.",
         "session": "Seans",
+        "skipped": "Değişmeyen seanslar",
+        "skippedReasons": {
+          "attendance_closed": "{{count}} seansın yoklaması kapalı" | "{{count}} seansın yoklaması kapalı",
+          "cancelled": "{{count}} seans zaten iptal" | "{{count}} seans zaten iptal",
+          "started": "{{count}} seans başlamış" | "{{count}} seans başlamış"
+        },
         "unchanged": "Henüz değişiklik yok.",
         "waitlist": "Bekleme listesi",
         "waitlistDetail": "Bekleyenlerin kaydı ve açık yer teklifleri kapanır.",
@@ -6388,7 +6403,7 @@ export default interface Resources {
         "cancel": "Seansı iptal et",
         "edit": "Seansı düzenle",
         "instructor": "Eğitmeni değiştir",
-        "roster": "Sabit grubu düzenle",
+        "roster": "Sabit gruba üye ekle",
         "view": "Seans ayrıntıları"
       },
       "partnerLimitsOptional": "Boş bırakırsan toplam {{total}} kişilik kontenjan korunur.",
@@ -6422,6 +6437,10 @@ export default interface Resources {
       "saveTitle": "Değişiklikleri kaydet",
       "savedUnread": "İşlem kaydedildi; güncel sonuç okunamadı. Yalnız sonucu yeniden oku.",
       "scopeHints": {
+        "cancel": {
+          "single": "Seri devam eder",
+          "this_and_future": "Seri bu seanstan itibaren biter"
+        },
         "edit": {
           "single": "Seri aynı kalır.",
           "this_and_future": "Serinin bu seans ve sonrasındaki uygun seansları değişir."
@@ -6440,6 +6459,13 @@ export default interface Resources {
       "seriesHint": "Her hafta aynı gün ve saatte açılan sabit grup.",
       "seriesLastSession": "Son seans {{date}}",
       "seriesLength": "Seri uzunluğu",
+      "seriesMembers": {
+        "credits": "{{count}} hak" | "{{count}} hak",
+        "kept": "İade edilecek hakkı olmayanlar",
+        "reservations": "{{count}} kayıt" | "{{count}} kayıt",
+        "returned": "Hakkı iade edilenler",
+        "title": "Kişiler"
+      },
       "seriesPattern": "Her {{days}} {{time}}",
       "seriesTitle": "Seri oluştur",
       "sessionMode": "Seans türü",
@@ -6488,19 +6514,34 @@ export default interface Resources {
       "writeUnknown": "İşlem sonucu bilinmiyor. Aynı isteği yeniden dene veya işlem durumunu oku."
     },
     "scheduleRoster": {
+      "addAction": "Sabit gruba ekle",
+      "alreadyMember": "Zaten bu grupta",
       "completed": "{{name}} sabit gruba eklendi",
+      "credits": "{{amount}} hak",
+      "debt": "Açık borç {{amount}}",
+      "effect": {
+        "choose": "Eklenecek üyeyi seç.",
+        "chooseSale": "Kullanılacak paketi seç.",
+        "creditsLeft": "Kullanılabilir hak {{before}} → {{after}}.",
+        "noCredits": "Kullanılabilir hak yok. Eksi hakka izin varsa ayrılır.",
+        "noSale": "Sabit grup için kullanılabilir etkin paketi yok.",
+        "oneCredit": "1 ders ayrılır",
+        "right": "Hak",
+        "thisSession": "Yalnız bu seansa yer ayrılır. Sonraki haftalar otomatik eklenmez.",
+        "timed": "Süreli hak",
+        "timedDetail": "Paketin süre ve kota koşulu kaydederken denetlenir."
+      },
       "loading": "Sabit grup yükleniyor…",
+      "loadingPeople": "Üyeler yükleniyor…",
       "member": "Üye",
-      "moreMembers": "Diğer üyeleri düzenleme ekranında görebilirsin.",
+      "noPeople": "Eşleşen aktif üye yok.",
       "pagination": "Sabit grup sayfaları",
       "readError": "Okunamadı",
-      "remove": "Bu dersten çıkar",
+      "remove": "Çıkar",
       "removeLabel": "Bu dersten çıkar — {{name}} — {{date}}",
-      "sale": "Öncelikli satış kaynağı",
-      "scope": "{{interval}} aralığındaki seanslara öncelikli rezervasyon ekleyebilirsin.",
+      "reserved": "Bu seansa yer ayrıldı",
+      "sale": "Paket",
       "search": "Kişileri ara",
-      "searchHint": "Merkezdeki aktif öğrencileri ara.",
-      "session": "Oluşmuş ders",
       "states": {
         "pending": "İşlem tamamlanmadı. Yeni kayıt göndermeden güncel sonucu oku.",
         "ready": "",
