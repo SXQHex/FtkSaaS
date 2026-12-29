@@ -33,6 +33,7 @@ import { Badge } from "@ftksaas/ui/components/badge";
 import type { SessionFormat } from "@ftksaas/api-contracts";
 import type { ScheduleUnavailable } from "./schedule-availability";
 import { instructorPeriod } from "./schedule-presentation";
+import { ScheduleCancelledSheet } from "./schedule-cancelled-sheet";
 import { LoadingProgress } from "@/components/loading-progress";
 import {
   ScheduleDayHeading,
@@ -145,6 +146,7 @@ export function ScheduleLoading({ offersAdd }: { offersAdd: boolean }) {
 
 export function ScheduleView({
   events,
+  cancelled = [],
   timezone,
   initialDate,
   now,
@@ -177,6 +179,8 @@ export function ScheduleView({
   unread,
 }: {
   events: ScheduleEvent[];
+  /** Listed apart, because a replaced cancellation has no card. */
+  cancelled?: ScheduleEvent[];
   timezone: string;
   initialDate: string;
   now?: string;
@@ -224,6 +228,7 @@ export function ScheduleView({
   const locale = i18n.language;
   const visibleRange = useRef<DatesSetInfo>(null);
   const [shownView, setShownView] = useState("timeGridWeek");
+  const [listOpen, setListOpen] = useState(false);
   const lookup = useMemo(() => new Map(events.map((event) => [event.id, event])), [events]);
   const period = useMemo(
     () =>
@@ -579,6 +584,16 @@ export function ScheduleView({
           <span className="text-[0.8125rem] leading-normal text-muted-foreground">
             {t(($) => $.schedule.keyboardHint)}
           </span>
+          {state === "ready" && cancelled.length > 0 && (
+            <Button
+              variant="link"
+              className="ms-auto h-6 p-0 text-[0.8125rem]"
+              isDisabled={locked}
+              onPress={() => setListOpen(true)}
+            >
+              {t(($) => $.schedule.cancelledList.open, { count: cancelled.length })}
+            </Button>
+          )}
           <span className="inline-flex items-center gap-1.5 text-[0.8125rem] leading-normal text-muted-foreground">
             <Badge
               aria-hidden
@@ -589,6 +604,17 @@ export function ScheduleView({
           </span>
         </CardFooter>
       </Card>
+      <ScheduleCancelledSheet
+        open={listOpen}
+        period={shownView === "timeGridDay" ? "day" : "week"}
+        events={cancelled}
+        timezone={timezone}
+        onClose={() => setListOpen(false)}
+        onEvent={(id) => {
+          setListOpen(false);
+          onEvent?.(id);
+        }}
+      />
       {notices.map((notice, index) => (
         <Alert key={index} variant="destructive">
           <AlertDescription>{notice}</AlertDescription>
