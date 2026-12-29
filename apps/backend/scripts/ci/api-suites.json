@@ -840,7 +840,7 @@
         {
           "line": 7,
           "path": "apps/backend/tests/transactional-email-acceptance.mjs",
-          "sha256": "9203bc493f8c135d1f3973297cea971841045e0ad21879aec10d571bdd411564"
+          "sha256": "86a01a3435b5c4ba763b49c2a93ce2167c0a061991a24ea3e55c0c20d3a2f275"
         },
         {
           "line": 8,

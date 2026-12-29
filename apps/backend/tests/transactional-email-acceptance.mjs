@@ -85,7 +85,8 @@ test('P14 native transactional email: opt-in, source freshness, leases, retry, d
   });
   await t.test('a claim reports another due job; a repeated request never does',async()=>{
    await notice();await notice('reservation_create_v1');const r={request_id:id()};
-   const first=await worker(r,{invitation_phase:'claim'});assert(first._internal_email);assert.equal(first.more,true);
+   const [first,copy]=(await Promise.all([worker(r,{invitation_phase:'claim'}),worker(r,{invitation_phase:'claim'})])).sort((a,b)=>Number(!!b._internal_email)-Number(!!a._internal_email));
+   assert(first._internal_email);assert.equal(first.more,true);assert.deepEqual(copy,{_internal_invitation:null,more:false});
    assert.deepEqual(await worker(r,{invitation_phase:'claim'}),{_internal_invitation:null,more:false});
    const second=await worker({request_id:id()},{invitation_phase:'claim'});assert(second._internal_email);assert.equal(second.more,false);
    for(const one of [first,second])await worker({...one._internal_email,request_id:id()},{email_phase:'finish',retryable:false});

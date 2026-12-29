@@ -381,7 +381,7 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "ba1b53e50cac9da22d3044d9214a656825c676a80b2896087ff0ebfff2b36246",
+        "fingerprint": "daeee4d7224539a8e2ab54bfb4af8be2ec598159b77f3738367b8dda9448026b",
         "reason": "E-posta kuyruğunun tek çağrıda boşalması, süresi dolan önizleme kopyası ve işlem sonucunun temizliği, geç incelenen SaaS ödemesinin kabulü kaynak ve rehberle karşılaştırıldı."
       }
     },
@@ -1793,7 +1793,7 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "69d9e0bf34575b9b57bb1eede5b9f6405566556d0f0830fae9e406a1284d8a8e",
+        "fingerprint": "17b84177ef3a0ae89eba2196656af03e1041cea050cc10bb65cc5eb4db5e3ddb",
         "reason": "E-posta kuyruğunun tek çağrıda boşalması, süresi dolan önizleme kopyası ve işlem sonucunun temizliği, geç incelenen SaaS ödemesinin kabulü kaynak ve rehberle karşılaştırıldı."
       }
     },
@@ -2507,7 +2507,7 @@
         "platform_plan_sale_set_v1"
       ],
       "review": {
-        "fingerprint": "5dc144493ba98eb65c2e7ec9737d62931f161a1fa6bffccc0e80898e18abc969",
+        "fingerprint": "5df11bb8baac052682f9ae48bd14576d75fd85366f50092a29dba34350f4e9d4",
         "reason": "E-posta kuyruğunun tek çağrıda boşalması, süresi dolan önizleme kopyası ve işlem sonucunun temizliği, geç incelenen SaaS ödemesinin kabulü kaynak ve rehberle karşılaştırıldı."
       }
     },
@@ -2810,7 +2810,7 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "1248a2bf3cba6333c9a20f385ff515fad7166cb4bf5d5746bf95d026d79919d8",
+        "fingerprint": "6133b1ff54559a1aeed6fbf93f76e70bd87fdf83d4902596edc38112fd86cb5f",
         "reason": "E-posta kuyruğunun tek çağrıda boşalması, süresi dolan önizleme kopyası ve işlem sonucunun temizliği, geç incelenen SaaS ödemesinin kabulü kaynak ve rehberle karşılaştırıldı."
       }
     }

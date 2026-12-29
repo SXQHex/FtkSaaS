@@ -437,5 +437,5 @@
   "20261229040000_event_leave_conflicts.sql": "71714cc40854f598c9c53e42cc7307bc003247522c530c555ba6ef9459112327",
   "20261229050000_event_closed_room.sql": "301ac480dabee87ed880c029e763733f91ae67900c29b5a44cb5726aa1baf319",
   "20261229160000_session_series_calendar_and_cancel.sql": "423a51ecc4d614cdd6c9905353e43eade77bcbb4b69ec5b49f2fb3010134d2c3",
-  "20261229210000_email_backlog_expired_copies_late_payment.sql": "596c60d9525213ab78d216314a86a8a76a85c5b9f84b039bdaf7a77d47192977"
+  "20261229210000_email_backlog_expired_copies_late_payment.sql": "72938e8ac22cb7d5287a97c721b90e3d70eccbb6784c9a19821986db62ef38d2"
 }

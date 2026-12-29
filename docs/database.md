@@ -1,6 +1,6 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `a8d34dbf0b41bbd8c0466b1886f4c982fb69c50360158f1ee797aaf28f1a7727`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `b6f459d6fc39da945415a94846c25f804966e8c94361373ecefd07dbb6dad61e`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
@@ -446,4 +446,4 @@ Sıralı migration: 439. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261229040000_event_leave_conflicts.sql](../apps/backend/supabase/migrations/20261229040000_event_leave_conflicts.sql) | `71714cc40854f598c9c53e42cc7307bc003247522c530c555ba6ef9459112327` |
 | [20261229050000_event_closed_room.sql](../apps/backend/supabase/migrations/20261229050000_event_closed_room.sql) | `301ac480dabee87ed880c029e763733f91ae67900c29b5a44cb5726aa1baf319` |
 | [20261229160000_session_series_calendar_and_cancel.sql](../apps/backend/supabase/migrations/20261229160000_session_series_calendar_and_cancel.sql) | `423a51ecc4d614cdd6c9905353e43eade77bcbb4b69ec5b49f2fb3010134d2c3` |
-| [20261229210000_email_backlog_expired_copies_late_payment.sql](../apps/backend/supabase/migrations/20261229210000_email_backlog_expired_copies_late_payment.sql) | `596c60d9525213ab78d216314a86a8a76a85c5b9f84b039bdaf7a77d47192977` |
+| [20261229210000_email_backlog_expired_copies_late_payment.sql](../apps/backend/supabase/migrations/20261229210000_email_backlog_expired_copies_late_payment.sql) | `72938e8ac22cb7d5287a97c721b90e3d70eccbb6784c9a19821986db62ef38d2` |

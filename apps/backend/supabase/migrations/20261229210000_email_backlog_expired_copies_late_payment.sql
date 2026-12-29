@@ -3,10 +3,12 @@ begin;
 -- A repeated signed request claims nothing and must not start new work either.
 create function private.invitation_claim(r jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare replayed boolean:=exists(select 1 from private.invitation_ticks t where t.request_id=(r->>'request_id')::uuid);claimed jsonb;
+declare claimed jsonb;
 begin
  claimed:=private.invitation_worker(r,'{"invitation_phase":"claim"}');
- return claimed||jsonb_build_object('more',not replayed and private.invitation_dispatch_needed(clock_timestamp()));
+ -- Only the call that stored the tick itself may ask for more; a concurrent copy finds the other transaction's row.
+ return claimed||jsonb_build_object('more',private.invitation_dispatch_needed(clock_timestamp()) and exists(
+  select 1 from private.invitation_ticks t where t.request_id=(r->>'request_id')::uuid and t.xmin=pg_current_xact_id()::xid));
 end$$;
 revoke all on function private.invitation_claim(jsonb) from public,anon,authenticated;
 grant execute on function private.invitation_claim(jsonb) to service_role;
