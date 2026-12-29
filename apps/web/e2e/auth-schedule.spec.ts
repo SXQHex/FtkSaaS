@@ -761,12 +761,93 @@ test("changing the room keeps the week's sessions until the filtered read arrive
   );
 });
 
-test("a weekly series is previewed in the account time zone, not the center's", async ({
+test("opening a day of the shown week keeps its sessions until the day's own read arrives", async ({
+  page,
+}) => {
+  await scheduleFixture(page, { withSession: true });
+  const session = page.getByText("Sentetik program seansı", { exact: true });
+  await expect(session).toBeVisible();
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/functions/v1/backend-v1/calendar_get_v1", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  const day = page.waitForRequest((request) => carriesRead(request, "calendar_get_v1"));
+  await activate(page.getByRole("radio", { name: "Gün", exact: true }));
+  await day;
+  await expect(session).toBeVisible();
+  await expect(page.getByText("Program yükleniyor…", { exact: true })).toHaveCount(0);
+  release();
+  await expect(page.locator('[data-slot="card-content"]').filter({ has: session })).toHaveAttribute(
+    "aria-busy",
+    "false",
+  );
+});
+
+test("opening the page keeps its heading and calendar card in place while it reads", async ({
+  page,
+}) => {
+  await scheduleFixture(page, { withSession: true });
+  const session = page.getByText("Sentetik program seansı", { exact: true });
+  await expect(session).toBeVisible();
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/functions/v1/backend-v1/calendar_get_v1", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  // WebKit reports no layout shift; there only the measured boxes are compared.
+  await page.addInitScript(`globalThis.shift = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) globalThis.shift += entry.value;
+    }).observe({ type: "layout-shift", buffered: true });`);
+  await page.reload();
+  const loading = page.getByRole("status").filter({ hasText: "Program yükleniyor…" });
+  await expect(loading).toHaveCSS("opacity", "1");
+  const heading = page.getByRole("heading", { name: "Ders programı", exact: true });
+  const card = page.locator('[data-slot="card"]').filter({ has: page.getByRole("radio") });
+  const before = [await heading.boundingBox(), await card.boundingBox()];
+  release();
+  await expect(session).toBeVisible();
+  await expect(loading).toHaveCount(0);
+  expect([await heading.boundingBox(), await card.boundingBox()]).toEqual(before);
+  expect(await page.evaluate<number>("globalThis.shift")).toBeLessThan(0.1);
+});
+
+test("a weekly series is previewed, saved and reread in the account time zone, not the center's", async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date("2026-11-16T06:00:00Z"));
   await scheduleFixture(page, { verifiedInstructor: true, accountTimezone: "America/New_York" });
+  const id = "019a7b00-0000-7000-8000-000000000116";
+  const interval = { starts_at: "2026-11-17T23:30:00Z", ends_at: "2026-11-18T00:30:00Z" };
+  const preview = {
+    id: "019a7b00-0000-7000-8000-000000000117",
+    token: "synthetic-zone-preview",
+  };
+  const occurrence = {
+    class_id: I.lesson,
+    format: "group",
+    state: "planned",
+    attendance_state: "open",
+    version: 1,
+    assignments: [{ person_id: I.instructor, duty: "instructor" }],
+  } satisfies CalendarItem["session_summary"];
+  const capacity: SessionView["capacity"] = {
+    total: 12,
+    held: 0,
+    remaining: 12,
+    category_held: null,
+    category_remaining: null,
+    room_capacity: 20,
+  };
   const schedules: unknown[] = [];
+  let saved = false;
   await page.route("**/functions/v1/backend-v1/program_preview_v1", async (route) => {
     schedules.push(route.request().postDataJSON().schedule);
     await route.fulfill({
@@ -774,41 +855,103 @@ test("a weekly series is previewed in the account time zone, not the center's", 
         ok: true,
         trace_id: I.role,
         data: {
-          id: "019a7b00-0000-7000-8000-000000000117",
-          token: "synthetic-zone-preview",
+          ...preview,
           scope_hash: "synthetic-zone-scope",
           expires_at: "2030-01-01T00:00:00Z",
           dependencies: { versions: [] },
           effects: [],
           blockers: [],
-          sessions: [
-            {
-              session_id: "019a7b00-0000-7000-8000-000000000116",
-              interval: { starts_at: "2026-11-17T23:30:00Z", ends_at: "2026-11-18T00:30:00Z" },
-            },
-          ],
+          sessions: [{ session_id: id, interval }],
         },
+      },
+    });
+  });
+  await page.route("**/functions/v1/backend-v1/program_apply_v1", async (route) => {
+    expect(route.request().postDataJSON().preview).toEqual(preview);
+    saved = true;
+    await route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: { primary_id: "019a7b00-0000-7000-8000-000000000118", changed: [], jobs: [] },
+      },
+    });
+  });
+  await page.route("**/functions/v1/backend-v1/session_get_v1", async (route) => {
+    const data = { id, discipline_id: I.discipline, ...occurrence, ...interval, capacity };
+    await route.fulfill({ json: { ok: true, trace_id: I.role, data } });
+  });
+  await page.route("**/functions/v1/backend-v1/calendar_get_v1", async (route) => {
+    if (!saved) return route.fallback();
+    const item: CalendarItem = {
+      id,
+      type: "session",
+      center_id: I.center,
+      ...interval,
+      title: "New York serisi",
+      resources: [{ kind: "room", id: I.room }],
+      capacity,
+      session_summary: occurrence,
+    };
+    await route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: { items: [item], next_cursor: null, as_of: "2026-11-16T06:00:00Z" },
       },
     });
   });
   await activate(page.getByRole("button", { name: "Seans ekle", exact: true }));
   const panel = page.getByRole("dialog");
+  const date = panel.locator("#schedule-create-date");
+  const time = panel.locator("#schedule-create-time");
+  const submit = panel.getByRole("button", { name: common.schedule.previewSessions, exact: true });
+  const sunday = panel.getByRole("button", { name: "Paz", exact: true });
   await activate(panel.getByRole("radio", { name: "Haftalık seri", exact: true }));
   await panel.locator("#schedule-create-class").selectOption(I.lesson);
   await panel.locator("#schedule-create-instructor").selectOption(I.instructor);
   await panel.locator("#schedule-create-room").selectOption(I.room);
   await panel.locator("#schedule-create-capacity").fill("12");
-  await panel.locator("#schedule-create-date").fill("2026-11-17");
-  await panel.locator("#schedule-create-time").fill("18:30");
   await panel.locator("#schedule-create-weeks").fill("1");
+  await activate(sunday);
+
+  // New York skips 02:30 on 14 March 2027 and repeats 01:30 on 7 November 2027; Istanbul does neither.
+  await date.fill("2027-03-14");
+  await time.fill("02:30");
+  await activate(submit);
+  await expect(panel.getByText(common.schedule.timeGap, { exact: true })).toBeVisible();
+  await date.fill("2027-11-07");
+  await time.fill("01:30");
+  await activate(submit);
+  await expect(panel.getByText(common.schedule.timeAmbiguous, { exact: true })).toBeVisible();
+  expect(schedules).toEqual([]);
+  await panel.getByRole("combobox", { name: /saat seçimi/ }).selectOption("-05:00");
+  await activate(submit);
+  await expect.poll(() => schedules).toHaveLength(1);
+  expect(schedules[0]).toMatchObject({
+    timezone: "America/New_York",
+    weekdays: [7],
+    local_start: "01:30:00",
+    offset_choices: [{ date: "2027-11-07", offset_minutes: -300 }],
+  });
+
+  schedules.length = 0;
+  await activate(sunday);
   await activate(panel.getByRole("button", { name: "Sal", exact: true }));
-  await activate(panel.getByRole("button", { name: common.schedule.previewSessions, exact: true }));
+  await date.fill("2026-11-17");
+  await time.fill("18:30");
+  await activate(submit);
   await expect(panel.getByRole("region", { name: "Oluşacak seanslar", exact: true })).toContainText(
     "17 Kas 2026 18:30",
   );
   expect(schedules).toMatchObject([
     { timezone: "America/New_York", weekdays: [2], local_start: "18:30:00" },
   ]);
+  await activate(panel.getByRole("button", { name: common.schedule.createSeries, exact: true }));
+  await expectCompletion(page, common.schedule.completed.series_one, panel);
+  await expect(page.getByRole("button", { name: /New York serisi/ })).toContainText(
+    "18:30 - 19:30",
+  );
 });
 
 test("upcoming session keeps target summary actions and supports keyboard draft moves", async ({

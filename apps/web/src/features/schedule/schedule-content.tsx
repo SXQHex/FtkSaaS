@@ -15,7 +15,7 @@ import { BackendError, keepsReadContent, temporaryReadRetry } from "../../lib/ba
 import type { ClientScope } from "../../lib/scoped-backend";
 import { getTemporal } from "../../lib/temporal";
 import type { Interval, SessionPatch } from "@ftksaas/api-contracts";
-import { ScheduleView, type ScheduleDraftChange } from "./schedule-view";
+import { ScheduleLoading, ScheduleView, type ScheduleDraftChange } from "./schedule-view";
 import { ScheduleCreateSheet, type ScheduleCreateDraft } from "./schedule-create-sheet";
 import {
   ScheduleSessionSheet,
@@ -317,9 +317,11 @@ export function ScheduleContent({
   const calendar = useQuery({
     ...calendarOptions,
     enabled: Boolean(sources.data && range),
-    // Another room or instructor of the same week keeps the shown rows until its own rows arrive.
+    // Another room or instructor, or a day of the shown week, keeps the rows until its own arrive.
     placeholderData: (previous, query) =>
-      query?.queryKey[4] === range?.starts_at && query?.queryKey[5] === range?.ends_at
+      range &&
+      Date.parse(String(query?.queryKey[4])) <= Date.parse(range.starts_at) &&
+      Date.parse(String(query?.queryKey[5])) >= Date.parse(range.ends_at)
         ? previous
         : undefined,
   });
@@ -799,23 +801,18 @@ export function ScheduleContent({
               ? t(($) => $.schedule.receiptPending)
               : notice;
   const source = sources.data;
+  if (sources.isPending) return <ScheduleLoading offersAdd={canPlan} />;
   if (!source || !keepsReadContent(sources))
     return (
       <Card>
         <CardContent>
           <Empty>
-            <EmptyDescription>
-              {sources.isError
-                ? t(($) => $.schedule.sourceUnavailable)
-                : t(($) => $.schedule.loadingSources)}
-            </EmptyDescription>
-            {sources.isError && (
-              <ReadRetryButton
-                onPress={() => {
-                  void sources.refetch();
-                }}
-              />
-            )}
+            <EmptyDescription>{t(($) => $.schedule.sourceUnavailable)}</EmptyDescription>
+            <ReadRetryButton
+              onPress={() => {
+                void sources.refetch();
+              }}
+            />
           </Empty>
         </CardContent>
       </Card>
