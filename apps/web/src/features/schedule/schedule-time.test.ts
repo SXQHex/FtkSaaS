@@ -137,6 +137,17 @@ describe("weekly series shown in the account time zone", () => {
     });
   });
 
+  it("dates the last session with its own offset when the clocks change in between", async () => {
+    const crossing = {
+      ...session,
+      starts_at: "2027-02-02T21:30:00Z",
+      series: { ...session.series, local_start: "16:30:00", last_session_on: "2027-06-29" },
+    } as SessionView;
+    await expect(sessionInTimeZone(crossing, "Europe/Istanbul")).resolves.toMatchObject({
+      series: { local_start: "00:30:00", last_session_on: "2027-06-29" },
+    });
+  });
+
   it("leaves a series of the same zone and a single session unchanged", async () => {
     await expect(sessionInTimeZone(session, "America/New_York")).resolves.toBe(session);
     const single = { ...session, series: { kind: "single" } } as SessionView;

@@ -113,7 +113,11 @@ export async function sessionInTimeZone(
         .map((weekday) => ((weekday + 6 + days) % 7) + 1)
         .sort((a, b) => a - b) as typeof series.weekdays,
       local_start: shown.toPlainTime().toString(),
-      last_session_on: temporal.PlainDate.from(series.last_session_on).add({ days }).toString(),
+      last_session_on: temporal.PlainDate.from(series.last_session_on)
+        .toZonedDateTime({ timeZone: series.timezone, plainTime: series.local_start })
+        .withTimeZone(timezone)
+        .toPlainDate()
+        .toString(),
       timezone,
     },
   };
