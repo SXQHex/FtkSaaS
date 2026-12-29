@@ -377,6 +377,19 @@ async function scheduleFixture(
             id: I.self,
             display_name: "Grup öğrencisi",
             relationships: [{ kind: "student", center_id: I.center, state: "active" }],
+            ...(request.include_member_summary
+              ? {
+                  member_summary: {
+                    as_of: new Date().toISOString(),
+                    rights: { status: "available", available_credits: "8" },
+                    debt: {
+                      status: "available",
+                      by_currency: [{ currency: "TRY", remaining_minor: "45000" }],
+                    },
+                    next_lesson: { status: "available", lesson: null },
+                  },
+                }
+              : {}),
           },
         ],
         next_cursor: null,
@@ -796,15 +809,13 @@ test("an unread member count and member list carry the retry icon on their own r
 
   await activate(panel.getByRole("button", { name: "Geri", exact: true }));
   await activate(panel.getByRole("button", { name: "Üye ekle", exact: true }));
-  const member = panel
-    .locator('[data-slot="field"]')
-    .filter({ has: page.locator("#group-person") });
+  const member = panel.locator("#group-person-label").locator("..");
   await expect(member.getByRole("button", { name: "Yeniden dene", exact: true })).toBeVisible();
   await expect(retry).toHaveCount(1);
   people.failing = false;
   await activate(retry);
   await expect(retry).toHaveCount(0);
-  await expect(panel.locator("#group-person")).toBeEnabled();
+  await expect(panel.getByRole("radio", { name: /Grup öğrencisi/ })).toBeEnabled();
 });
 
 test("a temporary calendar failure is read twice, keeps the sessions and offers one retry icon", async ({
@@ -1457,12 +1468,7 @@ test("fixed group uses explicit priority sale and lesson, recovers its ACK, and 
   const panel = page.getByRole("dialog");
   const rosterPagination = panel.getByRole("navigation", { name: "Sabit grup sayfaları" });
   await expect(panel.getByRole("button", { name: "Seansı düzenle", exact: true })).toBeEnabled();
-  await expect(panel.getByText("Diğer üyeleri düzenleme ekranında görebilirsin.")).toBeVisible();
   await expect(panel.getByRole("button", { name: /^(Önceki|Sonraki)$/ })).toHaveCount(0);
-  await expect(rosterPagination).toHaveCount(0);
-  await expect(panel.getByText(/aralığındaki seanslara öncelikli rezervasyon/)).toHaveCount(0);
-  await activate(panel.getByRole("button", { name: "Üye ekle", exact: true }));
-  await expect(panel.getByText(/aralığındaki seanslara öncelikli rezervasyon/)).toBeVisible();
   const nextRosterPage = rosterPagination.getByRole("button", {
     name: "Sonraki sayfa",
     exact: true,
@@ -1483,17 +1489,29 @@ test("fixed group uses explicit priority sale and lesson, recovers its ACK, and 
     });
   await expect(nextRosterPage).toHaveCount(0);
   await activate(previousRosterPage);
-  await activate(panel.getByRole("button", { name: "Kişileri ara", exact: true }));
-  await panel.locator("#group-person").selectOption(I.self);
+  await activate(panel.getByRole("button", { name: "Üye ekle", exact: true }));
+  await expect(rosterPagination).toHaveCount(0);
+  const add = panel.getByRole("button", { name: "Sabit gruba ekle", exact: true });
+  await expect(add).toBeDisabled();
+  const member = panel.getByRole("radio", { name: /Grup öğrencisi/ });
+  await expect(member).toHaveAccessibleName("Grup öğrencisi 8 hak · Açık borç ₺450");
+  await panel.locator('[data-slot="radio-group-item"]', { hasText: "Grup öğrencisi" }).click();
+  await expect(member).toBeChecked();
+  const effect = panel.getByRole("listitem");
+  await expect(effect.filter({ hasText: "Sabit grup" })).toContainText(
+    "Yalnız bu seansa yer ayrılır. Sonraki haftalar otomatik eklenmez.",
+  );
+  await expect(effect.filter({ hasText: "Hak" })).toContainText("Kullanılabilir hak 8 → 7.");
   await expect(panel.getByRole("group", { name: "Üye sayfaları" })).toHaveCount(0);
   await expect(panel.getByRole("navigation", { name: "Üye sayfaları" })).toHaveCount(0);
-  await panel.locator("#group-sale").selectOption(state.saleId);
-  await expect(panel.locator("#group-session")).toHaveValue(state.session!.id);
   const beforeCapacity = { ...state.session!.capacity };
-  await expect(panel.getByRole("button", { name: "Üye ekle", exact: true })).toBeEnabled();
+  await expect(effect.filter({ hasText: "Kontenjan" })).toContainText(
+    `${beforeCapacity.held + 1} / ${beforeCapacity.total}`,
+  );
+  await expect(add).toBeEnabled();
   expect(state.group.creates).toHaveLength(0);
   state.group.lostReply = true;
-  await activate(panel.getByRole("button", { name: "Üye ekle", exact: true }));
+  await activate(add);
   await expect(
     panel.getByRole("button", { name: "Aynı işlemi tekrar dene", exact: true }),
   ).toBeVisible();
@@ -1525,6 +1543,11 @@ test("fixed group uses explicit priority sale and lesson, recovers its ACK, and 
   expect(
     (await scanAccessibility(page, "fixed-group-priority-recovered-mobile")).violations,
   ).toEqual([]);
+  await activate(panel.getByRole("button", { name: "Üye ekle", exact: true }));
+  await expect(member).toBeDisabled();
+  await expect(member).toHaveAccessibleName(/Zaten bu grupta/);
+  expect((await scanAccessibility(page, "fixed-group-add-mobile")).violations).toEqual([]);
+  await activate(panel.getByRole("button", { name: "Geri", exact: true }));
   await activate(panel.getByRole("button", { name: /Bu dersten çıkar — Grup öğrencisi/ }));
   const cancel = page.getByRole("alertdialog");
   await cancel.locator("#member-state-reason").fill("Kontrollü ders kaydı iptali");
@@ -1534,7 +1557,6 @@ test("fixed group uses explicit priority sale and lesson, recovers its ACK, and 
   expect(state.group.cancels[0]!.reservation_id).not.toBe(I.self);
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect(panel.getByRole("button", { name: /Bu dersten çıkar —/ })).toHaveCount(0);
-  await activate(panel.getByRole("button", { name: "Geri", exact: true }));
 });
 
 test("managed session edits invalidate the old review and apply the newly reviewed capacity", async ({
@@ -2001,18 +2023,18 @@ test("the fixed group of a partnered session needs an explicit leader or followe
   await activate(page.getByText("Sentetik program seansı", { exact: true }));
   const panel = page.getByRole("dialog");
   await activate(panel.getByRole("button", { name: "Üye ekle", exact: true }));
-  await activate(panel.getByRole("button", { name: "Kişileri ara", exact: true }));
-  await panel.locator("#group-person").selectOption(I.self);
-  await panel.locator("#group-sale").selectOption(state.saleId);
-  const add = panel.getByRole("button", { name: "Üye ekle", exact: true });
+  await panel.locator('[data-slot="radio-group-item"]', { hasText: "Grup öğrencisi" }).click();
+  await expect(panel.getByText("Kullanılabilir hak 8 → 7.")).toBeVisible();
+  const add = panel.getByRole("button", { name: "Sabit gruba ekle", exact: true });
   await expect(add).toBeDisabled();
+  await panel.getByLabel("Kategori", { exact: true }).selectOption({ label: "Lider" });
   await expect(panel.getByRole("listitem").filter({ hasText: "Lider kontenjanı" })).toContainText(
-    "2 / 7",
-  );
-  await expect(panel.getByRole("listitem").filter({ hasText: "Takipçi kontenjanı" })).toContainText(
-    "0 / 5",
+    "3 / 7",
   );
   await panel.getByLabel("Kategori", { exact: true }).selectOption({ label: "Takipçi" });
+  await expect(panel.getByRole("listitem").filter({ hasText: "Takipçi kontenjanı" })).toContainText(
+    "1 / 5",
+  );
   await activate(add);
   await expectCompletion(page, "{{name}} sabit gruba eklendi");
   expect(state.group.creates).toHaveLength(1);

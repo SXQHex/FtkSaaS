@@ -116,6 +116,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-117 | Backend · Etkinlik görevinde izin | Frontend | [İzin önizlemesinde etkinlikleri gösterme](#xreq-117) · [WF02](workflows.md#wf02) · `management_state_get_v1` | Yönetici izni kaydetmeden önce etkilenen etkinlikleri görür | Açık | [İhtiyaç ve kabul](#xreq-117) |
 | XREQ-118 | Frontend · Ders Programı | Backend | [Takvim satırında seri bilgisi](#xreq-118) · [WF03](workflows.md#wf03) · `calendar_get_v1` | Haftalık seriye bağlı seans takvimde seri simgesiyle görünür; seans başına ek okuma yapılmaz | Backend [PR 746](https://github.com/SXQHex/FtkSaaS/pull/746) ile main'de · frontend adayı hazır, gerçek ortam kabulü açık | [İhtiyaç ve kabul](#xreq-118) · [Backend değerlendirmesi](#backend-xreq-118) |
 | XREQ-119 | Frontend · Ders Programı | Backend | [Bir seriyi seçilen seanstan itibaren iptal etme](#xreq-119) · [WF03](workflows.md#wf03) · `session_cancel_preview_v1` | Yönetici seçilen seansı ve serinin sonraki seanslarını tek önizleme ve tek onayla iptal eder | Backend adayı hazır · frontend kabulü açık | [İhtiyaç ve kabul](#xreq-119) · [Backend değerlendirmesi](#backend-xreq-119) |
+| XREQ-120 | Frontend · Ders Programı | Backend | [Sabit gruba her hafta için üye ekleme](#xreq-120) · [WF03](workflows.md#wf03) · [WF06](workflows.md#wf06) · `reservation_create_v1` | Yönetici üyeyi bir kez ekler ve üyeye haftalık serinin sonraki seanslarında da yer ayrılır | Talep açık · backend değerlendirmesi bekleniyor | [İhtiyaç ve kabul](#xreq-120) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -2317,3 +2318,24 @@ Talep kabul edildi. `include_series:true` ile istenen `session_summary.series_ki
 ### Backend değerlendirmesi — XREQ-119
 
 Talep kabul edildi. `session_cancel_preview_v1` isteğe bağlı `scope` alanıyla `single` veya `this_and_future` alır; `session_cancellation` alanı, atlanan seanslar ve onay kuralı [WF03](workflows.md#xreq-119) sahibindedir. Bildirim tercihi bir kez seçilir; kullanıcı kararıyla üye, yeri olan her seans için şimdilik ayrı bildirim alır. [Seans kabulü](../apps/backend/tests/program-session-lifecycle.test.mjs) kapsamı, bütünlüğü, hak iadesini ve bildirimleri sınar.
+
+<a id="xreq-120"></a>
+
+## XREQ-120
+
+**Kullanıcı kararı, 29 Aralık 2026.** Sabit gruba eklenen üye önce yalnız açık seansa eklenir. Her hafta otomatik yer ayırma backend desteğiyle gelir.
+
+**İhtiyaç.** Hedef çizimde üye sabit gruba bir kez eklenir ve seçilen seanstan itibaren her hafta yeri ayrılır. Bugün sabit grup, seans seans açılan öncelikli rezervasyonlardan oluşur ([WF03](workflows.md#wf03)). Yönetici her hafta aynı üyeyi yeniden eklemek zorundadır. Tarayıcının seans seans rezervasyon açması yarıda kalabilir ve henüz oluşmamış seansları kapsamaz.
+
+**Beklenen davranış.** Üye bir haftalık seriye seçilen seanstan itibaren eklenir. Kayıttan önce önizleme yer ayrılacak seansları, ayrılacak hakları, seans başına kontenjanı ve engelleri gösterir. Sonradan oluşan seanslarda da yer kendiliğinden ayrılır. Üye gruptan çıkarılınca sonraki seanslardaki yerleri birlikte iptal edilir. Kaç hafta ileriye yer ayrılacağını, alanların adını ve biçimini backend belirler.
+
+**Kabul.**
+
+- Ekleme ve çıkarma önizlenen seansların hepsine uygulanır veya hiçbirine uygulanmaz.
+- Hakkı biten, borcu veya bekleyen belgesi olan ya da kontenjan bulamayan üye için o hafta yer ayrılmaz. Yönetici bunun nedenini görür.
+- Eşli derste lider veya takipçi yeri bir kez seçilir ve bütün haftalarda kullanılır.
+- İptal edilen seansta yeni rezervasyon açılmaz.
+- Gruptan çıkarmada haklar tekil rezervasyon iptalindeki kuralla iade edilir. Geçmiş rezervasyonlar değişmez.
+- Üyeye bildirim gönderme tercihi bütün kapsam için bir kez seçilir.
+- Seans okuması veya sabit grup listesi, üyenin haftalık üye mi yoksa tek seanslık mı olduğunu ayırt eder.
+- Bugünkü tek seanslık öncelikli rezervasyon aynen çalışır.

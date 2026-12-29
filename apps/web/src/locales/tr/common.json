@@ -1498,7 +1498,7 @@
       "view": "Seans ayrıntıları",
       "edit": "Seansı düzenle",
       "instructor": "Eğitmeni değiştir",
-      "roster": "Sabit grubu düzenle",
+      "roster": "Sabit gruba üye ekle",
       "cancel": "Seansı iptal et"
     },
     "fixedGroup": "Sabit grup",
@@ -3247,16 +3247,12 @@
   "scheduleRoster": {
     "loading": "Sabit grup yükleniyor…",
     "pagination": "Sabit grup sayfaları",
-    "scope": "{{interval}} aralığındaki seanslara öncelikli rezervasyon ekleyebilirsin.",
-    "moreMembers": "Diğer üyeleri düzenleme ekranında görebilirsin.",
     "readError": "Okunamadı",
-    "remove": "Bu dersten çıkar",
+    "remove": "Çıkar",
     "removeLabel": "Bu dersten çıkar — {{name}} — {{date}}",
     "search": "Kişileri ara",
     "member": "Üye",
-    "searchHint": "Merkezdeki aktif öğrencileri ara.",
-    "sale": "Öncelikli satış kaynağı",
-    "session": "Oluşmuş ders",
+    "sale": "Paket",
     "states": {
       "ready": "",
       "unknown": "Sonuç bilinmiyor. Aynı isteği yeniden dene veya işlem durumunu oku.",
@@ -3265,7 +3261,26 @@
       "stale": "Kaynak değişti. Güncel veriyi yeniden oku ve yeni onay ver.",
       "rejected": "İşlem reddedildi. Güncel kaynağı ve gösterilen izin/plan/hak koşullarını kontrol et."
     },
-    "completed": "{{name}} sabit gruba eklendi"
+    "completed": "{{name}} sabit gruba eklendi",
+    "reserved": "Bu seansa yer ayrıldı",
+    "addAction": "Sabit gruba ekle",
+    "loadingPeople": "Üyeler yükleniyor…",
+    "noPeople": "Eşleşen aktif üye yok.",
+    "credits": "{{amount}} hak",
+    "debt": "Açık borç {{amount}}",
+    "alreadyMember": "Zaten bu grupta",
+    "effect": {
+      "choose": "Eklenecek üyeyi seç.",
+      "thisSession": "Yalnız bu seansa yer ayrılır. Sonraki haftalar otomatik eklenmez.",
+      "right": "Hak",
+      "oneCredit": "1 ders ayrılır",
+      "timed": "Süreli hak",
+      "timedDetail": "Paketin süre ve kota koşulu kaydederken denetlenir.",
+      "creditsLeft": "Kullanılabilir hak {{before}} → {{after}}.",
+      "noCredits": "Kullanılabilir hak yok. Eksi hakka izin varsa ayrılır.",
+      "noSale": "Sabit grup için kullanılabilir etkin paketi yok.",
+      "chooseSale": "Kullanılacak paketi seç."
+    }
   },
   "sessionDetail": {
     "attendanceWindow": "Yoklama başlangıç ve işaretleme aralığı {{opens}} – {{closes}}.",

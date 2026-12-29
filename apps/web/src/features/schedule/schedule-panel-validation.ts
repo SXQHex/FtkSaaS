@@ -21,8 +21,6 @@ const sessionDraft = z.object({
   replacementRoomId: z.string(),
   replacementOffset: z.string().optional(),
   offset: z.string(),
-  selectedPeople: z.array(z.string()),
-  addPersonId: z.string(),
 });
 
 export function schedulePanelSchema(

@@ -70,7 +70,7 @@ import {
 } from "./schedule-time";
 import { useScheduleCommand } from "./use-schedule-command";
 import { useCompletion } from "@/lib/completion-notice";
-import { ScheduleRoster } from "./schedule-roster";
+import { ScheduleRoster, type RosterAddState } from "./schedule-roster";
 import { ScheduleReplacements } from "./schedule-replacements";
 
 type Sources = Awaited<ReturnType<typeof readScheduleSources>>;
@@ -149,6 +149,7 @@ export function ScheduleContent({
   const draftRows = Object.values(drafts);
   const firstDraft = draftRows[0];
   const [rosterLocked, setRosterLocked] = useState(false);
+  const [rosterAdd, setRosterAdd] = useState<RosterAddState>("idle");
   const afterDiscard = useRef<(() => void) | undefined>(undefined);
   const reading = useRef(false),
     mounted = useRef(true),
@@ -1359,6 +1360,7 @@ export function ScheduleContent({
           canEdit={Boolean(selected.resources)}
           pendingMove={pendingMove}
           canRoster={canRoster}
+          rosterAdd={rosterAdd}
           historyContent={
             selected.session.state === "cancelled" &&
             canPlan &&
@@ -1375,17 +1377,17 @@ export function ScheduleContent({
             !readOnly &&
             canRoster &&
             selected.session.class_id &&
-            range &&
             sources.data && (
               <ScheduleRoster
-                key={`${selected.session.id}:${range.starts_at}:${range.ends_at}:${mode === "roster"}`}
+                key={`${selected.session.id}:${mode === "roster"}`}
                 scope={scope}
-                classId={selected.session.class_id}
-                openSessionId={selected.session.id}
-                interval={range}
+                session={{ ...selected.session, class_id: selected.session.class_id }}
                 timezone={sources.data.center.timezone}
                 editing={mode === "roster"}
+                canRemove={canBook}
                 onLockChange={setRosterLocked}
+                onAddState={setRosterAdd}
+                onAdded={() => setMode("view")}
                 onAccessLost={accessLost}
                 onRefresh={async () => {
                   await invalidateCachedFamilies(queries, [

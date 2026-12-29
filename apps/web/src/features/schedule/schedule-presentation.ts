@@ -144,8 +144,6 @@ export async function scheduleSessionDraft(
     replacementTime: "",
     replacementRoomId: "",
     offset: start.offset,
-    selectedPeople: [],
-    addPersonId: "",
   };
 }
 export function scheduleSessionPanel(

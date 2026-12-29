@@ -28,7 +28,6 @@ import { Input } from "@ftksaas/ui/components/input";
 import { Textarea } from "@ftksaas/ui/components/textarea";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { RadioGroup, RadioGroupItem } from "@ftksaas/ui/components/radio-group";
-import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Switch } from "@ftksaas/ui/components/switch";
 import {
   ItemGroup,
@@ -87,8 +86,6 @@ export interface ScheduleSessionDraft {
   replacementRoomId: string;
   replacementOffset?: string;
   offset: string;
-  selectedPeople: string[];
-  addPersonId: string;
 }
 export interface ScheduleFact {
   label: string;
@@ -152,8 +149,7 @@ export function ScheduleSessionSheet({
   rooms,
   instructors,
   offsetChoices = [],
-  rosterCandidates = [],
-  onAddMember,
+  rosterAdd = "idle",
   locked = false,
   submitting = false,
   applying = false,
@@ -192,8 +188,8 @@ export function ScheduleSessionSheet({
   rooms: ScheduleChoice[];
   instructors: ScheduleChoice[];
   offsetChoices?: ScheduleChoice[];
-  rosterCandidates?: ScheduleChoice[];
-  onAddMember?: () => void;
+  /** State of the add form that `rosterContent` renders; its button sits in the footer. */
+  rosterAdd?: "idle" | "ready" | "busy";
   locked?: boolean;
   /** Gönder düğmesinde bekleme işareti. */
   submitting?: boolean;
@@ -764,65 +760,6 @@ export function ScheduleSessionSheet({
                   </div>
                 </FieldSet>
               )}
-              {mode === "roster" && (
-                <FieldSet>
-                  <FieldLegend variant="label">{t(($) => $.schedule.fixedGroup)}</FieldLegend>
-                  <Field>
-                    <FieldLabel htmlFor="schedule-roster-add">
-                      {t(($) => $.schedule.addMember)}
-                    </FieldLabel>
-                    <NativeSelect
-                      id="schedule-roster-add"
-                      value={draft.addPersonId}
-                      disabled={locked || !onDraft}
-                      onChange={(event) => set("addPersonId", event.target.value)}
-                    >
-                      <NativeSelectOption value="">
-                        {t(($) => $.schedule.choose)}
-                      </NativeSelectOption>
-                      {rosterCandidates.map((person) => (
-                        <NativeSelectOption key={person.id} value={person.id}>
-                          {person.label}
-                        </NativeSelectOption>
-                      ))}
-                    </NativeSelect>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onPress={onAddMember}
-                      isDisabled={locked || !onAddMember || !draft.addPersonId}
-                    >
-                      {t(($) => $.schedule.addMember)}
-                    </Button>
-                  </Field>
-                  {panel.roster?.map((person) => (
-                    <Field key={person.id} orientation="horizontal">
-                      <Checkbox
-                        id={`schedule-roster-${person.id}`}
-                        isSelected={draft.selectedPeople.includes(person.id)}
-                        isDisabled={locked || !onDraft}
-                        onChange={(selected) =>
-                          set(
-                            "selectedPeople",
-                            selected
-                              ? [...draft.selectedPeople, person.id]
-                              : draft.selectedPeople.filter((id) => id !== person.id),
-                          )
-                        }
-                      />
-                      <FieldLabel
-                        htmlFor={`schedule-roster-${person.id}`}
-                        className="flex min-w-0 flex-col items-start gap-1 py-2 whitespace-normal"
-                      >
-                        <span>{person.name}</span>
-                        <span className="text-xs font-normal text-muted-foreground">
-                          {person.detail}
-                        </span>
-                      </FieldLabel>
-                    </Field>
-                  )) ?? <FieldDescription>{t(($) => $.schedule.unknown)}</FieldDescription>}
-                </FieldSet>
-              )}
               {mode !== "instructor" && mode !== "cancel" && reasonField}
               {mode === "cancel" && (
                 <>
@@ -1102,7 +1039,16 @@ export function ScheduleSessionSheet({
               );
             }}
           </form.Subscribe>
-        ) : null}
+        ) : (
+          <PendingButton
+            type="submit"
+            form="schedule-roster-add"
+            pending={rosterAdd === "busy"}
+            isDisabled={rosterAdd !== "ready"}
+          >
+            {t(($) => $.scheduleRoster.addAction)}
+          </PendingButton>
+        )}
       </SheetFooter>
     </Sheet>
   );
