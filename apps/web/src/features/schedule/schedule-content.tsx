@@ -360,6 +360,16 @@ export function ScheduleContent({
       memberReads[index]?.isSuccess ? memberReads[index].data : undefined,
     ]),
   );
+  const draftTimezone = displayTimeZone ?? center?.timezone;
+  const { date, time, duration, offset } = sessionDraft ?? {};
+  const draftInterval = useQuery({
+    queryKey: ["schedule-draft-interval", draftTimezone, date, time, duration, offset],
+    queryFn: () => scheduleInterval(draftTimezone!, date!, time!, Number(duration), offset),
+    enabled: mode === "edit" && Boolean(draftTimezone && date && time),
+    retry: false,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
   function countMembers(ids: string[]) {
     const counts = ids.map((id) => members.get(id));
     return counts.every((count) => count !== undefined)
@@ -981,6 +991,8 @@ export function ScheduleContent({
         roomName: (id) => rooms.find((room) => room.id === id)?.label,
         instructorName: teachers.find((x) => x.id === sessionDraft.instructorId)?.label,
         currentInstructor: panel.currentInstructor,
+        interval: draftInterval.data,
+        timezone: draftTimezone,
       },
       t,
     );

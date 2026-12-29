@@ -3,7 +3,7 @@ import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import { isoWeekdays } from "../../lib/iso-weekdays";
 import type { TFunction } from "i18next";
 import { getTemporal } from "../../lib/temporal";
-import type { Preview, ResourceRef, SessionView } from "@ftksaas/api-contracts";
+import type { Interval, Preview, ResourceRef, SessionView } from "@ftksaas/api-contracts";
 import type { ScheduleReadItem, readScheduleSources } from "./schedule-read";
 import type { ScheduleEvent } from "./schedule-view";
 import type {
@@ -299,6 +299,8 @@ export function scheduleImpact(
     roomName,
     instructorName,
     currentInstructor,
+    interval,
+    timezone,
   }: {
     mode: SchedulePanelMode;
     session: SessionView;
@@ -309,6 +311,9 @@ export function scheduleImpact(
     roomName: (id: string) => string | undefined;
     instructorName?: string;
     currentInstructor?: string;
+    /** The drafted time resolved in the display zone; absent while it is not a real local time. */
+    interval?: Interval;
+    timezone?: string;
   },
   t: TFunction,
 ): ScheduleFact[] {
@@ -401,22 +406,20 @@ export function scheduleImpact(
       ),
     ];
   if (mode !== "edit") return [];
-  const when = (value: ScheduleSessionDraft) => {
-    const start = new Date(`${value.date}T${value.time}Z`);
-    const end = new Date(start.valueOf() + Number(value.duration) * 60_000);
-    if (Number.isNaN(end.valueOf())) return "—";
-    const time = createDisplayDateTimeFormat({
-      timeZone: "UTC",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-    return [
-      `${day(value.date, value.date !== initial.date || value !== draft)} ${time.format(start)} - ${time.format(end)}`,
-      roomName(value.roomId),
-    ]
-      .filter(Boolean)
-      .join(" · ");
-  };
+  const time = createDisplayDateTimeFormat({
+    timeZone: timezone,
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const when = (value: ScheduleSessionDraft, period: Interval | undefined) =>
+    period
+      ? [
+          `${day(value.date, value.date !== initial.date || value !== draft)} ${time.format(new Date(period.starts_at))} - ${time.format(new Date(period.ends_at))}`,
+          roomName(value.roomId),
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : "—";
   const moved = (["date", "time", "duration", "roomId"] as const).some(
     (key) => draft[key] !== initial[key],
   );
@@ -435,9 +438,9 @@ export function scheduleImpact(
     },
     {
       label: t(($) => $.schedule.impact.newTime),
-      value: when(draft),
+      value: when(draft, interval),
       detail: moved
-        ? t(($) => $.schedule.impact.previous, { value: when(initial) })
+        ? t(($) => $.schedule.impact.previous, { value: when(initial, session) })
         : t(($) => $.schedule.impact.unchanged),
     },
     {
