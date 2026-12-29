@@ -8,10 +8,15 @@ import { useBlocker, useRouter, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Button } from "@ftksaas/ui/components/button";
 import { ReadRetryButton } from "../../components/read-retry-button";
-import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { Alert, AlertAction, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Card, CardContent } from "@ftksaas/ui/components/card";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
-import { BackendError, keepsReadContent, temporaryReadRetry } from "../../lib/backend";
+import {
+  BackendError,
+  isTemporaryFailure,
+  keepsReadContent,
+  temporaryReadRetry,
+} from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { getTemporal } from "../../lib/temporal";
 import type { Interval, SessionPatch } from "@ftksaas/api-contracts";
@@ -115,6 +120,8 @@ export function ScheduleContent({
   const [busy, setBusy] = useState(false),
     [notice, setNotice] = useState<string>(),
     [error, setError] = useState<string>();
+  const [unread, setUnread] = useState<{ retry: () => void }>(),
+    [openAttempt, setOpenAttempt] = useState(0);
   const [createOpen, setCreateOpen] = useState(false),
     [createSource, setCreateSource] = useState<Sources>(),
     [createDraft, setCreateDraft] = useState(() => emptyCreate(""));
@@ -262,6 +269,7 @@ export function ScheduleContent({
         );
         if (controller.signal.aborted || lost.current) return;
         initialOpened.current = true;
+        setUnread(undefined);
         setSelected(editor);
         setSessionDraft(draft);
         setInitialDraft(draft);
@@ -282,6 +290,11 @@ export function ScheduleContent({
       })
       .catch((failure: unknown) => {
         if (controller.signal.aborted) return;
+        if (isTemporaryFailure(failure)) {
+          setUnread({ retry: () => setOpenAttempt((attempt) => attempt + 1) });
+          return;
+        }
+        setUnread(undefined);
         if (!accessLost(failure))
           setError(
             scheduleBackendError(
@@ -307,6 +320,7 @@ export function ScheduleContent({
     t,
     displayTimeZone,
     queries,
+    openAttempt,
   ]);
   const calendarOptions = scheduleRangeQuery(
     scope,
@@ -561,6 +575,7 @@ export function ScheduleContent({
   function resetReview(clearOffsets = true) {
     setReview(undefined);
     setError(undefined);
+    setUnread(undefined);
     setNotice(undefined);
     if (clearOffsets) setOffsetRequests([]);
     command.reset();
@@ -592,7 +607,13 @@ export function ScheduleContent({
         access,
         timezone,
         entry.item.starts_at,
-      );
+      ).catch((failure: unknown) => {
+        const temporary = isTemporaryFailure(failure);
+        if (mounted.current)
+          setUnread(temporary ? { retry: () => void openSession(id) } : undefined);
+        if (!temporary) throw failure;
+      });
+      if (!editor) return;
       const draft = await scheduleSessionDraft(editor.session, editor.resources, timezone);
       if (!mounted.current) return;
       resetReview();
@@ -1019,8 +1040,16 @@ export function ScheduleContent({
   ) : undefined;
   return (
     <>
+      {unread && (
+        <Alert className="mb-4">
+          <AlertDescription>{t(($) => $.schedule.sessionUnread)}</AlertDescription>
+          <AlertAction>
+            <ReadRetryButton onPress={unread.retry} isDisabled={locked} />
+          </AlertAction>
+        </Alert>
+      )}
       {(message || error) && (
-        <Alert id="schedule-notice" role={error ? "alert" : "status"}>
+        <Alert id="schedule-notice" className="mb-4" role={error ? "alert" : "status"}>
           <AlertDescription>{error ?? message}</AlertDescription>
           {!createOpen && !selected && !changesOpen && recovery}
         </Alert>

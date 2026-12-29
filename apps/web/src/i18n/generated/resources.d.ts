@@ -6443,6 +6443,7 @@ export default interface Resources {
         "occurred": "Gerçekleşti",
         "planned": "Planlandı"
       },
+      "sessionUnread": "Seans okunamadı",
       "single": "Tek seans",
       "singleHint": "Programda yalnız bir kez görünür.",
       "singleScopeHint": "Tek seans. Düzenleme yalnız bu seansı etkiler.",
