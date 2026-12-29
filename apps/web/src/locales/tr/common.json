@@ -1380,7 +1380,7 @@
       "cancelled": "İptal edildi"
     },
     "add": "Seans ekle",
-    "readError": "Program okunamadı. Yeniden dene.",
+    "readError": "Okunamadı",
     "loading": "Program yükleniyor…",
     "room": "Salon",
     "instructor": "Eğitmen",
@@ -1547,7 +1547,7 @@
     "timeAmbiguous": "Bu saat tekrarlanıyor. Her tarih için ilk ya da ikinci saati seç.",
     "replacementAction": "Telafi seansını ayrıca oluştur",
     "previewExpired": "Önizlemenin süresi doldu. Yeniden önizle.",
-    "sourceUnavailable": "Merkez veya program kaynakları okunamadı.",
+    "sourceUnavailable": "Okunamadı",
     "previewReady": "Güncel etki önizlemesi hazır. Sonuçları inceleyip ayrıca onayla.",
     "effects": {
       "create": "Oluşturma",
@@ -3187,7 +3187,7 @@
     "pagination": "Sabit grup sayfaları",
     "scope": "{{interval}} aralığındaki seanslara öncelikli rezervasyon ekleyebilirsin.",
     "moreMembers": "Diğer üyeleri düzenleme ekranında görebilirsin.",
-    "readError": "Grup kaynakları okunamadı. Güncel bilgileri yeniden yükle.",
+    "readError": "Okunamadı",
     "remove": "Bu dersten çıkar",
     "removeLabel": "Bu dersten çıkar — {{name}} — {{date}}",
     "search": "Kişileri ara",

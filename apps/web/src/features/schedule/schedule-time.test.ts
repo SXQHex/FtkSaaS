@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { programOffsetChoices, scheduleInterval, scheduleTimeChoices } from "./schedule-time";
+import type { SessionView } from "@ftksaas/api-contracts";
+import {
+  programOffsetChoices,
+  scheduleInterval,
+  scheduleTimeChoices,
+  sessionInTimeZone,
+} from "./schedule-time";
 
 describe("schedule wall-clock input", () => {
   it("converts the center's local time to UTC and ignores an offset left from another date", async () => {
@@ -104,5 +110,36 @@ describe("finite native program offset choices", () => {
         selected: {},
       }),
     ).rejects.toThrow("SCHEDULE_TIME_GAP");
+  });
+});
+
+describe("weekly series shown in the account time zone", () => {
+  const session = {
+    starts_at: "2026-11-17T23:30:00Z",
+    series: {
+      kind: "weekly",
+      weekdays: [2, 7],
+      local_start: "18:30:00",
+      last_session_on: "2026-12-29",
+      timezone: "America/New_York",
+    },
+  } as SessionView;
+
+  it("moves the days, time and last date together when the zone crosses midnight", async () => {
+    await expect(sessionInTimeZone(session, "Europe/Istanbul")).resolves.toMatchObject({
+      starts_at: session.starts_at,
+      series: {
+        weekdays: [1, 3],
+        local_start: "02:30:00",
+        last_session_on: "2026-12-30",
+        timezone: "Europe/Istanbul",
+      },
+    });
+  });
+
+  it("leaves a series of the same zone and a single session unchanged", async () => {
+    await expect(sessionInTimeZone(session, "America/New_York")).resolves.toBe(session);
+    const single = { ...session, series: { kind: "single" } } as SessionView;
+    await expect(sessionInTimeZone(single, "Europe/Istanbul")).resolves.toBe(single);
   });
 });

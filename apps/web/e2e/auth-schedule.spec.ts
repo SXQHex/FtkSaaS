@@ -54,6 +54,7 @@ async function scheduleFixture(
     visitAccount = false,
     pastSession = false,
     paired = false,
+    accountTimezone,
     staff,
   }: {
     withSession?: boolean;
@@ -66,6 +67,7 @@ async function scheduleFixture(
     visitAccount?: boolean;
     pastSession?: boolean;
     paired?: boolean;
+    accountTimezone?: string;
     /** Staff with these grants instead of the owner. */
     staff?: Permission[];
   } = {},
@@ -77,6 +79,7 @@ async function scheduleFixture(
   const fixture = await mockStudio(page);
   fixture.disciplineDefaults.paired = paired;
   fixture.native.weekStart = weekStart;
+  if (accountTimezone) fixture.native.timeZoneName = accountTimezone;
   if (staff) fixture.self = selfScope("staff", staff);
   if (verifiedInstructor) fixture.roles[0]!.accountAccessGranted = true;
   let session: SessionView | undefined, future: SessionView | undefined;
@@ -663,6 +666,141 @@ test("returning to a stale calendar keeps its sessions visible until the new rea
   await expect(session).toBeVisible();
   expect(state.reads.length).toBeGreaterThan(reads);
   expect(state.writes).toEqual([]);
+});
+
+test("opening an upcoming session reads its detail and edit projection in one request", async ({
+  page,
+}) => {
+  await scheduleFixture(page, { withSession: true, managed: true });
+  const opened: string[][] = [];
+  page.on("request", (request) => {
+    const reads = backendReads(request).map(({ operation }) => operation);
+    if (reads.length) opened.push(reads);
+  });
+  await activate(page.getByRole("button", { name: /Sentetik program seansı/ }));
+  await expect(
+    page.getByRole("dialog").getByRole("button", { name: "Seansı düzenle", exact: true }),
+  ).toBeVisible();
+  expect(opened).toEqual([["session_get_v1", "management_state_get_v1"]]);
+});
+
+test("a temporary calendar failure is read twice, keeps the sessions and offers one retry icon", async ({
+  page,
+}) => {
+  const state = await scheduleFixture(page, { withSession: true, managed: true });
+  const card = page.getByRole("button", { name: /Sentetik program seansı/ });
+  await expect(card).toHaveCSS("cursor", "grab");
+  const retry = page.getByRole("button", { name: "Yeniden dene", exact: true });
+  await expect(retry).toHaveCount(0);
+  let failure: "TEMPORARY_FAILURE" | "FORBIDDEN" | undefined = "TEMPORARY_FAILURE";
+  let failed = 0;
+  await page.route("**/functions/v1/backend-v1/calendar_get_v1", async (route) => {
+    if (!failure) return route.fallback();
+    failed++;
+    await route.fulfill({
+      status: failure === "FORBIDDEN" ? 403 : 503,
+      json: {
+        ok: false,
+        error: { code: failure, retryable: failure !== "FORBIDDEN", trace_id: I.role },
+      },
+    });
+  });
+  await returnToStalePage(page);
+  await expect(retry).toBeVisible();
+  expect(failed).toBe(2);
+  await expect(card).toBeVisible();
+  await expect(page.getByText("Okunamadı", { exact: true })).toHaveCount(0);
+  await card.press("Shift+ArrowDown");
+  await expect(card).toContainText("09:00 - 10:00");
+  expect((await scanAccessibility(page, "schedule-read-retry")).violations).toEqual([]);
+
+  failure = undefined;
+  await activate(retry);
+  await expect(retry).toHaveCount(0);
+  await expect(card).toBeVisible();
+
+  failure = "FORBIDDEN";
+  failed = 0;
+  await returnToStalePage(page);
+  await expect(card).toHaveCount(0);
+  expect(failed).toBe(1);
+  expect(state.writes).toEqual([]);
+});
+
+test("changing the room keeps the week's sessions until the filtered read arrives", async ({
+  page,
+}) => {
+  await scheduleFixture(page, { withSession: true });
+  const session = page.getByText("Sentetik program seansı", { exact: true });
+  await expect(session).toBeVisible();
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/functions/v1/backend-v1/calendar_get_v1", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  const filtered = page.waitForRequest((request) => carriesRead(request, "calendar_get_v1"));
+  await page.getByRole("combobox", { name: "Salon", exact: true }).selectOption(I.room);
+  await filtered;
+  await expect(session).toBeVisible();
+  await expect(page.getByText("Program yükleniyor…", { exact: true })).toHaveCount(0);
+  release();
+  await expect(page.locator('[data-slot="card-content"]').filter({ has: session })).toHaveAttribute(
+    "aria-busy",
+    "false",
+  );
+});
+
+test("a weekly series is previewed in the account time zone, not the center's", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-11-16T06:00:00Z"));
+  await scheduleFixture(page, { verifiedInstructor: true, accountTimezone: "America/New_York" });
+  const schedules: unknown[] = [];
+  await page.route("**/functions/v1/backend-v1/program_preview_v1", async (route) => {
+    schedules.push(route.request().postDataJSON().schedule);
+    await route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: {
+          id: "019a7b00-0000-7000-8000-000000000117",
+          token: "synthetic-zone-preview",
+          scope_hash: "synthetic-zone-scope",
+          expires_at: "2030-01-01T00:00:00Z",
+          dependencies: { versions: [] },
+          effects: [],
+          blockers: [],
+          sessions: [
+            {
+              session_id: "019a7b00-0000-7000-8000-000000000116",
+              interval: { starts_at: "2026-11-17T23:30:00Z", ends_at: "2026-11-18T00:30:00Z" },
+            },
+          ],
+        },
+      },
+    });
+  });
+  await activate(page.getByRole("button", { name: "Seans ekle", exact: true }));
+  const panel = page.getByRole("dialog");
+  await activate(panel.getByRole("radio", { name: "Haftalık seri", exact: true }));
+  await panel.locator("#schedule-create-class").selectOption(I.lesson);
+  await panel.locator("#schedule-create-instructor").selectOption(I.instructor);
+  await panel.locator("#schedule-create-room").selectOption(I.room);
+  await panel.locator("#schedule-create-capacity").fill("12");
+  await panel.locator("#schedule-create-date").fill("2026-11-17");
+  await panel.locator("#schedule-create-time").fill("18:30");
+  await panel.locator("#schedule-create-weeks").fill("1");
+  await activate(panel.getByRole("button", { name: "Sal", exact: true }));
+  await activate(panel.getByRole("button", { name: common.schedule.previewSessions, exact: true }));
+  await expect(panel.getByRole("region", { name: "Oluşacak seanslar", exact: true })).toContainText(
+    "17 Kas 2026 18:30",
+  );
+  expect(schedules).toMatchObject([
+    { timezone: "America/New_York", weekdays: [2], local_start: "18:30:00" },
+  ]);
 });
 
 test("upcoming session keeps target summary actions and supports keyboard draft moves", async ({

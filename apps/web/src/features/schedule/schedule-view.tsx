@@ -15,6 +15,7 @@ import type {
   CalendarOptions,
 } from "@fullcalendar/react";
 import { Button } from "@ftksaas/ui/components/button";
+import { ReadRetryButton } from "../../components/read-retry-button";
 import { Card, CardContent, CardFooter } from "@ftksaas/ui/components/card";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
@@ -87,6 +88,8 @@ export function ScheduleView({
   instructor,
   state,
   refreshing = false,
+  failed = false,
+  replacing = false,
   locked = false,
   pending = 0,
   affectedMembers,
@@ -115,6 +118,10 @@ export function ScheduleView({
   state: "loading" | "ready" | "error";
   /** Rows stay visible while a background read replaces them. */
   refreshing?: boolean;
+  /** The last read failed; verified rows may still be on screen, but moving them waits for a new read. */
+  failed?: boolean;
+  /** The rows belong to the previous filter. */
+  replacing?: boolean;
   locked?: boolean;
   pending?: number;
   affectedMembers?: number;
@@ -240,7 +247,8 @@ export function ScheduleView({
     const label = card?.querySelector<HTMLElement>("[data-schedule-event-id]");
     const event = lookup.get(label?.dataset.scheduleEventId ?? "");
     const range = visibleRange.current;
-    if (!card || !event?.canChange || !range || !onDraftChange || locked) return;
+    if (!card || !event?.canChange || !range || !onDraftChange || locked || failed || replacing)
+      return;
     keyboard.preventDefault();
     const dayShift = key === "ArrowLeft" ? -1 : key === "ArrowRight" ? 1 : 0;
     if (dayShift && range.view.type !== "timeGridWeek") {
@@ -311,9 +319,14 @@ export function ScheduleView({
     >
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] text-balance">
-            {t(($) => $.schedule.title)}
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] text-balance">
+              {t(($) => $.schedule.title)}
+            </h1>
+            {(failed || state === "error") && onRetry && (
+              <ReadRetryButton onPress={onRetry} isDisabled={locked || refreshing} />
+            )}
+          </div>
           <p className="text-sm leading-normal text-muted-foreground">
             {t(($) => $.schedule.description)}
           </p>
@@ -334,9 +347,6 @@ export function ScheduleView({
           {state === "error" && (
             <Empty>
               <EmptyDescription role="status">{t(($) => $.schedule.readError)}</EmptyDescription>
-              <Button variant="outline" onPress={onRetry} isDisabled={locked || !onRetry}>
-                {t(($) => $.people.refresh)}
-              </Button>
             </Empty>
           )}
           <Suspense
@@ -349,7 +359,7 @@ export function ScheduleView({
           >
             <Calendar
               key={timezone}
-              className="min-w-0 gap-0 *:[[role=region]]:border-t"
+              className={cn("min-w-0 gap-0 *:[[role=region]]:border-t", replacing && "opacity-60")}
               initialDate={initialDate}
               now={now}
               timeZone={timezone}
@@ -386,9 +396,13 @@ export function ScheduleView({
               scrollTime="09:00:00"
               nowIndicator
               eventInteractive
-              editable={Boolean(onDraftChange) && !locked && state === "ready"}
+              editable={
+                Boolean(onDraftChange) && !locked && !failed && !replacing && state === "ready"
+              }
               eventResizableFromStart={false}
-              eventDurationEditable={Boolean(onDraftChange) && !locked && state === "ready"}
+              eventDurationEditable={
+                Boolean(onDraftChange) && !locked && !failed && !replacing && state === "ready"
+              }
               events={calendarEvents}
               eventContent={content}
               eventClass="border-s-[3px] focus-visible:outline-2 focus-visible:outline-ring"

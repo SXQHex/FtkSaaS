@@ -6,6 +6,9 @@ const { call } = vi.hoisted(() => ({ call: vi.fn() }));
 vi.mock("../../lib/scoped-backend", () => ({
   scopedBackend: vi.fn(async () => ({ call, read: call })),
 }));
+vi.mock("../../lib/page-reads", () => ({
+  gatheringBackend: vi.fn(async () => ({ call, read: call })),
+}));
 import {
   readScheduleEditor,
   readScheduleHasFutureSessions,

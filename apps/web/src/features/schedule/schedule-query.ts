@@ -1,8 +1,9 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { Interval } from "@ftksaas/api-contracts";
 import { temporaryReadRetry } from "../../lib/backend";
 import type { ClientScope } from "../../lib/scoped-backend";
-import { readScheduleRange } from "./schedule-read";
+import { readScheduleEditor, readScheduleRange, type ScheduleAccess } from "./schedule-read";
+import { sessionInTimeZone } from "./schedule-time";
 import { scheduleCacheKeys } from "./schedule-cache";
 
 export function scheduleRangeQuery(
@@ -33,6 +34,27 @@ export function scheduleRangeQuery(
         },
       );
     },
+    ...temporaryReadRetry,
+  });
+}
+
+/** Opening a session always reads it again; simultaneous openings share one read. */
+export function openScheduleEditor(
+  queries: QueryClient,
+  scope: ClientScope,
+  sessionId: string,
+  access: ScheduleAccess,
+  timezone: string,
+  startsAt?: string,
+) {
+  return queries.fetchQuery({
+    queryKey: [...scheduleCacheKeys.editor(scope), sessionId, access, timezone],
+    queryFn: async (context) => {
+      const editor = await readScheduleEditor(scope, sessionId, context, access, startsAt);
+      return { ...editor, session: await sessionInTimeZone(editor.session, timezone) };
+    },
+    staleTime: 0,
+    gcTime: 0,
     ...temporaryReadRetry,
   });
 }

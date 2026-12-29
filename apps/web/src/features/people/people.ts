@@ -1,3 +1,4 @@
+import { gatheringBackend } from "../../lib/page-reads";
 import { queryBackendRead } from "../../lib/backend";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
@@ -40,7 +41,7 @@ export async function readPeoplePage(
   limit: 6 | 20 = 20,
   relationship?: "student",
 ) {
-  const backend = await scopedBackend(scope, signal, context);
+  const backend = await gatheringBackend(scope, signal, context);
   return queryBackendRead(
     backend,
     "people_list_v1",
