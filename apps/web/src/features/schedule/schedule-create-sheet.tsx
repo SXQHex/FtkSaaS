@@ -163,6 +163,29 @@ export function ScheduleCreateSheet({
           : draft.roomId,
     });
   }
+  // In a partnered class the format decides which capacity fields follow, so it comes before them.
+  const formatField = draft.mode === "single" && (
+    <Field>
+      <FieldLabel htmlFor="schedule-create-format">{t(($) => $.schedule.format)}</FieldLabel>
+      <NativeSelect
+        id="schedule-create-format"
+        name="format"
+        required
+        value={draft.format ?? ""}
+        disabled={locked || !onDraft}
+        onChange={(event) => {
+          const format = event.target.value;
+          if (format === "group" || format === "private") set("format", format);
+        }}
+      >
+        <NativeSelectOption value="">{t(($) => $.schedule.choose)}</NativeSelectOption>
+        <NativeSelectOption value="group">{t(($) => $.schedule.formats.group)}</NativeSelectOption>
+        <NativeSelectOption value="private">
+          {t(($) => $.schedule.formats.private)}
+        </NativeSelectOption>
+      </NativeSelect>
+    </Field>
+  );
   return (
     <Sheet
       isOpen={open}
@@ -324,6 +347,7 @@ export function ScheduleCreateSheet({
                   ))}
                 </NativeSelect>
               </Field>
+              {selectedClass?.paired && formatField}
               {!paired && (
                 <Field>
                   <HintedLabel htmlFor="schedule-create-capacity" hint={roomLimit}>
@@ -348,7 +372,7 @@ export function ScheduleCreateSheet({
                 </Field>
               )}
               {paired && (
-                <FieldGroup className="col-span-full grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
+                <FieldGroup className="col-span-full grid grid-cols-1 gap-x-4 gap-y-3 min-[380px]:grid-cols-2">
                   {(["leader", "follower"] as const).map((category) => {
                     const invalid = Boolean(partnerErrors?.[category]);
                     const id = `schedule-create-capacity-${category}`;
@@ -458,32 +482,7 @@ export function ScheduleCreateSheet({
                     : t(($) => $.schedule.minutes)}
                 </FieldDescription>
               </Field>
-              {draft.mode === "single" && (
-                <Field>
-                  <FieldLabel htmlFor="schedule-create-format">
-                    {t(($) => $.schedule.format)}
-                  </FieldLabel>
-                  <NativeSelect
-                    id="schedule-create-format"
-                    name="format"
-                    required
-                    value={draft.format ?? ""}
-                    disabled={locked || !onDraft}
-                    onChange={(event) => {
-                      const format = event.target.value;
-                      if (format === "group" || format === "private") set("format", format);
-                    }}
-                  >
-                    <NativeSelectOption value="">{t(($) => $.schedule.choose)}</NativeSelectOption>
-                    <NativeSelectOption value="group">
-                      {t(($) => $.schedule.formats.group)}
-                    </NativeSelectOption>
-                    <NativeSelectOption value="private">
-                      {t(($) => $.schedule.formats.private)}
-                    </NativeSelectOption>
-                  </NativeSelect>
-                </Field>
-              )}
+              {!selectedClass?.paired && formatField}
               {draft.mode === "weekly" && (
                 <Field>
                   <FieldLabel htmlFor="schedule-create-weeks">
