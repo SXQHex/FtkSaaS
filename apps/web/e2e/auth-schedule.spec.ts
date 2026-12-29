@@ -377,6 +377,19 @@ async function scheduleFixture(
             id: I.self,
             display_name: "Grup öğrencisi",
             relationships: [{ kind: "student", center_id: I.center, state: "active" }],
+            ...(request.include_member_summary
+              ? {
+                  member_summary: {
+                    as_of: new Date().toISOString(),
+                    rights: { status: "available", available_credits: "8" },
+                    debt: {
+                      status: "available",
+                      by_currency: [{ currency: "TRY", remaining_minor: "45000" }],
+                    },
+                    next_lesson: { status: "available", lesson: null },
+                  },
+                }
+              : {}),
           },
         ],
         next_cursor: null,
@@ -796,15 +809,13 @@ test("an unread member count and member list carry the retry icon on their own r
 
   await activate(panel.getByRole("button", { name: "Geri", exact: true }));
   await activate(panel.getByRole("button", { name: "Üye ekle", exact: true }));
-  const member = panel
-    .locator('[data-slot="field"]')
-    .filter({ has: page.locator("#group-person") });
+  const member = panel.locator("#group-person-label").locator("..");
   await expect(member.getByRole("button", { name: "Yeniden dene", exact: true })).toBeVisible();
   await expect(retry).toHaveCount(1);
   people.failing = false;
   await activate(retry);
   await expect(retry).toHaveCount(0);
-  await expect(panel.locator("#group-person")).toBeEnabled();
+  await expect(panel.getByRole("radio", { name: /Grup öğrencisi/ })).toBeEnabled();
 });
 
 test("a temporary calendar failure is read twice, keeps the sessions and offers one retry icon", async ({
@@ -1457,12 +1468,7 @@ test("fixed group uses explicit priority sale and lesson, recovers its ACK, and 
   const panel = page.getByRole("dialog");
   const rosterPagination = panel.getByRole("navigation", { name: "Sabit grup sayfaları" });
   await expect(panel.getByRole("button", { name: "Seansı düzenle", exact: true })).toBeEnabled();
-  await expect(panel.getByText("Diğer üyeleri düzenleme ekranında görebilirsin.")).toBeVisible();
   await expect(panel.getByRole("button", { name: /^(Önceki|Sonraki)$/ })).toHaveCount(0);
-  await expect(rosterPagination).toHaveCount(0);
-  await expect(panel.getByText(/aralığındaki seanslara öncelikli rezervasyon/)).toHaveCount(0);
-  await activate(panel.getByRole("button", { name: "Üye ekle", exact: true }));
-  await expect(panel.getByText(/aralığındaki seanslara öncelikli rezervasyon/)).toBeVisible();
   const nextRosterPage = rosterPagination.getByRole("button", {
     name: "Sonraki sayfa",
     exact: true,
@@ -1483,17 +1489,29 @@ test("fixed group uses explicit priority sale and lesson, recovers its ACK, and 
     });
   await expect(nextRosterPage).toHaveCount(0);
   await activate(previousRosterPage);
-  await activate(panel.getByRole("button", { name: "Kişileri ara", exact: true }));
-  await panel.locator("#group-person").selectOption(I.self);
+  await activate(panel.getByRole("button", { name: "Üye ekle", exact: true }));
+  await expect(rosterPagination).toHaveCount(0);
+  const add = panel.getByRole("button", { name: "Sabit gruba ekle", exact: true });
+  await expect(add).toBeDisabled();
+  const member = panel.getByRole("radio", { name: /Grup öğrencisi/ });
+  await expect(member).toHaveAccessibleName("Grup öğrencisi 8 hak · Açık borç ₺450");
+  await panel.locator('[data-slot="radio-group-item"]', { hasText: "Grup öğrencisi" }).click();
+  await expect(member).toBeChecked();
+  const effect = panel.getByRole("listitem");
+  await expect(effect.filter({ hasText: "Sabit grup" })).toContainText(
+    "Yalnız bu seansa yer ayrılır. Sonraki haftalar otomatik eklenmez.",
+  );
+  await expect(effect.filter({ hasText: "Hak" })).toContainText("Kullanılabilir hak 8 → 7.");
   await expect(panel.getByRole("group", { name: "Üye sayfaları" })).toHaveCount(0);
   await expect(panel.getByRole("navigation", { name: "Üye sayfaları" })).toHaveCount(0);
-  await panel.locator("#group-sale").selectOption(state.saleId);
-  await expect(panel.locator("#group-session")).toHaveValue(state.session!.id);
   const beforeCapacity = { ...state.session!.capacity };
-  await expect(panel.getByRole("button", { name: "Üye ekle", exact: true })).toBeEnabled();
+  await expect(effect.filter({ hasText: "Kontenjan" })).toContainText(
+    `${beforeCapacity.held + 1} / ${beforeCapacity.total}`,
+  );
+  await expect(add).toBeEnabled();
   expect(state.group.creates).toHaveLength(0);
   state.group.lostReply = true;
-  await activate(panel.getByRole("button", { name: "Üye ekle", exact: true }));
+  await activate(add);
   await expect(
     panel.getByRole("button", { name: "Aynı işlemi tekrar dene", exact: true }),
   ).toBeVisible();
@@ -1525,6 +1543,11 @@ test("fixed group uses explicit priority sale and lesson, recovers its ACK, and 
   expect(
     (await scanAccessibility(page, "fixed-group-priority-recovered-mobile")).violations,
   ).toEqual([]);
+  await activate(panel.getByRole("button", { name: "Üye ekle", exact: true }));
+  await expect(member).toBeDisabled();
+  await expect(member).toHaveAccessibleName(/Zaten bu grupta/);
+  expect((await scanAccessibility(page, "fixed-group-add-mobile")).violations).toEqual([]);
+  await activate(panel.getByRole("button", { name: "Geri", exact: true }));
   await activate(panel.getByRole("button", { name: /Bu dersten çıkar — Grup öğrencisi/ }));
   const cancel = page.getByRole("alertdialog");
   await cancel.locator("#member-state-reason").fill("Kontrollü ders kaydı iptali");
@@ -1534,7 +1557,6 @@ test("fixed group uses explicit priority sale and lesson, recovers its ACK, and 
   expect(state.group.cancels[0]!.reservation_id).not.toBe(I.self);
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect(panel.getByRole("button", { name: /Bu dersten çıkar —/ })).toHaveCount(0);
-  await activate(panel.getByRole("button", { name: "Geri", exact: true }));
 });
 
 test("managed session edits invalidate the old review and apply the newly reviewed capacity", async ({
@@ -2001,18 +2023,18 @@ test("the fixed group of a partnered session needs an explicit leader or followe
   await activate(page.getByText("Sentetik program seansı", { exact: true }));
   const panel = page.getByRole("dialog");
   await activate(panel.getByRole("button", { name: "Üye ekle", exact: true }));
-  await activate(panel.getByRole("button", { name: "Kişileri ara", exact: true }));
-  await panel.locator("#group-person").selectOption(I.self);
-  await panel.locator("#group-sale").selectOption(state.saleId);
-  const add = panel.getByRole("button", { name: "Üye ekle", exact: true });
+  await panel.locator('[data-slot="radio-group-item"]', { hasText: "Grup öğrencisi" }).click();
+  await expect(panel.getByText("Kullanılabilir hak 8 → 7.")).toBeVisible();
+  const add = panel.getByRole("button", { name: "Sabit gruba ekle", exact: true });
   await expect(add).toBeDisabled();
+  await panel.getByLabel("Kategori", { exact: true }).selectOption({ label: "Lider" });
   await expect(panel.getByRole("listitem").filter({ hasText: "Lider kontenjanı" })).toContainText(
-    "2 / 7",
-  );
-  await expect(panel.getByRole("listitem").filter({ hasText: "Takipçi kontenjanı" })).toContainText(
-    "0 / 5",
+    "3 / 7",
   );
   await panel.getByLabel("Kategori", { exact: true }).selectOption({ label: "Takipçi" });
+  await expect(panel.getByRole("listitem").filter({ hasText: "Takipçi kontenjanı" })).toContainText(
+    "1 / 5",
+  );
   await activate(add);
   await expectCompletion(page, "{{name}} sabit gruba eklendi");
   expect(state.group.creates).toHaveLength(1);
@@ -2026,7 +2048,7 @@ test("cancelling shows its effect at once and applies the server preview with on
   state.session!.series = weeklySeries;
   state.roster.push(I.self, I.instructor);
   const token = { id: "019a7b00-0000-7000-8000-000000000095", token: "synthetic-cancel-preview" };
-  const previews: { reason: string; notify_members: boolean }[] = [];
+  const previews: { reason: string; notify_members: boolean; scope?: string }[] = [];
   let waiting = true;
   await page.route("**/functions/v1/backend-v1/session_cancel_preview_v1", async (route) => {
     const request = route.request().postDataJSON();
@@ -2103,6 +2125,7 @@ test("cancelling shows its effect at once and applies the server preview with on
     reason: "Salon kullanılamıyor: Tadilat",
     notify_members: false,
   });
+  expect(previews[0]).not.toHaveProperty("scope");
 
   waiting = false;
   state.session!.state = "planned";
@@ -2114,6 +2137,226 @@ test("cancelling shows its effect at once and applies the server preview with on
   await activate(cancel);
   await expectCompletion(page, "Seans iptal edildi", panel);
   expect(applied).toBe(2);
+});
+
+test("ending a series asks with every affected session listed before cancelling them together", async ({
+  page,
+}) => {
+  const state = await scheduleFixture(page, { withSession: true, managed: true });
+  state.session!.series = weeklySeries;
+  const first = state.session!;
+  const later = {
+    ...first,
+    id: "019a7b00-0000-7000-8000-000000000096",
+    starts_at: "2026-11-23T06:00:00Z",
+    ends_at: "2026-11-23T07:00:00Z",
+  };
+  const token = { id: "019a7b00-0000-7000-8000-000000000095", token: "synthetic-series-preview" };
+  const interval = ({ starts_at, ends_at }: typeof first) => ({ starts_at, ends_at });
+  const previews: Record<string, unknown>[] = [];
+  await page.route("**/functions/v1/backend-v1/session_cancel_preview_v1", async (route) => {
+    const request = route.request().postDataJSON();
+    previews.push(request);
+    const sessions = [first, later];
+    await route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: {
+          ...token,
+          scope_hash: "synthetic-series-scope",
+          expires_at: "2099-01-01T00:00:00Z",
+          dependencies: {
+            versions: sessions.map(({ id, version }) => ({
+              entity: { type: "sessions", id },
+              version,
+            })),
+          },
+          effects: sessions.map(({ id }) => ({
+            entity: { type: "sessions", id },
+            action: "cancel",
+          })),
+          blockers: [],
+          session_cancellation: {
+            scope: request.scope,
+            sessions: sessions.map((session) => ({
+              session_id: session.id,
+              interval: interval(session),
+              reservations: 3,
+              credits_returned: 2,
+            })),
+            skipped_sessions: [
+              {
+                session_id: "019a7b00-0000-7000-8000-000000000097",
+                interval: { starts_at: "2026-11-30T06:00:00Z", ends_at: "2026-11-30T07:00:00Z" },
+                reason: "cancelled",
+              },
+            ],
+            reservations: 6,
+            credits_returned: 4,
+          },
+        },
+      },
+    });
+  });
+  const memberReads: string[] = [];
+  let creditsVisible = false;
+  const seriesMember = (sessionId: string, name: string, n: number, lesson_credit?: object) => ({
+    id: `019a7b00-0000-7000-8000-${sessionId.slice(-6)}${String(n).padStart(6, "0")}`,
+    person_id: `019a7b00-0000-7000-8000-${String(700 + n).padStart(12, "0")}`,
+    person_display_name: name,
+    session_id: sessionId,
+    version: 1,
+    state: "active",
+    mode: "priority",
+    source_summary: creditsVisible
+      ? {
+          status: "available",
+          as_of: "2026-11-16T06:00:00Z",
+          source_sale_id: "019ab7b0-0000-7000-8000-000000000155",
+          product_version_id: "019ab7b0-0000-7000-8000-000000000156",
+          product_name: "Sentetik paket",
+          kind: lesson_credit ? "credits" : "timed",
+          booking_mode: "priority",
+          sale_state: "active",
+          state: "active",
+          start_date: "2026-11-01",
+          end_date: "2026-12-31",
+          timezone: "Europe/Istanbul",
+          available_credits: lesson_credit ? "4" : null,
+          reserved: "4",
+          consumed: "0",
+          sale_version: 1,
+          ...(lesson_credit ? { lesson_credit } : {}),
+        }
+      : { status: "restricted", as_of: "2026-11-16T06:00:00Z" },
+  });
+  await page.route("**/functions/v1/backend-v1/reservation_list_v1", async (route) => {
+    const { session_id, include_source_summary } = route.request().postDataJSON();
+    if (!include_source_summary) return route.fallback();
+    if (creditsVisible) memberReads.push(session_id);
+    await route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: {
+          items: [
+            seriesMember(session_id, "Haklı üye", 1, { state: "reserved", quantity: "2" }),
+            seriesMember(session_id, "Süreli üye", 2),
+            seriesMember(session_id, "Diğer süreli üye", 3),
+          ],
+          next_cursor: null,
+          as_of: "2026-11-16T06:00:00Z",
+        },
+      },
+    });
+  });
+  const applied: unknown[] = [];
+  await page.route("**/functions/v1/backend-v1/session_cancel_apply_v1", async (route) => {
+    applied.push(route.request().postDataJSON().preview);
+    for (const session of [first, later]) {
+      session.state = "cancelled";
+      session.version += 1;
+    }
+    await route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: { primary_id: first.id, changed: [], jobs: [] },
+      },
+    });
+  });
+  const reread: string[] = [];
+  await page.route("**/functions/v1/backend-v1/session_get_v1", async (route) => {
+    const { session_id } = route.request().postDataJSON();
+    if (applied.length) reread.push(session_id);
+    if (session_id !== later.id) return route.fallback();
+    await route.fulfill({ json: { ok: true, trace_id: I.role, data: later } });
+  });
+  await activate(page.getByRole("button", { name: /Sentetik program seansı/ }));
+  const panel = page.getByRole("dialog");
+  await activate(panel.getByRole("button", { name: "Seansı iptal et", exact: true }));
+  const replacement = panel.getByRole("switch", { name: "Telafi seansı planla", exact: true });
+  await expect(replacement).toBeVisible();
+  await panel.getByText("Bu ve sonraki uygun seanslar", { exact: true }).click();
+  await expect(replacement).toHaveCount(0);
+  const effect = panel.locator("section").filter({ hasText: "İptal edince" });
+  await expect(effect).toHaveCount(0);
+  const end = panel.getByRole("button", { name: "Seriyi bu seanstan itibaren bitir", exact: true });
+  await expect(end).toBeDisabled();
+  await panel.getByLabel("Neden", { exact: true }).selectOption("Katılım yetersiz");
+  await activate(end);
+  const ask = page.getByRole("alertdialog", { name: "Seri bu seanstan itibaren bitirilsin mi?" });
+  await expect(ask).toContainText("2 seans iptal edilir. Önceki seanslar kalır.");
+  await expect(ask).toContainText("1 seans zaten iptal");
+  await expect(ask.getByRole("listitem").filter({ hasText: /^16 Kas/ })).toHaveCount(1);
+  await expect(ask.getByRole("listitem").filter({ hasText: /^23 Kas/ })).toHaveCount(1);
+  await expect(ask).toContainText(/zaten iptal: 30 Kas/);
+  await expect(ask).toContainText("6 kayıt");
+  await expect(ask).toContainText("4 hak iade edilir.");
+  expect(memberReads).toEqual([]);
+  const people = ask.getByRole("button", { name: "Kişiler", exact: true });
+  await activate(people);
+  await expect(ask.getByRole("button", { name: "Yeniden dene", exact: true })).toBeVisible();
+  creditsVisible = true;
+  await activate(ask.getByRole("button", { name: "Yeniden dene", exact: true }));
+  const names = (title: string) =>
+    ask
+      .locator("div", { has: page.getByText(title, { exact: true }) })
+      .last()
+      .getByRole("listitem");
+  await expect(names("Hakkı iade edilenler")).toHaveText(["Haklı üye4 hak"]);
+  await expect(names("İade edilecek hakkı olmayanlar")).toHaveText([
+    "Süreli üye2 kayıt",
+    "Diğer süreli üye2 kayıt",
+  ]);
+  await expect(ask.getByRole("button", { name: "Yeniden dene", exact: true })).toHaveCount(0);
+  expect(memberReads.toSorted()).toEqual([first.id, later.id].toSorted());
+  expect((await scanAccessibility(page, "schedule-cancel-series")).violations).toEqual([]);
+  await activate(ask.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(ask).toHaveCount(0);
+  await expect(effect).toHaveCount(0);
+  expect(applied).toHaveLength(0);
+  await activate(end);
+  await expect(ask).toBeVisible();
+  await activate(ask.getByRole("button", { name: "Seriyi bitir", exact: true }));
+  await expectCompletion(page, "Seri bitirildi: 2 seans iptal edildi", panel);
+  expect(applied).toEqual([token]);
+  expect(previews).toHaveLength(2);
+  expect(previews[0]).toMatchObject({ scope: "this_and_future", notify_members: true });
+  expect(reread).toEqual(expect.arrayContaining([first.id, later.id]));
+});
+
+test("unsaved moves are kept or dropped only by an explicit choice", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-11-16T05:59:00Z"));
+  const state = await scheduleFixture(page, {
+    withSession: true,
+    verifiedInstructor: true,
+    managed: true,
+    series: true,
+    dragCase: true,
+  });
+  const card = page.getByRole("button", { name: /Sentetik program seansı/ });
+  const draft = page.getByRole("region", { name: "Kaydedilmemiş değişiklikler" });
+  const ask = page.getByRole("alertdialog", { name: "Taslak değişiklikler bırakılsın mı?" });
+  await card.press("Shift+ArrowDown");
+  await activate(draft.getByRole("button", { name: "Geri al", exact: true }));
+  await expect(ask).toBeVisible();
+  expect((await scanAccessibility(page, "schedule-discard")).violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(ask).toHaveCount(0);
+  await expect(draft).toBeVisible();
+  await page.getByRole("combobox", { name: "Salon", exact: true }).selectOption({ index: 1 });
+  await expect(ask).toBeVisible();
+  await activate(ask.getByRole("button", { name: "Düzenlemeye devam et", exact: true }));
+  await expect(page.getByRole("combobox", { name: "Salon", exact: true })).toHaveValue("");
+  await expect(draft).toBeVisible();
+  await activate(draft.getByRole("button", { name: "Geri al", exact: true }));
+  await activate(ask.getByRole("button", { name: "Taslakları bırak", exact: true }));
+  await expect(draft).toHaveCount(0);
+  await expect(card).toBeVisible();
+  expect(state.previews).toHaveLength(0);
+  expect(state.changes).toHaveLength(0);
 });
 
 test("a newer detail version does not borrow resources from a stale calendar row", async ({

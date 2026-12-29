@@ -22,6 +22,7 @@ export function ScheduleDiscardDialog({
   return (
     <AlertDialog
       isOpen={open}
+      overlayClassName="bg-black/45 supports-backdrop-filter:backdrop-blur-none"
       onOpenChange={(value) => {
         if (!value) onClose();
       }}

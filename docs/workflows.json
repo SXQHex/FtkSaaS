@@ -381,8 +381,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "5b8b73383b0f4b2a880b5ed02f2849f2c6c670756a9ee174f20aad99e2063d51",
-        "reason": "P05 iş aramasının hazır işler bitince yapılması, aboneliğin ilk fatura gününü koruması ve tekrar eden borç indeksinin kaldırılması kaynak ve rehberle karşılaştırıldı."
+        "fingerprint": "cfd0f7ba3c0cc0965d78b2db23c069ed801beeeded8ceedbe29b4e93e48176ab",
+        "reason": "main ile birleştirildi: P05 iş araması, fatura günü ve seri iptali değişiklikleri birlikte incelendi."
       }
     },
     {
