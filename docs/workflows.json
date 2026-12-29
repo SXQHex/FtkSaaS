@@ -381,8 +381,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "601d7ec804da4f59bf5bcea68e96ae78ca121ac0f7fc8373684c0a85ad3cc070",
-        "reason": "Kalite istisnalarına sabit gruba üye eklemenin üç değişen test beklentisi eklendi; ortak istemci protokolü değişmedi."
+        "fingerprint": "486b10f8b7e5bf1f8eacf66b9cd0eb4a59cb290fd3574fe901b4bcfc01c9d4a9",
+        "reason": "Sözleşmeden silinen SQL yardımcısının envanter satırı çıkarıldı ve migration sayısı güncellendi; ortak istemci protokolü değişmedi."
       }
     },
     {
@@ -469,7 +469,8 @@
         "apps/backend/supabase/migrations/20261129013329_extract_operation_organization_authority.sql",
         "apps/backend/supabase/migrations/20261222020000_account_session_location.sql",
         "apps/backend/transports/session-location-gateway.mjs",
-        "apps/backend/supabase/migrations/20261226124021_optional_person_details.sql"
+        "apps/backend/supabase/migrations/20261226124021_optional_person_details.sql",
+        "apps/backend/transports/bounded-text.mjs"
       ],
       "operations": [
         "account_get_v1",
@@ -482,8 +483,8 @@
         "account_signup_check_v1"
       ],
       "review": {
-        "fingerprint": "18b0dacf97d9dd26cd0e7f36e396b9b053c328171f937f5c06c063f009600c06",
-        "reason": "Hesap sahibi isteğe bağlı cinsiyet bilgisini profil yazma ve hesap okumasında yönetir."
+        "fingerprint": "656b8eb9945a3b240f3925fa12b19e58d26fd17611abfc232fde1ba3bc99f1ad",
+        "reason": "Kayıt ve oturum konumu geçitleri gövde sınırını ortak yardımcıdan okur; 64 KiB sınırı ve hata yanıtları aynı kaldı."
       }
     },
     {
@@ -1579,8 +1580,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "b263a00b9dac8b5e0d5216a97d2ae9af2203abf0415faac8810215a5d5247c74",
-        "reason": "Bağlı Stüdyo kabul testine yalnız ileri tarihli platform faturası reddi eklendi; akış davranışı ve anlatımı değişmedi."
+        "fingerprint": "48dbcc5e94330d1f1481ad3cf12d9a3790bddd45201ec80cabd21a1c6b2bbfc6",
+        "reason": "Public başvuru ve takvim geçitleri gövde sınırını ortak yardımcıdan okur; sınırlar, imza ve hata yanıtları aynı kaldı."
       }
     },
     {
@@ -2784,7 +2785,9 @@
         "apps/backend/supabase/migrations/20261201000930_compress_new_report_and_media_payloads.sql",
         "apps/backend/supabase/migrations/20261201001158_seek_receipts_by_operation_identity.sql",
         "apps/backend/supabase/migrations/20261201002612_accelerate_exact_erasure_reference_checks.sql",
-        "apps/backend/supabase/migrations/20261202062637_waitlist_management_outcomes.sql"
+        "apps/backend/supabase/migrations/20261202062637_waitlist_management_outcomes.sql",
+        "apps/backend/scripts/worker-run.mjs",
+        "apps/backend/supabase/migrations/20261229030000_drop_unused_functions.sql"
       ],
       "operations": [
         "seat_offer_issue_v1",
@@ -2799,8 +2802,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "acdc9fe1726664dce7125ab00953f7b5dff8c6a6d66160fb2c0c6526537c39b7",
-        "reason": "Bağlı belge kabul testine bitmiş derslerin yayın önizlemesinden çıkması eklendi; işçi ve bakım davranışı değişmedi."
+        "fingerprint": "6bd61e3b5cff612edfc47d7172f9c4408a7479ed9fe0e7e1e04d99388c58e829",
+        "reason": "Üç işçinin başlatma, döngü ve kapanış kodu worker-run.mjs içinde birleşti; bütün şemalarda çağrısı olmayan SQL yardımcıları silindi. Ortam değişkenleri ve işçi davranışı aynı kaldı."
       }
     }
   ]

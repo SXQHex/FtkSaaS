@@ -1,15 +1,11 @@
 import {newUuidV7} from '../scripts/uuid.mjs';
+import {boundedText} from './bounded-text.mjs';
 import {signPublicRequest} from '../scripts/p04-public-ingress.mjs';
 export const signupPath='/functions/v1/backend-v1/account_signup_check_v1';
 const codes=new Set(['RATE_LIMITED','TEMPORARY_FAILURE','SERVICE_UNAVAILABLE','VALIDATION_FAILED','CLIENT_UPDATE_REQUIRED']);
 const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 const json=(value,status)=>Response.json(value,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}});
 const failure=(code,status)=>json({ok:false,error:{code,retryable:code==='TEMPORARY_FAILURE',trace_id:newUuidV7()}},status);
-async function boundedText(body){
- const reader=body?.getReader();if(!reader)throw Error('EMPTY');const parts=[];let bytes=0;
- for(;;){const {value,done}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>65536){await reader.cancel();throw Error('SIZE');}parts.push(value);}
- return new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(parts));
-}
 // Server-only Vercel adapter: the platform must overwrite the connection header.
 // This module does not mount a frontend route or change any Auth provider config.
 export async function handleAccountSignupCheck(req,env=process.env,fetcher=fetch){
