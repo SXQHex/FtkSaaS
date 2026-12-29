@@ -3244,9 +3244,6 @@
     "searchHint": "Merkezdeki aktif öğrencileri ara.",
     "sale": "Öncelikli satış kaynağı",
     "session": "Oluşmuş ders",
-    "review": "Seçilen dersi ve kaynağı incele",
-    "accepted": "Bu kişi, satış kaynağı ve somut ders için öncelikli rezervasyon oluşturmayı onaylıyorum.",
-    "newAction": "Yeni açık işlem",
     "states": {
       "ready": "",
       "unknown": "Sonuç bilinmiyor. Aynı isteği yeniden dene veya işlem durumunu oku.",
