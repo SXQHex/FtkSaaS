@@ -22,6 +22,7 @@ import {
   type SchedulePanelMode,
   type ScheduleSessionDraft,
 } from "./schedule-session-sheet";
+import { partnerCapacitySchema } from "./schedule-capacity";
 import { ScheduleChangeDialog } from "./schedule-change-dialog";
 import { ScheduleDiscardDialog } from "./schedule-discard-dialog";
 import {
@@ -41,6 +42,7 @@ import {
   scheduleBackendError,
   scheduleSessionDraft,
   scheduleSessionPanel,
+  scheduleImpact,
 } from "./schedule-presentation";
 import {
   singleSessionIntent,
@@ -339,8 +341,13 @@ export function ScheduleContent({
       : [];
   const draftIds = draftRows.map((row) => row.id);
   const reviewedIds = [...new Set([...draftIds, ...previewIds])];
+  const editedId =
+    selected?.session.state === "planned" && ["edit", "instructor", "cancel"].includes(mode)
+      ? selected.session.id
+      : undefined;
+  const countedIds = [...new Set([...reviewedIds, ...(editedId ? [editedId] : [])])];
   const memberReads = useQueries({
-    queries: reviewedIds.map((id) => ({
+    queries: countedIds.map((id) => ({
       queryKey: [...scheduleCacheKeys.draftMembers(scope), id],
       queryFn: ({ client, signal }: { client: typeof queries; signal: AbortSignal }) =>
         readScheduleDraftMembers(scope, id, { client, signal }),
@@ -348,7 +355,7 @@ export function ScheduleContent({
     })),
   });
   const members = new Map(
-    reviewedIds.map((id, index) => [
+    countedIds.map((id, index) => [
       id,
       memberReads[index]?.isSuccess ? memberReads[index].data : undefined,
     ]),
@@ -639,7 +646,19 @@ export function ScheduleContent({
         throw new Error("SCHEDULE_PREVIEW_STALE");
       let next: ScheduleReview;
       if (mode === "cancel")
-        next = await previewScheduleCancel(scope, fresh.session, sessionDraft.reason);
+        next = await previewScheduleCancel(
+          scope,
+          fresh.session,
+          [
+            sessionDraft.reason === t(($) => $.schedule.cancelReasons.other)
+              ? ""
+              : sessionDraft.reason,
+            sessionDraft.note.trim(),
+          ]
+            .filter(Boolean)
+            .join(": "),
+          sessionDraft.notify,
+        );
       else {
         if (!fresh.resources) throw new Error("SCHEDULE_EDITOR_UNAVAILABLE");
         const patch: SessionPatch = {};
@@ -675,11 +694,23 @@ export function ScheduleContent({
               { kind: "room", id: sessionDraft.roomId },
             ];
           }
-          if (canDecide && sessionDraft.capacity !== initialDraft.capacity) {
+          if (
+            canDecide &&
+            (["capacity", "leader", "follower"] as const).some(
+              (key) => sessionDraft[key] !== initialDraft[key],
+            )
+          ) {
             const total = Number(sessionDraft.capacity);
             if (!/^\d+$/.test(sessionDraft.capacity) || !Number.isSafeInteger(total))
               throw new Error("SCHEDULE_INVALID");
-            patch.capacity = { total, categories: fresh.session.capacity.categories ?? null };
+            const { leader, follower } = sessionDraft;
+            patch.capacity = {
+              total,
+              categories:
+                leader || follower
+                  ? partnerCapacitySchema.parse({ leader, follower })
+                  : (fresh.session.capacity.categories ?? null),
+            };
           }
         } else throw new Error("SCHEDULE_INVALID");
         next = await previewScheduleChange(scope, fresh.session, patch, {
@@ -688,10 +719,22 @@ export function ScheduleContent({
           notifyMembers: sessionDraft.notify,
         });
       }
-      if (mounted.current) {
-        setReview(next);
-        setNotice(next.preview.blockers.length ? undefined : t(($) => $.schedule.previewReady));
+      if (!mounted.current) return;
+      setReview(next);
+      if (mode === "cancel") {
+        const { blockers, effects } = next.preview;
+        if (blockers.length) return;
+        // The person confirmed the effect on screen; anything the preview adds needs a new look.
+        const shown =
+          effects.filter(({ entity }) => entity.type === "reservations").length ===
+            members.get(selected.session.id) &&
+          !effects.some(({ entity }) => entity.type === "waitlist_entries");
+        if (!shown) return setNotice(t(($) => $.schedule.cancelChanged));
+        command.reset();
+        await command.start(scheduleApplyIntent(next));
+        return;
       }
+      setNotice(next.preview.blockers.length ? undefined : t(($) => $.schedule.previewReady));
     });
   }
   const failDraftPreview = useEffectEvent(handle);
@@ -908,6 +951,9 @@ export function ScheduleContent({
     selected.session.series?.kind !== "single" &&
     range,
   );
+  const selectedPaired = source.resources.disciplines.find(
+    (item) => item.id === selected?.session.discipline_id,
+  )?.studio?.paired;
   const panel = selected
     ? scheduleSessionPanel(
         selected.session,
@@ -923,12 +969,21 @@ export function ScheduleContent({
         displayTimeZone,
       )
     : undefined;
-  if (panel && review)
-    panel.effects = review.preview.effects.map((item, index) => ({
-      id: String(index),
-      title: t(($) => $.schedule.effects[item.action]),
-      detail: item.reason ?? t(($) => $.schedule.unknown),
-    }));
+  if (panel && editedId && selected && sessionDraft && initialDraft)
+    panel.effects = scheduleImpact(
+      {
+        mode,
+        session: selected.session,
+        draft: sessionDraft,
+        initial: initialDraft,
+        members: members.get(editedId),
+        review: review?.preview,
+        roomName: (id) => rooms.find((room) => room.id === id)?.label,
+        instructorName: teachers.find((x) => x.id === sessionDraft.instructorId)?.label,
+        currentInstructor: panel.currentInstructor,
+      },
+      t,
+    );
   const recovery = ["unknown", "saved-unread", "pending"].includes(command.state) ? (
     <div className="flex flex-wrap gap-2">
       {command.state === "unknown" && (
@@ -1155,6 +1210,14 @@ export function ScheduleContent({
               .join(" · ") || undefined
           }
           error={previewError}
+          partnerLimits={
+            initialDraft?.leader
+              ? "required"
+              : !selected.session.capacity.categories && selectedPaired
+                ? "optional"
+                : undefined
+          }
+          seriesContinues={selected.session.series?.kind === "weekly"}
           canFuture={canDecide && selected.session.series?.kind !== "single"}
           canOperate={canPlan && (canDecide || selected.session.state === "planned")}
           canDecide={canDecide}

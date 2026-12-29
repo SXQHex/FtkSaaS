@@ -520,6 +520,7 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 **Ek kabul koşulları** · [Hedef](../design-reference/index.html#ayarlar) · [Yayın, politika ve yetki testi](../e2e/auth-settings-native.spec.ts)
 
 - [ ] Genel, Rezervasyon, Politikalar, Salonlar, Bildirimler, Şablonlar, Yayın, Ekip, Plan, Organizasyon ve Geçmiş sekmelerini karşılaştır. Stüdyo bilgileri, marka önizlemesi, kurallar, etkin politika sürümleri ve salon sınırı alanlarını doğrula.
+- [ ] **Eşli program şablonu.** Program hazırlık şablonu yalnız erkek ve kadın kontenjanını okuyup yazar. Lider ve takipçi kontenjanı taşıyan şablonu [ayar belgesi](../src/features/settings/settings-document.ts) kabul etmez. Şablonda iki kontenjanı ayrı göster, düzenle ve kaydederken koru.
 - [ ] Bildirim seçenekleri, hatırlatma/sessiz saatler, şablon durumları, yayın bağlantısı ve başvuru onayı ayarlarında form durumlarını, plan sınırlarını, Kaydet/Vazgeç ve yetkili yeniden okumayı test et. [WF03](../../../docs/workflows.md#wf03) · [WF09](../../../docs/workflows.md#wf09) · [WF12](../../../docs/workflows.md#wf12)
 - [ ] Plan ve kullanım göstergeleri, fatura/ödeme, organizasyon ve değişiklik geçmişinde görünen yetkili alanları ve eylemleri doğrula. Ekip için [ortak izinleri](../../../docs/requests.md#xreq-107) ve [sahibin atamasız yetkisini](../../../docs/requests.md#xreq-109) esas al. [WF02](../../../docs/workflows.md#wf02) · [WF13](../../../docs/workflows.md#wf13)
 

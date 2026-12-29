@@ -1,11 +1,17 @@
+import { categoryCount, limitedCategories } from "@/lib/booking-categories";
 import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import { isoWeekdays } from "../../lib/iso-weekdays";
 import type { TFunction } from "i18next";
 import { getTemporal } from "../../lib/temporal";
-import type { SessionView, ResourceRef } from "@ftksaas/api-contracts";
+import type { Preview, ResourceRef, SessionView } from "@ftksaas/api-contracts";
 import type { ScheduleReadItem, readScheduleSources } from "./schedule-read";
 import type { ScheduleEvent } from "./schedule-view";
-import type { ScheduleSessionDraft, ScheduleSessionPanel } from "./schedule-session-sheet";
+import type {
+  ScheduleFact,
+  SchedulePanelMode,
+  ScheduleSessionDraft,
+  ScheduleSessionPanel,
+} from "./schedule-session-sheet";
 
 type Sources = Awaited<ReturnType<typeof readScheduleSources>>;
 export function scheduleEvents(
@@ -86,10 +92,13 @@ export async function scheduleSessionDraft(
     time: start.toPlainTime().toString({ smallestUnit: "second" }),
     duration: String(start.toInstant().until(end).total({ unit: "minute" })),
     capacity: String(session.capacity.total),
+    leader: String(categoryCount(session.capacity.categories, "leader") ?? ""),
+    follower: String(categoryCount(session.capacity.categories, "follower") ?? ""),
     roomId: resources?.find((r) => r.kind === "room")?.id ?? "",
     instructorId: session.assignments.find((item) => item.duty === "instructor")?.person_id ?? "",
     scope: "single",
     reason: "",
+    note: "",
     notify: true,
     replacement: false,
     replacementDate: "",
@@ -166,6 +175,17 @@ export function scheduleSessionPanel(
           }),
         }
       : undefined;
+  const categoryFacts = limitedCategories(session.capacity.categories).map((category) => {
+    const limit = categoryCount(session.capacity.categories, category)!;
+    const held = categoryCount(session.capacity.category_held, category) ?? 0;
+    const free = categoryCount(session.capacity.category_remaining, category) ?? limit - held;
+    return {
+      label: t(($) => $.schedule.capacityCategories[category]),
+      value: t(($) => $.schedule.occupancy, { reserved: held, capacity: limit }),
+      detail:
+        free > 0 ? t(($) => $.schedule.freeSeats, { count: free }) : t(($) => $.schedule.full),
+    };
+  });
   const unknown = t(($) => $.schedule.unknown);
   const discipline =
     sources.resources.disciplines.find((item) => item.id === session.discipline_id)?.name ??
@@ -217,6 +237,7 @@ export function scheduleSessionPanel(
             ? t(($) => $.schedule.freeSeats, { count: session.capacity.remaining })
             : t(($) => $.schedule.full),
         },
+        ...categoryFacts,
         {
           label: t(($) => $.schedule.instructor),
           value: teachers || unknown,
@@ -258,11 +279,178 @@ export function scheduleSessionPanel(
           capacity: session.capacity.total,
         }),
       },
+      ...categoryFacts,
       ...(seriesFact ? [seriesFact] : []),
     ],
     roster: null,
     effects: [],
   };
+}
+
+/** What the open form changes, shown before the preview; the preview then supplies exact counts. */
+export function scheduleImpact(
+  {
+    mode,
+    session,
+    draft,
+    initial,
+    members,
+    review,
+    roomName,
+    instructorName,
+    currentInstructor,
+  }: {
+    mode: SchedulePanelMode;
+    session: SessionView;
+    draft: ScheduleSessionDraft;
+    initial: ScheduleSessionDraft;
+    members?: number;
+    review?: Preview;
+    roomName: (id: string) => string | undefined;
+    instructorName?: string;
+    currentInstructor?: string;
+  },
+  t: TFunction,
+): ScheduleFact[] {
+  const dayFormat = createDisplayDateTimeFormat({
+    timeZone: "UTC",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  const day = (value: string, withDate = true) => {
+    const at = new Date(`${value}T00:00:00Z`);
+    if (Number.isNaN(at.valueOf())) return "—";
+    const parts = dayFormat.formatToParts(at);
+    return (withDate ? ["weekday", "day", "month"] : ["weekday"])
+      .map((part) => parts.find(({ type }) => type === part)?.value)
+      .join(" ");
+  };
+  const date = day(initial.date);
+  const closes = (type: string) =>
+    review?.effects.filter(({ entity }) => entity.type === type).length ?? 0;
+  const notification = (count: number | undefined, detail: string): ScheduleFact => ({
+    label: t(($) => $.schedule.impact.notification),
+    value: !draft.notify
+      ? t(($) => $.schedule.impact.notNotified)
+      : count === undefined
+        ? "—"
+        : t(($) => $.schedule.impact.notified, { count }),
+    detail: draft.notify ? detail : undefined,
+  });
+  if (mode === "cancel") {
+    const reservations = review ? closes("reservations") : members;
+    const waiting = closes("waitlist_entries");
+    return [
+      {
+        label: t(($) => $.schedule.impact.session),
+        value: t(($) => $.schedule.impact.cancelled),
+        detail:
+          session.series?.kind === "weekly"
+            ? t(($) => $.schedule.impact.cancelledSeriesDetail, { date })
+            : t(($) => $.schedule.impact.cancelledDetail, { date }),
+      },
+      {
+        label: t(($) => $.schedule.impact.reservations),
+        value:
+          reservations === undefined
+            ? "—"
+            : t(($) => $.schedule.impact.reservationCount, { count: reservations }),
+        detail: t(($) => $.schedule.impact.reservationsDetail),
+      },
+      ...(waiting
+        ? [
+            {
+              label: t(($) => $.schedule.impact.waitlist),
+              value: t(($) => $.schedule.impact.reservationCount, { count: waiting }),
+              detail: t(($) => $.schedule.impact.waitlistDetail),
+            },
+          ]
+        : []),
+      notification(
+        reservations === undefined ? undefined : reservations + waiting,
+        t(($) => $.schedule.cancelNotificationDescription),
+      ),
+    ];
+  }
+  const future = draft.scope === "this_and_future";
+  if (mode === "instructor")
+    return [
+      {
+        label: t(($) => $.schedule.instructor),
+        value: `${currentInstructor ?? "—"} → ${instructorName ?? "—"}`,
+        detail: future ? t(($) => $.schedule.scopes.this_and_future) : date,
+      },
+      {
+        label: t(($) => $.schedule.impact.availability),
+        value: !review
+          ? t(($) => $.schedule.impact.availabilityPending)
+          : review.blockers.length
+            ? t(($) => $.schedule.impact.availabilityBlocked)
+            : t(($) => $.schedule.impact.availabilityReady),
+      },
+      {
+        label: t(($) => $.schedule.impact.program),
+        value: t(($) => $.schedule.impact.programSame),
+        detail: t(($) => $.schedule.impact.programDetail),
+      },
+      notification(
+        review?.notify_member_count ?? (future ? undefined : members),
+        t(($) => $.schedule.notificationDescription),
+      ),
+    ];
+  if (mode !== "edit") return [];
+  const when = (value: ScheduleSessionDraft) => {
+    const start = new Date(`${value.date}T${value.time}Z`);
+    const end = new Date(start.valueOf() + Number(value.duration) * 60_000);
+    if (Number.isNaN(end.valueOf())) return "—";
+    const time = createDisplayDateTimeFormat({
+      timeZone: "UTC",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    return [
+      `${day(value.date, value.date !== initial.date || value !== draft)} ${time.format(start)} - ${time.format(end)}`,
+      roomName(value.roomId),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  };
+  const moved = (["date", "time", "duration", "roomId"] as const).some(
+    (key) => draft[key] !== initial[key],
+  );
+  return [
+    {
+      label: t(($) => $.schedule.impact.scope),
+      value: !future
+        ? t(($) => $.schedule.impact.oneSession, { date })
+        : review?.sessions
+          ? t(($) => $.schedule.impact.futureSessions, { count: review.sessions.length })
+          : t(($) => $.schedule.scopes.this_and_future),
+      detail:
+        session.series?.kind === "single"
+          ? undefined
+          : t(($) => $.schedule.scopeHints.edit[draft.scope]),
+    },
+    {
+      label: t(($) => $.schedule.impact.newTime),
+      value: when(draft),
+      detail: moved
+        ? t(($) => $.schedule.impact.previous, { value: when(initial) })
+        : t(($) => $.schedule.impact.unchanged),
+    },
+    {
+      label: t(($) => $.schedule.impact.members),
+      value:
+        members === undefined
+          ? "—"
+          : t(($) => $.schedule.impact.memberReservations, { count: members }),
+      detail: future
+        ? t(($) => $.schedule.impact.membersMoveFuture)
+        : t(($) => $.schedule.impact.membersMove),
+    },
+  ];
 }
 
 /** Safe native blocker codes reuse the same translated errors as rejected commands. */

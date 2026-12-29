@@ -155,6 +155,40 @@ test("failed upper session read preserves acknowledged booking recovery without 
   expect(state.writes).toHaveLength(1);
   await expect(page.getByRole("heading", { name: "Sentetik seans", exact: true })).toBeVisible();
 });
+test("a partnered session books only an explicit leader or follower place and lists it", async ({
+  page,
+}) => {
+  const state = await booking(page, {
+    capacity: {
+      categories: { leader: 6, follower: 6 },
+      category_held: { leader: 0, follower: 0 },
+      category_remaining: { leader: 6, follower: 6 },
+    },
+  });
+  const category = state.panel.getByLabel("Kategori", { exact: true });
+  await expect(category.locator("option")).toHaveText(["Kategori seç", "Lider", "Takipçi"]);
+  await activate(
+    state.panel.getByRole("checkbox", {
+      name: "Seçili kişi, ders ve hak kaynağını kontrol ettim.",
+      exact: true,
+    }),
+    "Space",
+  );
+  await expect(
+    state.panel.getByRole("button", { name: "Rezervasyon oluştur", exact: true }),
+  ).toBeDisabled();
+  await category.selectOption("follower");
+  await approveBooking(state.panel);
+  await expectCompletion(page, "Rezervasyon oluşturuldu", state.panel);
+  expect(state.writes).toHaveLength(1);
+  expect(state.writes[0]!.request).toMatchObject({ booking_category: "follower" });
+  // The list must accept the partnered category it just wrote.
+  await expect(
+    page
+      .getByRole("grid", { name: "Katılımcılar", exact: true })
+      .getByText("Örnek öğrenci", { exact: true }),
+  ).toBeVisible();
+});
 test("native attendance uses reservation versions then closes and corrects through explicit preview approval", async ({
   page,
 }) => {
@@ -359,7 +393,10 @@ for (const [action, trigger, heading] of [
     await expect(page).toHaveURL(new RegExp(`schedule\\?session=${S.session}&action=${action}$`));
     const panel = page.getByRole("dialog");
     await expect(panel.getByRole("heading", { name: heading, exact: true })).toBeVisible();
-    await expect(panel.getByRole("button", { name: "Etkiyi önizle", exact: true })).toBeVisible();
+    if (action === "cancel")
+      await expect(panel.getByRole("button", { name: trigger, exact: true })).toBeDisabled();
+    else
+      await expect(panel.getByRole("button", { name: "Etkiyi önizle", exact: true })).toBeVisible();
     if (action === "edit") {
       const weekday = panel.getByLabel("Gün", { exact: true });
       await expect(weekday).toBeVisible();

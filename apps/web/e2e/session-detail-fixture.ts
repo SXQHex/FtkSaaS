@@ -43,6 +43,7 @@ export async function mockSessionDetail(
     /** With `centerManager`: the same person also manages the organization. */
     orgManager?: boolean;
     now?: Date;
+    capacity?: Partial<SessionView["capacity"]>;
     origins?: Parameters<typeof mockStudio>[1];
     source?: { session: SessionView; attendance: AttendanceView; reservation: ReservationView };
   } = {},
@@ -81,6 +82,7 @@ export async function mockSessionDetail(
       category_held: null,
       category_remaining: null,
       room_capacity: 20,
+      ...options.capacity,
     },
   };
   let reservation: ReservationView | undefined =

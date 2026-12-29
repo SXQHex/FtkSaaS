@@ -46,9 +46,12 @@ type ValidatedField =
   | "time"
   | "duration"
   | "capacity"
+  | "leader"
+  | "follower"
   | "roomId"
   | "instructorId"
   | "reason"
+  | "note"
   | "offset"
   | "replacementDate"
   | "replacementTime"
@@ -68,10 +71,13 @@ export interface ScheduleSessionDraft {
   time: string;
   duration: string;
   capacity: string;
+  leader: string;
+  follower: string;
   roomId: string;
   instructorId: string;
   scope: "single" | "this_and_future";
   reason: string;
+  note: string;
   notify: boolean;
   replacement: boolean;
   replacementDate: string;
@@ -82,16 +88,48 @@ export interface ScheduleSessionDraft {
   selectedPeople: string[];
   addPersonId: string;
 }
+export interface ScheduleFact {
+  label: string;
+  value: string;
+  detail?: string;
+}
 export interface ScheduleSessionPanel {
   title: string;
   subtitle: string;
   badges: string[];
   currentInstructor?: string;
   scopeHint?: string;
-  facts: { label: string; value: string; detail?: string }[];
+  facts: ScheduleFact[];
   roster: { id: string; name: string; detail: string }[] | null;
-  effects: { id: string; title: string; detail: string }[];
+  effects: ScheduleFact[];
 }
+function FactList({ facts }: { facts: ScheduleFact[] }) {
+  return (
+    <ItemGroup className="gap-0 overflow-hidden rounded-[0.625rem] border">
+      {facts.map((fact) => (
+        <Item
+          key={fact.label}
+          role="listitem"
+          size="sm"
+          className="rounded-none border-0 border-t border-border px-3 py-2.5 first:border-t-0"
+        >
+          <ItemContent className="gap-0.5 leading-tight">
+            <div className="flex justify-between gap-3">
+              <span>{fact.label}</span>
+              <span className="text-end font-semibold tabular-nums">{fact.value}</span>
+            </div>
+            {fact.detail && (
+              <ItemDescription size="sm" className="leading-tight">
+                {fact.detail}
+              </ItemDescription>
+            )}
+          </ItemContent>
+        </Item>
+      ))}
+    </ItemGroup>
+  );
+}
+
 export function ScheduleSessionSheet({
   open,
   mode,
@@ -109,6 +147,8 @@ export function ScheduleSessionSheet({
   notice,
   error,
   canFuture = false,
+  seriesContinues = false,
+  partnerLimits,
   canEdit = true,
   onClose,
   onMode,
@@ -149,6 +189,10 @@ export function ScheduleSessionSheet({
   notice?: string;
   error?: string;
   canFuture?: boolean;
+  /** A partnered class keeps leader and follower limits; "required" once the session has them. */
+  partnerLimits?: "optional" | "required";
+  /** Cancelling one session leaves its verified weekly series running. */
+  seriesContinues?: boolean;
   canEdit?: boolean;
   onClose: () => void;
   onMode?: (mode: SchedulePanelMode) => void;
@@ -178,6 +222,7 @@ export function ScheduleSessionSheet({
     mode,
     cancelled,
     offsetChoices.map(({ id }) => id),
+    partnerLimits === "required",
     t,
   );
   const form = useForm({
@@ -212,7 +257,8 @@ export function ScheduleSessionSheet({
     onDraft?.(next);
   };
   const compactFacts = past || upcoming;
-  const canChooseNotification = mode === "edit" || mode === "instructor";
+  const cancelling = mode === "cancel" && !cancelled;
+  const canChooseNotification = mode === "edit" || mode === "instructor" || cancelling;
   const fieldsDisabled = locked || !onDraft;
 
   const validatedField = (
@@ -260,21 +306,68 @@ export function ScheduleSessionSheet({
       ))}
     </Field>
   );
+  const cancelReasonFields = (
+    <>
+      <Field>
+        <div className="flex items-baseline justify-between gap-2">
+          <FieldLabel htmlFor="schedule-cancel-reason">
+            {t(($) => $.schedule.cancelReason)}
+          </FieldLabel>
+          <span id="schedule-cancel-reason-hint" className="text-xs text-muted-foreground">
+            {t(($) => $.schedule.cancelReasonRequired)}
+          </span>
+        </div>
+        {validatedField("reason", (props) => (
+          <NativeSelect
+            {...props}
+            id="schedule-cancel-reason"
+            name="reason"
+            required
+            disabled={fieldsDisabled}
+            onChange={(event) => set("reason", event.target.value)}
+          >
+            <NativeSelectOption value="">
+              {t(($) => $.schedule.cancelReasonChoose)}
+            </NativeSelectOption>
+            {(["instructor", "room", "attendance", "other"] as const).map((reason) => (
+              <NativeSelectOption key={reason} value={t(($) => $.schedule.cancelReasons[reason])}>
+                {t(($) => $.schedule.cancelReasons[reason])}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        ))}
+      </Field>
+      <Field>
+        <div className="flex items-baseline justify-between gap-2">
+          <FieldLabel htmlFor="schedule-session-reason">
+            {t(($) => $.schedule.cancelNote)}
+          </FieldLabel>
+          <span className="text-xs text-muted-foreground">
+            {draft.reason === t(($) => $.schedule.cancelReasons.other)
+              ? t(($) => $.schedule.cancelReasonRequired)
+              : t(($) => $.schedule.cancelNoteOptional)}
+          </span>
+        </div>
+        {validatedField("note", (props) => (
+          <Textarea
+            {...props}
+            id="schedule-session-reason"
+            name="note"
+            rows={2}
+            disabled={fieldsDisabled}
+            onChange={(event) => set("note", event.target.value)}
+            className="max-h-48 min-h-14 resize-y! rounded-md border-input! bg-transparent!"
+          />
+        ))}
+      </Field>
+    </>
+  );
   const effects = panel.effects.length > 0 && (
     <section className="flex flex-col gap-2">
       <h3 className="text-sm font-medium">
         {mode === "cancel" ? t(($) => $.schedule.cancellationEffect) : t(($) => $.schedule.effect)}
       </h3>
-      <ItemGroup>
-        {panel.effects.map((effect) => (
-          <Item key={effect.id} role="listitem" size="sm" variant="outline">
-            <ItemContent>
-              <ItemTitle>{effect.title}</ItemTitle>
-              <ItemDescription>{effect.detail}</ItemDescription>
-            </ItemContent>
-          </Item>
-        ))}
-      </ItemGroup>
+      <FactList facts={panel.effects} />
     </section>
   );
   return (
@@ -315,44 +408,20 @@ export function ScheduleSessionSheet({
                 </Badge>
               ))}
             </div>
-            <ItemGroup
-              className={compactFacts ? "gap-0 overflow-hidden rounded-[0.625rem] border" : "gap-0"}
-            >
-              {panel.facts.map((fact, index) => (
-                <Item
-                  key={index}
-                  role="listitem"
-                  size="sm"
-                  variant={compactFacts ? "default" : "outline"}
-                  className={
-                    compactFacts
-                      ? "rounded-none border-0 border-t border-border px-3 py-2.5 first:border-t-0"
-                      : undefined
-                  }
-                >
-                  <ItemContent className={compactFacts ? "gap-0.5 leading-tight" : undefined}>
-                    {compactFacts ? (
-                      <>
-                        <div className="flex justify-between gap-3">
-                          <span>{fact.label}</span>
-                          <span className="text-end font-semibold tabular-nums">{fact.value}</span>
-                        </div>
-                        {fact.detail && (
-                          <ItemDescription size="sm" className="leading-tight">
-                            {fact.detail}
-                          </ItemDescription>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        <ItemDescription>{fact.label}</ItemDescription>
-                        <ItemTitle>{fact.value}</ItemTitle>
-                      </>
-                    )}
-                  </ItemContent>
-                </Item>
-              ))}
-            </ItemGroup>
+            {compactFacts ? (
+              <FactList facts={panel.facts} />
+            ) : (
+              <ItemGroup className="gap-0">
+                {panel.facts.map((fact) => (
+                  <Item key={fact.label} role="listitem" size="sm" variant="outline">
+                    <ItemContent>
+                      <ItemDescription>{fact.label}</ItemDescription>
+                      <ItemTitle>{fact.value}</ItemTitle>
+                    </ItemContent>
+                  </Item>
+                ))}
+              </ItemGroup>
+            )}
             {past && (
               <p className="mt-2 text-xs text-muted-foreground">
                 {cancelled
@@ -490,6 +559,27 @@ export function ScheduleSessionSheet({
                       ))}
                     </Field>
                   )}
+                  {canDecide &&
+                    partnerLimits &&
+                    (["leader", "follower"] as const).map((category) => (
+                      <Field key={category}>
+                        <FieldLabel htmlFor={`schedule-session-${category}`}>
+                          {t(($) => $.schedule.capacityCategories[category])}
+                        </FieldLabel>
+                        {validatedField(category, (props) => (
+                          <Input
+                            {...props}
+                            id={`schedule-session-${category}`}
+                            name={category}
+                            type="number"
+                            min={0}
+                            required={partnerLimits === "required"}
+                            disabled={fieldsDisabled}
+                            onChange={(event) => set(category, event.target.value)}
+                          />
+                        ))}
+                      </Field>
+                    ))}
                   <Field className="min-[380px]:col-span-2">
                     <FieldLabel htmlFor="schedule-session-room">
                       {t(($) => $.schedule.room)}
@@ -577,7 +667,8 @@ export function ScheduleSessionSheet({
                   )}
                 </Field>
               )}
-              {(mode === "instructor" || mode === "cancel") && reasonField}
+              {(mode === "instructor" || (mode === "cancel" && cancelled)) && reasonField}
+              {cancelling && cancelReasonFields}
               {canFuture && (mode === "edit" || mode === "instructor") && (
                 <FieldSet>
                   <FieldLegend variant="label">{t(($) => $.schedule.changeScope)}</FieldLegend>
@@ -623,11 +714,15 @@ export function ScheduleSessionSheet({
                   </RadioGroup>
                 </FieldSet>
               )}
-              {mode === "cancel" && (
+              {cancelling && seriesContinues && (
                 <FieldSet>
                   <FieldLegend variant="label">{t(($) => $.schedule.cancelScope)}</FieldLegend>
-                  <p className="text-sm">{t(($) => $.schedule.scopes.single)}</p>
-                  <FieldDescription>{t(($) => $.schedule.cancelSingleHint)}</FieldDescription>
+                  <div className="rounded-lg border border-foreground px-3 py-2">
+                    <p className="text-sm font-medium">{t(($) => $.schedule.scopes.single)}</p>
+                    <FieldDescription variant="hint">
+                      {t(($) => $.schedule.cancelSingleHint)}
+                    </FieldDescription>
+                  </div>
                 </FieldSet>
               )}
               {mode === "roster" && (
@@ -796,7 +891,7 @@ export function ScheduleSessionSheet({
                   )}
                 </>
               )}
-              {effects}
+              {!cancelling && effects}
               {canChooseNotification && (
                 <Field orientation="horizontal">
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -807,7 +902,9 @@ export function ScheduleSessionSheet({
                       {t(($) => $.schedule.notify)}
                     </FieldLabel>
                     <FieldDescription id="schedule-session-notify-description">
-                      {t(($) => $.schedule.notificationDescription)}
+                      {cancelling
+                        ? t(($) => $.schedule.cancelNotificationDescription)
+                        : t(($) => $.schedule.notificationDescription)}
                     </FieldDescription>
                   </div>
                   <Switch
@@ -821,6 +918,7 @@ export function ScheduleSessionSheet({
                   />
                 </Field>
               )}
+              {cancelling && effects}
             </FieldGroup>
           </form>
         )}
@@ -926,7 +1024,18 @@ export function ScheduleSessionSheet({
               const disabled = locked || !canSubmit || isSubmitting;
               return (
                 <>
-                  {onReplacement ? (
+                  {cancelling ? (
+                    <PendingButton
+                      type={onApply ? "button" : "submit"}
+                      form="schedule-session"
+                      variant="destructive"
+                      pending={submitting || applying}
+                      onPress={onApply}
+                      isDisabled={disabled || (!onApply && !onPreview)}
+                    >
+                      {t(($) => $.schedule.panelTitles.cancel)}
+                    </PendingButton>
+                  ) : onReplacement ? (
                     <PendingButton
                       type="submit"
                       form="schedule-session"
@@ -945,13 +1054,8 @@ export function ScheduleSessionSheet({
                       {t(($) => $.schedule.previewEffect)}
                     </PendingButton>
                   )}
-                  {onApply && (
-                    <PendingButton
-                      pending={applying}
-                      onPress={onApply}
-                      variant={mode === "cancel" ? "destructive" : "default"}
-                      isDisabled={disabled}
-                    >
+                  {onApply && !cancelling && (
+                    <PendingButton pending={applying} onPress={onApply} isDisabled={disabled}>
                       {t(($) => $.schedule.apply)}
                     </PendingButton>
                   )}

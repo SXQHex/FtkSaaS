@@ -212,12 +212,14 @@ export async function previewScheduleChange(
     sessionId: session.id,
     sourceVersion: session.version,
     notifyMembers: change.notifyMembers,
+    partnerCapacity: partnerLimits(patch.capacity),
   };
 }
 export async function previewScheduleCancel(
   scope: ClientScope,
   session: SessionView,
   reason: string,
+  notifyMembers: boolean,
 ): Promise<ScheduleReview> {
   if (!reason.trim()) throw new Error("SCHEDULE_INVALID");
   const backend = await scopedBackend(scope);
@@ -225,6 +227,7 @@ export async function previewScheduleCancel(
     ...common(scope),
     session_id: session.id,
     reason: reason.trim(),
+    notify_members: notifyMembers,
   });
   validateSessionDependency(preview, session);
   if (

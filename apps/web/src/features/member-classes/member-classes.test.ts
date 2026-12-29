@@ -184,6 +184,25 @@ it("allows category waitlist only for its actually full native category", async 
   ).toMatchObject({ value: { category: "male" } });
 });
 
+it("reads leader and follower limits and waits only for the full one", async () => {
+  const partnered = {
+    ...row,
+    capacity: {
+      ...row.capacity,
+      categories: { leader: 3, follower: 7 },
+      category_remaining: { leader: 0, follower: 5 },
+      category_held: { leader: 3, follower: 2 },
+    },
+  };
+  call.mockResolvedValue({ items: [partnered], next_cursor: null });
+  expect(
+    await memberClassIntent(scope, id(5), partnered, "join", { ...draft, category: "leader" }),
+  ).toMatchObject({ value: { category: "leader" } });
+  await expect(
+    memberClassIntent(scope, id(5), partnered, "join", { ...draft, category: "follower" }),
+  ).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
+});
+
 it("formats week labels in Turkish and English without moving local week boundaries", async () => {
   const now = "2026-12-31T12:00:00Z";
   const turkish = await memberClassWeek("Europe/Istanbul", now, 0, "tr-TR");

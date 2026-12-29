@@ -115,6 +115,8 @@ async function scheduleFixture(
   const saleId = "019a7b00-0000-7000-8000-000000000086",
     reservationId = "019a7b00-0000-7000-8000-000000000087";
   const groupKeys = new Set<string>();
+  /** People holding an active seat, for panels that count them. */
+  const roster: string[] = [];
   const changes: Record<string, unknown>[] = [];
   const previews: RequestSessionChangePreview[] = [];
   let reviewed: { id: string; token: string; sessions: SchedulePreviewItem[] } | undefined;
@@ -186,6 +188,10 @@ async function scheduleFixture(
         target.assignments = structuredClone(item.assignments);
         target.capacity.total = item.capacity.total;
         target.capacity.remaining = item.capacity.total - target.capacity.held;
+        if (item.capacity.categories) {
+          target.capacity.categories = item.capacity.categories;
+          target.capacity.category_remaining = item.capacity.categories;
+        }
       }
       return send({ primary_id: session!.id, changed: [], jobs: [] });
     }
@@ -413,6 +419,19 @@ async function scheduleFixture(
         as_of: "2026-11-16T06:00:00Z",
       });
     }
+    if (operation === "reservation_list_v1" && roster.length)
+      return send({
+        items: roster.map((id) => ({
+          id,
+          person_id: id,
+          session_id: session!.id,
+          version: 1,
+          state: "active",
+          mode: "flexible",
+        })),
+        next_cursor: null,
+        as_of: new Date().toISOString(),
+      });
     if (managed && operation === "reservation_list_v1")
       return send({
         items: group.effects
@@ -606,6 +625,7 @@ async function scheduleFixture(
     writes,
     reads,
     fixture,
+    roster,
     group,
     changes,
     previews,
@@ -1674,6 +1694,7 @@ test("a blocked cancellation explains its reason inside the active session sheet
   page,
 }) => {
   const state = await scheduleFixture(page, { withSession: true });
+  state.roster.push(I.self);
   await page.route("**/functions/v1/backend-v1/session_cancel_preview_v1", async (route) => {
     const request = route.request().postDataJSON();
     expect(request.reason).toBe("Sentetik iptal gerekçesi");
@@ -1698,13 +1719,183 @@ test("a blocked cancellation explains its reason inside the active session sheet
   await activate(page.getByText("Sentetik program seansı", { exact: true }));
   const panel = page.getByRole("dialog");
   await activate(panel.getByRole("button", { name: "Seansı iptal et", exact: true }));
+  const cancel = panel.getByRole("button", { name: "Seansı iptal et", exact: true });
+  await panel.getByLabel("Neden", { exact: true }).selectOption("Diğer");
+  await expect(cancel).toBeDisabled();
   await panel.locator("#schedule-session-reason").fill("Sentetik iptal gerekçesi");
-  await activate(panel.getByRole("button", { name: "Etkiyi önizle", exact: true }));
+  await activate(cancel);
   await expect(panel.getByRole("alert")).toHaveText(
     "Mevcut rezervasyonlar bu değişikliği engelliyor. Güncel etkiyi incele.",
   );
   await expect(panel.getByRole("button", { name: "Onayla ve uygula", exact: true })).toHaveCount(0);
   expect(state.writes).toEqual([]);
+});
+
+test("a partnered session shows and edits separate leader and follower limits", async ({
+  page,
+}) => {
+  const state = await scheduleFixture(page, { withSession: true, managed: true });
+  Object.assign(state.session!.capacity, {
+    categories: { leader: 7, follower: 5 },
+    category_held: { leader: 2, follower: 0 },
+    category_remaining: { leader: 5, follower: 5 },
+  });
+  await page.reload();
+  await activate(page.getByText("Sentetik program seansı", { exact: true }));
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByText("2 / 7", { exact: true })).toBeVisible();
+  await expect(panel.getByText("0 / 5", { exact: true })).toBeVisible();
+  await activate(panel.getByRole("button", { name: "Seansı düzenle", exact: true }));
+  const leader = panel.getByLabel(common.schedule.capacityCategories.leader, { exact: true });
+  const follower = panel.getByLabel(common.schedule.capacityCategories.follower, { exact: true });
+  await expect(leader).toHaveValue("7");
+  await expect(follower).toHaveValue("5");
+  await follower.fill("");
+  await follower.blur();
+  await expect(follower).toHaveAccessibleDescription(common.schedule.categoryCapacityInvalid);
+  await panel.locator("#schedule-session-reason").fill("Takipçi yeri artıyor");
+  const preview = panel.getByRole("button", { name: "Etkiyi önizle", exact: true });
+  await expect(preview).toBeDisabled();
+  await follower.fill("6");
+  await activate(preview);
+  await activate(panel.getByRole("button", { name: "Onayla ve uygula", exact: true }));
+  await expectCompletion(page, "Yalnız {{date}} seansı değişti", panel);
+  expect(state.previews).toHaveLength(1);
+  expect(state.previews[0]!.patch).toEqual({
+    capacity: { total: state.session!.capacity.total, categories: { leader: 7, follower: 6 } },
+  });
+});
+
+test("the fixed group of a partnered session needs an explicit leader or follower place", async ({
+  page,
+}) => {
+  const state = await scheduleFixture(page, { withSession: true, managed: true });
+  Object.assign(state.session!.capacity, {
+    categories: { leader: 7, follower: 5 },
+    category_held: { leader: 2, follower: 0 },
+    category_remaining: { leader: 5, follower: 5 },
+  });
+  await page.reload();
+  await activate(page.getByText("Sentetik program seansı", { exact: true }));
+  const panel = page.getByRole("dialog");
+  await activate(panel.getByRole("button", { name: "Üye ekle", exact: true }));
+  await activate(panel.getByRole("button", { name: "Kişileri ara", exact: true }));
+  await panel.locator("#group-person").selectOption(I.self);
+  await panel.locator("#group-sale").selectOption(state.saleId);
+  await expect(panel.getByLabel("Kategori", { exact: true })).toHaveCount(0);
+  await panel.locator("#group-session").selectOption(state.session!.id);
+  const review = panel.getByRole("button", {
+    name: "Seçilen dersi ve kaynağı incele",
+    exact: true,
+  });
+  await expect(review).toBeDisabled();
+  await panel.getByLabel("Kategori", { exact: true }).selectOption({ label: "Takipçi" });
+  await activate(review);
+  await activate(
+    panel.getByRole("checkbox", { name: /Bu kişi, satış kaynağı ve somut ders/ }),
+    "Space",
+  );
+  await activate(panel.getByRole("button", { name: "Üye ekle", exact: true }));
+  await expectCompletion(page, "{{name}} sabit gruba eklendi");
+  expect(state.group.creates).toHaveLength(1);
+  expect(state.group.creates[0]).toMatchObject({ booking_category: "follower" });
+});
+
+test("cancelling shows its effect at once and applies the server preview with one press", async ({
+  page,
+}) => {
+  const state = await scheduleFixture(page, { withSession: true, managed: true });
+  state.session!.series = weeklySeries;
+  state.roster.push(I.self, I.instructor);
+  const token = { id: "019a7b00-0000-7000-8000-000000000095", token: "synthetic-cancel-preview" };
+  const previews: { reason: string; notify_members: boolean }[] = [];
+  let waiting = true;
+  await page.route("**/functions/v1/backend-v1/session_cancel_preview_v1", async (route) => {
+    const request = route.request().postDataJSON();
+    previews.push(request);
+    const effect = (type: string, id: string, action: string) => ({ entity: { type, id }, action });
+    await route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: {
+          ...token,
+          scope_hash: "synthetic-cancel-scope",
+          expires_at: "2099-01-01T00:00:00Z",
+          dependencies: {
+            versions: [
+              {
+                entity: { type: "sessions", id: request.session_id },
+                version: state.session!.version,
+              },
+            ],
+          },
+          effects: [
+            effect("sessions", request.session_id, "cancel"),
+            effect("reservations", I.self, "cancel"),
+            effect("reservations", I.instructor, "cancel"),
+            ...(waiting ? [effect("waitlist_entries", I.room, "close")] : []),
+          ],
+          blockers: [],
+        },
+      },
+    });
+  });
+  let applied = 0;
+  await page.route("**/functions/v1/backend-v1/session_cancel_apply_v1", async (route) => {
+    expect(route.request().postDataJSON().preview).toEqual(token);
+    applied += 1;
+    state.session!.state = "cancelled";
+    state.session!.version += 1;
+    await route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: { primary_id: state.session!.id, changed: [], jobs: [] },
+      },
+    });
+  });
+  await activate(page.getByRole("button", { name: /Sentetik program seansı/ }));
+  const panel = page.getByRole("dialog");
+  await activate(panel.getByRole("button", { name: "Seansı iptal et", exact: true }));
+  const effect = panel.locator("section").filter({ hasText: "İptal edince" });
+  await expect(effect).toContainText("Pzt 16 Kas seansı programda üstü çizili kalır.");
+  await expect(effect).toContainText("2 kayıt");
+  await expect(effect).toContainText("2 üyeye bildirim");
+  await expect(effect).not.toContainText("Bekleme listesi");
+  expect((await scanAccessibility(page, "schedule-cancel")).violations).toEqual([]);
+
+  await activate(
+    panel.getByRole("switch", { name: "Üyelere bildirim gönder", exact: true }),
+    "Space",
+  );
+  await expect(effect).toContainText("Gönderilmez");
+  await panel.getByLabel("Neden", { exact: true }).selectOption("Salon kullanılamıyor");
+  await panel.getByLabel("Not", { exact: true }).fill("Tadilat");
+  const cancel = panel.getByRole("button", { name: "Seansı iptal et", exact: true });
+  await activate(cancel);
+  // The preview adds a waiting member the panel did not show, so nothing is written yet.
+  await expect(effect).toContainText("Bekleme listesi");
+  expect(applied).toBe(0);
+  await activate(cancel);
+  await expectCompletion(page, "Seans iptal edildi", panel);
+  expect(applied).toBe(1);
+  expect(previews).toHaveLength(1);
+  expect(previews[0]).toMatchObject({
+    reason: "Salon kullanılamıyor: Tadilat",
+    notify_members: false,
+  });
+
+  waiting = false;
+  state.session!.state = "planned";
+  await page.reload();
+  await activate(page.getByRole("button", { name: /Sentetik program seansı/ }));
+  await activate(panel.getByRole("button", { name: "Seansı iptal et", exact: true }));
+  await expect(effect).toContainText("2 kayıt");
+  await panel.getByLabel("Neden", { exact: true }).selectOption("Katılım yetersiz");
+  await activate(cancel);
+  await expectCompletion(page, "Seans iptal edildi", panel);
+  expect(applied).toBe(2);
 });
 
 test("a newer detail version does not borrow resources from a stale calendar row", async ({
