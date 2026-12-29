@@ -425,6 +425,17 @@ export function scheduleImpact(
     if (draft.scope === "this_and_future") {
       const series = review?.session_cancellation;
       const skipped = series?.skipped_sessions ?? [];
+      const when = createDisplayDateTimeFormat({
+        timeZone: timezone,
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      const startsAt = (row: { interval: Interval }) =>
+        when.format(new Date(row.interval.starts_at));
       return [
         {
           label: t(($) => $.schedule.impact.series),
@@ -432,22 +443,23 @@ export function scheduleImpact(
           detail: series
             ? t(($) => $.schedule.impact.seriesSessions, { count: series.sessions.length })
             : t(($) => $.schedule.impact.seriesPending),
+          items: series?.sessions.map(startsAt),
         },
         ...(skipped.length
           ? [
               {
                 label: t(($) => $.schedule.impact.skipped),
                 value: t(($) => $.schedule.impact.futureSessions, { count: skipped.length }),
-                detail: (["cancelled", "attendance_closed", "started"] as const)
-                  .map((reason) => ({
-                    reason,
-                    count: skipped.filter((row) => row.reason === reason).length,
-                  }))
-                  .filter(({ count }) => count)
-                  .map(({ reason, count }) =>
-                    t(($) => $.schedule.impact.skippedReasons[reason], { count }),
-                  )
-                  .join(", "),
+                items: (["cancelled", "attendance_closed", "started"] as const).flatMap(
+                  (reason) => {
+                    const rows = skipped.filter((row) => row.reason === reason);
+                    return rows.length
+                      ? [
+                          `${t(($) => $.schedule.impact.skippedReasons[reason], { count: rows.length })}: ${rows.map(startsAt).join(", ")}`,
+                        ]
+                      : [];
+                  },
+                ),
               },
             ]
           : []),

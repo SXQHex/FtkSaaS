@@ -2236,6 +2236,9 @@ test("ending a series shows every affected session before one approval cancels t
   await activate(end);
   await expect(effect).toContainText("2 seans iptal edilir. Önceki seanslar kalır.");
   await expect(effect).toContainText("1 seans zaten iptal");
+  await expect(effect.getByRole("listitem").filter({ hasText: /^16 Kas/ })).toHaveCount(1);
+  await expect(effect.getByRole("listitem").filter({ hasText: /^23 Kas/ })).toHaveCount(1);
+  await expect(effect).toContainText(/zaten iptal: 30 Kas/);
   await expect(effect).toContainText("6 kayıt");
   await expect(effect).toContainText("4 hak iade edilir.");
   await expect(panel.getByRole("status")).toContainText("Sonuçları inceleyip ayrıca onayla.");

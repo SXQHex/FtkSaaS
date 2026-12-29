@@ -91,6 +91,7 @@ export interface ScheduleFact {
   label: string;
   value: string;
   detail?: string;
+  items?: string[];
   /** Set when the value could not be read. */
   onRetry?: () => void;
   quiet?: boolean;
@@ -132,6 +133,13 @@ export function FactList({ facts }: { facts: ScheduleFact[] }) {
               <ItemDescription size="sm" className="leading-tight">
                 {fact.detail}
               </ItemDescription>
+            )}
+            {fact.items && (
+              <ul className="mt-1 grid gap-0.5 text-xs text-muted-foreground tabular-nums">
+                {fact.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
             )}
           </ItemContent>
         </Item>
