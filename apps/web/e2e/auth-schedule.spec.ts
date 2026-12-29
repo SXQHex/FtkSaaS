@@ -681,7 +681,10 @@ test("opening an upcoming session reads its detail and edit projection in one re
   await expect(
     page.getByRole("dialog").getByRole("button", { name: "Seansı düzenle", exact: true }),
   ).toBeVisible();
-  expect(opened).toEqual([["session_get_v1", "management_state_get_v1"]]);
+  // The opened panel then reads its replacement sessions once.
+  await expect
+    .poll(() => opened)
+    .toEqual([["session_get_v1", "management_state_get_v1"], ["management_state_get_v1"]]);
 });
 
 test("a temporary calendar failure is read twice, keeps the sessions and offers one retry icon", async ({
