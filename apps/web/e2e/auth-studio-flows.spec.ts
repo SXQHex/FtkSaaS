@@ -341,7 +341,7 @@ test("Studio flow: replacement terms reset approval and unknown publication neve
       await expect(panel.getByRole("alert")).toHaveCount(0);
     }
     await activate(panel.getByRole("button", { name: "Vazgeç", exact: true }));
-    await clickWorkspaceLink(page, "Stüdyo");
+    await clickWorkspaceLink(page, "1Stüdyo");
   }
   await openStudio(page);
   const documentTime = await page.evaluate(() => performance.timeOrigin);

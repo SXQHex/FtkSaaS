@@ -192,6 +192,9 @@ test("Starter instructor opens an assigned lesson from the daily panel after rol
   );
   await expect(page.getByText("Atanmış salon", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Stüdyo", exact: true })).toHaveCount(0);
+  await expect(
+    page.locator("nav a[href$='/studio'], nav a[href$='/instructors'], nav a[href$='/rooms']"),
+  ).toHaveCount(0);
   expect(state.writes).toHaveLength(0);
 });
 test("session return retains the opened native week and center", async ({ page }) => {

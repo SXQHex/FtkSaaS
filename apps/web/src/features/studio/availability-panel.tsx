@@ -114,15 +114,19 @@ export function AvailabilityPanel({
               }}
             >
               <NativeSelectOption value="">
-                {t(($) => $.studio.chooseAvailabilityResource)}
+                {instructors.length > 0 && rooms.length > 0
+                  ? t(($) => $.studio.chooseAvailabilityResource)
+                  : t(($) => $.studio.choose)}
               </NativeSelectOption>
-              <NativeSelectOptGroup label={t(($) => $.studio.instructors)}>
-                {instructors.map((item) => (
-                  <NativeSelectOption key={item.id} value={item.id}>
-                    {item.name}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelectOptGroup>
+              {instructors.length > 0 && (
+                <NativeSelectOptGroup label={t(($) => $.studio.instructors)}>
+                  {instructors.map((item) => (
+                    <NativeSelectOption key={item.id} value={item.id}>
+                      {item.name}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelectOptGroup>
+              )}
               {rooms.length > 0 && (
                 <NativeSelectOptGroup label={t(($) => $.studio.rooms)}>
                   {rooms.map((item) => (

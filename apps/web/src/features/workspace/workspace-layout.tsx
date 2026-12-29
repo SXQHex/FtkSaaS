@@ -159,7 +159,7 @@ export function WorkspaceLayout({
     resolvedOrganizationId &&
     centerId &&
     canManageCenters &&
-    (pathname.endsWith("/studio") || pathname.endsWith("/centers"))
+    ["/studio", "/instructors", "/rooms", "/centers"].some((path) => pathname.endsWith(path))
       ? { accountId, orgId: resolvedOrganizationId, centerId }
       : undefined;
   const businessAccess = useQuery(

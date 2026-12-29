@@ -355,7 +355,7 @@ test("C-ortak measures scoped SPA reads, cursor and single-write readback", asyn
     });
   });
 
-  await clickWorkspaceLink(page, "Stüdyo");
+  await clickWorkspaceLink(page, "1Stüdyo");
   await expect(page.getByRole("button", { name: /Örnek Eğitmen/ })).toBeVisible();
   // The outgoing account layout can start the center capability read while
   // the studio route mounts. Require the completed replacement before leaving.
@@ -394,7 +394,7 @@ test("C-ortak measures scoped SPA reads, cursor and single-write readback", asyn
   const overview = page.getByRole("region", { name: "Sıradaki ders", exact: true });
   await expect(overview.getByText("Sentetik seans", { exact: true })).toBeVisible();
   await measure.finish("overview");
-  await clickWorkspaceLink(page, "Ayarlar");
+  await clickWorkspaceLink(page, "1Ayarlar");
   const settingScope = page.getByLabel("Ayar kapsamı", { exact: true });
   const organizationScope = settingScope.locator('option[value="organization"]');
   const discipline = page
@@ -415,7 +415,7 @@ test("C-ortak measures scoped SPA reads, cursor and single-write readback", asyn
   await expect(discipline).toBeVisible();
   await measure.finish("forward-to-settings");
 
-  await clickWorkspaceLink(page, "Stüdyo");
+  await clickWorkspaceLink(page, "1Stüdyo");
   await activate(page.getByRole("tab", { name: "Dersler ve salonlar", exact: true }));
   const firstClass = page.getByRole("button", { name: "Başlangıç grubu", exact: true });
   await expect(firstClass).toBeVisible();

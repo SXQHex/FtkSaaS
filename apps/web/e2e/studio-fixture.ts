@@ -1115,7 +1115,7 @@ export async function openStudio(page: Page) {
   await page.goto(`${origin}/account`);
   await expect(page).toHaveURL(`${origin}/account`);
   await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
-  await clickWorkspaceLink(page, "Stüdyo");
+  await clickWorkspaceLink(page, "1Stüdyo");
   await expect(page).toHaveURL(`${origin}/o/${I.org}/c/${I.center}/studio`);
   await expect(page.getByRole("heading", { name: "Stüdyo", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Örnek Eğitmen/ })).toBeVisible();
@@ -1143,7 +1143,7 @@ export async function studioScheduleChoice(page: Page, instructorId: string, eli
     panel.locator(`#schedule-create-instructor option[value="${instructorId}"]`),
   ).toHaveCount(eligible ? 1 : 0);
   await activate(panel.getByRole("button", { name: "Vazgeç", exact: true }));
-  await clickWorkspaceLink(page, "Stüdyo");
+  await clickWorkspaceLink(page, "1Stüdyo");
   await expect(page.getByRole("heading", { name: "Stüdyo", exact: true })).toBeVisible();
 }
 export async function mockStudioCalendar(page: Page) {

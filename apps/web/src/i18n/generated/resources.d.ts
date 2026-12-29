@@ -8067,6 +8067,7 @@ export default interface Resources {
         "instructorGranted": "{{name}} için eğitmen rolü verildi",
         "instructorRevoked": "{{name}} için eğitmen rolü kaldırıldı",
         "invitationQueued": "Davet gönderim sırasına alındı",
+        "leave": "İzin eklendi",
         "leaveApproved": "İzin onaylandı",
         "leaveRejected": "İzin reddedildi",
         "roomCreated": "Salon eklendi",
@@ -8090,7 +8091,6 @@ export default interface Resources {
         "wednesday": "Çarşamba"
       },
       "defaultAvailabilityRejected": "Eğitmen rolü kaydedildi. Varsayılan uygunluk kaydedilemedi.",
-      "description": "Eğitmenler, ders türleri, salonlar ve tatiller. Stüdyo bilgileri",
       "detailHint": "Satıra tıklayarak ayrıntıyı aç.",
       "discipline": "Disiplin",
       "disciplineRequired": "Bir disiplin seç.",
@@ -8190,6 +8190,13 @@ export default interface Resources {
       "invitationResendWarning": "Yeni gönderim önceki bekleyen davet bağlantısını geçersiz kılar.",
       "keepSessions": "Programda bırak",
       "keepSessionsDescription": "Seansları tek tek yönet.",
+      "leave": {
+        "add": "İzin ekle",
+        "count": "{{count}} güncel izin, {{past}} geçmiş" | "{{count}} güncel izin, {{past}} geçmiş",
+        "details": "İzin ayrıntısı",
+        "save": "İzni kaydet",
+        "title": "İzinler"
+      },
       "leaveRejected": "Reddedildi",
       "lesson": "Ders",
       "lessonFormat": "Ders formatı",
@@ -8246,6 +8253,23 @@ export default interface Resources {
       "packageOverrideNumber": "Paket koşulu {{number}}",
       "packageOverrides": "Pakete özel değişken ücretler (isteğe bağlı)",
       "packageProduct": "Paket",
+      "pages": {
+        "instructors": {
+          "description": "Eğitmenler, uygunlukları, izinleri ve anlaşmaları.",
+          "sections": "Eğitmen bölümleri",
+          "title": "Eğitmenler"
+        },
+        "rooms": {
+          "description": "Ders türleri, salonlar, çalışma günleri ve tatiller. Stüdyo bilgileri",
+          "sections": "Salon ve ders bölümleri",
+          "title": "Salonlar ve dersler"
+        },
+        "studio": {
+          "description": "Eğitmenler, ders türleri, salonlar ve tatiller. Stüdyo bilgileri",
+          "sections": "Stüdyo bölümleri",
+          "title": "Stüdyo"
+        }
+      },
       "past": "Geçmiş",
       "payComponentKind": "Bileşen türü",
       "payComponentNumber": "Ücret bileşeni {{number}}",
@@ -8271,6 +8295,7 @@ export default interface Resources {
         "unknown": "Alan kaynağı henüz doğrulanamadı; güncel bilgileri yeniden yükle."
       },
       "personRecordStep": "Kişi kaydı",
+      "plannedOperations": "Planlı işlem",
       "predecessorResetsDraft": "Başka sürümü veya yeni zinciri seçmek ücret/tarih/gerekçe taslağını ve etki onayını sıfırlar. Yeni zincir mevcut yürürlükle bağımsız çakışamaz.",
       "prepareAgreement": "Anlaşma hazırla",
       "privateLesson": "Özel ders",
@@ -8314,6 +8339,7 @@ export default interface Resources {
       "revokeStale": "Rol veya seans etkisi değişti ya da önizlemenin süresi doldu. Güncel önizlemeyi yükleyip tekrar onayla.",
       "room": "Salon",
       "roomActiveDescription": "Kapalı salonda yeni seans açılamaz.",
+      "roomAvailability": "Salon uygunluğu",
       "roomCapacityHint": "Dersin kontenjanını karşılayan salonu seç.",
       "roomCount": "{{count}} açık salon" | "{{count}} açık salon",
       "roomEffects": "Bu salonu kapatmadan önce {{count}} planlı işlemi çözmen gerekiyor." | "Bu salonu kapatmadan önce {{count}} planlı işlemi çözmen gerekiyor.",
@@ -8346,7 +8372,6 @@ export default interface Resources {
       "savedPackageLoadList": "Kayıtlı paket — adını görmek için listeyi yükle",
       "scope": "Kapsam",
       "searchPersonName": "Ada göre ara",
-      "sections": "Stüdyo bölümleri",
       "sendInstructorInvitation": "Hesap daveti gönder",
       "sendInvitation": "Daveti gönder",
       "settings": "Ayarlar",
@@ -8406,7 +8431,8 @@ export default interface Resources {
       "waitlistEffects": "Bekleme listesini kapatmadan önce {{count}} açık kaydı çözmen gerekiyor." | "Bekleme listesini kapatmadan önce {{count}} açık kaydı çözmen gerekiyor.",
       "weeklyAvailability": "Haftalık uygunluk",
       "weeklyEstimate": "Haftalık tahmin",
-      "weeklySessions": "Haftalık seans"
+      "weeklySessions": "Haftalık seans",
+      "workDaysAndClosures": "Çalışma günleri ve tatiller"
     },
     "studioSetup": {
       "description": "Stüdyo adını gönder. Kuruluş hazır olduğunda ilk merkezini kurabilirsin.",
@@ -8493,12 +8519,13 @@ export default interface Resources {
         "audit": "Denetim",
         "automation": "Otomasyon",
         "businessCenters": "Merkezler",
-        "documents": "Belgeler",
+        "documents": "1Belgeler",
         "earnings": "Hakediş",
         "events": "Etkinlikler",
         "finance": "Finans",
         "help": "Yardım",
         "inbox": "Gelen kutusu",
+        "instructors": "Eğitmenler",
         "leads": "Adaylar",
         "myEarnings": "Hakedişim",
         "mySchedule": "Programım",
@@ -8507,9 +8534,10 @@ export default interface Resources {
         "products": "Paketler",
         "reports": "Raporlar",
         "requests": "Talepler",
+        "rooms": "Salonlar ve dersler",
         "schedule": "Ders programı",
-        "settings": "Ayarlar",
-        "studio": "Stüdyo",
+        "settings": "1Ayarlar",
+        "studio": "1Stüdyo",
         "today": "Bugün"
       },
       "navigation": "Ana menü",

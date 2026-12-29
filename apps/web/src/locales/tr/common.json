@@ -521,11 +521,13 @@
       "finance": "Finans",
       "earnings": "Hakediş",
       "reports": "Raporlar",
-      "studio": "Stüdyo",
+      "instructors": "Eğitmenler",
+      "rooms": "Salonlar ve dersler",
+      "studio": "1Stüdyo",
       "businessCenters": "Merkezler",
-      "documents": "Belgeler",
+      "documents": "1Belgeler",
       "audit": "Denetim",
-      "settings": "Ayarlar",
+      "settings": "1Ayarlar",
       "help": "Yardım",
       "account": "Hesabım",
       "today": "Bugün",
@@ -570,7 +572,6 @@
     "minimumMinor": "Seans başına asgari hakediş",
     "minimumHelp": "İsteğe bağlı. Salon kesintisinden sonra tutar bu sınırın altındaysa fark tamamlanır.",
     "title": "Stüdyo",
-    "description": "Eğitmenler, ders türleri, salonlar ve tatiller. Stüdyo bilgileri",
     "settings": "Ayarlar",
     "addInstructor": "Eğitmen ekle",
     "editInstructor": "Eğitmeni düzenle",
@@ -586,7 +587,6 @@
     "hide": "Gizle",
     "complete": "Tamamlandı",
     "pending": "Bekliyor",
-    "sections": "Stüdyo bölümleri",
     "instructors": "Eğitmenler",
     "resources": "Dersler ve salonlar",
     "availability": "Uygunluk",
@@ -1024,8 +1024,37 @@
       "leaveRejected": "İzin reddedildi",
       "ruleRetired": "Uygunluk kuralı kapatıldı",
       "availability": "Uygunluk kaydedildi",
-      "agreement": "{{name}} anlaşması v{{version}} yayınlandı, {{date}} tarihinde başlar"
-    }
+      "agreement": "{{name}} anlaşması v{{version}} yayınlandı, {{date}} tarihinde başlar",
+      "leave": "İzin eklendi"
+    },
+    "pages": {
+      "instructors": {
+        "title": "Eğitmenler",
+        "description": "Eğitmenler, uygunlukları, izinleri ve anlaşmaları.",
+        "sections": "Eğitmen bölümleri"
+      },
+      "rooms": {
+        "title": "Salonlar ve dersler",
+        "description": "Ders türleri, salonlar, çalışma günleri ve tatiller. Stüdyo bilgileri",
+        "sections": "Salon ve ders bölümleri"
+      },
+      "studio": {
+        "title": "Stüdyo",
+        "description": "Eğitmenler, ders türleri, salonlar ve tatiller. Stüdyo bilgileri",
+        "sections": "Stüdyo bölümleri"
+      }
+    },
+    "leave": {
+      "title": "İzinler",
+      "add": "İzin ekle",
+      "save": "İzni kaydet",
+      "details": "İzin ayrıntısı",
+      "count_one": "{{count}} güncel izin, {{past}} geçmiş",
+      "count_other": "{{count}} güncel izin, {{past}} geçmiş"
+    },
+    "roomAvailability": "Salon uygunluğu",
+    "workDaysAndClosures": "Çalışma günleri ve tatiller",
+    "plannedOperations": "Planlı işlem"
   },
   "people": {
     "title": "Üyeler",

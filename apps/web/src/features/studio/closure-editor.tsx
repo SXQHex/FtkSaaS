@@ -36,12 +36,14 @@ type Notice =
   | "saved-unread";
 
 export function StudioClosureEditor({
+  leave,
   scope,
   data,
   onRefresh,
   onClose,
   onLockChange,
 }: {
+  leave?: boolean;
   scope: StudioScope;
   data: StudioViewData;
   onRefresh: () => Promise<Pick<StudioSnapshot, "closureResources" | "closures">>;
@@ -121,7 +123,9 @@ export function StudioClosureEditor({
     if (mounted.current) {
       pending.current = undefined;
       acknowledged.current = undefined;
-      showCompletionNotice(t(($) => $.studio.completed.closure));
+      showCompletionNotice(
+        leave ? t(($) => $.studio.completed.leave) : t(($) => $.studio.completed.closure),
+      );
       onClose();
     }
   }
@@ -231,7 +235,7 @@ export function StudioClosureEditor({
   return (
     <StudioSheets
       key={revision}
-      selection={{ kind: "closure" }}
+      selection={{ kind: "closure", leave }}
       data={data}
       onClose={close}
       preventClose={preventClose}

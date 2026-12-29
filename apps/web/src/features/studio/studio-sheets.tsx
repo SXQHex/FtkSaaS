@@ -52,6 +52,8 @@ export type StudioSheetSelection = {
   kind: "instructor" | "class" | "room" | "closure" | "agreement";
   id?: string;
   personId?: string;
+  /** What a new record may be: an instructor's leave, a studio or room closure, or either. */
+  leave?: boolean;
 };
 
 function closureFields(values: FormData, kind: ClosureDraft["kind"]) {
@@ -146,7 +148,7 @@ function StudioSheetForm({
   closureControl?: ClosureControl;
 }) {
   const { t } = useTranslation();
-  const [closureScope, setClosureScope] = useState("center");
+  const [closureScope, setClosureScope] = useState(selection.leave ? "instructor" : "center");
   const closureKind =
     closureScope === "center" || closureScope === "room" ? closureScope : "person";
   const [periodFields, setPeriodFields] = useState({
@@ -192,11 +194,16 @@ function StudioSheetForm({
   const room = data.rooms.find((item) => item.id === selection.id);
   const closure = data.closures.find((item) => item.id === selection.id);
   const agreement = data.agreements.find((item) => item.id === selection.id);
+  const addClosure = selection.leave ? t(($) => $.studio.leave.add) : t(($) => $.studio.addClosure);
   const titles = {
     instructor: instructor ? t(($) => $.studio.editInstructor) : t(($) => $.studio.addInstructor),
     class: lesson ? t(($) => $.studio.editClass) : t(($) => $.studio.addClass),
     room: room ? t(($) => $.studio.editRoom) : t(($) => $.studio.addRoom),
-    closure: closure ? t(($) => $.studio.closureDetails) : t(($) => $.studio.addClosure),
+    closure: closure
+      ? closure.leave
+        ? t(($) => $.studio.leave.details)
+        : t(($) => $.studio.closureDetails)
+      : addClosure,
     agreement: t(($) => $.studio.prepareAgreement),
   };
   return (
@@ -376,31 +383,35 @@ function StudioSheetForm({
                 className="gap-4"
                 disabled={closureControl ? !closureControl.enabled : false}
               >
-                <FieldLegend className="sr-only">{t(($) => $.studio.addClosure)}</FieldLegend>
-                <Field className="gap-2">
-                  <FieldLabel id="closure-scope-label">{t(($) => $.studio.scope)}</FieldLabel>
-                  <ToggleGroup
-                    variant="segmented"
-                    size="segmented"
-                    selectionMode="single"
-                    disallowEmptySelection
-                    aria-labelledby="closure-scope-label"
-                    selectedKeys={new Set([closureScope])}
-                    isDisabled={closureControl ? !closureControl.enabled : false}
-                    onSelectionChange={(keys) => {
-                      if (!closureControl || closureControl.enabled) {
-                        setClosureScope(String([...keys][0]));
-                        setPeriodFields((fields) => ({ ...fields, target: "" }));
-                      }
-                    }}
-                  >
-                    <ToggleGroupItem id="center">{t(($) => $.studio.title)}</ToggleGroupItem>
-                    <ToggleGroupItem id="room">{t(($) => $.studio.room)}</ToggleGroupItem>
-                    <ToggleGroupItem id="instructor">
-                      {t(($) => $.studio.instructorLeave)}
-                    </ToggleGroupItem>
-                  </ToggleGroup>
-                </Field>
+                <FieldLegend className="sr-only">{addClosure}</FieldLegend>
+                {!selection.leave && (
+                  <Field className="gap-2">
+                    <FieldLabel id="closure-scope-label">{t(($) => $.studio.scope)}</FieldLabel>
+                    <ToggleGroup
+                      variant="segmented"
+                      size="segmented"
+                      selectionMode="single"
+                      disallowEmptySelection
+                      aria-labelledby="closure-scope-label"
+                      selectedKeys={new Set([closureScope])}
+                      isDisabled={closureControl ? !closureControl.enabled : false}
+                      onSelectionChange={(keys) => {
+                        if (!closureControl || closureControl.enabled) {
+                          setClosureScope(String([...keys][0]));
+                          setPeriodFields((fields) => ({ ...fields, target: "" }));
+                        }
+                      }}
+                    >
+                      <ToggleGroupItem id="center">{t(($) => $.studio.title)}</ToggleGroupItem>
+                      <ToggleGroupItem id="room">{t(($) => $.studio.room)}</ToggleGroupItem>
+                      {selection.leave === undefined && (
+                        <ToggleGroupItem id="instructor">
+                          {t(($) => $.studio.instructorLeave)}
+                        </ToggleGroupItem>
+                      )}
+                    </ToggleGroup>
+                  </Field>
+                )}
                 {closureScope !== "center" && (
                   <Field className="gap-1">
                     <FieldLabel htmlFor="closure-target">
@@ -472,10 +483,18 @@ function StudioSheetForm({
                     required
                   >
                     <option value="">{t(($) => $.studio.chooseReason)}</option>
-                    <option>{t(($) => $.studio.holiday)}</option>
-                    <option>{t(($) => $.studio.maintenance)}</option>
-                    <option>{t(($) => $.studio.annualLeave)}</option>
-                    <option>{t(($) => $.studio.illness)}</option>
+                    {!selection.leave && (
+                      <>
+                        <option>{t(($) => $.studio.holiday)}</option>
+                        <option>{t(($) => $.studio.maintenance)}</option>
+                      </>
+                    )}
+                    {selection.leave !== false && (
+                      <>
+                        <option>{t(($) => $.studio.annualLeave)}</option>
+                        <option>{t(($) => $.studio.illness)}</option>
+                      </>
+                    )}
                     <option>{t(($) => $.studio.other)}</option>
                   </NativeSelect>
                 </Field>
@@ -807,7 +826,9 @@ function StudioSheetForm({
             {selection.kind === "agreement"
               ? t(($) => $.studio.publishVersion)
               : selection.kind === "closure"
-                ? t(($) => $.studio.saveClosure)
+                ? selection.leave
+                  ? t(($) => $.studio.leave.save)
+                  : t(($) => $.studio.saveClosure)
                 : !selection.id && selection.kind === "instructor"
                   ? t(($) => $.studio.saveAndInvite)
                   : !selection.id && selection.kind === "class"
