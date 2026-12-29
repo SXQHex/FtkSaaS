@@ -513,6 +513,7 @@ test('W1-BE-58 invoices publish verified ZIP and PDF originals to the live organ
  assert.deepEqual((await list()).items,[]);
  const zipRequest=descriptor('DEMO-1','application/zip',zip),prepKey=key();
  assert.equal((await call(owner,'platform_invoice_upload_prepare_v1',zipRequest,key())).result.error.code,'FORBIDDEN');
+ assert.equal((await call(platform,'platform_invoice_upload_prepare_v1',{...zipRequest,issued_on:new Date(Date.now()+2*86400000).toISOString().slice(0,10)},key())).result.error.code,'VALIDATION_FAILED');
  const z=await prepare(zipRequest,prepKey),zipScope={org_id:org,invoice_id:z.invoice_id};
  assert.equal((await prepare(zipRequest,prepKey)).invoice_id,z.invoice_id);
  assert.equal((await call(platform,'platform_invoice_publish_v1',{...zipScope,org_id:otherOrg},key())).result.error.code,'NOT_FOUND');
