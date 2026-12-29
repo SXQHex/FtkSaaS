@@ -1,4 +1,12 @@
-import { lazy, Suspense, useCallback, useMemo, useRef, type KeyboardEvent } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useMemo,
+  useRef,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import { getTemporal } from "../../lib/temporal";
 import { useTranslation } from "react-i18next";
@@ -77,6 +85,55 @@ export interface ScheduleDraftChange {
   start: string;
   end: string;
 }
+function ScheduleHeader({
+  retry,
+  offersAdd,
+  onAdd,
+}: {
+  retry?: ReactNode;
+  offersAdd?: boolean;
+  onAdd?: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <header className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] text-balance last:grow">
+            {t(($) => $.schedule.title)}
+          </h1>
+          {retry}
+        </div>
+        <p className="text-sm leading-normal text-muted-foreground">
+          {t(($) => $.schedule.description)}
+        </p>
+      </div>
+      {offersAdd && (
+        <Button className="has-data-[icon=inline-start]:pl-4" onPress={onAdd} isDisabled={!onAdd}>
+          <PlusIcon data-icon="inline-start" />
+          {t(($) => $.schedule.add)}
+        </Button>
+      )}
+    </header>
+  );
+}
+
+/** The page's own frame while its center and resources are read. */
+export function ScheduleLoading({ offersAdd }: { offersAdd: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <div className="schedule-page flex w-full min-w-0 max-w-304 flex-col gap-4">
+      <ScheduleHeader offersAdd={offersAdd} />
+      <Card className="rounded-[0.75rem] py-0">
+        <LoadingProgress
+          className="h-136 items-start px-5 py-4"
+          label={t(($) => $.schedule.loadingSources)}
+        />
+      </Card>
+    </div>
+  );
+}
+
 export function ScheduleView({
   events,
   timezone,
@@ -317,33 +374,16 @@ export function ScheduleView({
         void moveWithKeyboard(event).catch(() => onDraftMoveRejected?.());
       }}
     >
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] text-balance last:grow">
-              {t(($) => $.schedule.title)}
-            </h1>
-            {(failed || state === "error") && onRetry && (
-              <ReadRetryButton onPress={onRetry} isDisabled={locked || refreshing} />
-            )}
-          </div>
-          <p className="text-sm leading-normal text-muted-foreground">
-            {t(($) => $.schedule.description)}
-          </p>
-        </div>
-        {offersAdd && (
-          <Button
-            className="has-data-[icon=inline-start]:pl-4"
-            onPress={onAdd}
-            isDisabled={locked || !onAdd}
-          >
-            <PlusIcon data-icon="inline-start" />
-            {t(($) => $.schedule.add)}
-          </Button>
-        )}
-      </header>
+      <ScheduleHeader
+        retry={
+          (failed || state === "error") &&
+          onRetry && <ReadRetryButton onPress={onRetry} isDisabled={locked || refreshing} />
+        }
+        offersAdd={offersAdd}
+        onAdd={locked ? undefined : onAdd}
+      />
       <Card className="min-w-0 gap-0 rounded-[0.75rem] pt-0">
-        <CardContent className="px-0" aria-busy={state === "loading" || refreshing}>
+        <CardContent className="relative px-0" aria-busy={state === "loading" || refreshing}>
           {state === "error" && (
             <Empty>
               <EmptyDescription role="status">{t(($) => $.schedule.readError)}</EmptyDescription>
@@ -359,7 +399,11 @@ export function ScheduleView({
           >
             <Calendar
               key={timezone}
-              className={cn("min-w-0 gap-0 *:[[role=region]]:border-t", replacing && "opacity-60")}
+              // The calendar measures its columns after its first paint; the fade hides that jump.
+              className={cn(
+                "min-w-0 animate-in gap-0 fade-in-0 *:[[role=region]]:border-t",
+                replacing && "opacity-60",
+              )}
               initialDate={initialDate}
               now={now}
               timeZone={timezone}
@@ -474,12 +518,16 @@ export function ScheduleView({
                 </>
               }
             />
+            {state === "loading" && (
+              // Lies over the last hours, so the card keeps its height.
+              <p
+                role="status"
+                className="absolute inset-x-0 bottom-0 animate-in bg-card px-5 py-2 text-sm text-muted-foreground delay-400 fade-in-0 fill-mode-backwards"
+              >
+                {t(($) => $.schedule.loading)}
+              </p>
+            )}
           </Suspense>
-          {state === "loading" && (
-            <p role="status" className="px-5 py-2 text-sm text-muted-foreground">
-              {t(($) => $.schedule.loading)}
-            </p>
-          )}
         </CardContent>
         <CardFooter className="flex flex-wrap justify-between gap-4 [.border-t]:pt-2.5">
           <span className="text-[0.8125rem] leading-normal text-muted-foreground">

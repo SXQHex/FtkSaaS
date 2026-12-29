@@ -102,6 +102,7 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 
 **Ek kabul koşulları** · [Hedef](../design-reference/index.html#program)
 
+- [ ] **Yoğun haftada takvim hızı.** Haftada 98 seansla Hafta görünümüne geçiş, Seans ekle ve klavyeyle taşıma masaüstünde 62–75 ms işlemci işi oluşturuyor. 390 px genişlik ve 4 kat işlemci yavaşlatmasında ilk tepki 135–497 ms sürüyor. [D1 ve B1](#sayfa-akicilik-kontrolu) sınırlarını bu yoğunlukta sağla. Kullanıcı kararıyla bu aşım diğer görünüm satırlarını açık tutmaz. [Ölçüm](https://github.com/SXQHex/FtkSaaS/pull/733)
 - [ ] **Seans kartları.** [XREQ-090](../../../docs/requests.md#xreq-090) kapsamında geçmiş ve yaklaşan seansların güncellenen kart, özet ve panelleri için görsel onayı tamamla. Geçmişte soluk kart, salt okunur özet, seri bilgisi ve yoklama geçişini kontrol et. Yaklaşan seansta taşıma imlecini, Enter ve Shift+ok kısayollarını, sabit grup üye panelini, düzenleme ve iptal sırasını karşılaştır. [Program testi](../e2e/auth-schedule.spec.ts) · [Yoklama geçişi](../e2e/auth-session-detail.spec.ts)
 
 </details>

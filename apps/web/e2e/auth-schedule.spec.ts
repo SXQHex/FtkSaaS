@@ -787,6 +787,38 @@ test("opening a day of the shown week keeps its sessions until the day's own rea
   );
 });
 
+test("opening the page keeps its heading and calendar card in place while it reads", async ({
+  page,
+}) => {
+  await scheduleFixture(page, { withSession: true });
+  const session = page.getByText("Sentetik program seansı", { exact: true });
+  await expect(session).toBeVisible();
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/functions/v1/backend-v1/calendar_get_v1", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  // WebKit reports no layout shift; there only the measured boxes are compared.
+  await page.addInitScript(`globalThis.shift = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) globalThis.shift += entry.value;
+    }).observe({ type: "layout-shift", buffered: true });`);
+  await page.reload();
+  const loading = page.getByRole("status").filter({ hasText: "Program yükleniyor…" });
+  await expect(loading).toHaveCSS("opacity", "1");
+  const heading = page.getByRole("heading", { name: "Ders programı", exact: true });
+  const card = page.locator('[data-slot="card"]').filter({ has: page.getByRole("radio") });
+  const before = [await heading.boundingBox(), await card.boundingBox()];
+  release();
+  await expect(session).toBeVisible();
+  await expect(loading).toHaveCount(0);
+  expect([await heading.boundingBox(), await card.boundingBox()]).toEqual(before);
+  expect(await page.evaluate<number>("globalThis.shift")).toBeLessThan(0.1);
+});
+
 test("a weekly series is previewed, saved and reread in the account time zone, not the center's", async ({
   page,
 }) => {

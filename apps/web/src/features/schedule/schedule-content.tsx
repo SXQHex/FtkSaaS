@@ -15,7 +15,7 @@ import { BackendError, keepsReadContent, temporaryReadRetry } from "../../lib/ba
 import type { ClientScope } from "../../lib/scoped-backend";
 import { getTemporal } from "../../lib/temporal";
 import type { Interval, SessionPatch } from "@ftksaas/api-contracts";
-import { ScheduleView, type ScheduleDraftChange } from "./schedule-view";
+import { ScheduleLoading, ScheduleView, type ScheduleDraftChange } from "./schedule-view";
 import { ScheduleCreateSheet, type ScheduleCreateDraft } from "./schedule-create-sheet";
 import {
   ScheduleSessionSheet,
@@ -801,23 +801,18 @@ export function ScheduleContent({
               ? t(($) => $.schedule.receiptPending)
               : notice;
   const source = sources.data;
+  if (sources.isPending) return <ScheduleLoading offersAdd={canPlan} />;
   if (!source || !keepsReadContent(sources))
     return (
       <Card>
         <CardContent>
           <Empty>
-            <EmptyDescription>
-              {sources.isError
-                ? t(($) => $.schedule.sourceUnavailable)
-                : t(($) => $.schedule.loadingSources)}
-            </EmptyDescription>
-            {sources.isError && (
-              <ReadRetryButton
-                onPress={() => {
-                  void sources.refetch();
-                }}
-              />
-            )}
+            <EmptyDescription>{t(($) => $.schedule.sourceUnavailable)}</EmptyDescription>
+            <ReadRetryButton
+              onPress={() => {
+                void sources.refetch();
+              }}
+            />
           </Empty>
         </CardContent>
       </Card>
