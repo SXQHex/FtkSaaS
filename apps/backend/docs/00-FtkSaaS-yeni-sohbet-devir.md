@@ -1,5 +1,9 @@
 # Güncel kaynak ve kabul
 
+## Önizleme kapsamı, ödeme tarihi ve kilit çakışması
+
+Kod denetiminden çıkan üç düzeltme aynı backend adayında. `20261229000000_scope_preview_dependencies` satış, iade, tahsilat düzeltme, program ve seans önizlemelerinin izlediği kayıtları daraltır ([WF03](../../../docs/workflows.md#wf03), [WF05](../../../docs/workflows.md#wf05)). 100 bin rezervasyon ve 100 bin yoklamalık sentetik veride iade denetimi yaklaşık 5 saniyeden 25 milisaniyenin altına indi. `20261229000100_collection_allocation` ve `20261229000200_refund_date_and_lock_errors` ileri tarihli ödemeyi reddeder ve kilit çakışmasını yinelenebilir hata yapar ([WF08](../../../docs/workflows.md#wf08), [WF00](../../../docs/workflows.md#wf00)). Dağıtımdan önce açılmış satış, finans ve program önizlemeleri `PREVIEW_STALE` ile yenilenir. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
+
 ## Program saat dilimi ve Stüdyo açılışı
 
 [XREQ-113, XREQ-115 ve XREQ-116](remaining-work.md#xreq-113-115-backend) [PR 723](https://github.com/SXQHex/FtkSaaS/pull/723) ile [main](https://github.com/SXQHex/FtkSaaS/actions/runs/52371736475) ve [geliştirme ortamı](https://github.com/SXQHex/FtkSaaS/actions/runs/52371855874) kabulünü geçti. Tek migration (`20261228190000_studio_center_reads`) mevcut işlemleri isteğe bağlı alanlarla genişletir; tablo ve yetki değişmez. Yerel kabul program, Stüdyo okumaları ve Starter sınırını kapsar. Gerçek istemci kabulü frontend alanında izlenir.

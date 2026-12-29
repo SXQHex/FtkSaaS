@@ -404,6 +404,24 @@ test('P03 linked finance corrections, frozen refunds and instructor payments',as
   await bad('finance_get_v1',{person_id:person,currency:'EUR',page:{cursor:first.movements.next_cursor}},'VALIDATION_FAILED');
   assert(other.primary_id);
  });
+ await t.test('future payment dates are rejected and a lock wait can be retried with the same key',async()=>{
+  const later=new Date(Date.now()+86400000).toISOString(),body={person_id:person,amount_minor:'1',currency:'TRY',occurred_at:later};
+  await bad('collection_record_v1',body,'VALIDATION_FAILED');
+  await bad('student_credit_refund_v1',{...body,reason:'Future refund'},'VALIDATION_FAILED');
+  // A client clock slightly ahead of the server still records the payment.
+  const other=(await m('person_create_v1',{display_name:'P03 clock and lock',contacts:[]})).primary_id;await m('student_activate_v1',{person_id:other});
+  await m('collection_record_v1',{...body,person_id:other,occurred_at:new Date(Date.now()+60000).toISOString()});
+  const blocked=await connect(),request={client_api_version:1,request_id:key(),operation_key:key(),...scope({...body,person_id:other,occurred_at:now()})};
+  const record=async()=>(await blocked.query('select api_v1.collection_record_v1($1,$2,$3,$4,$5) result',[request,owner.id,owner.session_id,Array.from({length:48},key),{verified_aal:'aal1'}])).rows[0].result;
+  try{
+   await blocked.query("set role service_role");await blocked.query("set request.jwt.claim.role='service_role'");await blocked.query("set lock_timeout='200ms'");
+   await db.query('begin');await db.query('select 1 from core.organizations where id=$1 for update',[org]);
+   try{const r=await record();assert.equal(r.error?.code,'TEMPORARY_FAILURE',JSON.stringify(r));assert.equal(r.error.retryable,true);}
+   finally{await db.query('rollback');}
+   assert.equal((await record()).ok,true);
+  }finally{await blocked.end();}
+  assert.equal((await read({person_id:other})).credit_available_minor,'2');
+ });
  await t.test('collection reduction cannot erase spent surplus and late audit failure rolls back',async()=>{
   await m('student_credit_refund_v1',{person_id:person,amount_minor:'400',currency:'TRY',occurred_at:now(),reason:'P03 spent credit'});
   const q={cash_movement_id:cash,correction:{amount_minor:'100',currency:'TRY',occurred_at:now(),direction:'decrease'},reason:'P03 cannot erase'};
@@ -427,6 +445,9 @@ test('P03 linked finance corrections, frozen refunds and instructor payments',as
   const paid=(await m('collection_record_v1',{person_id:person,debt_ids:[debt],amount_minor:'600',currency:'TRY',occurred_at:now()})).primary_id;
   const before=await row('select count(*)::int n from core.entitlement_movements where org_id=$1 and sale_id=$2',[org,sale]);
   const refund=await must(owner,'sale_refund_preview_v1',scope({sale_id:sale,reason:'P03 frozen refund'}));assert.deepEqual(refund.blockers,[]);
+  // Another student's record and payment must keep this open preview valid.
+  const unrelated=(await m('person_create_v1',{display_name:'P03 unrelated',contacts:[]})).primary_id;
+  await m('collection_record_v1',{person_id:unrelated,amount_minor:'10',currency:'TRY',occurred_at:now()});
   const keys=[key(),key()],attempts=await Promise.all(keys.map(k=>call(owner,'sale_refund_apply_v1',scope(pvref(refund)),k)));
   assert.equal(attempts.filter(x=>x.result.ok).length,1,JSON.stringify(attempts));
   assert.equal(attempts.find(x=>!x.result.ok).result.error.code,'PREVIEW_STALE');

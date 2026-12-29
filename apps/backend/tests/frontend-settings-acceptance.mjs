@@ -174,7 +174,7 @@ test('Tenant settings authority, privacy and notification delivery',async t=>{
     const update={...q,patch:{theme:'dark'},expected_version:0,operation_key:operationKey};
     for(const [operation,body] of [['settings_update_v1',update],['settings_reset_preview_v1',{...q,fields:['theme']}]]){
      const waiting=await rpc(writer,operation,owner,body,{token});
-     assert.equal(waiting.error?.code,'INTEGRITY_VIOLATION',operation);
+     assert.equal(waiting.error?.code,'TEMPORARY_FAILURE',operation);
     }
     await db.query('rollback');
     const saved=await rpc(writer,'settings_update_v1',owner,update);
@@ -191,13 +191,13 @@ test('Tenant settings authority, privacy and notification delivery',async t=>{
     await assert.rejects(writer.query('select id from core.organizations where id=$1 for update nowait',[org]),{code:'55P03'});
     await beginRpc(writer);
     const deferred=await rpc(writer,'platform_owner_set_v1',platform,transfer);
-    assert.equal(deferred.error?.code,'INTEGRITY_VIOLATION');
+    assert.equal(deferred.error?.code,'TEMPORARY_FAILURE');
     await db.query('rollback');
     const changed=await rpc(writer,'platform_owner_set_v1',platform,transfer);
     assert.equal(changed.ok,true,JSON.stringify(changed));
     await beginRpc(db);
     const waiting=await rpc(db,'settings_history_get_v1',owner,{scope:'organization',org_id:org});
-    assert.equal(waiting.error?.code,'INTEGRITY_VIOLATION');
+    assert.equal(waiting.error?.code,'TEMPORARY_FAILURE');
     const denied=await rpc(writer,'settings_reset_preview_v1',owner,{scope:'organization',org_id:org,fields:['billing_name']},{token});
     assert.equal(denied.error?.code,'FORBIDDEN');
    }finally{
