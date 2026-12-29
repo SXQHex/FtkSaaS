@@ -348,7 +348,7 @@ export function ScheduleContent({
         : undefined,
   });
   const availability = useQuery({
-    queryKey: ["schedule-availability", scope.accountId, scope.orgId, scope.centerId, instructor],
+    queryKey: [...scheduleCacheKeys.availability(scope), instructor],
     queryFn: ({ client, signal }) =>
       readScheduleAvailability(scope, instructor, { client, signal }),
     // Only a center manager may read another person's hours and leave.

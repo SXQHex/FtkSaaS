@@ -67,3 +67,26 @@ it("keeps the center's hours across a clock change", async () => {
     ends_at: "2027-03-15T04:00:00.000Z",
   });
 });
+
+it("opens no time for a boundary that the clock change skips or repeats", async () => {
+  const day = (starts_at: string, ends_at: string) => ({ starts_at, ends_at });
+  for (const range of [
+    day("2027-03-14T05:00:00.000Z", "2027-03-15T04:00:00.000Z"),
+    day("2027-11-07T04:00:00.000Z", "2027-11-08T05:00:00.000Z"),
+  ])
+    await expect(
+      scheduleUnavailable(
+        {
+          rules: [
+            rule({
+              weekdays: [7],
+              local_start: range.starts_at.startsWith("2027-03") ? "02:30:00" : "01:30:00",
+            }),
+          ],
+          exceptions: [],
+        },
+        range,
+        "America/New_York",
+      ),
+    ).resolves.toEqual([{ ...range, reason: "hours" }]);
+});

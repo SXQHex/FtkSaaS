@@ -47,21 +47,29 @@ export async function scheduleUnavailable(
       next = date.add({ days: 1 });
     const at = (time: string) =>
       (time.startsWith("24")
-        ? next.toZonedDateTime(centerTimezone)
-        : date.toZonedDateTime({ timeZone: centerTimezone, plainTime: time })
-      ).epochMilliseconds;
+        ? next.toPlainDateTime("00:00")
+        : date.toPlainDateTime(time)
+      ).toZonedDateTime(centerTimezone, { disambiguation: "reject" }).epochMilliseconds;
     let open = date.toZonedDateTime(centerTimezone).epochMilliseconds;
     if (open >= until) return result;
-    const windows = rules
-      .filter(
-        (rule) =>
-          (rule.weekdays as number[]).includes(date.dayOfWeek) &&
-          rule.valid_from <= day &&
-          (!rule.valid_until || day < rule.valid_until),
-      )
-      .map((rule) => [at(rule.local_start), at(rule.local_end)] as const)
-      .sort((a, b) => a[0] - b[0]);
-    if (windows.length) {
+    const dayRules = rules.filter(
+      (rule) =>
+        (rule.weekdays as number[]).includes(date.dayOfWeek) &&
+        rule.valid_from <= day &&
+        (!rule.valid_until || day < rule.valid_until),
+    );
+    if (dayRules.length) {
+      const windows = dayRules
+        .flatMap((rule) => {
+          try {
+            return [[at(rule.local_start), at(rule.local_end)] as const];
+          } catch (failure) {
+            // Like the server, a boundary the clock change skips or repeats opens no time.
+            if (failure instanceof RangeError) return [];
+            throw failure;
+          }
+        })
+        .sort((a, b) => a[0] - b[0]);
       const end = next.toZonedDateTime(centerTimezone).epochMilliseconds;
       for (const [start, close] of [...windows, [end, end] as const]) {
         if (start > open)
