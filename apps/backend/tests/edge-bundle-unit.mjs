@@ -53,6 +53,26 @@ test('Page reads authenticate once, size one bank per read and contain a result 
  }finally{globalThis.fetch=previousFetch;console.error=previousError;if(previous===undefined)delete globalThis.Deno;else globalThis.Deno=previous;}
 });
 
+test('A failed database call logs the trace id the caller received',async()=>{
+ const previous=globalThis.Deno,previousFetch=globalThis.fetch,previousError=console.error;let handler;const logs=[];
+ const id=n=>'01a29d63-2928-7161-9d02-'+String(n).padStart(12,'0'),user=id(1);
+ const env={SUPABASE_URL:'http://stack.invalid',SUPABASE_SERVICE_ROLE_KEY:'synthetic',FTK_CALENDAR_SESSION_URL_TEMPLATE:'https://calendar.invalid/org/{org_id}/sessions/{session_id}'};
+ const jwt='x.'+Buffer.from(JSON.stringify({sub:user,session_id:id(2),aal:'aal1'})).toString('base64url')+'.x';
+ globalThis.Deno={serve:value=>{handler=value;},env:{get:name=>env[name]}};console.error=line=>logs.push(JSON.parse(line));
+ globalThis.fetch=async url=>new URL(url).pathname==='/auth/v1/user'?Response.json({id:user,factors:[]}):Response.json({message:'private statement timeout'},{status:500});
+ try{
+  await import('../supabase/functions/backend-v1/index.js?failed-rpc');
+  const base={client_api_version:1,request_id:id(3)};
+  for(const [operation,body] of [['account_get_v1',base],['calendar_feed_get_v1',{...base,token:'a'.repeat(64)}],
+   ['file_upload_complete_v1',{...base,org_id:id(4),operation_key:id(5),file_id:id(6),checksum:'synthetic'}]]){
+   logs.length=0;
+   const response=await handler(new Request('http://localhost/functions/v1/backend-v1/'+operation,{method:'POST',headers:{authorization:'Bearer '+jwt},body:JSON.stringify(body)})),result=await response.json();
+   assert.equal(response.status,503,operation+JSON.stringify(result));assert.equal(result.error.code,'TEMPORARY_FAILURE');
+   assert.deepEqual(logs,[{event:'backend_unexpected_error',operation,trace_id:result.error.trace_id}]);
+  }
+ }finally{globalThis.fetch=previousFetch;console.error=previousError;if(previous===undefined)delete globalThis.Deno;else globalThis.Deno=previous;}
+});
+
 test('Standalone optimization preserves exact errors and live schema constants',()=>{
  const source=`
 "use strict";

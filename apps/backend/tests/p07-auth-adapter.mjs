@@ -12,6 +12,7 @@ test('P07 deletion reauth trusts native verification, binds the same user/sessio
  assert.deepEqual(await lifecycleReauth('x','k',proof,id,async()=>Response.json(verified)),{error:'AUTH_REQUIRED'});
  assert.deepEqual(await lifecycleReauth('x','k',token({sub:id,session_id:session,aal:'aal2'}),id,async()=>Response.json(verified)),{context:{reauth_verified:true,reauth_auth_id:id,reauth_session_id:session,reauth_aal:'aal2'}});
  assert.deepEqual(await lifecycleReauth('x','k',proof,id,async()=>Response.json({}, {status:401})),{error:'AUTH_REQUIRED'});
+ assert.deepEqual(await lifecycleReauth('x','k',proof,id,async()=>Response.json({error_code:'session_not_found'}, {status:403})),{error:'AUTH_REQUIRED'});
  assert.deepEqual(await lifecycleReauth('x','k',proof,id,async()=>Response.json({id:session})),{error:'AUTH_REQUIRED'});
  assert.deepEqual(await lifecycleReauth('x','k',token({sub:session,session_id:session}),id,async()=>Response.json({id})),{error:'AUTH_REQUIRED'});
  assert.deepEqual(await lifecycleReauth('x','k',token({sub:id}),id,async()=>Response.json({id})),{error:'AUTH_REQUIRED'});

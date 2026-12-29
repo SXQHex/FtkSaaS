@@ -6,7 +6,8 @@ export async function lifecycleReauth(base:string,key:string,proof:string,actorI
  if(typeof proof!=='string'||proof.length>16384)return {error:'AUTH_REQUIRED'};
  try{
   const response=await fetcher(base+'/auth/v1/user',{headers:{authorization:'Bearer '+proof,apikey:key},signal:AbortSignal.timeout(10000)});
-  if(!response.ok)return {error:response.status===401?'AUTH_REQUIRED':'TEMPORARY_FAILURE'};
+  // Auth answers 403 for a closed session or a malformed token.
+  if(!response.ok)return {error:response.status===401||response.status===403?'AUTH_REQUIRED':'TEMPORARY_FAILURE'};
   const user=nativeUser(await responseJson(response));
   if(!user)return {error:'AUTH_REQUIRED'};
   const payload=proof.split('.')[1];if(!payload)return {error:'AUTH_REQUIRED'};

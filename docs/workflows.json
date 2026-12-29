@@ -380,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "772b6aaebd30e4de59c9841051882be742fd65d04d1efe49001e86d61315de2e",
-        "reason": "Kilit çakışması TEMPORARY_FAILURE ve retryable:true döner; hata ve yeniden deneme anlatımı kaynakla karşılaştırıldı."
+        "fingerprint": "b1b53d85763337b8e1019090449e119cce6e5f20764fa6a49a161d5acd83e707",
+        "reason": "Başarısız veritabanı çağrısı istemciye dönen trace_id ile günlüğe yazılır, reauth kanıtının 403 reddi AUTH_REQUIRED olur; ortak yanıt kuralı değişmedi."
       }
     },
     {
@@ -2493,8 +2493,8 @@
         "platform_plan_sale_set_v1"
       ],
       "review": {
-        "fingerprint": "86e69b0ce1a7e2b25c712670956f5f59869e73b74b543b78d0f933a47e6e088a",
-        "reason": "İşletme silme işleminde kalan sahip kaydındaki doğum tarihi ve cinsiyet de temizlenir."
+        "fingerprint": "412c8462186fc7624ae21972a32df1863d3232d78b8998a9c44edf4ada13aec8",
+        "reason": "Silme ve kapatma adımlarının reauth kanıtı 403 yanıtında da AUTH_REQUIRED döner; akış sırası okundu, değişmedi."
       }
     },
     {

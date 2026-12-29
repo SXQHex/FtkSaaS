@@ -99,7 +99,7 @@ const handleRequest=async(req:Request):Promise<Response>=>{
    const appTemplate=Deno.env.get('FTK_CALENDAR_SESSION_URL_TEMPLATE');try{calendarAppUrl(appTemplate,'00000000-0000-0000-0000-000000000000','00000000-0000-0000-0000-000000000000');}catch{return failure('SERVICE_UNAVAILABLE',503);}
    if(typeof request.request_id!=='string'||typeof request.token!=='string')return failure('VALIDATION_FAILED');
    const rpc=await fetch(base+'/rest/v1/rpc/'+operation,{method:'POST',headers:{authorization:'Bearer '+key,apikey:key,'content-type':'application/json','Content-Profile':'api_v1'},body:JSON.stringify({p_request:{client_api_version:1,request_id:request.request_id},p_actor_auth_id:null,p_session_id:null,p_ids:Array.from({length:32},()=>v7()),p_aux:{calendar_token_hash:await calendarTokenHash(request.token)}})});
-   if(!rpc.ok)return failure('TEMPORARY_FAILURE',503);const result=requireRecord(await responseJson(rpc));
+   if(!rpc.ok)return failure('TEMPORARY_FAILURE',503,true);const result=requireRecord(await responseJson(rpc));
    if(result.ok===true){
     const data=requireRecord(result.data);
     if(!isUnknownArray(data.items)||!data.items.every(isCalendarItem)||typeof data.as_of!=='string')return failure('INTEGRITY_VIOLATION',500);
@@ -210,7 +210,7 @@ const handleRequest=async(req:Request):Promise<Response>=>{
   const imports=importStorage(base,key);
   if(operation==='file_upload_complete_v1'){
    const contextResponse=await fetch(base+'/rest/v1/rpc/'+operation,{method:'POST',headers:{authorization:'Bearer '+key,apikey:key,'content-type':'application/json','Content-Profile':'api_v1'},body:JSON.stringify({p_request:request,p_actor_auth_id:user.id,p_session_id:claims.session_id,p_ids:Array.from({length:count},()=>v7()),p_aux:{...authAux,phase:'storage_context'}})});
-   if(!contextResponse.ok)return failure('TEMPORARY_FAILURE',503);const context=requireRecord(await responseJson(contextResponse));
+   if(!contextResponse.ok)return failure('TEMPORARY_FAILURE',503,true);const context=requireRecord(await responseJson(contextResponse));
    if(!context._internal_storage){
     if(!validResult(context,operation))return failure('INTEGRITY_VIOLATION',500);
     return json(context);
@@ -296,7 +296,7 @@ const handleRequest=async(req:Request):Promise<Response>=>{
   const ids=Array.from({length:Math.max(count*2**attempt,requiredCount)},()=>v7());
   const rpc=await fetch(base+"/rest/v1/rpc/"+operation,{method:"POST",headers:{authorization:"Bearer "+key,apikey:key,"content-type":"application/json","Content-Profile":"api_v1"},
    body:JSON.stringify({p_request:request,p_actor_auth_id:user.id,p_session_id:claims.session_id,p_ids:ids,p_aux:{...(invite??{}),...authAux,...imageAux,...locationAux,...(calendarCredential?{calendar_token_hash:calendarCredential.hash}:{})}})});
-  if(!rpc.ok)return failure("TEMPORARY_FAILURE",503);
+  if(!rpc.ok)return failure("TEMPORARY_FAILURE",503,true);
   const result=requireRecord(await responseJson(rpc));if(result._internal_retry==="uuid_bank_exhausted"){
    // Trusted RPC preflight derives size from the stored immutable selection.
    const n=result.required_uuid_count;
@@ -362,7 +362,7 @@ const handleRequest=async(req:Request):Promise<Response>=>{
   if(!validResult(result,operation))return failure("INTEGRITY_VIOLATION",500);
   return json(result,200,operation.includes('_invoice')||operation==='media_get_v1'||operation.startsWith('calendar_'));
   }
-  return failure("TEMPORARY_FAILURE",503);
+  return failure("TEMPORARY_FAILURE",503,true);
  }catch{return failure("TEMPORARY_FAILURE",503,true);}
 };
 Deno.serve(async req=>{
