@@ -2802,8 +2802,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "6d2059c231ceb1557c773741a5f18d54153fe14c5de615f87982cc025ff6e808",
-        "reason": "Üç işçinin başlatma, döngü ve kapanış kodu worker-run.mjs içinde birleşti; çağrılmayan SQL yardımcıları silindi. Ortam değişkenleri ve işçi davranışı aynı kaldı."
+        "fingerprint": "6bd61e3b5cff612edfc47d7172f9c4408a7479ed9fe0e7e1e04d99388c58e829",
+        "reason": "Üç işçinin başlatma, döngü ve kapanış kodu worker-run.mjs içinde birleşti; bütün şemalarda çağrısı olmayan SQL yardımcıları silindi. Ortam değişkenleri ve işçi davranışı aynı kaldı."
       }
     }
   ]

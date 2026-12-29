@@ -4,7 +4,6 @@ begin;
 drop function private.audit_discovery_allowed(jsonb,uuid,uuid,uuid);
 drop function private.calendar_session_summary(uuid,uuid,uuid,uuid);
 drop function private.capacity_counts(uuid,uuid,text,timestamptz);
-drop function private.centers_read_request_valid(jsonb);
 drop function private.crm_import_row_view(uuid,uuid);
 drop function private.digital_agreement_execute_legacy(text,jsonb,uuid,uuid,uuid,uuid,uuid,uuid[]);
 drop function private.digital_document_projection(jsonb,jsonb,uuid,uuid);

@@ -2,7 +2,7 @@
 
 ## Kullanılmayan SQL fonksiyonları ve ortak yardımcılar
 
-`20261229030000_drop_unused_functions` hiçbir yerden çağrılmayan 17 `private` fonksiyonu siler. `p01`, `p05` ve `p06` işçilerinin başlatma, döngü ve kapanış kodu `scripts/worker-run.mjs` içinde, public geçitlerin gövde sınırı `transports/bounded-text.mjs` içinde tek kopyadır. Davranış, API ve ortam değişkenleri aynıdır ([WF20](../../../docs/workflows.md#wf20)). Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
+`20261229030000_drop_unused_functions` hiçbir yerden çağrılmayan 16 `private` fonksiyonu siler. `p01`, `p05` ve `p06` işçilerinin başlatma, döngü ve kapanış kodu `scripts/worker-run.mjs` içinde, public geçitlerin gövde sınırı `transports/bounded-text.mjs` içinde tek kopyadır. Davranış, API ve ortam değişkenleri aynıdır ([WF20](../../../docs/workflows.md#wf20)). Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
 
 ## Belge yayın listesi ve platform fatura tarihi
 
