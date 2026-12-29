@@ -655,21 +655,15 @@ export function ScheduleContent({
         Date.parse(fresh.session.starts_at) <= Date.now()
       )
         throw new Error("SCHEDULE_PREVIEW_STALE");
+      const chosenReason = [
+        sessionDraft.reason === t(($) => $.schedule.cancelReasons.other) ? "" : sessionDraft.reason,
+        sessionDraft.note.trim(),
+      ]
+        .filter(Boolean)
+        .join(": ");
       let next: ScheduleReview;
       if (mode === "cancel")
-        next = await previewScheduleCancel(
-          scope,
-          fresh.session,
-          [
-            sessionDraft.reason === t(($) => $.schedule.cancelReasons.other)
-              ? ""
-              : sessionDraft.reason,
-            sessionDraft.note.trim(),
-          ]
-            .filter(Boolean)
-            .join(": "),
-          sessionDraft.notify,
-        );
+        next = await previewScheduleCancel(scope, fresh.session, chosenReason, sessionDraft.notify);
       else {
         if (!fresh.resources) throw new Error("SCHEDULE_EDITOR_UNAVAILABLE");
         const patch: SessionPatch = {};
@@ -723,7 +717,7 @@ export function ScheduleContent({
         } else throw new Error("SCHEDULE_INVALID");
         next = await previewScheduleChange(scope, fresh.session, patch, {
           scope: canDecide ? sessionDraft.scope : "single",
-          reason: sessionDraft.reason,
+          reason: mode === "instructor" ? chosenReason : sessionDraft.reason,
           notifyMembers: sessionDraft.notify,
         });
       }
@@ -873,7 +867,11 @@ export function ScheduleContent({
     const draft = drafts[event.id.replace(/^session:/, "")];
     return draft ? { ...event, start: draft.start, end: draft.end, draft: true } : event;
   });
-  const rooms = source.resources.rooms.map((x) => ({ id: x.id, label: x.name })),
+  const rooms = source.resources.rooms.map((x) => ({
+      id: x.id,
+      label: x.name,
+      capacity: x.capacity,
+    })),
     teachers = [
       ...new Map(
         source.instructors.map((x) => [
@@ -922,12 +920,8 @@ export function ScheduleContent({
   };
   const previewRows =
     review?.preview.sessions?.map((item) => ({
-      id: item.session_id,
-      title:
-        source.resources.classes.find((x) => x.id === createDraft.classId)?.name ??
-        t(($) => $.schedule.unknown),
-      detail: `${format(item.interval.starts_at)} – ${format(item.interval.ends_at)}`,
-      blocked: review.preview.blockers.length > 0,
+      label: `${format(item.interval.starts_at)} - ${shortTime.format(new Date(item.interval.ends_at))}`,
+      value: rooms.find((room) => room.id === createDraft.roomId)?.label ?? "",
     })) ?? [];
   const previewError =
     error ??
@@ -1115,6 +1109,7 @@ export function ScheduleContent({
         recoveryActions={recovery}
         open={createOpen}
         scope={scope}
+        timezone={displayTimeZone ?? source.center.timezone}
         draft={createDraft}
         classes={source.resources.classes
           .filter((x) => x.active)

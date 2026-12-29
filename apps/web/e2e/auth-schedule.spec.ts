@@ -2097,6 +2097,7 @@ test("time and instructor changes apply an explicitly reviewed future scope and 
   await activate(panel.getByRole("button", { name: "Eğitmeni değiştir", exact: true }));
   await panel.locator("#schedule-session-instructor").selectOption(nextInstructor);
   await activate(panel.locator('input[value="this_and_future"]'), "Space");
+  await panel.getByLabel("Neden", { exact: true }).selectOption("Diğer");
   await panel.locator("#schedule-session-reason").fill("Kontrollü ileri oluşum eğitmen değişimi");
   await activate(panel.getByRole("button", { name: "Değişikliği kaydet", exact: true }));
   expect(f.changes).toHaveLength(1);
@@ -2111,6 +2112,7 @@ test("time and instructor changes apply an explicitly reviewed future scope and 
       { person_id: nextInstructor, duty: "instructor" },
     ]);
   }
+  expect(f.previews[1]?.reason).toBe("Kontrollü ileri oluşum eğitmen değişimi");
   expect(f.previews[1]).toMatchObject({
     scope: "this_and_future",
     patch: { assignments: [preservedAssistant, { person_id: nextInstructor, duty: "instructor" }] },

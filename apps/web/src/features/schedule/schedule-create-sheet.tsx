@@ -3,7 +3,15 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { formatDisplayDay } from "../../lib/display-date-time";
 import { isoWeekdays } from "../../lib/iso-weekdays";
-import { Sheet, SheetHeader, SheetTitle, SheetFooter } from "@ftksaas/ui/components/sheet";
+import { LockIcon } from "lucide-react";
+import { Text } from "react-aria-components";
+import {
+  Sheet,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+  SheetFooter,
+} from "@ftksaas/ui/components/sheet";
 import { Button } from "@ftksaas/ui/components/button";
 import { PendingButton } from "../../components/completion-notice";
 import {
@@ -17,14 +25,8 @@ import { Input } from "@ftksaas/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
-import {
-  ItemGroup,
-  Item,
-  ItemContent,
-  ItemTitle,
-  ItemDescription,
-} from "@ftksaas/ui/components/item";
 import type { ScheduleChoice } from "./schedule-view";
+import { FactList, type ScheduleFact } from "./schedule-session-sheet";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { PreparationPicker } from "../settings/preparation-picker";
 import { partnerCapacitySchema, type ScheduleCapacityCategories } from "./schedule-capacity";
@@ -45,15 +47,26 @@ export interface ScheduleCreateDraft {
   format?: "group" | "private";
   offsets?: Record<string, string>;
 }
-export interface SchedulePreviewRow {
-  id: string;
-  title: string;
-  detail: string;
-  blocked: boolean;
+function HintedLabel({
+  htmlFor,
+  hint,
+  children,
+}: {
+  htmlFor: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-2">
+      <FieldLabel htmlFor={htmlFor}>{children}</FieldLabel>
+      {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
+    </div>
+  );
 }
 export function ScheduleCreateSheet({
   open,
   scope,
+  timezone,
   draft,
   classes,
   rooms,
@@ -75,13 +88,14 @@ export function ScheduleCreateSheet({
 }: {
   open: boolean;
   scope: ClientScope;
+  timezone: string;
   draft: ScheduleCreateDraft;
   classes: (ScheduleChoice & { duration?: string; roomId?: string; paired?: boolean })[];
-  rooms: ScheduleChoice[];
+  rooms: (ScheduleChoice & { capacity: number | null })[];
   instructors: ScheduleChoice[];
   offsetChoices?: ScheduleChoice[];
   offsetRequests?: { date: string; choices: ScheduleChoice[] }[];
-  preview?: SchedulePreviewRow[];
+  preview?: ScheduleFact[];
   notice?: string;
   error?: string;
   locked?: boolean;
@@ -100,6 +114,7 @@ export function ScheduleCreateSheet({
   const { t } = useTranslation();
   const [showPartnerErrors, setShowPartnerErrors] = useState(false);
   const selectedClass = classes.find((lesson) => lesson.id === draft.classId);
+  const selectedRoom = rooms.find((room) => room.id === draft.roomId);
   const paired =
     canRepeat &&
     selectedClass?.paired === true &&
@@ -152,14 +167,19 @@ export function ScheduleCreateSheet({
       }}
       isDismissable={!locked}
       isKeyboardDismissDisabled={locked}
-      showCloseButton={false}
+      showCloseButton={!locked}
+      closeLabel={t(($) => $.schedule.close)}
+      closeButtonStyle="ghost"
     >
-      <SheetHeader>
+      <SheetHeader className="pe-16">
         <SheetTitle>
           {draft.mode === "single"
             ? t(($) => $.schedule.singleTitle)
             : t(($) => $.schedule.seriesTitle)}
         </SheetTitle>
+        <Text slot="description" elementType="div">
+          <SheetDescription>{t(($) => $.schedule.timezoneNote, { timezone })}</SheetDescription>
+        </Text>
       </SheetHeader>
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
         <form
@@ -185,7 +205,7 @@ export function ScheduleCreateSheet({
           <FieldGroup className="gap-4">
             {canRepeat && (
               <Field>
-                <FieldLabel>{t(($) => $.schedule.sessionMode)}</FieldLabel>
+                <FieldLabel>{t(($) => $.schedule.sessionModeLabel)}</FieldLabel>
                 <ToggleGroup
                   variant="segmented"
                   selectionMode="single"
@@ -258,9 +278,12 @@ export function ScheduleCreateSheet({
                 </NativeSelect>
               </Field>
               <Field>
-                <FieldLabel htmlFor="schedule-create-instructor">
+                <HintedLabel
+                  htmlFor="schedule-create-instructor"
+                  hint={t(($) => $.schedule.assignedInstructor)}
+                >
                   {t(($) => $.schedule.instructor)}
-                </FieldLabel>
+                </HintedLabel>
                 <NativeSelect
                   id="schedule-create-instructor"
                   name="instructor"
@@ -278,7 +301,16 @@ export function ScheduleCreateSheet({
                 </NativeSelect>
               </Field>
               <Field>
-                <FieldLabel htmlFor="schedule-create-room">{t(($) => $.schedule.room)}</FieldLabel>
+                <HintedLabel
+                  htmlFor="schedule-create-room"
+                  hint={
+                    selectedRoom?.capacity == null
+                      ? undefined
+                      : t(($) => $.schedule.roomLimit, { capacity: selectedRoom.capacity })
+                  }
+                >
+                  {t(($) => $.schedule.room)}
+                </HintedLabel>
                 <NativeSelect
                   id="schedule-create-room"
                   name="room"
@@ -324,7 +356,7 @@ export function ScheduleCreateSheet({
               {!paired && (
                 <Field>
                   <FieldLabel htmlFor="schedule-create-capacity">
-                    {t(($) => $.schedule.capacity)}
+                    {t(($) => $.sessionDetail.capacity)}
                   </FieldLabel>
                   <Input
                     id="schedule-create-capacity"
@@ -479,7 +511,8 @@ export function ScheduleCreateSheet({
                 <FieldLabel>{t(($) => $.schedule.whichDays)}</FieldLabel>
                 <ToggleGroup
                   selectionMode="multiple"
-                  variant="outline"
+                  variant="segmented"
+                  spacing={0.5}
                   selectedKeys={draft.weekdays}
                   isDisabled={locked || !onDraft}
                   aria-label={t(($) => $.schedule.whichDays)}
@@ -551,19 +584,10 @@ export function ScheduleCreateSheet({
             className="mt-4 flex flex-col gap-2"
             aria-label={t(($) => $.schedule.resultingSessions)}
           >
-            <h3 className="text-sm font-medium">{t(($) => $.schedule.resultingSessions)}</h3>
-            <ItemGroup className="gap-0">
-              {preview.map((row) => (
-                <Item key={row.id} role="listitem" variant="outline" size="sm">
-                  <ItemContent>
-                    <ItemTitle>{row.title}</ItemTitle>
-                    <ItemDescription className={row.blocked ? "text-destructive" : undefined}>
-                      {row.detail}
-                    </ItemDescription>
-                  </ItemContent>
-                </Item>
-              ))}
-            </ItemGroup>
+            <h3 className="text-sm font-medium">
+              {t(($) => $.schedule.resultingSessions)} ({preview.length})
+            </h3>
+            <FactList facts={preview} />
           </section>
         )}
         {recoveryActions}
@@ -577,31 +601,28 @@ export function ScheduleCreateSheet({
             <AlertDescription>{notice}</AlertDescription>
           </Alert>
         )}
-        <p className="mt-4 text-xs text-muted-foreground">{t(($) => $.schedule.createNotice)}</p>
+        <p className="mt-4 flex gap-2 text-xs text-muted-foreground">
+          <LockIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+          {t(($) => $.schedule.createNotice)}
+        </p>
       </div>
       <SheetFooter className="flex-row flex-wrap justify-end">
         <Button variant="outline" onPress={close} isDisabled={locked}>
           {t(($) => $.people.cancel)}
         </Button>
         <PendingButton
-          type="submit"
+          type={onApply ? "button" : "submit"}
           form="schedule-create"
-          pending={submitting}
+          pending={submitting || applying}
+          onPress={onApply}
           isDisabled={locked || !onSubmit}
         >
-          {draft.mode === "weekly"
-            ? t(($) => $.schedule.previewSessions)
-            : t(($) => $.schedule.createSingle)}
+          {draft.mode === "single"
+            ? t(($) => $.schedule.createSingle)
+            : onApply
+              ? t(($) => $.schedule.createSeries)
+              : t(($) => $.schedule.previewSessions)}
         </PendingButton>
-        {onApply && (
-          <PendingButton
-            pending={applying}
-            onPress={onApply}
-            isDisabled={locked || preview.some((row) => row.blocked)}
-          >
-            {t(($) => $.schedule.createSeries)}
-          </PendingButton>
-        )}
       </SheetFooter>
     </Sheet>
   );

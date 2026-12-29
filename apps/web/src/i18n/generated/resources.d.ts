@@ -6252,7 +6252,7 @@ export default interface Resources {
         "series": "Seri oluşturuldu: {{count}} seans, {{name}}" | "Seri oluşturuldu: {{count}} seans, {{name}}",
         "single": "Yalnız {{date}} seansı değişti"
       },
-      "createNotice": "Güncel uygunluk, kapasite ve çakışmalar işlem sırasında değerlendirilir. Önizleme tek başına seans oluşturmaz. Seçilen eğitmen açıkça atanır; diğer sınıf varsayılan görevleri otomatik eklenmez.",
+      "createNotice": "Uygunluk ve çakışmalar kayıtta yeniden denetlenir. Seanslar sonradan tek tek taşınır ya da iptal edilir.",
       "createSeries": "Seriyi oluştur",
       "createSingle": "Seansı oluştur",
       "currentInstructor": "Şu an: {{name}}. Yalnız aktif eğitmenler listelenir.",
@@ -6351,6 +6351,12 @@ export default interface Resources {
         "warning": "Uyarı"
       },
       "instructor": "Eğitmen",
+      "instructorReasons": {
+        "availability": "Uygunluk değişti",
+        "handover": "Eğitmen devri",
+        "leave": "Eğitmen izinli",
+        "sick": "Eğitmen rahatsız"
+      },
       "invalid": "Gerekli alanları ve tarih/saat seçimlerini kontrol et.",
       "invalidMove": "Seans buraya taşınamaz.",
       "keepEditing": "Düzenlemeye devam et",
@@ -6425,12 +6431,13 @@ export default interface Resources {
       },
       "seriesDurationHint": "Dakika. Boş bırakırsanız merkezin program süresi kullanılır.",
       "seriesFact": "Seri",
-      "seriesHint": "Her hafta seçilen günlerde, sonlu bir program oluştur.",
+      "seriesHint": "Her hafta aynı gün ve saatte açılan sabit grup.",
       "seriesLastSession": "Son seans {{date}}",
       "seriesLength": "Seri uzunluğu",
       "seriesPattern": "Her {{days}} {{time}}",
       "seriesTitle": "Seri oluştur",
       "sessionMode": "Seans türü",
+      "sessionModeLabel": "Tür",
       "sessionStates": {
         "cancelled": "İptal edildi",
         "occurred": "Gerçekleşti",
@@ -6446,6 +6453,7 @@ export default interface Resources {
       "start": "Başlangıç",
       "timeAmbiguous": "Bu saat tekrarlanıyor. Her tarih için ilk ya da ikinci saati seç.",
       "timeGap": "Seçilen saatte randevu oluşturulamıyor. Başka bir saat seç.",
+      "timezoneNote": "Saatler {{timezone}} saat dilimindedir.",
       "title": "Ders programı",
       "today": "Bugün",
       "undo": "Geri al",
