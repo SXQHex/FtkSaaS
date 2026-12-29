@@ -715,9 +715,14 @@ test("a temporary calendar failure is read twice, keeps the sessions and offers 
   expect((await scanAccessibility(page, "schedule-read-retry")).violations).toEqual([]);
 
   failure = undefined;
+  const retried: string[] = [];
+  page.on("request", (request) => {
+    retried.push(...backendReads(request).map(({ operation }) => operation));
+  });
   await activate(retry);
   await expect(retry).toHaveCount(0);
   await expect(card).toBeVisible();
+  expect(retried).toEqual(["calendar_get_v1"]);
 
   failure = "FORBIDDEN";
   failed = 0;
