@@ -429,13 +429,14 @@ test.each([
   expect(() => validateProof(binding, proof)).toThrow("REQUIRED_CANDIDATE_JOBS");
 });
 
-test("main accepts only the thirteen source-bound PR shards", () => {
+test("main accepts only the fourteen source-bound PR shards", () => {
   const { binding, proof } = fixture();
   const actual = proof.jobs.filter((job) => job.name.startsWith("browsers ("));
   expect(actual.map(({ name }) => name)).toEqual([
     "browsers (chromium, 1)",
     "browsers (chromium, 2)",
     "browsers (chromium, 3)",
+    "browsers (chromium, 4)",
     "browsers (mobile-webkit, 1)",
     "browsers (mobile-webkit, 2)",
     "browsers (mobile-webkit, 3)",
@@ -460,7 +461,7 @@ test("main accepts only the thirteen source-bound PR shards", () => {
   proof.jobs.push({ ...actual[0], name: "browsers (webkit, 1)" });
   expect(() => validateProof(binding, proof)).toThrow("REQUIRED_CANDIDATE_JOBS");
   proof.jobs.pop();
-  actual[3]!.name = "browsers (chromium, 3)";
+  actual[4]!.name = "browsers (chromium, 4)";
   expect(() => validateProof(binding, proof)).toThrow("REQUIRED_CANDIDATE_JOBS");
 });
 
