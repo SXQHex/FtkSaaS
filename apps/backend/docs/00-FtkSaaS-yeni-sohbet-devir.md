@@ -1,5 +1,9 @@
 # Güncel kaynak ve kabul
 
+## Yeniden giriş kanıtı ve Edge günlüğü
+
+Auth'un 403 yanıtı artık `AUTH_REQUIRED` olur ([WF01](../../../docs/workflows.md#wf01)). `backend-v1` içinde başarısız olan veritabanı çağrıları, istemciye dönen `trace_id` ile `backend_unexpected_error` olarak Edge günlüğüne yazılır; gövde veya hata metni yazılmaz. Migration yoktur. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
+
 ## Önizleme kapsamı, ödeme tarihi ve kilit çakışması
 
 Kod denetiminden çıkan üç düzeltme aynı backend adayında. `20261229000000_scope_preview_dependencies` satış, iade, tahsilat düzeltme, program ve seans önizlemelerinin izlediği kayıtları daraltır ([WF03](../../../docs/workflows.md#wf03), [WF05](../../../docs/workflows.md#wf05)). 100 bin rezervasyon ve 100 bin yoklamalık sentetik veride iade denetimi yaklaşık 5 saniyeden 25 milisaniyenin altına indi. `20261229000100_collection_allocation` ve `20261229000200_refund_date_and_lock_errors` ileri tarihli ödemeyi reddeder ve kilit çakışmasını yinelenebilir hata yapar ([WF08](../../../docs/workflows.md#wf08), [WF00](../../../docs/workflows.md#wf00)). Dağıtımdan önce açılmış satış, finans ve program önizlemeleri `PREVIEW_STALE` ile yenilenir. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
