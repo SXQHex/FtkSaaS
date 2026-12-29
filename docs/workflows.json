@@ -381,7 +381,7 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "9c2a29c15b0b195284c0cb1eb4b58957d2d343aa97fed610ddc9bc92dec7e4ae",
+        "fingerprint": "1cd53356017500d294e309e924ef175ef6f2e58d616212f3ff1966aff231441d",
         "reason": "Herkese açık başvuru ve oturum konumundaki kilit çakışması da TEMPORARY_FAILURE ve retryable:true döner; yeniden deneme anlatımı kaynakla karşılaştırıldı."
       }
     },
@@ -1118,7 +1118,7 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "16043a30fb58a3032c5de78d439361accc2378447386324302d79bb4aecd5a63",
+        "fingerprint": "27c347324b01f948b22b72c90c165203403fc012703553dec8a45fe102004ce6",
         "reason": "Politika etkisi önizlemesi yalnız etkilenen rezervasyonları ve öğrencilerini izler; satış önizlemesindeki kilit çakışması engel yerine yeniden denenebilir hatadır. Anlatım kaynak ve testlerle karşılaştırıldı."
       }
     },
@@ -1579,7 +1579,7 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "cc5a24ecb68dba7c5b83c7db0f3c7d399b7a9257ddf84d5d293a79518ad34f5e",
+        "fingerprint": "56a23e4e389e449543d3483bd10abf0c5e4f28a30d86b68c089cbd88a73620b5",
         "reason": "Başvurudaki kilit çakışması yeniden denenebilir hata döner; aynı client_request_key ile tekrar anlatımı korunur ve testle doğrulandı."
       }
     },
@@ -2024,7 +2024,7 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "2de2f0637faef9b15927184795fae84f6b0061422778b05e4fc5f957c1742f3b",
+        "fingerprint": "4a09b68856115167bdae5f9637ecc589335adba80ad6be69c9fb4514f6a45281",
         "reason": "Bağlı kabul testine kilit çakışması, ileri tarih ve önizleme kapsamı senaryoları eklendi; akış anlatımı okundu, davranışı değişmedi."
       }
     },
@@ -2300,7 +2300,7 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "a380f0fed65779cec03ded6c4c6ee7cd2d6890dbf879aa8abaffe93756c0f0fe",
+        "fingerprint": "068b5a51908c2faa67885860f2c1f49bcd018501585daef3fc29e071d13fc033",
         "reason": "Başvuru formu kaynağında yalnız kilit çakışması yanıtı değişti; başvuru kutusu, segment ve otomasyon anlatımı okundu, davranışı değişmedi."
       }
     },
@@ -2498,8 +2498,8 @@
         "platform_plan_sale_set_v1"
       ],
       "review": {
-        "fingerprint": "8a50cfa32d85030fe1ee6f98ebae79ff4905dd42ce364de31032d228292fa038",
-        "reason": "Kapatma ve silme önizlemesi kararın dayandığı kayıtlara bağlandı, ileri tarihli SaaS ödeme bildirimi reddedilir; rehber kaynak ve testlerle karşılaştırıldı."
+        "fingerprint": "bc4f10cf9e39fa603d9a1d9c5a634fa957bc057a21004a3a029113c36f3978fb",
+        "reason": "Kapatma ve silme önizlemesi kararın dayandığı kayıtlara ve açık borç, alacak, hak ediş toplamlarına bağlandı; ileri tarihli SaaS ödeme bildirimi reddedilir. Rehber kaynak ve testlerle karşılaştırıldı."
       }
     },
     {
@@ -2797,7 +2797,7 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "aab2ac9ce5a46daaa530398fd754d241d41c957801bb3677ffa1675876ee7380",
+        "fingerprint": "f50c737e6ed22f5c0c1145087f129b5149472a07623993081799d56b65a0e0f9",
         "reason": "Bağlı kabul testine kilit çakışması, ileri tarih ve önizleme kapsamı senaryoları eklendi; akış anlatımı okundu, davranışı değişmedi."
       }
     }

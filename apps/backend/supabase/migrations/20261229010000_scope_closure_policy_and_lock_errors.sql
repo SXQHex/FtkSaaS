@@ -1,7 +1,7 @@
 begin;
--- A closure or deletion preview is bound to the records the command decides on. Hashing every
--- booking and payment timed out for large organizations and went stale after any booking.
--- The counts in lifecycle_impact describe the moment of the preview.
+-- A closure or deletion preview is bound to the records the command decides on and to the money
+-- still owed. Hashing every row timed out for large organizations and went stale after any booking.
+-- The booking counts in lifecycle_impact describe the moment of the preview.
 create or replace function private.p07_lifecycle_snapshot(org uuid,account uuid)
 returns jsonb language sql stable security invoker set search_path='' as $$
  select case when $1 is null then jsonb_build_object(
@@ -13,7 +13,10 @@ returns jsonb language sql stable security invoker set search_path='' as $$
   'centers',(select coalesce(jsonb_agg(to_jsonb(c) order by c.id),'[]') from core.centers c where c.org_id=$1),
   'links',(select coalesce(jsonb_agg(to_jsonb(l) order by l.id),'[]') from core.account_links l where l.org_id=$1 and l.account_id=$2),
   'subscriptions',(select coalesce(jsonb_agg(to_jsonb(s) order by s.id),'[]') from core.saas_subscriptions s where s.org_id=$1),
-  'changes',(select coalesce(jsonb_agg(to_jsonb(c) order by c.id),'[]') from core.saas_change_requests c where c.org_id=$1))
+  'changes',(select coalesce(jsonb_agg(to_jsonb(c) order by c.id),'[]') from core.saas_change_requests c where c.org_id=$1),
+  'debts',(select jsonb_agg(x order by x.currency) from (select f.currency,count(*),sum(f.remaining_minor) from private.debt_balance_facts f where f.org_id=$1 and f.remaining_minor>0 group by f.currency) x),
+  'credits',(select jsonb_agg(x order by x.currency,x.kind) from (select m.currency,m.kind,count(*),sum(m.amount_minor) from core.student_credit_movements m where m.org_id=$1 group by m.currency,m.kind) x),
+  'earnings',(select jsonb_agg(x order by x.currency) from (select e.currency,count(*),sum(e.amount_minor) from core.earnings e where e.org_id=$1 group by e.currency) x))
  end
 $$;
 

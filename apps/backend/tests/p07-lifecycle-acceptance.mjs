@@ -67,9 +67,10 @@ test('P07 billing and privacy use live Auth, atomic receipts and scoped native w
    trigger='p07_close_'+key().replaceAll('-','');await db.query(`create function private.${trigger}() returns trigger language plpgsql as $$begin if new.org_id='${org}'::uuid and new.action='organization_close_apply_v1' then raise exception using errcode='23514',message='synthetic late audit';end if;return new;end$$`);await db.query(`create trigger ${trigger} before insert on core.audit_events for each row execute function private.${trigger}()`);
    const k=key(),failed=await call(owner,'organization_close_apply_v1',body,k);assert.equal(failed.result.error.code,'INTEGRITY_VIOLATION');assert.equal((await q('select state from core.organizations where id=$1',[org]))[0].state,'active');assert.equal((await q('select used from private.p07_lifecycle_previews where id=$1',[p2.id]))[0].used,false);
    await db.query(`drop trigger ${trigger} on core.audit_events`);await db.query(`drop function private.${trigger}()`);trigger=null;
-   // Daily work after the preview, such as a payment, must not block closure.
-   const payer=(await must(owner,'person_create_v1',{org_id:org,center_id:center,display_name:'Synthetic late payer',contacts:[]},key())).primary_id;
-   await must(owner,'collection_record_v1',{org_id:org,center_id:center,person_id:payer,amount_minor:'1',currency:'TRY',occurred_at:new Date().toISOString()},key());
+   // Daily work after the preview, such as a new session, must not block closure.
+   const discipline=(await must(owner,'discipline_save_v1',{org_id:org,name:'Synthetic closure discipline',state:'active'},key())).primary_id;
+   await must(owner,'center_discipline_set_v1',{org_id:org,center_id:center,discipline_id:discipline,state:'active'},key());
+   const starts=Date.now()+86400000;await must(owner,'session_create_v1',{org_id:org,center_id:center,discipline_id:discipline,format:'group',interval:{starts_at:new Date(starts).toISOString(),ends_at:new Date(starts+3600000).toISOString()},resources:[],assignments:[],capacity:{total:5}},key());
    await must(owner,'organization_close_apply_v1',body,k);assert.equal((await must(owner,'management_state_get_v1',{org_id:org,operation:'organization_reopen_v1',selector:{operation:'organization_reopen_v1',key:{}}})).items[0].state,'closed');
    const closed=await call(owner,'organization_get_v1',{org_id:org});assert.equal(closed.result.error.code,'SERVICE_UNAVAILABLE');await must(owner,'organization_reopen_v1',{org_id:org},key());
    assert.equal((await q('select cancel_at_period_end from core.saas_subscriptions where org_id=$1',[org]))[0].cancel_at_period_end,true);
