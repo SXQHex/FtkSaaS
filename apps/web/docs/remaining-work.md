@@ -87,10 +87,6 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 
 - [ ] Hafta
 - [ ] Gün
-- [ ] Tek seans ekleme
-- [ ] Haftalık seri ekleme
-- [ ] Seansı düzenle
-- [ ] Eğitmeni değiştir
 - [ ] Sabit grubu düzenle
 - [ ] Üye ekle
 - [ ] Seansı iptal et
