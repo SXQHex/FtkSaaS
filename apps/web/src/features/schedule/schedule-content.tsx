@@ -22,7 +22,7 @@ import {
   type SchedulePanelMode,
   type ScheduleSessionDraft,
 } from "./schedule-session-sheet";
-import { partnerCapacitySchema } from "./schedule-capacity";
+import { partnerCapacity } from "./schedule-capacity";
 import { ScheduleChangeDialog } from "./schedule-change-dialog";
 import { ScheduleDiscardDialog } from "./schedule-discard-dialog";
 import {
@@ -710,17 +710,14 @@ export function ScheduleContent({
               (key) => sessionDraft[key] !== initialDraft[key],
             )
           ) {
+            const { leader, follower } = sessionDraft;
             const total = Number(sessionDraft.capacity);
             if (!/^\d+$/.test(sessionDraft.capacity) || !Number.isSafeInteger(total))
               throw new Error("SCHEDULE_INVALID");
-            const { leader, follower } = sessionDraft;
-            patch.capacity = {
-              total,
-              categories:
-                leader || follower
-                  ? partnerCapacitySchema.parse({ leader, follower })
-                  : (fresh.session.capacity.categories ?? null),
-            };
+            patch.capacity =
+              leader || follower
+                ? partnerCapacity({ leader, follower })
+                : { total, categories: fresh.session.capacity.categories ?? null };
           }
         } else throw new Error("SCHEDULE_INVALID");
         next = await previewScheduleChange(scope, fresh.session, patch, {
@@ -1225,7 +1222,10 @@ export function ScheduleContent({
           partnerLimits={
             initialDraft?.leader
               ? "required"
-              : !selected.session.capacity.categories && selectedPaired
+              : selectedPaired &&
+                  selected.session.format === "group" &&
+                  !selected.session.capacity.categories &&
+                  !selected.session.capacity.held
                 ? "optional"
                 : undefined
           }

@@ -6375,6 +6375,7 @@ export default interface Resources {
         "roster": "Sabit grubu düzenle",
         "view": "Seans ayrıntıları"
       },
+      "partnerLimitsOptional": "Boş bırakırsan toplam {{total}} kişilik kontenjan korunur.",
       "past": "Geçmiş",
       "pastReadOnly": "Geçmiş seans değiştirilemez.",
       "pending": "{{count}} seans değişti" | "{{count}} seans değişti",

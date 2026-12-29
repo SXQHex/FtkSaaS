@@ -1417,7 +1417,7 @@ for (const mode of ["Tek seans", "Haftalık seri"] as const) {
     await page.clock.setFixedTime(new Date("2026-11-16T06:00:00Z"));
     await scheduleFixture(page, { paired: true, verifiedInstructor: true });
     const weekly = mode === "Haftalık seri";
-    const limits = { total: 12, categories: { leader: 8, follower: weekly ? 0 : 7 } };
+    const limits = { total: weekly ? 8 : 15, categories: { leader: 8, follower: weekly ? 0 : 7 } };
     const calls: string[] = [];
     const id = "019a7b00-0000-7000-8000-000000000116";
     const preview = {
@@ -1512,7 +1512,7 @@ for (const mode of ["Tek seans", "Haftalık seri"] as const) {
     await panel.locator("#schedule-create-class").selectOption(I.lesson);
     await panel.locator("#schedule-create-instructor").selectOption(I.instructor);
     await panel.locator("#schedule-create-room").selectOption(I.room);
-    await panel.locator("#schedule-create-capacity").fill(String(limits.total));
+    await expect(panel.locator("#schedule-create-capacity")).toHaveCount(0);
     await panel.locator("#schedule-create-date").fill("2026-11-16");
     await panel.locator("#schedule-create-time").fill("11:15");
     if (weekly) {
@@ -1745,11 +1745,13 @@ test("a partnered session shows and edits separate leader and follower limits", 
   const panel = page.getByRole("dialog");
   await expect(panel.getByText("2 / 7", { exact: true })).toBeVisible();
   await expect(panel.getByText("0 / 5", { exact: true })).toBeVisible();
+  await expect(panel.getByText("2 / 12", { exact: true })).toHaveCount(0);
   await activate(panel.getByRole("button", { name: "Seansı düzenle", exact: true }));
   const leader = panel.getByLabel(common.schedule.capacityCategories.leader, { exact: true });
   const follower = panel.getByLabel(common.schedule.capacityCategories.follower, { exact: true });
   await expect(leader).toHaveValue("7");
   await expect(follower).toHaveValue("5");
+  await expect(panel.locator("#schedule-session-capacity")).toHaveCount(0);
   await follower.fill("");
   await follower.blur();
   await expect(follower).toHaveAccessibleDescription(common.schedule.categoryCapacityInvalid);
@@ -1762,7 +1764,29 @@ test("a partnered session shows and edits separate leader and follower limits", 
   await expectCompletion(page, "Yalnız {{date}} seansı değişti", panel);
   expect(state.previews).toHaveLength(1);
   expect(state.previews[0]!.patch).toEqual({
-    capacity: { total: state.session!.capacity.total, categories: { leader: 7, follower: 6 } },
+    capacity: { total: 13, categories: { leader: 7, follower: 6 } },
+  });
+});
+
+test("an empty partnered session without role limits can be given them", async ({ page }) => {
+  const state = await scheduleFixture(page, { withSession: true, managed: true, paired: true });
+  Object.assign(state.session!.capacity, { held: 0, remaining: 12 });
+  await page.reload();
+  await activate(page.getByText("Sentetik program seansı", { exact: true }));
+  const panel = page.getByRole("dialog");
+  await activate(panel.getByRole("button", { name: "Seansı düzenle", exact: true }));
+  await expect(
+    panel.getByText("Boş bırakırsan toplam 12 kişilik kontenjan korunur.", { exact: true }),
+  ).toBeVisible();
+  await panel.locator("#schedule-session-reason").fill("Roller ayrılıyor");
+  const preview = panel.getByRole("button", { name: "Etkiyi önizle", exact: true });
+  await panel.getByLabel(common.schedule.capacityCategories.leader, { exact: true }).fill("4");
+  await expect(preview).toBeDisabled();
+  await panel.getByLabel(common.schedule.capacityCategories.follower, { exact: true }).fill("5");
+  await activate(preview);
+  await expect(panel.getByRole("button", { name: "Onayla ve uygula", exact: true })).toBeVisible();
+  expect(state.previews[0]!.patch).toEqual({
+    capacity: { total: 9, categories: { leader: 4, follower: 5 } },
   });
 });
 

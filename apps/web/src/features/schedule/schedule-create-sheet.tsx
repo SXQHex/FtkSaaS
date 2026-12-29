@@ -100,7 +100,10 @@ export function ScheduleCreateSheet({
   const { t } = useTranslation();
   const [showPartnerErrors, setShowPartnerErrors] = useState(false);
   const selectedClass = classes.find((lesson) => lesson.id === draft.classId);
-  const paired = canRepeat && selectedClass?.paired === true;
+  const paired =
+    canRepeat &&
+    selectedClass?.paired === true &&
+    (draft.mode === "weekly" || draft.format !== "private");
   const categories = draft.capacityCategories;
   const partnerDraft =
     categories && "leader" in categories ? categories : { leader: "", follower: "" };
@@ -318,27 +321,29 @@ export function ScheduleCreateSheet({
                   </NativeSelect>
                 </Field>
               )}
-              <Field className={paired ? "col-span-full" : undefined}>
-                <FieldLabel htmlFor="schedule-create-capacity">
-                  {t(($) => $.schedule.capacity)}
-                </FieldLabel>
-                <Input
-                  id="schedule-create-capacity"
-                  name="capacity"
-                  type="number"
-                  min={0}
-                  required
-                  value={draft.capacity}
-                  disabled={locked || !onDraft}
-                  aria-describedby={canRepeat ? undefined : "schedule-create-capacity-hint"}
-                  onChange={(event) => set("capacity", event.target.value)}
-                />
-                {!canRepeat && (
-                  <FieldDescription id="schedule-create-capacity-hint">
-                    {t(($) => $.schedule.capacityLimitHint)}
-                  </FieldDescription>
-                )}
-              </Field>
+              {!paired && (
+                <Field>
+                  <FieldLabel htmlFor="schedule-create-capacity">
+                    {t(($) => $.schedule.capacity)}
+                  </FieldLabel>
+                  <Input
+                    id="schedule-create-capacity"
+                    name="capacity"
+                    type="number"
+                    min={0}
+                    required
+                    value={draft.capacity}
+                    disabled={locked || !onDraft}
+                    aria-describedby={canRepeat ? undefined : "schedule-create-capacity-hint"}
+                    onChange={(event) => set("capacity", event.target.value)}
+                  />
+                  {!canRepeat && (
+                    <FieldDescription id="schedule-create-capacity-hint">
+                      {t(($) => $.schedule.capacityLimitHint)}
+                    </FieldDescription>
+                  )}
+                </Field>
+              )}
               {paired && (
                 <FieldGroup className="col-span-full grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
                   {(["leader", "follower"] as const).map((category) => {

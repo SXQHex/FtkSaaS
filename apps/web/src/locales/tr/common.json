@@ -1420,6 +1420,7 @@
       "leader": "Lider kontenjanı",
       "follower": "Takipçi kontenjanı"
     },
+    "partnerLimitsOptional": "Boş bırakırsan toplam {{total}} kişilik kontenjan korunur.",
     "categoryCapacityInvalid": "Sıfır veya pozitif bir tam sayı gir.",
     "seriesLength": "Seri uzunluğu",
     "weeks": "Hafta",

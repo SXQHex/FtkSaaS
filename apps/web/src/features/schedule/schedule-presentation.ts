@@ -227,17 +227,20 @@ export function scheduleSessionPanel(
         ...(seriesBadge ? [seriesBadge] : []),
       ],
       facts: [
-        {
-          label: t(($) => $.sessionDetail.capacity),
-          value: t(($) => $.schedule.occupancy, {
-            reserved: session.capacity.held,
-            capacity: session.capacity.total,
-          }),
-          detail: session.capacity.remaining
-            ? t(($) => $.schedule.freeSeats, { count: session.capacity.remaining })
-            : t(($) => $.schedule.full),
-        },
-        ...categoryFacts,
+        ...(categoryFacts.length
+          ? categoryFacts
+          : [
+              {
+                label: t(($) => $.sessionDetail.capacity),
+                value: t(($) => $.schedule.occupancy, {
+                  reserved: session.capacity.held,
+                  capacity: session.capacity.total,
+                }),
+                detail: session.capacity.remaining
+                  ? t(($) => $.schedule.freeSeats, { count: session.capacity.remaining })
+                  : t(($) => $.schedule.full),
+              },
+            ]),
         {
           label: t(($) => $.schedule.instructor),
           value: teachers || unknown,
@@ -272,14 +275,17 @@ export function scheduleSessionPanel(
       },
       { label: t(($) => $.schedule.room), value: rooms || unknown },
       { label: t(($) => $.schedule.instructor), value: teachers || unknown },
-      {
-        label: t(($) => $.schedule.capacity),
-        value: t(($) => $.schedule.occupancy, {
-          reserved: session.capacity.held,
-          capacity: session.capacity.total,
-        }),
-      },
-      ...categoryFacts,
+      ...(categoryFacts.length
+        ? categoryFacts
+        : [
+            {
+              label: t(($) => $.schedule.capacity),
+              value: t(($) => $.schedule.occupancy, {
+                reserved: session.capacity.held,
+                capacity: session.capacity.total,
+              }),
+            },
+          ]),
       ...(seriesFact ? [seriesFact] : []),
     ],
     roster: null,

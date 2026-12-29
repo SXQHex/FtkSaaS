@@ -182,6 +182,8 @@ test("a partnered session books only an explicit leader or follower place and li
   await expectCompletion(page, "Rezervasyon oluşturuldu", state.panel);
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]!.request).toMatchObject({ booking_category: "follower" });
+  await expect(page.getByRole("progressbar", { name: "Kontenjan", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("progressbar", { name: "Lider", exact: true })).toBeVisible();
   // The list must accept the partnered category it just wrote.
   await expect(
     page

@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, type ReactNode } from "react";
 import { useForm } from "@tanstack/react-form";
+import { cn } from "@ftksaas/ui/lib/utils";
 import { useTranslation } from "react-i18next";
 import { Text } from "react-aria-components";
 import { UserPlusIcon } from "lucide-react";
@@ -530,7 +531,12 @@ export function ScheduleSessionSheet({
                       />
                     ))}
                   </Field>
-                  <div className="flex min-w-0 flex-col gap-1">
+                  <div
+                    className={cn(
+                      "flex min-w-0 flex-col gap-1",
+                      canDecide && partnerLimits && "min-[380px]:col-span-2",
+                    )}
+                  >
                     {validatedField("duration", (props) => (
                       <ScheduleEditDuration
                         {...props}
@@ -539,7 +545,7 @@ export function ScheduleSessionSheet({
                       />
                     ))}
                   </div>
-                  {canDecide && (
+                  {canDecide && !partnerLimits && (
                     <Field>
                       <FieldLabel htmlFor="schedule-session-capacity">
                         {t(($) => $.sessionDetail.capacity)}
@@ -580,6 +586,11 @@ export function ScheduleSessionSheet({
                         ))}
                       </Field>
                     ))}
+                  {canDecide && partnerLimits === "optional" && (
+                    <FieldDescription className="min-[380px]:col-span-2">
+                      {t(($) => $.schedule.partnerLimitsOptional, { total: draft.capacity })}
+                    </FieldDescription>
+                  )}
                   <Field className="min-[380px]:col-span-2">
                     <FieldLabel htmlFor="schedule-session-room">
                       {t(($) => $.schedule.room)}
