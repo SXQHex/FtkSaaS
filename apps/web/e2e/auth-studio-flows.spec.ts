@@ -14,7 +14,7 @@ import {
   openStudioClosureForm,
   studioIds,
 } from "./studio-fixture.js";
-import common from "../src/locales/tr/common.json" with { type: "json" };
+import common from "../src/i18n/common.ts";
 
 async function newRoom(page: import("@playwright/test").Page) {
   await openStudioTab(page, "Dersler ve salonlar");

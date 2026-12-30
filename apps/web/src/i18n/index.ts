@@ -1,5 +1,5 @@
 import { initReactI18next } from "react-i18next";
-import common from "@ftksaas/i18n/locales/tr/common.json";
+import common from "./common";
 import { defaultLanguage, i18n } from "./instance";
 
 export { i18n };

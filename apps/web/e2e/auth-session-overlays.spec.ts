@@ -1,7 +1,7 @@
 import { activate, hasTouchInput } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { mockNative, origin } from "./auth-fixture.js";
-import common from "../src/locales/tr/common.json" with { type: "json" };
+import common from "../src/i18n/common.ts";
 
 test("an open reauthentication dialog stays hidden and inert until the new native session is revalidated", async ({
   page,

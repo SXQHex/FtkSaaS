@@ -9,7 +9,7 @@ import type {
   JobState,
 } from "@ftksaas/api-contracts";
 import type { AutomationRecord, SegmentRecord } from "./automation";
-import type common from "../../locales/tr/common.json";
+import type common from "../../i18n/common.ts";
 
 // Pure view models for the "Otomasyonlar" tab. Copy stays in i18n: every cell returns a
 // semantic kind the integrator maps to a message key, plus already-native values (names,

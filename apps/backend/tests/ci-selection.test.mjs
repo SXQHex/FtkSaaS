@@ -240,6 +240,17 @@ test('positive ownership separates backend frontend prose and shared inputs, rej
  assert.equal(policyPath('.github/workflows/frontend.yml'),true);assert.equal(policyPath('.github/workflows/ci-full.yml'),true);
 });
 
+test('frontend-only locale changes do not select backend database acceptance, shared audit labels do',()=>{
+ const frontend=[change('apps/web/src/locales/tr/common.json')];
+ const shared=[change('packages/i18n/locales/tr/common.json')];
+ assert.equal(classifyChanges(frontend).backend,false);
+ assert.equal(classifyChanges(frontend).kind,'frontend');
+ assert.equal(select(frontend).db,false);
+ assert.equal(classifyChanges(shared).backend,true);
+ assert.equal(classifyChanges(shared).kind,'full');
+ assert.equal(select(shared).db,true);
+});
+
 test('root Oxc configuration selects frontend acceptance without database tests',()=>{
  for(const path of ['.oxfmtrc.json','.oxlintrc.json','.oxlintrc.ui.json']){
   const changes=[change(path)];

@@ -68,7 +68,7 @@ Mevcut native platform operatörünün canlı access token'ı, API key'i ve hede
 node apps/backend/scripts/content-publish.mjs apps/backend/config/content/platform-v1.json
 ```
 
-Denetim CSV metinleri ortak [i18n paketi](../../packages/i18n/locales/tr/common.json) içinde yönetilir. Web’in eski JSON yolu aynı dosyaya yönelir. Rapor sütunlarına özgü metinler aynı pakette [audit-export.json](../../packages/i18n/locales/tr/audit-export.json) içindedir. İlk `report.audit` yayını, ortak katalog migration’ı uygulandıktan sonra yapılır:
+Denetim CSV metinleri ortak [i18n paketi](../../packages/i18n/locales/tr/common.json) içinde yönetilir. Yalnızca rapor üreticisinin tükettiği ortak etiketler bu dosyada tutulur; Web bunları kendi frontend kataloğuyla birleştirir. Sadece frontend’e ait metinler `apps/web/src/locales/tr/common.json` içindedir ve backend testlerini seçmez. Rapor sütunlarına özgü metinler aynı pakette [audit-export.json](../../packages/i18n/locales/tr/audit-export.json) içindedir. İlk `report.audit` yayını, ortak katalog migration’ı uygulandıktan sonra yapılır:
 
 ```sh
 node apps/backend/scripts/content-publish.mjs --audit tr 1

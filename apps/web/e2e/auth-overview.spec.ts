@@ -7,7 +7,7 @@ import { gotoOverview, mockOverviewSession } from "./overview-fixture.js";
 import { selfScope, studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
-import common from "../src/locales/tr/common.json" with { type: "json" };
+import common from "../src/i18n/common.ts";
 async function setup(
   page: Page,
   mode: "normal" | "denied" | "empty" | "past-planned" | "occurred" = "normal",

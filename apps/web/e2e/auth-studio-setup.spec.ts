@@ -4,7 +4,7 @@ import { test, expect } from "./test.js";
 import { mockNative } from "./auth-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
 import { uid } from "./pro-completion-fixture.js";
-import common from "../src/locales/tr/common.json" with { type: "json" };
+import common from "../src/i18n/common.ts";
 
 const text = common.studioSetup;
 const name = "Sentetik İlk Stüdyo";

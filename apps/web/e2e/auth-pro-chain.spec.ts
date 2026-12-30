@@ -6,7 +6,7 @@ import { origin } from "./auth-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
 import { sessionIds as S } from "./session-detail-fixture.js";
 import { mockStudioChain, chainIds as C } from "./pro-chain-fixture.js";
-import common from "../src/locales/tr/common.json" with { type: "json" };
+import common from "../src/i18n/common.ts";
 
 test("Pro same-record journey reconciles setup, person, agreement, program, sale, collection, reservation, attendance and earnings reports", async ({
   page,

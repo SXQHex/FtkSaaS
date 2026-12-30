@@ -7,7 +7,7 @@ import { mockStudio, studioIds as I } from "./studio-fixture.js";
 import { mockFinanceDirectory } from "./finance-directory-fixture.js";
 import { origin } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
-import common from "../src/locales/tr/common.json" with { type: "json" };
+import common from "../src/i18n/common.ts";
 import type { RequestFinanceGet, RequestPeopleList } from "@ftksaas/api-contracts";
 async function setup(page: Page, self = true) {
   const studio = await mockStudio(page),

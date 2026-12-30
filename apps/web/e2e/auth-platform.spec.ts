@@ -7,7 +7,7 @@ import { selfScope, studioIds as I } from "./studio-fixture.js";
 import { nativeMutation, uid } from "./pro-completion-fixture.js";
 import { mockSettingsCompletion } from "./settings-native-fixture.js";
 import type { AccountView } from "@ftksaas/api-contracts";
-import common from "../src/locales/tr/common.json" with { type: "json" };
+import common from "../src/i18n/common.ts";
 
 const text = common.platform;
 const activity = text.activity;

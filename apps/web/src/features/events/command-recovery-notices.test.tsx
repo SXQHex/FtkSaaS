@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { expect, it, vi } from "vitest";
 import { i18n } from "../../i18n";
-import common from "../../locales/tr/common.json";
+import common from "../../i18n/common.ts";
 import { LeadCommandNotice } from "../leads/lead-command-notice";
 import { EventCommandNotice } from "./event-command-notice";
 

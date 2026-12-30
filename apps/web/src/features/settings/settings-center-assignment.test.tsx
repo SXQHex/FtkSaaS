@@ -5,7 +5,7 @@ import type { RequestManagerSelfAssignCenter } from "@ftksaas/api-contracts";
 import { useState } from "react";
 import { expect, it, vi } from "vitest";
 import { BackendError } from "../../lib/backend";
-import common from "../../locales/tr/common.json";
+import common from "../../i18n/common.ts";
 import { SettingsCenterAssignment } from "./settings-center-assignment";
 
 const native = vi.hoisted(() => ({

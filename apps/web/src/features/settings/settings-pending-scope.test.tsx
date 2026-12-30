@@ -22,7 +22,7 @@ vi.mock("../auth/use-account-projection", () => ({
   useAccountProjection: () => ({ id: state.accountId, display_name: "Fixture" }),
 }));
 vi.mock("react-i18next", async () => {
-  const { default: common } = await import("../../locales/tr/common.json");
+  const { default: common } = await import("../../i18n/common.ts");
   return {
     useTranslation: () => ({
       t: (selector: (catalog: typeof common) => string) => selector(common),

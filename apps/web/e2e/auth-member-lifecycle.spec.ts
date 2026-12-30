@@ -3,7 +3,7 @@ import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
 import { mockMemberLifecycle, lifecycleIds as R } from "./member-lifecycle-fixture.js";
-import common from "../src/locales/tr/common.json" with { type: "json" };
+import common from "../src/i18n/common.ts";
 const text = common.memberProfile;
 async function open(page: Page, action: "renew" | "change" | "terminate") {
   await activate(page.getByRole("button", { name: text.actions[action], exact: true }));
