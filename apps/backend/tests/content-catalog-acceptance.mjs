@@ -1,3 +1,4 @@
+import {auditPublication} from '@ftksaas/i18n/audit';
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {connect} from '../scripts/db.mjs';import {newUuidV7 as id} from '../scripts/uuid.mjs';
 test('Catalog: bounded rendering, immutable publication, exact source translations and data-only language capacity',async()=>{
@@ -42,6 +43,15 @@ test('Catalog native API: operator publishes new language data, user cannot publ
  // Publication command sends data to the same native API; auth is never bypassed.
  const {context}=await import('./api-client.mjs');const {env}=context();
  await publishContent({url:env.API_URL,key:env.PUBLISHABLE_KEY??env.ANON_KEY,token:platform.jwt,entries:[{...body,version:102}],send:fetch});
+ const audit=auditPublication('tr',1);
+ await publishContent({url:env.API_URL,key:env.PUBLISHABLE_KEY??env.ANON_KEY,token:platform.jwt,entries:[audit],send:fetch});
+ const scopeAudit={scope_key:'platform',code:'report.audit',channel:'report'};
+ const publishedAudit=await must(platform,'content_catalog_get_v1',scopeAudit);
+ assert(publishedAudit.items.some(x=>x.source_version===audit.source_version&&x.content.text===audit.content.text&&x.state==='published'));
+ assert.equal((await call(user,'content_catalog_save_v1',{...audit,action:'publish',version:2},id())).result.error.code,'FORBIDDEN');
+ const missing=JSON.parse(audit.content.text);delete missing.labels.action.series_membership;
+ assert.equal((await call(platform,'content_catalog_save_v1',{...audit,action:'publish',version:2,content:{text:JSON.stringify(missing)}},id())).result.error.code,'VALIDATION_FAILED');
+
  const scope={scope_key:'platform',code:entry.code,channel:entry.channel};
  const initial=read.items.find(t=>t.id===created.primary_id);
  assert.equal(initial.retired,false);

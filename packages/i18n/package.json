@@ -1,0 +1,13 @@
+{
+  "name": "@ftksaas/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@ftksaas/api-contracts": "workspace:*"
+  },
+  "exports": {
+    "./locales/*": "./locales/*",
+    "./audit": "./audit.mjs"
+  }
+}

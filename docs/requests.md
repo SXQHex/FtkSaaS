@@ -1900,7 +1900,7 @@ Talep kabul edildi ve üç dilime ayrıldı; açık iş ve kabul [backend planı
 
 1. `audit_center_export_v1` arka plan işine döner; ilerleme, dosya, süre sonu ve yeniden deneme rapor dışa aktarmasıyla aynı biçimdedir.
 2. Dosya ekrandaki dönem, modül, sonuç ve arama süzgeçlerini uygular; otomasyon satırlarını içerir.
-3. Başlıklar, işlem adları, modül ve sonuç Türkçe yazılır. İşlem adlarının kaynağı ekranın Türkçe ad listesidir.
+3. Başlıklar, işlem adları, modül, sonuç ve bilinen değerler [WF00 denetim dosyası](workflows.md#xreq-104-dosya) dil ve ortak katalog sözleşmesine uyar. Bugün yalnız Türkçe uygulama kataloğu yayımlanır; diğer arayüz dilleri ayrı takvimde etkinleşir.
 
 **Değişmeyenler.** Satır yetkisi, sıralama, imleç, IP, e-posta, telefon ve belirteçlerin dönmemesi.
 

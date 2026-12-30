@@ -5,7 +5,7 @@ const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 
 export function productionInput(path) {
   return (
-    /^(?:apps\/web\/(?:src\/|public\/|index\.html$|vite\.config\.ts$|package\.json$|tsconfig[^/]*\.json$|turbo\.json$)|packages\/(?:ui|api-contracts|typescript-config)\/)/.test(
+    /^(?:apps\/web\/(?:src\/|public\/|index\.html$|vite\.config\.ts$|package\.json$|tsconfig[^/]*\.json$|turbo\.json$)|packages\/(?:ui|api-contracts|typescript-config|i18n)\/)/.test(
       path,
     ) ||
     [

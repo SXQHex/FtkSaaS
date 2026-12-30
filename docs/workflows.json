@@ -363,7 +363,8 @@
         "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql",
         "apps/backend/supabase/migrations/20261229000000_scope_preview_dependencies.sql",
         "apps/backend/supabase/migrations/20261229000200_refund_date_and_lock_errors.sql",
-        "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql"
+        "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql",
+        "apps/backend/supabase/migrations/20261230150000_shared_audit_catalog.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -378,8 +379,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "a9b8b144b6b060748259e3ab613a7989734bcb637e01bf8526bf7392abb1b0bc",
-        "reason": "Birleşik kaynakta migration sıra denetimi, bozuk JSON yanıtı ve ortak RPC üretimi kaynak ve testlerle eşleştirildi."
+        "fingerprint": "7e7bc6debd47f1c7e0e9f2dc1fea60421fe0a7b1d84c7a25cd7951e5ea761d3c",
+        "reason": "Ortak i18n paketi açık workspace bağımlılığı ve API shard kaynak özeti ile aynı kabulü sürdürür; rapor dili ve sürümü sabitlenir."
       }
     },
     {
@@ -1768,8 +1769,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "bdc129e86913d48178000a9daaa6f766d52f0e666f5780786a0623b90a56736e",
-        "reason": "Birleşik üretim çıktıları incelendi. Bu akışın çağrıları ve izinleri kendi kaynak ve rehberiyle eşleşiyor."
+        "fingerprint": "d4719b2babb5e9a8627c807dee781a69e73daf188bbe73f06aa0c02f833fb941",
+        "reason": "İçerik yayıncısı ortak i18n paketini workspace üzerinden kullanır; mevcut yayın sözleşmesi değişmez."
       }
     },
     {
@@ -2799,8 +2800,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "06035d6081a966dd03e1fa425c0252df8880440acedd95a19df21701e8cacc2f",
-        "reason": "Haftalık üyelik yeniden denemesi ve bozuk işçi isteğinin 400 yanıtı işçi kaynak ve testleriyle eşleştirildi."
+        "fingerprint": "617680c70c082841da63f6dd5812a55bf170419349e84a2b844b6614d487136e",
+        "reason": "İçerik yayın testi ortak paket bağımlılığına taşındı; bildirim davranışı değişmedi."
       }
     }
   ]

@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `1a66de611ca056dfafd30fef1a994f62480d0fd083487aa3a8a9ba517a189bff`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `c99b8042090959f734b2378363354b17004faff16cea32cca1d0e2deb6e544ea`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 445. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 446. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -453,3 +453,4 @@ Sıralı migration: 445. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261230100000_series_memberships.sql](../apps/backend/supabase/migrations/20261230100000_series_memberships.sql) | `9c3d09b181fce7d5c606f4207d9de4929c30259b66f41b0ef8dbb394ac95abe8` |
 | [20261230120000_crm_completed_contact_time.sql](../apps/backend/supabase/migrations/20261230120000_crm_completed_contact_time.sql) | `230c80c4454db56c083d79f43803f55013210f8011caf2a96a078e401ecdaf97` |
 | [20261230140000_crm_web_form_channel_only.sql](../apps/backend/supabase/migrations/20261230140000_crm_web_form_channel_only.sql) | `e1f622690b18049a5c8d3f240b92ea3559959da155c578ab5b6881cbf3618ca6` |
+| [20261230150000_shared_audit_catalog.sql](../apps/backend/supabase/migrations/20261230150000_shared_audit_catalog.sql) | `440fdae40cdd0b9fc0a494314ca532b59ba29e6581fc10390a621132bb2bb545` |

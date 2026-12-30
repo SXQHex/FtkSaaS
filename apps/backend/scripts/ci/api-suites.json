@@ -400,7 +400,7 @@
         {
           "line": 566,
           "path": "apps/backend/tests/long-running-work-acceptance.mjs",
-          "sha256": "b8c1ed7d99730a2714d27ffc73b9418a0ca80c5a28bfe2d171fd3b4a9e5dd08d"
+          "sha256": "886af9f1c562e3b026f5440f4662dac50a8cc80f2463e808cd51a9bad8abda47"
         }
       ],
       "estimated_seconds": 799.78
@@ -1181,7 +1181,7 @@
         {
           "line": 163,
           "path": "apps/backend/tests/content-catalog-acceptance.mjs",
-          "sha256": "89bf4f2c48f63ac3d6a2a0be2541645c1cd75739c953e4e474e9ba49221ade84"
+          "sha256": "56c6d772b4548fc32de9f6f8ac259e8277cdedbee254e93988e60eb8b1123814"
         },
         {
           "line": 164,

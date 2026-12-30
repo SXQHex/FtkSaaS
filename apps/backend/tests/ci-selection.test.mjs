@@ -230,7 +230,7 @@ test('positive ownership separates backend frontend prose and shared inputs, rej
  for(const path of ['apps/web/src/app/page.tsx','packages/ui/src/button.tsx','.github/workflows/frontend.yml','vercel.json']){
   const scope=classifyChanges([change(path)]);assert.equal(scope.backend,false);assert.equal(scope.kind,'frontend');assert.equal(select([change(path)]).db,false);
  }
- for(const path of ['apps/backend/database/kernel.sql','packages/api-contracts/schema/contract.json','packages/typescript-config/base.json','pnpm-lock.yaml','package.json','pnpm-workspace.yaml','turbo.json','.nvmrc','.github/workflows/ci-fast.yml'])assert.equal(classifyChanges([change(path)]).backend,true,path);
+ for(const path of ['apps/backend/database/kernel.sql','packages/api-contracts/schema/contract.json','packages/typescript-config/base.json','packages/i18n/locales/tr/common.json','pnpm-lock.yaml','package.json','pnpm-workspace.yaml','turbo.json','.nvmrc','.github/workflows/ci-fast.yml'])assert.equal(classifyChanges([change(path)]).backend,true,path);
  assert.equal(classifyChanges([change('README.md')]).kind,'documentation');
  assert.equal(classifyChanges([change('apps/web/page.tsx'),change('apps/backend/database/kernel.sql')]).kind,'full');
  assert.equal(classifyChanges([change('apps/web/page.tsx'),change('README.md')]).kind,'documentation');
