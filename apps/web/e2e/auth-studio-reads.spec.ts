@@ -90,3 +90,44 @@ test("Studio reads: a return to the hours tab shows them without another request
   await expect(page.getByRole("button", { name: "Dönem işlemleri", exact: true })).toBeVisible();
   expect(hours()).toHaveLength(1);
 });
+
+test("Studio reads: a return keeps the lists while it rereads and a denial hides them with the open panel", async ({
+  page,
+}) => {
+  const state = await mockStudio(page);
+  let gate: Promise<void> | undefined;
+  let release = () => {};
+  await page.route("**/functions/v1/**", async (route) => {
+    await gate;
+    await route.fallback();
+  });
+  await openStudio(page);
+  await clickWorkspaceLink(page, "Eğitmenler");
+  const row = page.locator("table").getByText("Örnek Eğitmen", { exact: true });
+  await expect(row).toBeVisible();
+  await activate(page.getByRole("button", { name: /Örnek Eğitmen/ }));
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Ad soyad")).toBeEditable();
+
+  gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  state.deniedReads.add("management_state_get_v1");
+  const reread = page.waitForRequest((request) =>
+    backendReads(request).some(({ operation }) => operation === "management_state_get_v1"),
+  );
+  await returnToStalePage(page);
+  await reread;
+  await expect(row).toBeAttached();
+  await expect(dialog.getByLabel("Ad soyad")).toHaveValue("Örnek Eğitmen");
+
+  gate = undefined;
+  release();
+  await expect(row).toHaveCount(0);
+  await expect(dialog).toHaveCount(0);
+  for (const tab of ["Eğitmenler", "Uygunluk", "İzinler", "Anlaşmalar"]) {
+    await activate(page.getByRole("tab", { name: tab, exact: true }));
+    await expect(page.getByText("Örnek Eğitmen")).toHaveCount(0);
+  }
+  expect(state.writes).toHaveLength(0);
+});

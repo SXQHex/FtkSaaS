@@ -367,33 +367,10 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 <details>
 <summary><strong>Stüdyo</strong> · <code>instructors</code> · <code>rooms</code></summary>
 
-- [ ] Ana görünüm
-- [ ] Eğitmenler
-- [ ] Eğitmen ekle
-- [ ] Eğitmen ayrıntısı
-- [ ] Dersler ve salonlar
-- [ ] Ders türü ekle
-- [ ] Ders türü ayrıntısı
-- [ ] Salon ekle
-- [ ] Salon ayrıntısı
-- [ ] Uygunluk
-- [ ] Yeni dönem diyaloğu
-- [ ] Tatil ve İzinler
-- [ ] Tatil ekle
-- [ ] Tatil ayrıntısı
-- [ ] İzin kararı
-- [ ] Anlaşmalar
-- [ ] Anlaşma sürümü
-- [ ] Kaynak durumu değişiklik onayı
-- [ ] Yeni eğitmen için kişi oluşturma
-- [ ] Eğitmen yetkisi kaldırma
-
 **Ek kabul koşulları** · [Hedef](../design-reference/index.html#studyo)
 
-- [ ] **Eğitmen.** Ad soyad, e-posta ve dersler ilk adımda zorunlu. Düzenlemede e-posta salt okunur. [Davetle seçilen derslerin](../../../docs/requests.md#xreq-112) kabulden sonra başka oturumda da atandığını doğrula. Ders atamalarını ve haftalık seans görevlerini ayır. Görev tek başına ders yetkisi vermez. [Davet testi](../e2e/auth-studio-enrollment.spec.ts)
-- [ ] **Ders türü ve salon.** Disiplin adını ders türünde ve seansta göster. Süre, kontenjan ve salonu programdan, program yoksa süre ve salon önerilerini disiplinden doğrula. Tek seans ve seride önerileri ve elle girilen değeri karşılaştır. Ders–salon matrisi ve salonun Kullanım alanı kaldırılmış olmalı. [Program testleri](../e2e/auth-studio-resources.spec.ts)
-- [ ] **Haftalık görünüm.** [Merkez haftasında başlayan seansları](../src/features/studio/studio-week.ts) say. İptal, etkinlik ve önceki haftadan taşanları dışarıda tut. Boş takvimi okuma hatasından ayır. Dönem ve yeni dönem aynı satırda kalır. Haftalık kartta tarih seçicisi olmaz, dönem tarihleri korunur. Salon ve birden çok saat aralığını kontrol et. Saatsiz açık gün ve haftalık uygunluk kaydı olmayan eğitmenin tüm günleri 00:00–24:00 sayılır. [WF03](../../../docs/workflows.md#wf03)
-- [ ] **Tatil ve İzinler.** Kayıttan önce etkilenen seans ve rezervasyon sayılarını, güncel önizlemeyle iptali ve bildirim seçimini kontrol et. İzin onayı ve reddi gerekçe ister. Uygunluk, ücret sözleşmesi, yürürlük tarihi, haftalık tahmin ve belge durumu için [XREQ-111](../../../docs/requests.md#xreq-111) sınırlarını kullan. [WF02](../../../docs/workflows.md#wf02) · [WF14](../../../docs/workflows.md#wf14)
+- [ ] **Eğitmen daveti.** [Davetle seçilen derslerin](../../../docs/requests.md#xreq-112) kabulden sonra başka oturumda atandığını gerçek geliştirme ortamında doğrula. [Davet testi](../e2e/auth-studio-enrollment.spec.ts) yalnız sentetik veriyi kanıtlar.
+- [ ] **Kalabalık listede hız.** 30 eğitmen ve haftada 98 seansla sekme değişimi ve panel açılışı masaüstünde 84 ms'ye varan işlemci işi oluşturuyor. 390 px genişlik ve 4 kat işlemci yavaşlatmasında dokunuştan sonraki ilk görüntü 216–328 ms sürüyor. [D1 ve B1](#sayfa-akicilik-kontrolu) sınırlarını bu yoğunlukta sağla. Kullanıcı kararıyla bu aşım diğer görünüm satırlarını açık tutmaz.
 
 </details>
 

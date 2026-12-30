@@ -288,6 +288,8 @@ function StudioContent({
   });
   // A temporary failure keeps the verified lists; a refusal hides them.
   const base = keepsReadContent(query) ? query.data : undefined;
+  // An open panel holds the same data; one with an unsettled write stays recoverable.
+  if (query.isError && !base && editor && !interactionLocked) setEditor(undefined);
   // A tab's own list is read when that tab opens.
   const closuresKey = [...studioKey, "closures"] as const;
   const closures = useQuery({
