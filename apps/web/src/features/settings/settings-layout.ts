@@ -118,15 +118,6 @@ export const settingsLayout = [
     ],
   },
   {
-    key: "salonlar",
-    cards: [
-      {
-        key: "ay-salon",
-        fields: [],
-      },
-    ],
-  },
-  {
     key: "bildirim",
     cards: [
       {

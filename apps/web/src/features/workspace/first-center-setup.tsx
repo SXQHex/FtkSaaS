@@ -78,7 +78,7 @@ function NextCenterSetup({ scope }: { scope: ClientScope }) {
     ...temporaryReadRetry,
   });
   if (resources.isPending) return <SetupLoading />;
-  const base = `/o/${encodeURIComponent(scope.orgId)}/c/${encodeURIComponent(scope.centerId)}/settings`;
+  const rooms = `/o/${encodeURIComponent(scope.orgId)}/c/${encodeURIComponent(scope.centerId)}/rooms`;
   if (!resources.isError && !resources.data.roomMissing && !resources.data.disciplineMissing)
     return null;
   return (
@@ -103,12 +103,12 @@ function NextCenterSetup({ scope }: { scope: ClientScope }) {
         ) : (
           <>
             {resources.data.roomMissing && (
-              <LinkButton variant="outline" href={`${base}?section=salonlar`}>
+              <LinkButton variant="outline" href={rooms}>
                 {t(($) => $.centerSetup.room)}
               </LinkButton>
             )}
             {resources.data.disciplineMissing && (
-              <LinkButton variant="outline" href={`${base}?section=genel`}>
+              <LinkButton variant="outline" href={rooms}>
                 {t(($) => $.centerSetup.discipline)}
               </LinkButton>
             )}
@@ -279,7 +279,7 @@ export function FirstCenterSetup({
             </AlertDescription>
           </Alert>
         ) : created ? (
-          <LinkButton href={`/o/${organizationId}/c/${created.id}/settings`} variant="outline">
+          <LinkButton href={`/o/${organizationId}/c/${created.id}/team`} variant="outline">
             {t(($) => $.centerSetup.settings)}
           </LinkButton>
         ) : (

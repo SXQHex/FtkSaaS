@@ -24,7 +24,6 @@ import {
   LayoutGridIcon,
   FileTextIcon,
   ShieldIcon,
-  SlidersHorizontalIcon,
   UserIcon,
 } from "lucide-react";
 export type NavigationView = "management" | "instructor" | "account";
@@ -57,7 +56,6 @@ const sectionPermissions: Partial<Record<NavigationKey, Permission[]>> = {
   documents: ["document.manage"],
   audit: ["center.manage"],
   team: ["center.manage"],
-  settings: ["center.manage"],
 };
 
 export function workspacePersonalHref(path: string, orgId?: string, centerId?: string) {
@@ -139,7 +137,6 @@ export function workspaceNavigation(
               },
             ]
           : []),
-        { key: "settings", url: scoped("settings"), icon: <SlidersHorizontalIcon /> },
       ],
     },
     {

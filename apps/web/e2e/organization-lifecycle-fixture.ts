@@ -1,4 +1,3 @@
-import { activate } from "./device-input.js";
 import type { Page } from "@playwright/test";
 import type {
   OrganizationView,
@@ -7,9 +6,10 @@ import type {
   RequestOrganizationCloseApply,
   RequestOrganizationDeleteApply,
 } from "@ftksaas/api-contracts";
+import { origin } from "./auth-fixture.js";
 import { mockSettingsCompletion } from "./settings-native-fixture.js";
 import { selfScope, studioIds as I } from "./studio-fixture.js";
-import { completionUrl, uid, nativePage, nativeMutation } from "./pro-completion-fixture.js";
+import { uid, nativePage, nativeMutation } from "./pro-completion-fixture.js";
 export async function mockOrganizationLifecycle(
   page: Page,
   options: {
@@ -164,10 +164,6 @@ export async function mockOrganizationLifecycle(
       });
     return route.fallback();
   });
-  await page.goto(completionUrl("settings"));
-  await page
-    .getByRole("combobox", { name: "Ayar kapsamı", exact: true })
-    .selectOption("organization");
-  await activate(page.getByRole("tab", { name: "Plan", exact: true }));
+  await page.goto(`${origin}/o/${I.org}/c/${I.center}/organization?section=organizasyon`);
   return { settings, writes, requests, organization, job, effects: () => effects };
 }

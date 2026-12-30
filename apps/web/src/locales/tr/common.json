@@ -507,7 +507,6 @@
       "businessCenters": "Merkezler",
       "documents": "1Belgeler",
       "audit": "Denetim",
-      "settings": "1Ayarlar",
       "centerSettings": "Ayarlar",
       "team": "Ekip",
       "organization": "Organizasyon",
@@ -1700,10 +1699,6 @@
     "title": "Ayarlar",
     "description": "Stüdyonun bilgileri, rezervasyon kuralları, bildirimleri ve ekibi.",
     "pages": {
-      "settings": {
-        "title": "Ayarlar",
-        "description": "Stüdyonun bilgileri, rezervasyon kuralları, bildirimleri ve ekibi."
-      },
       "organization": {
         "title": "Organizasyon",
         "description": "Bütün merkezler için ortak bilgiler, kurallar ve şablonlar.",
@@ -1729,7 +1724,6 @@
       "genel": "Genel",
       "kurallar": "Rezervasyon",
       "politika": "Politikalar",
-      "salonlar": "Salonlar",
       "bildirim": "Bildirimler",
       "sablon": "Şablonlar",
       "yayin": "Yayın",
@@ -1754,10 +1748,6 @@
       "politika-0": {
         "title": "Politikalar",
         "description": "Üyelerin tabi olduğu kurallar. Her değişiklik yeni sürüm olarak yayımlanır ve yalnız sonraki rezervasyon ve satışlara uygulanır."
-      },
-      "ay-salon": {
-        "title": "Salonlar",
-        "description": "Oda sınırı, seans kontenjanının aşamayacağı üst değerdir."
       },
       "bildirim-0": {
         "title": "E-posta bildirimleri",
@@ -1916,10 +1906,7 @@
       "version": "Yürürlükteki sürüm",
       "summary": "Özet",
       "action": "Eylem",
-      "room": "Salon",
-      "capacity": "Oda sınırı",
       "futureSessions": "Gelecek seanslar",
-      "active": "Açık",
       "template": "Şablon",
       "kind": "Tür",
       "state": "Durum",
@@ -1933,8 +1920,7 @@
       "total": "Tutar",
       "organizationState": "Organizasyon",
       "centerState": "Bu merkez",
-      "automation": "Kullanan otomasyon",
-      "futureOperations": "Gelecek/devam eden ders ve etkinlikler"
+      "automation": "Kullanan otomasyon"
     },
     "programDurationHint": "Süre belirtilmeyen yeni haftalık program önizlemelerinde kullanılır.",
     "brandExampleDescription": "Üye sayfası ve e-posta başlığı böyle görünür.",
@@ -2085,8 +2071,6 @@
       "time": "Ödeme zamanı",
       "review": "Ödeme bildirimini incele"
     },
-    "scopeLabel": "Ayar kapsamı",
-    "scopeHint": "Organizasyon ve merkez ayarları ayrı kaydedilir. Seçili kapsama ait değerler gösterilir.",
     "disciplineStatus": {
       "reading": "Disiplin kaynağı okunuyor.",
       "readError": "Disiplin kaynağı okunamadı. Güncel kaynağı yeniden yükle.",
@@ -2185,7 +2169,6 @@
       "version": "v{{version}} · {{scope}} · {{mandatory}} · {{effective}}",
       "readError": "Yürürlükteki politikalar okunamadı. Eski değerlerle işlem yapılmaz."
     },
-    "addRoom": "Salon ekle",
     "resetReviewHint": "Bu kartta aşağıda listelenen alanlar backend önizlemesindeki değerlere döner. Kaydedilmemiş alan değişiklikleri yerini bu değerlere bırakır. Logo bu işlemle kaldırılmaz; ayrıca kaldırılabilir.",
     "historySelf": "Siz",
     "historyOther": "Diğer yetkili hesap (ad bilgisi sunulmuyor)",
@@ -7975,8 +7958,8 @@
     "chooseTimezone": "Saat dilimi seç",
     "nameRequired": "Merkez adını gir.",
     "zoneRequired": "Geçerli bir merkez saat dilimi seç.",
-    "savedHint": "Merkez oluşturuldu. Organizasyon ayarlarının Ekip bölümünden merkez yöneticisini belirleyebilirsin.",
-    "settings": "Merkez ayarlarını aç",
+    "savedHint": "Merkez oluşturuldu. Ekip sayfasından merkez yöneticisini belirleyebilirsin.",
+    "settings": "Ekip sayfasını aç",
     "states": {
       "unknown": "Yanıt alınamadı. Merkez oluşturulmuş sayılmaz. Aynı isteği yeniden dene veya işlem sonucunu oku.",
       "pending": "İşlem sürüyor. Yeni merkez isteği göndermeden sonucunu oku.",

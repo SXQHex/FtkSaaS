@@ -2349,8 +2349,8 @@ export default interface Resources {
       "resourcesHint": "Salon ve ders türü için önce merkezin oluşturulması ve merkez yetkisinin doğrulanması gerekir.",
       "room": "İlk salon",
       "roomHint": "Salonun adını ve kapasitesini merkezin Salonlar ayarından belirleyebilirsin.",
-      "savedHint": "Merkez oluşturuldu. Organizasyon ayarlarının Ekip bölümünden merkez yöneticisini belirleyebilirsin.",
-      "settings": "Merkez ayarlarını aç",
+      "savedHint": "Merkez oluşturuldu. Ekip sayfasından merkez yöneticisini belirleyebilirsin.",
+      "settings": "Ekip sayfasını aç",
       "states": {
         "pending": "İşlem sürüyor. Yeni merkez isteği göndermeden sonucunu oku.",
         "rejected": "Merkez oluşturulamadı. Organizasyon yetkisini ve plan sınırını kontrol et.",
@@ -6948,7 +6948,6 @@ export default interface Resources {
       "accentColor": "Vurgu rengi",
       "acceptReview": "Kapsamı ve güncel etkileri okudum, bu değişikliği onaylıyorum.",
       "addDiscipline": "Disiplin ekle",
-      "addRoom": "Salon ekle",
       "applyReview": "Onaylanan değişiklikleri uygula",
       "brandExampleAction": "Rezervasyon yap",
       "brandExampleDescription": "Üye sayfası ve e-posta başlığı böyle görünür.",
@@ -6977,10 +6976,6 @@ export default interface Resources {
         "ay-marka": {
           "description": "Üye sayfası, herkese açık sayfa ve e-postalarda görünür. Yönetim arayüzünün rengi değişmez.",
           "title": "Marka"
-        },
-        "ay-salon": {
-          "description": "Oda sınırı, seans kontenjanının aşamayacağı üst değerdir.",
-          "title": "Salonlar"
         },
         "ay-yayin": {
           "description": "Giriş yapmadan görülen ders programı, etkinlikler ve başvuru formu.",
@@ -7028,12 +7023,9 @@ export default interface Resources {
       "colorHint": "Organizasyonun marka renkleri. Yönetim arayüzünün sistem renkleri değişmez.",
       "columns": {
         "action": "Eylem",
-        "active": "Açık",
         "automation": "Kullanan otomasyon",
-        "capacity": "Oda sınırı",
         "centerState": "Bu merkez",
         "change": "Değişiklik",
-        "futureOperations": "Gelecek/devam eden ders ve etkinlikler",
         "futureSessions": "Gelecek seanslar",
         "invoice": "Fatura",
         "kind": "Tür",
@@ -7043,7 +7035,6 @@ export default interface Resources {
         "person": "Kişi",
         "policy": "Politika",
         "roles": "Roller",
-        "room": "Salon",
         "section": "Bölüm",
         "state": "Durum",
         "summary": "Özet",
@@ -7336,10 +7327,6 @@ export default interface Resources {
           "description": "Organizasyonun planı, kullanımı, ödemeleri ve faturaları.",
           "title": "Plan ve ödeme"
         },
-        "settings": {
-          "description": "Stüdyonun bilgileri, rezervasyon kuralları, bildirimleri ve ekibi.",
-          "title": "Ayarlar"
-        },
         "team": {
           "description": "Ekip üyeleri, davetler ve izinler.",
           "title": "Ekip"
@@ -7496,8 +7483,6 @@ export default interface Resources {
       "roomHint": "Oda sınırı, seans kontenjanının aşamayacağı üst değerdir.",
       "save": "Değişiklikleri kaydet",
       "saved": "Tüm değişiklikler kaydedildi",
-      "scopeHint": "Organizasyon ve merkez ayarları ayrı kaydedilir. Seçili kapsama ait değerler gösterilir.",
-      "scopeLabel": "Ayar kapsamı",
       "secondaryColor": "İkincil renk",
       "sectionsLabel": "Ayar bölümleri",
       "subscriptionActive": "Abonelik etkin.",
@@ -7549,7 +7534,6 @@ export default interface Resources {
         "plan": "Plan",
         "politika": "Politikalar",
         "sablon": "Şablonlar",
-        "salonlar": "Salonlar",
         "yayin": "Yayın"
       },
       "teamEditor": {
@@ -8581,7 +8565,6 @@ export default interface Resources {
         "requests": "Talepler",
         "rooms": "Salonlar ve dersler",
         "schedule": "Ders programı",
-        "settings": "1Ayarlar",
         "team": "Ekip",
         "today": "Bugün"
       },
