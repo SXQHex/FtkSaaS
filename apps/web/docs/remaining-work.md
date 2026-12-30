@@ -357,7 +357,6 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 
 - [ ] **Yeni ayar sayfalarının açılış okumaları.** Organizasyon, Plan ve ödeme, Ekip ve Ayarlar yalnız kendi bölümlerini okuyor, Salonlar ve dersler de sahip ve organizasyon yöneticisi için organizasyon disiplinlerini ayrıca okuyor. Bu istekler [G1](#ortak-acilis-isleri) hedefindeki gibi birleşmiyor. [Ayarlar sırası](#ayarlar) gelince kapat. [Sayfa testleri](../e2e/auth-settings-pages.spec.ts)
 - [ ] **İşlev karşılaştırması.** 1Belgeler ve 1Ayarlar'daki her okuma, düğme, form ve hata durumunun yeni karşılığını kullanıcıyla doğrula. Eksik yoksa eski sayfayı kaldır, eski adresleri ve sayfa bağlantılarını yenilerine yönlendir. [Yeni sayfa testleri](../e2e/auth-studio-pages.spec.ts)
-- [ ] **Salon listesinin bağımsızlığı.** 1Ayarlar'daki salon listesi yalnız salon okumasına bağlı. Salonlar ve dersler sayfasında eğitmen, ders veya program okuması başarısızsa salonlar da açılmaz. 1Ayarlar kaldırılmadan bu farkı kullanıcıyla değerlendir.
 
 </details>
 

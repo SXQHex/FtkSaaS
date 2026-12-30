@@ -177,6 +177,7 @@ export function StudioView({
   sectionState = state,
   sectionStale = false,
   canAdd = true,
+  roomsAlone = false,
   onRefreshRetry,
   onSectionRetry = onRetry,
   onWeeklyRetry,
@@ -207,6 +208,8 @@ export function StudioView({
   /** The list on screen is the last verified one; its own refresh failed. */
   sectionStale?: boolean;
   canAdd?: boolean;
+  /** The rooms are read although another list of the page failed. */
+  roomsAlone?: boolean;
   /** Present while the page keeps lists whose last refresh failed. */
   onRefreshRetry?: () => void;
   onSectionRetry?: () => void;
@@ -731,7 +734,7 @@ export function StudioView({
                     </>
                   }
                   addLabel={t(($) => $.studio.addRoom)}
-                  addDisabled={addDisabled}
+                  addDisabled={roomsAlone ? interactionLocked : addDisabled}
                   addVariant="outline"
                   onAdd={() => setSelection({ kind: "room" })}
                 />
@@ -748,7 +751,9 @@ export function StudioView({
                   </TableHeader>
                   <TableBody
                     items={data.rooms}
-                    renderEmptyState={() => <StudioListEmpty>{empty}</StudioListEmpty>}
+                    renderEmptyState={() => (
+                      <StudioListEmpty>{roomsAlone ? emptyText("ready") : empty}</StudioListEmpty>
+                    )}
                   >
                     {(item) => (
                       <TableRow
