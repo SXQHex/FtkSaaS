@@ -16,7 +16,7 @@ import type {
 import { mockOwnReservations } from "./member-reservations-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
-import common from "../src/locales/tr/common.json" with { type: "json" };
+import common from "../src/i18n/common.ts";
 const id = (n: number) => `019ab7b0-0000-7000-8000-${String(n).padStart(12, "0")}`;
 type MemberClass = CalendarItem & {
   member_lesson: MemberLessonDiscovery;

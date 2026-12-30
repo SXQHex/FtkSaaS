@@ -10,6 +10,7 @@
       "tests": [
         "apps/backend/tests/plan-limit-rejection-acceptance.mjs",
         "apps/backend/tests/contract.test.mjs",
+        "apps/backend/tests/audit-i18n-unit.mjs",
         "apps/backend/tests/api-acceptance.test.mjs",
         "apps/backend/tests/ci-observer.test.mjs",
         "apps/backend/tests/quality-guard.test.mjs",
@@ -379,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "2d46cbabfe57e80f6784fd8588288f7aeb6bbd0e56d475e91524a4b3955fc088",
-        "reason": "Ortak çeviri paketi kapsamı, main kalite istisnaları ve tam SQL fonksiyon gövdeleri kontrol edildi; önceki test beklentileri yeni sözlükte aynen korunur."
+        "fingerprint": "057cf2a97776170a142bd0c35ec1e43ada7753fd06527659e698222be9a6204a",
+        "reason": "Denetim ortak etiket sahipliği, yayın sözlüğü kapsamı ve frontend locale değişikliklerinin CI ayrımı doğrulandı; API ve denetim davranışı değişmedi."
       }
     },
     {

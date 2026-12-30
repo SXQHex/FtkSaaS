@@ -11,7 +11,7 @@ import type {
 import { mockStudio, studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
-import common from "../src/locales/tr/common.json" with { type: "json" };
+import common from "../src/i18n/common.ts";
 type LedgerRead = RequestEntitlementsGet & {
   ledger_page: NonNullable<RequestEntitlementsGet["ledger_page"]>;
 };

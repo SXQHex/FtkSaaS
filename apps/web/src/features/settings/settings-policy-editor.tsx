@@ -124,7 +124,7 @@ export function SettingsPolicyEditor({
     label: t(
       ($) =>
         $.settings.policyNative.fields[
-          key as keyof (typeof import("../../locales/tr/common.json"))["settings"]["policyNative"]["fields"]
+          key as keyof (typeof import("../../i18n/common.ts").default)["settings"]["policyNative"]["fields"]
         ],
     ),
     value: draft[key] ?? "",
@@ -252,7 +252,7 @@ export function SettingsPolicyEditor({
             title: t(
               ($) =>
                 $.settings.policyNative.fields[
-                  key as keyof (typeof import("../../locales/tr/common.json"))["settings"]["policyNative"]["fields"]
+                  key as keyof (typeof import("../../i18n/common.ts").default)["settings"]["policyNative"]["fields"]
                 ],
             ),
             detail:

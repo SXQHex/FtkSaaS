@@ -1,7 +1,7 @@
 import { expectCompletion } from "./completion.js";
 import { activate, attemptOutsideDismissal } from "./device-input.js";
 import { test, expect } from "./test.js";
-import common from "../src/locales/tr/common.json" with { type: "json" };
+import common from "../src/i18n/common.ts";
 const copy = common.finance;
 import type { Page } from "@playwright/test";
 import { mockFinanceDirectory } from "./finance-directory-fixture.js";

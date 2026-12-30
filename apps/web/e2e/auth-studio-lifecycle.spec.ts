@@ -10,7 +10,7 @@ import {
   selectStudioAvailabilityResource,
   studioIds as I,
 } from "./studio-fixture.js";
-import common from "../src/locales/tr/common.json" with { type: "json" };
+import common from "../src/i18n/common.ts";
 
 async function openFirstRuleRetirement(page: import("@playwright/test").Page) {
   await selectStudioAvailabilityResource(page, I.instructor);

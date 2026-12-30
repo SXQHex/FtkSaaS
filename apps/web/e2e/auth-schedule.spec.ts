@@ -24,7 +24,7 @@ import type {
 import { mockStudio, selfScope, studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
-import common from "../src/locales/tr/common.json" with { type: "json" };
+import common from "../src/i18n/common.ts";
 import { event } from "./events-fixture.js";
 
 const scheduleUrl = `${origin}/o/${I.org}/c/${I.center}/schedule`;

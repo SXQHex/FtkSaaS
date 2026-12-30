@@ -12,7 +12,7 @@ import { studioIds as I } from "./studio-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
 import { assertLayoutFit, readLayoutFit } from "./layout.js";
 import type { CenterView, SuccessSettingsCatalogGet } from "@ftksaas/api-contracts";
-import common from "../src/locales/tr/common.json" with { type: "json" };
+import common from "../src/i18n/common.ts";
 const text = common.centerSetup;
 async function setup(
   page: import("@playwright/test").Page,

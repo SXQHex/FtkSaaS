@@ -8,7 +8,7 @@ import type {
   DigitalAgreementView,
   RequestInstructorAgreementAccept,
 } from "@ftksaas/api-contracts";
-import common from "../src/locales/tr/common.json" with { type: "json" };
+import common from "../src/i18n/common.ts";
 const id = (n: number) => `019a7b00-0000-7000-8000-${String(n).padStart(12, "0")}`;
 const text = common.agreementDocument;
 async function setup(
