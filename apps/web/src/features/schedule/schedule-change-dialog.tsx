@@ -246,7 +246,7 @@ export function ScheduleChangeDialog({
                   field.handleChange(event.target.value);
                   onReason(event.target.value);
                 }}
-                className="max-h-48 min-h-14 resize-y! rounded-md border-input! bg-transparent!"
+                className="max-h-48 min-h-14 resize-y!"
               />
               <FieldError id="schedule-reason-error" errors={field.state.meta.errors} />
             </Field>
