@@ -21,8 +21,7 @@ const tabs = [
   "Çalışma günleri ve tatiller",
 ];
 
-test("Studio drawing: complete tabs and live form composition, responsive AA", async ({ page }) => {
-  test.setTimeout(120_000);
+async function openDrawing(page: import("@playwright/test").Page, part: "tabs" | "forms") {
   const state = await mockStudio(page);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -43,7 +42,7 @@ test("Studio drawing: complete tabs and live form composition, responsive AA", a
   async function scanAccessibility(page: import("@playwright/test").Page, name: string) {
     const review = await reviewStudioAccessibility(page, name);
     reviews.push(review);
-    await writeFile(".tmp/e12-manual-review.json", JSON.stringify(reviews, null, 2));
+    await writeFile(`.tmp/e12-manual-review-${part}.json`, JSON.stringify(reviews, null, 2));
     return review;
   }
   const layout: { width: number; theme: string; state: string; overflow: boolean }[] = [];
@@ -54,6 +53,20 @@ test("Studio drawing: complete tabs and live form composition, responsive AA", a
     layout.push({ width, theme, state, overflow });
     expect(overflow, `${state} at ${width}/${theme}`).toBe(false);
   };
+  const finish = async () => {
+    expect(state.writes).toHaveLength(0);
+    expect(errors).toEqual([]);
+    await writeFile(
+      `.tmp/e12-final-source-layout-${part}.json`,
+      JSON.stringify({ layout, pageErrors: errors, writes: state.writes.length }, null, 2),
+    );
+  };
+  return { scanAccessibility, measure, finish };
+}
+
+test("Studio drawing: complete tabs, responsive AA", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { scanAccessibility, measure, finish } = await openDrawing(page, "tabs");
   for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
     for (const colorScheme of ["light", "dark"] as const) {
@@ -88,6 +101,12 @@ test("Studio drawing: complete tabs and live form composition, responsive AA", a
       }
     }
   }
+  await finish();
+});
+
+test("Studio drawing: live form composition, responsive AA", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { scanAccessibility, measure, finish } = await openDrawing(page, "forms");
   for (const [width, colorScheme] of [
     [1440, "light"],
     [320, "dark"],
@@ -152,12 +171,7 @@ test("Studio drawing: complete tabs and live form composition, responsive AA", a
       await expect(dialog).toHaveCount(0);
     }
   }
-  expect(state.writes).toHaveLength(0);
-  expect(errors).toEqual([]);
-  await writeFile(
-    ".tmp/e12-final-source-layout.json",
-    JSON.stringify({ layout, pageErrors: errors, writes: state.writes.length }, null, 2),
-  );
+  await finish();
 });
 
 test("an agreement plan denial preserves Starter studio resources and disables agreement preparation", async ({
