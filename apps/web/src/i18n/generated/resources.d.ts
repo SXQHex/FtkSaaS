@@ -8551,7 +8551,7 @@ export default interface Resources {
         "automation": "Otomasyon",
         "businessCenters": "Merkezler",
         "centerSettings": "Ayarlar",
-        "documents": "1Belgeler",
+        "documents": "Belgeler",
         "earnings": "Hakediş",
         "events": "Etkinlikler",
         "finance": "Finans",

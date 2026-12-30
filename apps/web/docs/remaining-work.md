@@ -353,10 +353,9 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 <details>
 <summary><strong>Stüdyo menüsünün yeni dağılımı</strong> · <code>instructors</code> · <code>rooms</code></summary>
 
-30 Aralık 2026 kullanıcı kararı: Stüdyo ve Ayarlar sorumluluğa göre ayrılır, bu dağılım hedef çizimden bilerek farklıdır. Eski Stüdyo ve Ayarlar sayfaları aynı gün kullanıcı onayıyla kaldırıldı, kayıtlı adresleri sekmesine göre yeni sayfaya yönlenir. Belgeler menüde 1Belgeler adıyla kalır ve yeni karşılığı kabul edilmeden kaldırılmaz. Organizasyon, Plan ve ödeme ile Merkezler ayrı Organizasyon menü grubundadır. Stüdyo grubunda yalnız seçili merkezin işleri kalır. Disiplin tanımı Organizasyon sayfasında, merkezde açılıp kapatılması Salonlar ve dersler sayfasındadır.
+30 Aralık 2026 kullanıcı kararı: Stüdyo ve Ayarlar sorumluluğa göre ayrılır, bu dağılım hedef çizimden bilerek farklıdır. Eski Stüdyo ve Ayarlar sayfaları aynı gün kullanıcı onayıyla kaldırıldı, kayıtlı adresleri sekmesine göre yeni sayfaya yönlenir. Belgeler bugünkü sayfa olarak kalır. Organizasyon, Plan ve ödeme ile Merkezler ayrı Organizasyon menü grubundadır. Stüdyo grubunda yalnız seçili merkezin işleri kalır. Disiplin tanımı Organizasyon sayfasında, merkezde açılıp kapatılması Salonlar ve dersler sayfasındadır.
 
 - [ ] **Yeni ayar sayfalarının açılış okumaları.** Organizasyon, Plan ve ödeme, Ekip ve Ayarlar yalnız kendi bölümlerini okuyor, Salonlar ve dersler de sahip ve organizasyon yöneticisi için organizasyon disiplinlerini ayrıca okuyor. Bu istekler [G1](#ortak-acilis-isleri) hedefindeki gibi birleşmiyor. [Ayarlar sırası](#ayarlar) gelince kapat. [Sayfa testleri](../e2e/auth-settings-pages.spec.ts)
-- [ ] **İşlev karşılaştırması.** 1Belgeler'deki her okuma, düğme, form ve hata durumunun yeni karşılığını kullanıcıyla doğrula. Eksik yoksa eski sayfayı kaldır, eski adresleri ve sayfa bağlantılarını yenilerine yönlendir. [Yeni sayfa testleri](../e2e/auth-studio-pages.spec.ts)
 
 </details>
 
