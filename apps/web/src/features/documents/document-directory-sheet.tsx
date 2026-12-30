@@ -21,13 +21,14 @@ export function DocumentDirectorySheet({
 }: {
   document: DocumentSource;
   timezone: string;
-  /** Yalnız bu kullanıcının sürüm yayınlayabildiği belgede verilir. */
+  /** Yalnız bu kullanıcının okuyabildiği yayındaki belgede verilir. */
   content?: {
     /** `undefined`: içerik okunamadı, `null`: belge dosyadır. */
     text: string | null | undefined;
     history: ReactNode;
     onRetry: () => void;
-    onNewVersion: () => void;
+    /** Sürüm bu sayfadan yayınlanamıyorsa verilmez. */
+    onNewVersion?: () => void;
   };
   onClose: () => void;
 }) {
@@ -61,6 +62,9 @@ export function DocumentDirectorySheet({
                 version: currentVersion(document)?.toString() ?? "",
               })
             : t(($) => $.documents.readOnlyDescriptions[reason])}
+          {content && !content.onNewVersion && (
+            <> {t(($) => $.documents.readOnlyDescriptions.organization)}</>
+          )}
         </SheetDescription>
       </SheetHeader>
       <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-5 py-4 leading-normal">
@@ -120,7 +124,7 @@ export function DocumentDirectorySheet({
         <Button variant="outline-subtle" className="rounded-md px-4" onPress={onClose}>
           {t(($) => $.documents.close)}
         </Button>
-        {content && (
+        {content?.onNewVersion && (
           <Button className="rounded-md px-4" onPress={content.onNewVersion}>
             {t(($) => $.documents.contentCatalog.newVersion)}
           </Button>

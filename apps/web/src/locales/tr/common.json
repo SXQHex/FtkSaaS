@@ -506,6 +506,7 @@
       "rooms": "Salonlar ve dersler",
       "businessCenters": "Merkezler",
       "documents": "Belgeler",
+      "sharedDocuments": "Ortak belgeler",
       "audit": "Denetim",
       "centerSettings": "Ayarlar",
       "team": "Ekip",
@@ -5810,6 +5811,9 @@
   "documents": {
     "title": "Belgeler",
     "description": "Üyelerin kabul etmesi gereken metinler. Yeni sürüm yayınlamadan önce etkisini görürsün.",
+    "sharedTitle": "Ortak belgeler",
+    "sharedDescription": "Bütün merkezlerde geçerli metinler, merkezler değiştiremez. Kabul sayıları seçili merkeze aittir.",
+    "sharedBadge": "Organizasyon",
     "add": "Belge yükle",
     "none": "-",
     "unknown": "—",
@@ -5906,11 +5910,6 @@
     "namePlaceholder": "Örn. Kayıt ve katılım şartları",
     "fixedName": "Yeni sürümde ad değişmez",
     "fixedDraftName": "Yüklenen taslakta ad değişmez",
-    "scope": "Kapsam",
-    "scopes": {
-      "center": "Merkez",
-      "organization": "Organizasyon"
-    },
     "format": "Biçim",
     "formatLabel": "Belge biçimi",
     "formatFile": "Dosya",

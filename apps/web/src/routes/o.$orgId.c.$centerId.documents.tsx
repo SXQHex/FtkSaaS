@@ -7,6 +7,6 @@ export const Route = createFileRoute("/o/$orgId/c/$centerId/documents")({
   ...panelLoading,
   beforeLoad: requireAccountSession,
   loader: ({ context, params }) => loadScopedAccount(context, params.orgId),
-  component: DocumentsRoutePage,
+  component: () => <DocumentsRoutePage level="center" />,
   errorComponent: PanelError,
 });

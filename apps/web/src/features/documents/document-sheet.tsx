@@ -98,7 +98,6 @@ export function DocumentSheet({
   mode,
   currentVersion,
   fixedFormat,
-  scopeChoice,
   history,
   impact,
   blocked,
@@ -123,7 +122,6 @@ export function DocumentSheet({
   mode: "new" | "draft" | "version";
   currentVersion?: number;
   fixedFormat: boolean;
-  scopeChoice: boolean;
   history?: ReactNode;
   impact?: DocumentFact[];
   blocked?: string;
@@ -223,36 +221,6 @@ export function DocumentSheet({
             onChange={(event) => set("name", event.target.value)}
           />
         </Field>
-        {scopeChoice && (
-          <div className="grid gap-1">
-            <span className="font-medium">{t(($) => $.documents.scope)}</span>
-            <ToggleGroup
-              aria-label={t(($) => $.documents.scope)}
-              variant="segmented"
-              size="segmented"
-              spacing={0.5}
-              className="w-full rounded-md"
-              selectionMode="single"
-              disallowEmptySelection
-              isDisabled={disabled}
-              selectedKeys={[draft.level]}
-              onSelectionChange={(keys) => {
-                const value = [...keys][0];
-                if (value === "center" || value === "organization") set("level", value);
-              }}
-            >
-              {(["center", "organization"] as const).map((level) => (
-                <ToggleGroupItem
-                  key={level}
-                  id={level}
-                  className="rounded-sm leading-normal data-selected:hover:bg-background"
-                >
-                  {t(($) => $.documents.scopes[level])}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          </div>
-        )}
         <div className="grid gap-1">
           <span className="font-medium">{t(($) => $.documents.format)}</span>
           <ToggleGroup

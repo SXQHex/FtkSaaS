@@ -10,15 +10,22 @@ import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { DocumentsContent } from "./documents-content";
 import type { AccountView } from "@ftksaas/api-contracts";
 
-export function DocumentsRoutePage() {
+const paths = {
+  center: "/o/$orgId/c/$centerId/documents",
+  organization: "/o/$orgId/c/$centerId/shared-documents",
+} as const;
+type DocumentLevel = keyof typeof paths;
+
+export function DocumentsRoutePage({ level }: { level: DocumentLevel }) {
   const account = useAccountProjection();
-  const { orgId, centerId } = useParams({ from: "/o/$orgId/c/$centerId/documents" });
+  const { orgId, centerId } = useParams({ from: paths[level] });
   return (
     <DocumentsPage
       key={`${account.id}:${orgId}:${centerId}`}
       account={account}
       orgId={orgId}
       centerId={centerId}
+      level={level}
     />
   );
 }
@@ -26,12 +33,15 @@ function DocumentsPage({
   account,
   orgId,
   centerId,
+  level,
 }: {
   account: AccountView;
   orgId: string;
   centerId: string;
+  level: DocumentLevel;
 }) {
   const { t } = useTranslation();
+  const title = t(($) => (level === "organization" ? $.documents.sharedTitle : $.documents.title));
   const navigate = useNavigate();
   const router = useRouter();
   const queries = useQueryClient();
@@ -46,12 +56,12 @@ function DocumentsPage({
       if (locked || !selection.organizationId || !selection.centerId) return;
       if (selection.organizationId !== orgId || selection.centerId !== centerId)
         void navigate({
-          to: "/o/$orgId/c/$centerId/documents",
+          to: paths[level],
           params: { orgId: selection.organizationId, centerId: selection.centerId },
           replace: true,
         });
     },
-    [locked, orgId, centerId, navigate],
+    [locked, orgId, centerId, level, navigate],
   );
   async function signOut() {
     if (locked || signingOut) return;
@@ -75,7 +85,7 @@ function DocumentsPage({
       onSignOut={() => {
         void signOut();
       }}
-      pageTitle={t(($) => $.documents.title)}
+      pageTitle={title}
       scopeControl={{
         organizationId,
         centerId: selectedCenterId,
@@ -105,12 +115,13 @@ function DocumentsPage({
                   orgId: selection.organizationId,
                   centerId: selection.centerId,
                 }}
+                level={level}
                 onLockChange={setLocked}
                 preservePending={locked}
               />
             ) : (
               <div>
-                <h1 className="text-2xl font-semibold">{t(($) => $.documents.title)}</h1>
+                <h1 className="text-2xl font-semibold">{title}</h1>
                 <p className="mt-3 text-muted-foreground">{t(($) => $.studio.chooseScope)}</p>
               </div>
             )}

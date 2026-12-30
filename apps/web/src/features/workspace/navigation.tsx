@@ -54,6 +54,7 @@ const sectionPermissions: Partial<Record<NavigationKey, Permission[]>> = {
   rooms: ["center.manage"],
   businessCenters: ["center.manage"],
   documents: ["document.manage"],
+  sharedDocuments: ["document.manage"],
   audit: ["center.manage"],
   team: ["center.manage"],
 };
@@ -148,6 +149,11 @@ export function workspaceNavigation(
                 key: "organization" as const,
                 url: scoped("organization"),
                 icon: <Building2Icon />,
+              },
+              {
+                key: "sharedDocuments" as const,
+                url: scoped("shared-documents"),
+                icon: <FileTextIcon />,
               },
             ]
           : []),

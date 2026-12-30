@@ -25,6 +25,8 @@ export type DocumentTab = "documents" | "acceptance" | "catalog";
 export interface DocumentRow {
   id: string;
   name: string;
+  /** Merkez sayfasında salt okunur görünen organizasyon belgesi. */
+  shared: boolean;
   digital: boolean;
   gates: DocumentGate[];
   version?: number;
@@ -124,6 +126,7 @@ function EmptyRows({ children }: { children: ReactNode }) {
 }
 
 export function DocumentsView({
+  level,
   tab,
   onTab,
   filter,
@@ -141,6 +144,7 @@ export function DocumentsView({
   notice,
   locked,
 }: {
+  level: "center" | "organization";
   tab: DocumentTab;
   onTab: (value: DocumentTab) => void;
   filter: "pending" | "all";
@@ -184,9 +188,13 @@ export function DocumentsView({
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em]">
-            {t(($) => $.documents.title)}
+            {t(($) => (level === "organization" ? $.documents.sharedTitle : $.documents.title))}
           </h1>
-          <p className="mt-1 text-muted-foreground">{t(($) => $.documents.description)}</p>
+          <p className="mt-1 text-muted-foreground">
+            {t(($) =>
+              level === "organization" ? $.documents.sharedDescription : $.documents.description,
+            )}
+          </p>
         </div>
         <Button className="rounded-md px-4" isDisabled={locked} onPress={onAdd}>
           <UploadIcon aria-hidden="true" />
@@ -316,6 +324,11 @@ export function DocumentsView({
                           />
                           <span className="grid min-w-0 leading-[1.3] wrap-break-word">
                             <span>{row.name}</span>
+                            {row.shared && (
+                              <Badge variant="outline" className="w-full justify-start">
+                                {t(($) => $.documents.sharedBadge)}
+                              </Badge>
+                            )}
                             {row.digital && (
                               <Badge variant="secondary" className="w-full justify-start">
                                 {t(($) => $.documents.digitalBadge)}

@@ -50,7 +50,7 @@ export function DocumentEditor({
   digital,
   initialText,
   formatKnown,
-  scopeChoice,
+  level,
   totalMembers,
   versionLabels = [],
   history,
@@ -66,7 +66,7 @@ export function DocumentEditor({
   initialText?: string;
   /** Belgenin dosya mı metin mi olduğu okunduysa yeni sürümde biçim değişmez. */
   formatKnown: boolean;
-  scopeChoice: boolean;
+  level: "center" | "organization";
   totalMembers?: number;
   versionLabels?: string[];
   history?: ReactNode;
@@ -142,7 +142,7 @@ export function DocumentEditor({
       digitalText: initialText ?? digital?.text ?? "",
       gates: [...new Set(requirements.map((row) => row.gate))],
       renewedAcceptance: true,
-      level: target?.scope ?? "center",
+      level,
     },
     file: undefined,
   };
@@ -316,13 +316,17 @@ export function DocumentEditor({
       source.affected.filter((row) => row.subject.type === type).length;
     const reservations = affected("reservations");
     const registrations = affected("event_registrations");
-    const total = totalMembers ?? 0;
+    // Ortak belgenin etkisi bütün merkezleri kapsar; dizin sayıları yalnız seçili merkezindir.
+    const shared = level === "organization" ? source : undefined;
+    const total = shared?.active_members ?? totalMembers ?? 0;
     const members =
-      target?.kind === "document"
-        ? draft.renewedAcceptance
-          ? target.required_members
-          : target.pending_members
-        : total;
+      shared?.pending_members !== undefined
+        ? shared.pending_members
+        : target?.kind === "document"
+          ? draft.renewedAcceptance
+            ? target.required_members
+            : target.pending_members
+          : total;
     return [
       {
         id: "members",
@@ -400,7 +404,6 @@ export function DocumentEditor({
       mode={mode}
       currentVersion={published}
       fixedFormat={mode === "draft" || (mode === "version" && formatKnown)}
-      scopeChoice={scopeChoice && mode === "new"}
       history={history}
       impact={preview && impact(preview)}
       blocked={preview?.preview.blockers.length ? t(($) => $.documents.blocked) : undefined}

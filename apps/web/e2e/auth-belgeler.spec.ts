@@ -159,6 +159,41 @@ test("yayındaki belge önce okunur, dosyanın görüntülenemediği ve okuma ha
   await expect(sheet).toHaveCount(0);
 });
 
+test("ortak belge merkezde salt okunur görünür, yeni sürümü yalnız Ortak belgeler sayfasından yayınlanır", async ({
+  page,
+}) => {
+  const fixture = await mockDocumentsTarget(page, { digital: true, shared: true });
+  const sheet = page.getByRole("dialog");
+  const newVersion = sheet.getByRole("button", { name: "Yeni sürüm hazırla", exact: true });
+  await expect(row(page, "Gizlilik bildirimi")).toContainText("Organizasyon");
+  await expect(row(page, "Kayıt ve katılım şartları")).not.toContainText("Organizasyon");
+  await activate(row(page, "Gizlilik bildirimi"));
+  await expect(sheet.getByRole("region", { name: "Belge içeriği", exact: true })).toContainText(
+    digitalDocument.text!,
+  );
+  await expect(sheet).toContainText("Yeni sürümü organizasyon yöneticisi yayınlar.");
+  await expect(newVersion).toHaveCount(0);
+  await closeWithDevice(sheet.getByRole("button", { name: "Kapat", exact: true }).last());
+  await expect(sheet).toHaveCount(0);
+  await activate(page.getByRole("tab", { name: "İçerik kataloğu", exact: true }));
+  await expect(row(page, "Gizlilik bildirimi")).toHaveCount(0);
+
+  const link = page.getByRole("link", { name: "Ortak belgeler", exact: true, includeHidden: true });
+  await page.goto((await link.getAttribute("href"))!);
+  await expect(page.getByRole("heading", { name: "Ortak belgeler", level: 1 })).toBeVisible();
+  await expect(row(page, "Gizlilik bildirimi")).toContainText("Yayında");
+  await expect(row(page, "Kayıt ve katılım şartları")).toHaveCount(0);
+  await activate(row(page, "Gizlilik bildirimi"));
+  await activate(newVersion);
+  await activate(sheet.getByRole("button", { name: "Etkiyi göster", exact: true }));
+  await expect(sheet.getByRole("heading", { name: "Yayın etkisi", exact: true })).toBeVisible();
+  // Ortak belge merkez kimliği olmadan önizlenir ve bütün merkezlerde geçerli olur.
+  const preview = requestsFor(fixture.requests, "document_publication_preview_v1").at(-1)!.r;
+  expect(preview.scope).toEqual({ kind: "organization" });
+  expect(preview.requirements).toEqual([{ gate: "sale", scope: {}, renewed_acceptance: true }]);
+  await expect(sheet.getByRole("list", { name: "Yayın etkisi" })).toContainText("34 / 40");
+});
+
 async function openList(page: Page) {
   await mockDocumentsTarget(page, { digital: true });
   await expect(row(page, "Gizlilik bildirimi")).toContainText(/v2.*1 Eki.*10 \/ 10/);

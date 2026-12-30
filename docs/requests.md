@@ -120,6 +120,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-121 | Frontend · Stüdyo | Backend | [Tek teklife ait anlaşmayı listede ayırt etme](#xreq-121) · [WF14](workflows.md#wf14) · `instructor_agreements_list_v1` | Yönetici, yeni sürümü yayımlanabilen anlaşmayı yalnız bir teklifin seansları için oluşan ücret kaydından ayırt eder | Backend adayı hazır · frontend [PR 769](https://github.com/SXQHex/FtkSaaS/pull/769) ile main'de | [İhtiyaç ve kabul](#xreq-121) · [Backend değerlendirmesi](#backend-xreq-121) |
 | XREQ-122 | Backend · Hesap tercihleri | Frontend | [Yalnız etkin arayüz dillerini seçebilme](#xreq-122) · [Ayarlar](settings.md) · `settings_get_v1`, `settings_update_v1` | Hesabım’da yalnız Otomatik ve Türkçe seçilebilir. Etkin olmayan diller kaydedilemez, mevcut tercihler kendiliğinden değişmez. | Açık | [Kapsam ve kabul](#xreq-122) |
 | XREQ-123 | Frontend · Belgeler | Backend | [Belge yöneticisinin yayındaki dosyayı açması](#xreq-123) · [WF11](workflows.md#wf11) · `document_directory_get_v1`, `document_requirements_get_v1` | Belgeyi yöneten kişi güncel ve eski sürümün dosyasını, bir üyenin işlemine bağlı olmadan okur | Açık | [İhtiyaç ve kabul](#xreq-123) |
+| XREQ-124 | Frontend · Ortak belgeler | Backend | [Ortak belgenin merkezde okunması ve tek sürüm kuralı](#xreq-124) · [WF11](workflows.md#wf11) · `document_directory_get_v1`, `document_version_publish_v1` | Merkez yöneticisi ortak belgeleri okur, onların yerine geçen merkez belgesi yayınlayamaz | Açık | [İhtiyaç ve kabul](#xreq-124) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -2400,3 +2401,19 @@ Talep kabul edildi. `instructor_agreements_list_v1` satırındaki `session_only`
 - Başka organizasyonun, başka merkezin veya yetki dışındaki belgenin dosyası verilmez. Herkese açık bağlantı oluşmaz.
 - Merkez yöneticisinin yalnız gereksinim olarak gördüğü organizasyon belgesini okuyup okuyamayacağı açıkça belirlenir.
 - Yayınlanmaya hazır taslağın dosyasını yükleyen kişi yayından önce açabilir.
+
+<a id="xreq-124"></a>
+
+## XREQ-124
+
+**Kullanıcı kararı, 31 Aralık 2026.** KVKK metni gibi ortak belgeler organizasyonda tek sürümle yönetilir. Merkezlerde bu belgelerin farklı sürümü yayında olamaz. Merkez ortak belgeyi salt okunur görür ve yalnız kendine özel belge ekler. Karar [FD08](contracts/02-FtkSaaS-teknik-sozlesme.md) ile uyumludur.
+
+**İhtiyaç.** Arayüz ortak ve merkez belgelerini ayrı sayfalarda yayınlar. Sunucu ise belgenin türünü bilmez, bu yüzden merkez yöneticisinin kendi KVKK metnini yayınlamasını ayırt edemez. `document_directory_get_v1` merkez yöneticisine ortak belgeyi yalnız merkezde bir işlem onu istediğinde gösterir ve metnini vermez.
+
+**Beklenen davranış.** Backend ortak yönetilen belgeyi merkez belgesinden ayıran alanı ve kuralı belirler. Alan adı ve yöntem backend kararıdır.
+
+**Kabul.**
+
+- Organizasyonun ortak yönettiği belge türü için merkez kapsamında yayın sunucuda reddedilir. Merkeze özel diğer belgeler yayınlanmaya devam eder.
+- Merkez yöneticisi yayındaki bütün ortak belgeleri, o an onu isteyen işlem olmasa da listede görür ve güncel metnini okur. Yeni sürüm yayınlayamaz.
+- Önceden yayınlanmış merkez belgeleri ve verilmiş kabuller değişmez.

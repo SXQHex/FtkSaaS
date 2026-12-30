@@ -63,9 +63,8 @@ const isAccessError = (error: unknown) =>
 
 const isPublished = (row: DocumentSource) => row.kind === "document" && row.state === "published";
 
-/** Yeni sürüm yüklenebilen belge ya da yayına hazır taslak. */
-const isWritable = (row: DocumentSource) =>
-  !row.read_only && (row.state === "published" || row.state === "ready_unpublished");
+/** İçeriği ve sürüm geçmişi bu kullanıcıya açık belge. */
+const isReadable = (row: DocumentSource) => isPublished(row) && !row.read_only;
 
 function rowState(row: DocumentSource): DocumentRow["state"] {
   switch (row.state) {
@@ -88,10 +87,13 @@ const documentRows = (data: InfiniteData<DocumentDirectoryPage> | undefined) =>
 
 export function DocumentsContent({
   scope,
+  level,
   onLockChange,
   preservePending = false,
 }: {
   scope: ClientScope;
+  /** Ortak belge yalnız organizasyon sayfasında, merkez belgesi yalnız merkez sayfasında yayınlanır. */
+  level: "center" | "organization";
   onLockChange: (locked: boolean) => void;
   preservePending?: boolean;
 }) {
@@ -128,48 +130,59 @@ export function DocumentsContent({
       (role) => role === "owner" || role === "org_manager",
     );
   const multiCenter = managesOrganization && current.centers.length > 1;
+  const shared = level === "organization";
+  /** Bu sayfadan yeni sürüm yüklenebilen belge ya da yayına hazır taslak. */
+  const isWritable = (row: DocumentSource) =>
+    row.scope === level &&
+    !row.read_only &&
+    (row.state === "published" || row.state === "ready_unpublished");
 
-  const directoryOptions = (level: "center" | "organization") => ({
-    queryKey: ["document-catalog", scope, level],
+  const directoryOptions = (source: "center" | "organization") => ({
+    queryKey: ["document-catalog", scope, source],
     initialPageParam: undefined as string | undefined,
     queryFn: (context: { pageParam: string | undefined; signal: AbortSignal }) =>
       readDocumentDirectory(
         scope,
-        { view: "documents", level, cursor: context.pageParam },
+        { view: "documents", level: source, cursor: context.pageParam },
         { client: queries, signal: context.signal },
       ),
     getNextPageParam: (page: DocumentDirectoryPage) => page.next_cursor ?? undefined,
     retry: false,
     refetchOnWindowFocus: false,
   });
-  const center = useInfiniteQuery({ ...directoryOptions("center"), enabled: active });
+  const center = useInfiniteQuery({ ...directoryOptions("center"), enabled: active && !shared });
   // Merkez dizini organizasyon belgesini yalnız merkezde bir işlem onu isterken gösterir;
   // organizasyonu yöneten kişi kalan belgeleri de aynı listede görür.
   const organizationWide =
+    shared ||
     multiCenter ||
     (managesOrganization && documentRows(center.data).some((row) => row.scope === "organization"));
   const organization = useInfiniteQuery({
     ...directoryOptions("organization"),
     enabled: active && organizationWide,
   });
-  const directories = organizationWide ? [center, organization] : [center];
+  const directories = shared
+    ? [organization]
+    : organizationWide
+      ? [center, organization]
+      : [center];
   const failed = directories.some((query) => query.isError) || lost || workspace.isError;
   const ready = active && !failed && directories.every((query) => query.isSuccess);
   const documents = useMemo(
     () =>
       ready
         ? mergeDocuments(
-            documentRows(center.data),
+            shared ? [] : documentRows(center.data),
             organizationWide ? documentRows(organization.data) : [],
           )
         : [],
-    [ready, center.data, organization.data, organizationWide],
+    [ready, center.data, organization.data, organizationWide, shared],
   );
   const published = documents.filter(isPublished);
   const documentIds = published.map((row) => row.document_id!);
 
   // Dizin, belgenin dosya mı dijital metin mi olduğunu söylemez; ayrım katalogdan okunur.
-  const readable = published.filter((row) => !row.read_only);
+  const readable = published.filter(isReadable);
   const contentKey = (row: DocumentSource) => [
     "native-document-catalog",
     scope,
@@ -201,7 +214,9 @@ export function DocumentsContent({
     const rows = contentRows.get(row.key);
     return rows && catalogSource(row, rows);
   };
-  const entries = readable.flatMap((row) => catalogEntries(row, contentRows.get(row.key) ?? []));
+  const entries = readable
+    .filter(isWritable)
+    .flatMap((row) => catalogEntries(row, contentRows.get(row.key) ?? []));
 
   const acceptance = useInfiniteQuery({
     queryKey: [
@@ -254,9 +269,10 @@ export function DocumentsContent({
 
   const target = editor?.target;
   const editing = !!editor && (!target || isWritable(target));
+  const viewing = !!target && isReadable(target);
   const history = useQuery({
     ...(target ? versionsOptions(target) : { queryKey: ["document-versions", scope, "none"] }),
-    enabled: active && editing && !!target?.document_id,
+    enabled: active && viewing,
   });
 
   const lock = useCallback(
@@ -304,8 +320,9 @@ export function DocumentsContent({
     const date = new Date(value);
     return displayDateTime({ dateStyle: "medium", timeZone: timezone }).format(date);
   };
-  const summary = ready ? center.data?.pages[0]?.summary : undefined;
-  const beyondCenter = documents.filter((row) => row.level === "organization");
+  const summary = ready ? directories[0]?.data?.pages[0]?.summary : undefined;
+  // Ortak belge sayfasında özet zaten organizasyon dizininden gelir.
+  const beyondCenter = shared ? [] : documents.filter((row) => row.level === "organization");
   const lastPublication = [
     summary?.last_publication,
     ...beyondCenter.map((row) => row.latest_version?.published_at),
@@ -317,6 +334,7 @@ export function DocumentsContent({
     ? documents.map((row) => ({
         id: row.key,
         name: row.name,
+        shared: !shared && row.scope === "organization",
         digital: !!source(row),
         gates: [...new Set(row.latest_version?.requirements?.map((item) => item.gate))],
         version: row.kind === "document" ? currentVersion(row) : 1,
@@ -381,10 +399,9 @@ export function DocumentsContent({
     const row = documents.find((item) => item.key === key);
     if (!row) return;
     // Biçim okunmadan yeni sürüm formu açılırsa dijital belge dosya gibi görünür.
-    const known =
-      row.kind === "document" && isWritable(row)
-        ? await queries.fetchQuery(contentOptions(row)).catch(() => undefined)
-        : undefined;
+    const known = isReadable(row)
+      ? await queries.fetchQuery(contentOptions(row)).catch(() => undefined)
+      : undefined;
     setEditor({ target: row, contents: known, view: row.kind === "document" });
   }
   const digital = target && editor.contents && catalogSource(target, editor.contents)?.content;
@@ -412,6 +429,7 @@ export function DocumentsContent({
   return (
     <>
       <DocumentsView
+        level={level}
         tab={tab}
         onTab={setTab}
         filter={filter}
@@ -486,12 +504,12 @@ export function DocumentsContent({
           document={target}
           timezone={timezone}
           content={
-            editing
+            viewing
               ? {
                   text: editor.contents && (digitalDocument?.text ?? null),
                   history: historyList,
                   onRetry: () => void openDocument(target.key),
-                  onNewVersion: () => setEditor({ ...editor, view: false }),
+                  onNewVersion: editing ? () => setEditor({ ...editor, view: false }) : undefined,
                 }
               : undefined
           }
@@ -506,7 +524,7 @@ export function DocumentsContent({
           digital={digitalDocument}
           initialText={editor.text}
           formatKnown={!!editor.contents}
-          scopeChoice={multiCenter}
+          level={level}
           totalMembers={summary?.total_members}
           versionLabels={history.data?.map((row) => row.version_label)}
           history={historyList}
