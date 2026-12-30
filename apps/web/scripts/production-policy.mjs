@@ -13,3 +13,10 @@ export function verifiedNoop(file, version, bytes) {
     createHash("sha256").update(bytes).digest("hex") === hashes[file]
   );
 }
+
+// Only browser-safe UI modules and the Turkish shared locale data may enter the SPA.
+export function forbiddenWorkspaceModule(id) {
+  return /apps\/(?:backend|web1)\/|packages\/(?!ui\/src\/|i18n\/locales\/tr\/common\.json$)|design-reference\//.test(
+    id,
+  );
+}

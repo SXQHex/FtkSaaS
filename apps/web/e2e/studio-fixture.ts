@@ -254,6 +254,7 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
     }[],
     unknownOperation: null as string | null,
     centerVersion: 7,
+    impactSessions: 2,
     writes: [] as Write[],
     effects: [] as string[],
     nextWrite: "normal" as "normal" | "unknown" | "conflict",
@@ -719,8 +720,8 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
             ...list([]),
             availability_impact: {
               sessions: [],
-              total: 2,
-              reservations: 3,
+              total: state.impactSessions,
+              reservations: state.impactSessions && 3,
               pending_offers: 0,
               center_version: state.centerVersion,
               proof: `studio-impact-${state.centerVersion}`,

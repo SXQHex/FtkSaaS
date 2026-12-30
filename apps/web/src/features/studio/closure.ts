@@ -7,7 +7,6 @@ import { studioBackend, type StudioScope } from "./studio";
 import type { CenterView, Interval, StudioImpact, StudioResource } from "@ftksaas/api-contracts";
 
 /** Rows shown for each kind of affected item; totals cover the rest. */
-export const closureImpactRows = 5;
 
 export interface ClosureDraft {
   kind: "center" | "room" | "person";
@@ -141,19 +140,18 @@ export async function closureIntent(
   const period = await closurePeriod(context, draft);
   const reason = z.string().trim().min(1).parse(draft.reason);
   const sessionAction = draft.sessionAction ?? "keep";
-  if (sessionAction === "cancel" && !impact?.proof) throw new Error("CLOSURE_IMPACT_UNAVAILABLE");
+  if (!impact?.proof) throw new Error("CLOSURE_IMPACT_UNAVAILABLE");
   return {
     ...period,
     scope: { ...context.scope },
     key: uuidv7(),
-    version: impact?.center_version ?? context.center.version,
+    version: impact.center_version,
     reason,
     sessionAction,
-    ...(sessionAction === "cancel" &&
-      impact && {
-        impactProof: impact.proof,
-        notifyMembers: draft.notifyMembers,
-      }),
+    ...(sessionAction === "cancel" && {
+      impactProof: impact.proof,
+      notifyMembers: draft.notifyMembers,
+    }),
   };
 }
 export async function saveClosure(intent: ClosureIntent) {
@@ -188,7 +186,7 @@ export async function readClosureImpact(
     managementStateRequest(
       scope,
       { operation: "availability_exception_save_v1", key: { resource, impact_interval: interval } },
-      { limit: closureImpactRows },
+      { limit: 200 },
     ),
   );
   if (!page.availability_impact) throw new Error("STUDIO_UNAVAILABLE");

@@ -13,7 +13,7 @@
     "format:check": "oxfmt --config ../../.oxfmtrc.json --check .",
     "i18n:extract": "i18next-cli extract",
     "i18n:types": "i18next-cli types",
-    "i18n:check": "i18next-cli extract --dry-run && i18next-cli status tr",
+    "i18n:check": "i18next-cli extract --dry-run && i18next-cli status tr && i18next-cli lint",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "pnpm test:ci",

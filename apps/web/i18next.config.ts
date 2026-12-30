@@ -8,7 +8,15 @@ export default defineConfig({
     primaryLanguage: "tr",
     defaultNS: "common",
     removeUnusedKeys: false,
+    sort: false,
+    // Backend-only report headers are published by the shared catalog publisher.
+    ignoreNamespaces: ["audit-export"],
     extractFromComments: false,
+  },
+  lint: {
+    // Test fixture text is not a translation resource.
+    ignore: ["src/**/*.test.{ts,tsx}", "src/**/*.spec.{ts,tsx}"],
+    checkTranslationPlaceholders: "error",
   },
   types: {
     input: "../../packages/i18n/locales/tr/common.json",

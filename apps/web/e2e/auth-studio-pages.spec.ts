@@ -157,6 +157,9 @@ test("Leaves and studio closures are listed and added on their own pages", async
   await dialog.locator('[name="to"]').fill("2030-07-02");
   await dialog.locator('[name="reason"]').selectOption({ label: "Yıllık izin" });
   await activate(dialog.getByRole("button", { name: "İzni kaydet", exact: true }));
+  await activate(
+    page.getByRole("alertdialog").getByRole("button", { name: "İzni kaydet", exact: true }),
+  );
   await expect(dialog).toHaveCount(0);
   expect(state.writes.at(-1)!.payload).toMatchObject({
     resource: { kind: "person", id: studioIds.instructor },

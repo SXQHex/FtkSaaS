@@ -1,9 +1,10 @@
 import { formatDisplayRate } from "../../lib/display-number";
 import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
+import { formatClosurePeriod } from "./availability-presentation";
 import type { StudioWeek } from "./studio-week";
 import type { InstructorEditState } from "./instructor-edit";
 import type { TFunction } from "i18next";
-import type { Interval, PayTerms } from "@ftksaas/api-contracts";
+import type { PayTerms } from "@ftksaas/api-contracts";
 import type { StudioSnapshot } from "./management-snapshot";
 import type { StudioViewData } from "./studio-view";
 
@@ -87,27 +88,6 @@ export function studioViewData(
     ? createDisplayDateTimeFormat({ timeZone: localTimezone, dateStyle: "medium" })
     : undefined;
   const showInstant = (value: string) => dateTime?.format(new Date(value)) ?? "—";
-  const wholeDay = center
-    ? createDisplayDateTimeFormat({ timeZone: center.timezone, dateStyle: "medium" })
-    : undefined;
-  const centerClock = center
-    ? createDisplayDateTimeFormat(
-        { timeZone: center.timezone, hour: "2-digit", minute: "2-digit" },
-        "sv-SE",
-      )
-    : undefined;
-  // A closure stores whole center days as midnight to midnight; its last day is the one before.
-  const showPeriod = ({ starts_at, ends_at }: Interval) => {
-    const ends = new Date(ends_at);
-    if (
-      !wholeDay ||
-      [new Date(starts_at), ends].some((edge) => centerClock?.format(edge) !== "00:00")
-    )
-      return `${showInstant(starts_at)} – ${showInstant(ends_at)}`;
-    const first = wholeDay.format(new Date(starts_at));
-    const last = wholeDay.format(new Date(ends.getTime() - 1));
-    return first === last ? first : `${first} – ${last}`;
-  };
   const showAgreementDay = (value: string) => agreementDay?.format(new Date(value)) ?? "—";
   const names = new Map([
     ...resources.rooms.map((item) => [item.id, item.name] as const),
@@ -227,7 +207,7 @@ export function studioViewData(
     closures: snapshot.closures.map((item) => ({
       id: item.id,
       personId: item.resource.kind === "person" ? item.resource.id : null,
-      period: showPeriod(item.interval),
+      period: formatClosurePeriod(item.interval, center?.timezone, showInstant),
       scope:
         item.resource.kind === "center"
           ? (center?.name ?? t(($) => $.studio.title))

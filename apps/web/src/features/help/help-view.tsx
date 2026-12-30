@@ -174,8 +174,12 @@ export function HelpView({
             <CardContent>
               <div className="flex justify-end py-1" aria-hidden="true">
                 <div className={shortcutKeyColumns}>
-                  <span className="text-center text-xs text-muted-foreground">Windows</span>
-                  <span className="text-center text-xs text-muted-foreground">Mac</span>
+                  <span className="text-center text-xs text-muted-foreground">
+                    {t(($) => $.help.shortcutWindows)}
+                  </span>
+                  <span className="text-center text-xs text-muted-foreground">
+                    {t(($) => $.help.shortcutMac)}
+                  </span>
                 </div>
               </div>
               <ItemGroup className="gap-0">
@@ -200,11 +204,11 @@ export function HelpView({
                     <ItemActions>
                       <div className={shortcutKeyColumns}>
                         <Kbd className="justify-self-center rounded-sm whitespace-nowrap">
-                          <span className="sr-only">Windows </span>
+                          <span className="sr-only">{t(($) => $.help.shortcutWindows)} </span>
                           {windowsKeys}
                         </Kbd>
                         <Kbd className="justify-self-center rounded-sm whitespace-nowrap">
-                          <span className="sr-only">Mac </span>
+                          <span className="sr-only">{t(($) => $.help.shortcutMac)} </span>
                           {macKeys}
                         </Kbd>
                       </div>

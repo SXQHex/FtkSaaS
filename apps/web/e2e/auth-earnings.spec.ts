@@ -448,7 +448,6 @@ test("publishing a replacement agreement refreshes the same instructor's rate wi
   await panel.locator("#agreement-from").fill("2026-11-17T11:30");
   await panel.locator("#agreement-until").fill("2027-01-01T09:00");
   await panel.locator("#agreement-reason").fill("Seans ücretini güncelle");
-  await activate(panel.getByRole("checkbox"), "Space");
   await activate(panel.getByRole("button", { name: "Yeni sürümü yayınla", exact: true }));
   await expect(panel).toHaveCount(0);
   expect(f.studio.effects).toEqual(["instructor_agreement_publish_v1"]);

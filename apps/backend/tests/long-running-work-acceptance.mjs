@@ -95,8 +95,8 @@ test('XREQ-104 the audit list and its file tell reasons, notification choices an
  // The file holds the rows of the chosen period, module, result and search, no more and no fewer.
  const now=new Date(),interval={starts_at:new Date(now-3600000).toISOString(),ends_at:new Date(+now+3600000).toISOString()};
  for(const filter of [{interval},{interval,module:'M10'},{interval,query:'gerekçe',query_actions:['student_deactivate_v1']},{interval,outcome:'rejected'},{interval,outcome:'all'},{interval:{starts_at:'2020-01-01T00:00:00Z',ends_at:'2020-01-02T00:00:00Z'}}]){
-  const expected=(await audit(filter)).map(x=>x.id),file=await auditFile(worker,manager,org,center,filter);
-  const {rows:[pin]}=await db.query("select request->>'audit_template_id' id from private.p06_jobs where job_id=$1",[file.job_id]);assert.equal(pin.id,published.id);assert.deepEqual(file.lines.slice(1).map(x=>x.slice(1,37)),expected,JSON.stringify(filter));
+  const expected=(await audit(filter)).map(x=>x.id),file=await auditFile(worker,manager,org,center,filter);assert.deepEqual(file.lines.slice(1).map(x=>x.slice(1,37)),expected,JSON.stringify(filter));
+  const {rows:[pin]}=await db.query("select request->>'audit_template_id' id from private.p06_jobs where job_id=$1",[file.job_id]);assert.equal(pin.id,published.id);
   for(const hidden of [student.email,owner.email,student.id])assert(!file.csv.includes(hidden));
   if(filter.module)assert(file.lines[1].includes('"Bildirimler","Bildirim tercihi değişikliği"')&&file.lines[1].includes('Kanal: E-posta')&&file.lines[1].includes('Amaç: Ders ve etkinlik bildirimi')&&/Açık: Hayır → Evet/.test(file.lines[1]),file.lines[1]);
   if(filter.query)assert(file.lines[1].includes('"Üye pasifleştirme"')&&file.lines[1].includes('"Sentetik ""gerekçe"", ayrıldı"')&&file.lines[1].includes('"Başarılı"'),file.lines[1]);
@@ -150,6 +150,13 @@ test('XREQ-104 every published reason is understood and the file speaks the scre
  assert(checked>=60,'reasons checked: '+checked);
  // The canonical shared dictionary is validated against the actual database operation codes and renderer.
  const dictionary=auditDictionary('tr');
+ const {actions,modules,results,fields}=JSON.parse(fs.readFileSync(new URL('../../../packages/i18n/locales/tr/common.json',import.meta.url),'utf8')).audit;
+ // Exercise the database dictionary renderer for the exact same shared UI names.
+ const {rows:labels}=await db.query("select k.key kind,l.key code,private.audit_dictionary_label($1,k.key,l.key) label from jsonb_each($1::jsonb->'labels') k cross join lateral jsonb_each(k.value) l",[dictionary]);const own=Object.fromEntries(labels.map(x=>[x.kind+':'+x.code,x.label]));
+ for(const [code,{name}] of Object.entries(actions))assert.equal(own['action:'+code],name,code);
+ for(const [code,label] of Object.entries(modules))assert.equal(own['module:'+code],label,code);
+ for(const [code,label] of Object.entries(fields))assert.equal(own['field:'+code],label,code);
+ assert.deepEqual([own['result:recorded'],own['result:failed'],own['result:rejected']],[results.recorded,results.failed,results.denied]);
  const {rows:[complete]}=await db.query('select private.audit_dictionary_complete($1) valid',[dictionary]);assert.equal(complete.valid,true);
  const missing=structuredClone(dictionary);delete missing.labels.action.series_membership;
  assert.equal((await db.query('select private.audit_dictionary_complete($1) valid',[missing])).rows[0].valid,false);

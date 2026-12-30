@@ -198,6 +198,9 @@ test("Studio flow: closure appends using the center version and inclusive local 
         roomClosureReads++;
   });
   await activate(dialog.getByRole("button", { name: "Tatili kaydet", exact: true }));
+  await activate(
+    page.getByRole("alertdialog").getByRole("button", { name: "Tatili kaydet", exact: true }),
+  );
   await expect(dialog).toHaveCount(0);
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]!.payload).toMatchObject({
@@ -216,7 +219,7 @@ test("Studio flow: closure appends using the center version and inclusive local 
 test("Studio flow: a closure lists affected sessions and the events it does not cancel", async ({
   page,
 }) => {
-  await mockStudio(page);
+  const state = await mockStudio(page);
   await page.route("**/functions/v1/backend-v1/management_state_get_v1", (route) => {
     const payload: unknown = route.request().postDataJSON();
     if (
@@ -235,18 +238,17 @@ test("Studio flow: a closure lists affected sessions and the events it does not 
           next_cursor: null,
           as_of: "2026-11-18T12:00:00Z",
           availability_impact: {
-            sessions: [
-              {
-                ...interval,
-                session_id: "019a7b00-0000-7000-8000-000000000721",
-                reservations: 4,
-                pending_offers: 0,
-                confirmed: true,
-                version: 1,
-              },
-            ],
-            total: 3,
-            reservations: 9,
+            sessions: Array.from({ length: 7 }, (_, index) => ({
+              starts_at: `2030-06-01T1${index}:00:00Z`,
+              ends_at: `2030-06-01T1${index}:45:00Z`,
+              session_id: `019a7b00-0000-7000-8000-00000000073${index}`,
+              reservations: index + 1,
+              pending_offers: 0,
+              confirmed: true,
+              version: 1,
+            })),
+            total: 9,
+            reservations: 40,
             pending_offers: 0,
             events: [
               {
@@ -270,16 +272,43 @@ test("Studio flow: a closure lists affected sessions and the events it does not 
   const save = dialog.getByRole("button", { name: "Tatili kaydet", exact: true });
   await dialog.locator('[name="from"]').fill("2030-06-01");
   await dialog.locator('[name="to"]').fill("2030-06-02");
-  await expect(dialog.getByText("3 seans · 9 rezervasyon", { exact: true })).toBeVisible();
-  await expect(dialog.getByText("4 kişi", { exact: true })).toBeVisible();
-  await expect(dialog.getByText("2 seans daha", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("9 seans · 40 rezervasyon", { exact: true })).toBeVisible();
   await expect(dialog.getByText("1 etkinlik de etkilenir", { exact: true })).toBeVisible();
-  await expect(dialog.getByText(common.studio.closureEventsKept, { exact: true })).toBeVisible();
-  await expect(dialog.getByText("Yaz milongası", { exact: true })).toBeVisible();
   await expect(save).toBeDisabled();
   await dialog.locator('[name="reason"]').selectOption({ label: "Resmi tatil" });
-  await expect(save).toBeEnabled();
+  await activate(save);
+  const confirm = page.getByRole("alertdialog", { name: "9 seans iptal edilsin mi?", exact: true });
+  await expect(confirm.getByText("4 kişi", { exact: true })).toBeHidden();
+  await activate(confirm.getByRole("button", { name: "9 seans · 40 rezervasyon", exact: true }));
+  await expect(confirm.getByText("4 kişi", { exact: true })).toBeVisible();
+  await expect(confirm.getByText("6 kişi", { exact: true })).toBeVisible();
+  await expect(confirm.getByText("2 seans daha", { exact: true })).toBeVisible();
+  await expect(confirm.getByText(common.studio.closureEventsKept, { exact: true })).toBeVisible();
+  await activate(confirm.getByRole("button", { name: "1 etkinlik de etkilenir", exact: true }));
+  await expect(confirm.getByText("Yaz milongası", { exact: true })).toBeVisible();
   expect((await scanAccessibility(page, "studio-closure-impact")).violations).toEqual([]);
+  await activate(confirm.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(confirm).toHaveCount(0);
+  await expect(dialog.locator('[name="from"]')).toHaveValue("2030-06-01");
+  await activate(dialog.getByRole("radio", { name: /Programda bırak/ }), "Space");
+  await activate(save);
+  await expect(
+    page.getByRole("alertdialog", { name: common.studio.closureConfirmKeep, exact: true }),
+  ).toBeVisible();
+  expect(state.writes).toHaveLength(0);
+});
+
+test("Studio flow: a closure that affects nothing is saved without a confirmation", async ({
+  page,
+}) => {
+  const state = await mockStudio(page);
+  state.impactSessions = 0;
+  await openStudio(page);
+  const dialog = await newRoomClosure(page);
+  await expect(dialog.getByText("0 seans · 0 rezervasyon")).toBeVisible();
+  await activate(dialog.getByRole("button", { name: "Tatili kaydet", exact: true }));
+  await expect(dialog).toHaveCount(0);
+  expect(state.effects).toEqual(["availability_exception_save_v1"]);
 });
 
 test("Studio flow: an acknowledged closure missing from the fresh source only retries reads", async ({
@@ -302,6 +331,9 @@ test("Studio flow: an acknowledged closure missing from the fresh source only re
     });
   });
   await activate(dialog.getByRole("button", { name: "Tatili kaydet", exact: true }));
+  await activate(
+    page.getByRole("alertdialog").getByRole("button", { name: "Tatili kaydet", exact: true }),
+  );
   await expect(dialog.getByRole("status")).toContainText(common.studio.closureSavedUnread);
   const retry = dialog.getByRole("button", { name: common.studio.retryRead, exact: true });
   await expect(retry).toBeEnabled();
@@ -313,7 +345,7 @@ test("Studio flow: an acknowledged closure missing from the fresh source only re
   expect(state.effects).toEqual(["availability_exception_save_v1"]);
 });
 
-test("Studio flow: replacement terms reset approval and unknown publication never duplicates", async ({
+test("Studio flow: replacement terms and unknown publication never duplicates", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -427,15 +459,10 @@ test("Studio flow: replacement terms reset approval and unknown publication neve
   await dialog.locator("#agreement-from").fill("2030-01-01T09:00");
   await dialog.locator("#agreement-until").fill("2031-01-01T09:00");
   await dialog.locator("#agreement-reason").fill("Fixture ileri yürürlük sürümü");
-  const approval = dialog.getByRole("checkbox");
-  await activate(approval, "Space");
-  await expect(approval).toBeChecked();
+  await expect(dialog.getByRole("checkbox")).toHaveCount(0);
   await amount.fill("260");
-  await expect(approval).not.toBeChecked();
   await amount.blur();
   await expect(amount).toHaveValue("260,00");
-  await activate(approval, "Space");
-  await expect(approval).toBeChecked();
   state.nextWrite = "unknown";
   await activate(dialog.getByRole("button", { name: "Yeni sürümü yayınla", exact: true }));
   const retry = dialog.getByRole("button", { name: "Aynı isteği yeniden dene", exact: true });
@@ -555,18 +582,15 @@ test.describe("studio uses the account timezone", () => {
     await panel.locator("#agreement-from").fill("2030-01-01T09:00");
     await expect(amount).toHaveValue("180.000,00");
     const until = panel.getByLabel("Yürürlük bitişi", { exact: true });
-    const approval = panel.getByRole("checkbox");
     const publish = panel.getByRole("button", { name: "Yeni sürümü yayınla", exact: true });
     await until.fill("2030-01-01T08:00");
     await panel.locator("#agreement-reason").fill("Kontrollü yeni özel ders anlaşması");
-    await activate(approval, "Space");
     await activate(publish);
     await expect(until).toHaveAccessibleDescription("Bitiş, başlangıçtan sonra olmalı.");
     await expect(until).toBeFocused();
     expect(state.writes).toHaveLength(0);
 
     await until.fill("2031-07-01T09:00");
-    await activate(approval, "Space");
     await activate(publish);
     await expect(panel).toHaveCount(0);
     expect(state.effects).toEqual(["instructor_agreement_publish_v1"]);

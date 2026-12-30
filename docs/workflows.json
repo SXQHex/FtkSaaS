@@ -379,8 +379,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "7e7bc6debd47f1c7e0e9f2dc1fea60421fe0a7b1d84c7a25cd7951e5ea761d3c",
-        "reason": "Ortak i18n paketi açık workspace bağımlılığı ve API shard kaynak özeti ile aynı kabulü sürdürür; rapor dili ve sürümü sabitlenir."
+        "fingerprint": "2d46cbabfe57e80f6784fd8588288f7aeb6bbd0e56d475e91524a4b3955fc088",
+        "reason": "Ortak çeviri paketi kapsamı, main kalite istisnaları ve tam SQL fonksiyon gövdeleri kontrol edildi; önceki test beklentileri yeni sözlükte aynen korunur."
       }
     },
     {
@@ -1770,7 +1770,7 @@
       ],
       "review": {
         "fingerprint": "d4719b2babb5e9a8627c807dee781a69e73daf188bbe73f06aa0c02f833fb941",
-        "reason": "İçerik yayıncısı ortak i18n paketini workspace üzerinden kullanır; mevcut yayın sözleşmesi değişmez."
+        "reason": "Rapor içeriği doğrulama fonksiyonu tam SQL kaynağına taşındı; içerik katalog API ve belge doğrulaması korunur."
       }
     },
     {
@@ -2801,7 +2801,7 @@
       ],
       "review": {
         "fingerprint": "617680c70c082841da63f6dd5812a55bf170419349e84a2b844b6614d487136e",
-        "reason": "İçerik yayın testi ortak paket bağımlılığına taşındı; bildirim davranışı değişmedi."
+        "reason": "Ortak i18n içerik yayını ve bildirim kabulü aynen korunur; tam SQL fonksiyon gövdeleri ve API test kaynak hashleri kontrol edildi."
       }
     }
   ]

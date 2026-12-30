@@ -24,16 +24,9 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@ftksaas/ui/components/dialog";
-import {
-  Field,
-  FieldGroup,
-  FieldLabel,
-  FieldDescription,
-  FieldError,
-} from "@ftksaas/ui/components/field";
+import { Field, FieldGroup, FieldLabel, FieldError } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { Button } from "@ftksaas/ui/components/button";
-import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import {
   Item,
@@ -107,7 +100,7 @@ export function InstructorRevoke({
 
   const form = useForm({
     formId: "instructor-role-revocation",
-    defaultValues: { reason: "", accepted: false },
+    defaultValues: { reason: "" },
     validationLogic: revalidateLogic({ mode: "blur", modeAfterSubmission: "change" }),
     validators: {
       onDynamic: z.object({
@@ -118,10 +111,6 @@ export function InstructorRevoke({
             1,
             t(($) => $.studio.revokeReasonRequired),
           ),
-        accepted: z.boolean().refine(
-          (value) => value,
-          t(($) => $.studio.revokeAcceptanceRequired),
-        ),
       }),
     },
     onSubmitInvalid: () => {
@@ -142,7 +131,7 @@ export function InstructorRevoke({
     setBusy(true);
     setNotice("loading");
     setPreview(undefined);
-    form.reset({ reason: form.state.values.reason, accepted: false });
+    form.reset({ reason: form.state.values.reason });
     try {
       const result = await previewInstructorRevocation(scope, target);
       if (mounted.current) {
@@ -205,7 +194,6 @@ export function InstructorRevoke({
       ) {
         intent.current = undefined;
         setPreview(undefined);
-        form.setFieldValue("accepted", false);
         setNotice("stale");
       } else if (
         (error instanceof BackendError && error.code !== "TRANSPORT_ERROR" && !error.retryable) ||
@@ -289,6 +277,9 @@ export function InstructorRevoke({
             ) : (
               <p className="text-muted-foreground">{t(($) => $.studio.revokeNoAffectedSessions)}</p>
             )}
+            <p className="mt-2 text-xs text-muted-foreground">
+              {t(($) => $.studio.revokeSessionsKept)}
+            </p>
           </section>
         )}
         <form
@@ -303,12 +294,11 @@ export function InstructorRevoke({
           }}
         >
           <FieldGroup className="gap-4">
-            <p className="text-xs text-muted-foreground">{t(($) => $.studio.requiredFields)}</p>
             <form.Field name="reason">
               {(field) => (
                 <Field data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}>
                   <FieldLabel htmlFor="instructor-revoke-reason">
-                    {t(($) => $.studio.revokeReasonLabel)} <span aria-hidden="true">*</span>
+                    {t(($) => $.studio.revokeReasonLabel)}
                   </FieldLabel>
                   <Input
                     id="instructor-revoke-reason"
@@ -328,43 +318,6 @@ export function InstructorRevoke({
                   {field.state.meta.isTouched && !field.state.meta.isValid && (
                     <FieldError
                       id="instructor-revoke-reason-error"
-                      errors={field.state.meta.errors}
-                    />
-                  )}
-                </Field>
-              )}
-            </form.Field>
-            <form.Field name="accepted">
-              {(field) => (
-                <Field data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}>
-                  <div className="flex items-start gap-3">
-                    <Checkbox
-                      name="accepted"
-                      isSelected={field.state.value}
-                      onChange={field.handleChange}
-                      onBlur={field.handleBlur}
-                      isDisabled={disabled}
-                      isRequired
-                      aria-labelledby="instructor-revoke-accepted-label"
-                      aria-describedby={
-                        field.state.meta.isTouched && !field.state.meta.isValid
-                          ? "instructor-revoke-accepted-error"
-                          : "instructor-revoke-accepted-description"
-                      }
-                      isInvalid={field.state.meta.isTouched && !field.state.meta.isValid}
-                    />
-                    <div>
-                      <FieldLabel id="instructor-revoke-accepted-label">
-                        {t(($) => $.studio.revokeAcceptImpact)}
-                      </FieldLabel>
-                      <FieldDescription id="instructor-revoke-accepted-description" variant="hint">
-                        {t(($) => $.studio.revokeSessionsKept)}
-                      </FieldDescription>
-                    </div>
-                  </div>
-                  {field.state.meta.isTouched && !field.state.meta.isValid && (
-                    <FieldError
-                      id="instructor-revoke-accepted-error"
                       errors={field.state.meta.errors}
                     />
                   )}

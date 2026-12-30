@@ -14,6 +14,7 @@ import { Field, FieldGroup, FieldLabel, FieldError } from "@ftksaas/ui/component
 import { Textarea } from "@ftksaas/ui/components/textarea";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
+import { FactList, type Fact } from "../../components/fact-list";
 import type { LeaveDecision } from "./resource-lifecycle";
 import {
   DropdownMenuTrigger,
@@ -82,7 +83,7 @@ export function ResourceLifecycleDialog({
 }: {
   kind: "rule" | "closure";
   decision?: LeaveDecision;
-  facts: { label: string; value: string }[];
+  facts: Fact[];
   reason: string;
   onReason: (value: string) => void;
   onClose: () => void;
@@ -129,14 +130,7 @@ export function ResourceLifecycleDialog({
           </Text>
         )}
       </AlertDialogHeader>
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
-        {facts.map((fact) => (
-          <div key={fact.label} className="contents">
-            <dt className="text-muted-foreground">{fact.label}</dt>
-            <dd className="min-w-0 break-words">{fact.value}</dd>
-          </div>
-        ))}
-      </dl>
+      {facts.length > 0 && <FactList facts={facts.map((fact) => ({ ...fact, quiet: true }))} />}
       <form
         id="resource-lifecycle"
         method="post"
@@ -150,7 +144,7 @@ export function ResourceLifecycleDialog({
         <FieldGroup>
           <Field data-invalid={Boolean(error)}>
             <FieldLabel htmlFor="resource-lifecycle-reason">
-              {t(($) => $.studio.lifecycle.reason)} <span aria-hidden="true">*</span>
+              {t(($) => $.studio.lifecycle.reason)}
             </FieldLabel>
             <Textarea
               id="resource-lifecycle-reason"
