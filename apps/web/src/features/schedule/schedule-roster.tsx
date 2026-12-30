@@ -34,7 +34,7 @@ import { useMemberCommand } from "../member-profile/use-member-command";
 import { useCompletion } from "@/lib/completion-notice";
 import { readScheduleSession } from "./schedule-read";
 import { invalidateMemberReservationViews } from "../member-reservations/member-reservations-query";
-import { FactList, type ScheduleFact } from "./schedule-session-sheet";
+import { FactList, type Fact } from "../../components/fact-list";
 import { scheduleBackendError } from "./schedule-presentation";
 import {
   readGroupStudents,
@@ -296,7 +296,7 @@ export function ScheduleRoster({
       .join(" · ");
   }
   const available = sale && (sale.available_at_session ?? sale.available);
-  const effects: ScheduleFact[] = selectedPerson
+  const effects: Fact[] = selectedPerson
     ? [
         {
           label: t(($) => $.schedule.fixedGroup),

@@ -26,7 +26,7 @@ import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import type { ScheduleChoice } from "./schedule-view";
-import { FactList, type ScheduleFact } from "./schedule-session-sheet";
+import { FactList, type Fact } from "../../components/fact-list";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { PreparationPicker } from "../settings/preparation-picker";
 import { partnerCapacitySchema, type ScheduleCapacityCategories } from "./schedule-capacity";
@@ -95,7 +95,7 @@ export function ScheduleCreateSheet({
   instructors: ScheduleChoice[];
   offsetChoices?: ScheduleChoice[];
   offsetRequests?: { date: string; choices: ScheduleChoice[] }[];
-  preview?: ScheduleFact[];
+  preview?: Fact[];
   notice?: string;
   error?: string;
   locked?: boolean;

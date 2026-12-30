@@ -29,8 +29,8 @@ import { Item, ItemGroup, ItemMedia, ItemContent } from "@ftksaas/ui/components/
 import { RadioGroup, RadioGroupItem } from "@ftksaas/ui/components/radio-group";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
 import type { StudioViewData } from "./studio-view";
-import { StudioResourceForm } from "./resource-form";
-import { resourceDraft } from "./studio";
+import { ClosureImpact } from "./closure-impact";
+import { FactList } from "../../components/fact-list";
 import {
   closurePeriod,
   readClosureImpact,
@@ -55,6 +55,9 @@ export type StudioSheetSelection = {
   /** What a new record may be: an instructor's leave, or a studio or room closure. */
   leave?: boolean;
 };
+
+/** The panels drawn here; resources and agreements have their own editors. */
+type StudioPanelSelection = StudioSheetSelection & { kind: "instructor" | "closure" };
 
 function closureFields(values: FormData, kind: ClosureDraft["kind"]) {
   const text = (key: string) => {
@@ -81,8 +84,9 @@ export function StudioSheets({
   readOnlyInstructor = false,
   instructorNotice,
   closureControl,
+  closureEffect,
 }: {
-  selection?: StudioSheetSelection;
+  selection: StudioPanelSelection;
   onClose: () => void;
   data: StudioViewData;
   footerActions?: ReactNode;
@@ -90,29 +94,9 @@ export function StudioSheets({
   readOnlyInstructor?: boolean;
   instructorNotice?: string;
   closureControl?: ClosureControl;
+  /** What an existing closure touches; absent once it is cancelled or rejected. */
+  closureEffect?: ReactNode;
 }) {
-  if (!selection) return null;
-  if (selection.kind === "room" || selection.kind === "class") {
-    const room = data.rooms.find((item) => item.id === selection.id);
-    const lesson = data.classes.find((item) => item.id === selection.id);
-    return (
-      <StudioResourceForm
-        key={`${selection.kind}:${selection.id ?? "new"}`}
-        selection={{ kind: selection.kind, id: selection.id }}
-        initial={{
-          ...resourceDraft(),
-          name: (selection.kind === "room" ? room?.name : lesson?.name) ?? "",
-          capacity: room?.capacity == null ? "" : String(room.capacity),
-          active: room?.active ?? true,
-          disciplineId: lesson?.disciplineId ?? "",
-          externalOpen: lesson?.externalOpen ?? false,
-          waitlist: lesson?.waitlist ?? false,
-        }}
-        disciplines={data.disciplines}
-        onClose={onClose}
-      />
-    );
-  }
   return (
     <StudioSheetForm
       key={`${selection.kind}:${selection.id ?? "new"}`}
@@ -124,6 +108,7 @@ export function StudioSheets({
       readOnlyInstructor={readOnlyInstructor}
       instructorNotice={instructorNotice}
       closureControl={closureControl}
+      closureEffect={closureEffect}
     />
   );
 }
@@ -137,8 +122,9 @@ function StudioSheetForm({
   readOnlyInstructor,
   instructorNotice,
   closureControl,
+  closureEffect,
 }: {
-  selection: StudioSheetSelection;
+  selection: StudioPanelSelection;
   onClose: () => void;
   data: StudioViewData;
   footerActions?: ReactNode;
@@ -146,6 +132,8 @@ function StudioSheetForm({
   readOnlyInstructor: boolean;
   instructorNotice?: string;
   closureControl?: ClosureControl;
+  /** What an existing closure touches; absent once it is cancelled or rejected. */
+  closureEffect?: ReactNode;
 }) {
   const { t } = useTranslation();
   const [closureScope, setClosureScope] = useState(selection.leave ? "instructor" : "center");
@@ -160,6 +148,7 @@ function StudioSheetForm({
   });
   const [sessionAction, setSessionAction] = useState<"keep" | "cancel">("cancel");
   const [notifyMembers, setNotifyMembers] = useState(true);
+  const [reason, setReason] = useState("");
   const closureContext = closureControl?.context;
   const canPreview = Boolean(
     closureContext &&
@@ -168,6 +157,11 @@ function StudioSheetForm({
     periodFields.from <= periodFields.to &&
     (closureKind === "center" || periodFields.target),
   );
+  const closureFilled =
+    periodFields.from &&
+    periodFields.to &&
+    reason &&
+    (closureKind === "center" || periodFields.target);
   const impact = useQuery({
     queryKey: [
       "studio-closure-draft-impact",
@@ -188,23 +182,16 @@ function StudioSheetForm({
       return readClosureImpact(closureContext.scope, resource, interval, signal);
     },
   });
-  const [feeModel, setFeeModel] = useState("session");
   const instructor = data.instructors.find((item) => item.id === selection.id);
-  const lesson = data.classes.find((item) => item.id === selection.id);
-  const room = data.rooms.find((item) => item.id === selection.id);
   const closure = data.closures.find((item) => item.id === selection.id);
-  const agreement = data.agreements.find((item) => item.id === selection.id);
   const addClosure = selection.leave ? t(($) => $.studio.leave.add) : t(($) => $.studio.addClosure);
   const titles = {
     instructor: instructor ? t(($) => $.studio.editInstructor) : t(($) => $.studio.addInstructor),
-    class: lesson ? t(($) => $.studio.editClass) : t(($) => $.studio.addClass),
-    room: room ? t(($) => $.studio.editRoom) : t(($) => $.studio.addRoom),
     closure: closure
       ? closure.personId !== null
         ? t(($) => $.studio.leave.details)
         : t(($) => $.studio.closureDetails)
       : addClosure,
-    agreement: t(($) => $.studio.prepareAgreement),
   };
   return (
     <Sheet
@@ -221,8 +208,8 @@ function StudioSheetForm({
           {titles[selection.kind]}
         </SheetTitle>
         <SheetDescription className="leading-normal">
-          {selection.kind === "agreement"
-            ? t(($) => $.studio.agreementSheetDescription)
+          {closure
+            ? closure.period
             : selection.kind === "closure"
               ? t(($) => $.studio.closuresDescription)
               : t(($) => $.studio.sheetDescription)}
@@ -359,24 +346,22 @@ function StudioSheetForm({
           {selection.kind === "closure" &&
             (closure ? (
               <>
-                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 text-[0.8125rem]">
-                  <dt className="text-muted-foreground">{t(($) => $.studio.period)}</dt>
-                  <dd>{closure.period}</dd>
-                  <dt className="text-muted-foreground">{t(($) => $.studio.scope)}</dt>
-                  <dd>{closure.scope}</dd>
-                  <dt className="text-muted-foreground">{t(($) => $.studio.reason)}</dt>
-                  <dd>{closure.reason}</dd>
-                  <dt className="text-muted-foreground">{t(($) => $.studio.status)}</dt>
-                  <dd>{closure.status}</dd>
-                </dl>
-                <div>
-                  <h3 className="mb-2 text-xs font-semibold text-muted-foreground">
-                    {t(($) => $.studio.affectedSessions)}
-                  </h3>
-                  <p className="text-[0.8125rem] text-muted-foreground">
-                    {closure.affectedSessions ?? "—"}
-                  </p>
-                </div>
+                <FactList
+                  facts={[
+                    { label: t(($) => $.studio.scope), value: closure.scope, quiet: true },
+                    { label: t(($) => $.studio.period), value: closure.period, quiet: true },
+                    { label: t(($) => $.studio.reason), value: closure.reason, quiet: true },
+                    { label: t(($) => $.studio.status), value: closure.status, quiet: true },
+                  ]}
+                />
+                {closureEffect && (
+                  <div>
+                    <h3 className="mb-2 text-xs font-semibold text-muted-foreground">
+                      {t(($) => $.studio.impact)}
+                    </h3>
+                    {closureEffect}
+                  </div>
+                )}
               </>
             ) : (
               <FieldSet
@@ -474,7 +459,8 @@ function StudioSheetForm({
                     className="w-full"
                     id="closure-reason"
                     name="reason"
-                    defaultValue=""
+                    value={reason}
+                    onChange={(event) => setReason(event.target.value)}
                     required
                   >
                     <option value="">{t(($) => $.studio.chooseReason)}</option>
@@ -545,27 +531,7 @@ function StudioSheetForm({
                   <h3 className="mb-2 text-xs font-semibold text-muted-foreground">
                     {t(($) => $.studio.impact)}
                   </h3>
-                  <ItemGroup>
-                    <Item role="listitem" variant="outline" size="xs" className="rounded-lg">
-                      <ItemContent>
-                        <FieldDescription variant="hint" aria-live="polite">
-                          {impact.data && !impact.isError
-                            ? t(($) => $.studio.closureImpactSummary, {
-                                sessions: impact.data.total,
-                                reservations: impact.data.reservations,
-                              })
-                            : impact.isFetching
-                              ? t(($) => $.studio.loading)
-                              : t(($) => $.studio.impactPending)}
-                        </FieldDescription>
-                        {canPreview && impact.isError && (
-                          <Button variant="outline" size="sm" onPress={() => void impact.refetch()}>
-                            {t(($) => $.studio.retryRead)}
-                          </Button>
-                        )}
-                      </ItemContent>
-                    </Item>
-                  </ItemGroup>
+                  <ClosureImpact impact={impact} timezone={closureContext?.center.timezone} />
                 </div>
                 <Field orientation="horizontal">
                   <div className="flex-1">
@@ -582,255 +548,25 @@ function StudioSheetForm({
                 </Field>
               </FieldSet>
             ))}
-          {selection.kind === "agreement" && (
-            <>
-              <Field className="gap-1">
-                <FieldLabel htmlFor="agreement-instructor">
-                  {t(($) => $.studio.instructor)}
-                </FieldLabel>
-                <NativeSelect
-                  className="w-full"
-                  id="agreement-instructor"
-                  name="instructor"
-                  defaultValue={agreement?.instructorId ?? ""}
-                  required
-                >
-                  <option value="">{t(($) => $.studio.chooseInstructor)}</option>
-                  {data.instructors.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </Field>
-              <Field className="gap-2">
-                <FieldLabel id="agreement-model-label">{t(($) => $.studio.feeModel)}</FieldLabel>
-                <ToggleGroup
-                  variant="segmented"
-                  size="segmented"
-                  selectionMode="single"
-                  disallowEmptySelection
-                  aria-labelledby="agreement-model-label"
-                  selectedKeys={new Set([feeModel])}
-                  onSelectionChange={(keys) => setFeeModel(String([...keys][0]))}
-                >
-                  <ToggleGroupItem id="session">{t(($) => $.studio.perSession)}</ToggleGroupItem>
-                  <ToggleGroupItem id="hour" isDisabled>
-                    {t(($) => $.studio.hourly)}
-                  </ToggleGroupItem>
-                  <ToggleGroupItem id="participant">
-                    {t(($) => $.studio.perParticipant)}
-                  </ToggleGroupItem>
-                </ToggleGroup>
-                <FieldDescription variant="hint">
-                  {t(($) => $.studio.hourlyUnavailable)}
-                </FieldDescription>
-              </Field>
-              <FieldGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))]">
-                <Field className="gap-1">
-                  <FieldLabel htmlFor="agreement-fee">{t(($) => $.studio.feeAmount)}</FieldLabel>
-                  <Input id="agreement-fee" name="fee" inputMode="decimal" required />
-                </Field>
-                <Field className="gap-1">
-                  <FieldLabel htmlFor="agreement-minimum">
-                    {t(($) => $.studio.minimumFee)}
-                  </FieldLabel>
-                  <Input id="agreement-minimum" name="minimum" inputMode="decimal" disabled />
-                  <FieldDescription variant="hint">
-                    {t(($) => $.studio.minimumUnavailable)}
-                  </FieldDescription>
-                </Field>
-              </FieldGroup>
-              <Field className="gap-1">
-                <FieldLabel htmlFor="agreement-effective">
-                  {t(($) => $.studio.effectiveDate)}
-                </FieldLabel>
-                <Input
-                  type="datetime-local"
-                  className="w-full"
-                  id="agreement-effective"
-                  name="effective"
-                  required
-                />
-              </Field>
-              <Field className="gap-1">
-                <FieldLabel htmlFor="agreement-end">
-                  {t(($) => $.studio.agreementValidUntil)}
-                </FieldLabel>
-                <Input id="agreement-end" name="effectiveEnd" type="datetime-local" required />
-              </Field>
-              <Field className="gap-1">
-                <FieldLabel htmlFor="agreement-discipline">
-                  {t(($) => $.studio.discipline)}
-                </FieldLabel>
-                <NativeSelect
-                  className="w-full"
-                  id="agreement-discipline"
-                  name="discipline"
-                  defaultValue=""
-                  required
-                >
-                  <option value="">{t(($) => $.studio.chooseDiscipline)}</option>
-                  {data.disciplines.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </Field>
-              <Field className="gap-1">
-                <FieldLabel htmlFor="agreement-format">
-                  {t(($) => $.studio.lessonFormat)}
-                </FieldLabel>
-                <NativeSelect
-                  className="w-full"
-                  id="agreement-format"
-                  name="format"
-                  defaultValue=""
-                  required
-                >
-                  <option value="">{t(($) => $.studio.choose)}</option>
-                  <option value="group">{t(($) => $.studio.groupLesson)}</option>
-                  <option value="private">{t(($) => $.studio.privateLesson)}</option>
-                </NativeSelect>
-              </Field>
-              <Field className="gap-1">
-                <FieldLabel htmlFor="agreement-currency">{t(($) => $.studio.currency)}</FieldLabel>
-                <Input
-                  id="agreement-currency"
-                  name="currency"
-                  autoComplete="transaction-currency"
-                  required
-                />
-              </Field>
-              <FieldSet className="gap-3">
-                <FieldLegend variant="label">{t(($) => $.studio.roomShare)}</FieldLegend>
-                <Field className="gap-1">
-                  <FieldLabel htmlFor="agreement-room-share">
-                    {t(($) => $.studio.roomShareKind)}
-                  </FieldLabel>
-                  <NativeSelect
-                    className="w-full"
-                    id="agreement-room-share"
-                    name="roomShareKind"
-                    defaultValue=""
-                    required
-                  >
-                    <option value="">{t(($) => $.studio.choose)}</option>
-                    <option value="free">{t(($) => $.studio.roomShareFree)}</option>
-                    <option value="fixed">{t(($) => $.studio.roomShareFixed)}</option>
-                    <option value="percentage">{t(($) => $.studio.roomSharePercentage)}</option>
-                  </NativeSelect>
-                </Field>
-                <Field className="gap-1">
-                  <FieldLabel htmlFor="agreement-room-amount">
-                    {t(($) => $.studio.roomShareAmount)}
-                  </FieldLabel>
-                  <Input id="agreement-room-amount" name="roomShareAmount" inputMode="decimal" />
-                </Field>
-                <Field className="gap-1">
-                  <FieldLabel htmlFor="agreement-room-order">
-                    {t(($) => $.studio.roomShareOrder)}
-                  </FieldLabel>
-                  <NativeSelect
-                    className="w-full"
-                    id="agreement-room-order"
-                    name="roomShareOrder"
-                    defaultValue=""
-                    required
-                  >
-                    <option value="">{t(($) => $.studio.choose)}</option>
-                    <option value="before_instructor_share">
-                      {t(($) => $.studio.roomShareBefore)}
-                    </option>
-                    <option value="after_instructor_share">
-                      {t(($) => $.studio.roomShareAfter)}
-                    </option>
-                  </NativeSelect>
-                </Field>
-              </FieldSet>
-              <Field className="gap-1">
-                <FieldLabel htmlFor="agreement-reason">
-                  {t(($) => $.studio.publishReason)}
-                </FieldLabel>
-                <Input id="agreement-reason" name="reason" required />
-              </Field>
-              <Field className="gap-1">
-                <FieldLabel htmlFor="agreement-note">{t(($) => $.studio.versionNote)}</FieldLabel>
-                <Input id="agreement-note" name="note" />
-                <FieldDescription variant="hint">{t(($) => $.studio.optional)}</FieldDescription>
-              </Field>
-              <div>
-                <h3 className="mb-2 text-xs font-semibold text-muted-foreground">
-                  {t(($) => $.studio.impact)}
-                </h3>
-                <ItemGroup>
-                  <Item role="listitem" variant="outline" size="xs" className="rounded-lg">
-                    <ItemContent>
-                      <FieldDescription variant="hint">
-                        {t(($) => $.studio.impactPending)}
-                      </FieldDescription>
-                    </ItemContent>
-                  </Item>
-                </ItemGroup>
-              </div>
-              <div>
-                <h3 className="mb-2 text-xs font-semibold text-muted-foreground">
-                  {t(($) => $.studio.versions)}
-                </h3>
-                <ul className="flex flex-col gap-2 text-[0.8125rem]">
-                  {data.agreements
-                    .filter((item) => item.instructorId === agreement?.instructorId)
-                    .map((item) => (
-                      <li key={item.id} className="flex flex-wrap justify-between gap-2">
-                        <span>
-                          {item.version} · {item.effective}
-                        </span>
-                        <span>{item.fee}</span>
-                      </li>
-                    ))}
-                </ul>
-              </div>
-              <Field orientation="horizontal">
-                <Checkbox name="impactAccepted" aria-labelledby="agreement-impact-label" />
-                <div>
-                  <FieldLabel id="agreement-impact-label">
-                    {t(($) => $.studio.impactAccepted)}
-                  </FieldLabel>
-                  <FieldDescription variant="hint">
-                    {t(($) => $.studio.earningsUnchanged)}
-                  </FieldDescription>
-                </div>
-              </Field>
-            </>
-          )}
         </FieldGroup>
       </form>
       <SheetFooter className="flex-wrap">
         {footerActions}
         <Button variant="outline" isDisabled={preventClose} onPress={onClose}>
-          {t(($) => $.studio.cancel)}
+          {closure ? t(($) => $.studio.close) : t(($) => $.studio.cancel)}
         </Button>
         {!closure && (
           <PendingButton
             pending={closureControl?.pending ?? false}
             type="submit"
             form="studio-editor"
-            isDisabled={!closureControl?.enabled || impact.isFetching}
+            isDisabled={!closureControl?.enabled || impact.isFetching || !closureFilled}
           >
-            {selection.kind === "agreement"
-              ? t(($) => $.studio.publishVersion)
-              : selection.kind === "closure"
-                ? selection.leave
-                  ? t(($) => $.studio.leave.save)
-                  : t(($) => $.studio.saveClosure)
-                : !selection.id && selection.kind === "instructor"
-                  ? t(($) => $.studio.saveAndInvite)
-                  : !selection.id && selection.kind === "class"
-                    ? t(($) => $.studio.createClass)
-                    : !selection.id && selection.kind === "room"
-                      ? t(($) => $.studio.createRoom)
-                      : t(($) => $.studio.save)}
+            {selection.kind === "instructor"
+              ? t(($) => $.studio.save)
+              : selection.leave
+                ? t(($) => $.studio.leave.save)
+                : t(($) => $.studio.saveClosure)}
           </PendingButton>
         )}
       </SheetFooter>

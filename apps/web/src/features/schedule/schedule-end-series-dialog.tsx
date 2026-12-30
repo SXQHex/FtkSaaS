@@ -9,7 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@ftksaas/ui/components/alert-dialog";
-import { FactList, type ScheduleFact } from "./schedule-session-sheet";
+import { FactList, type Fact } from "../../components/fact-list";
 
 export function ScheduleEndSeriesDialog({
   open,
@@ -19,7 +19,7 @@ export function ScheduleEndSeriesDialog({
   onConfirm,
 }: {
   open: boolean;
-  effects: ScheduleFact[];
+  effects: Fact[];
   /** Opens under the reservation totals. */
   members: ReactNode;
   onClose: () => void;

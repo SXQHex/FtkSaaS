@@ -148,6 +148,7 @@ export function StudioInstructorEditor({
       timezone={timezone}
       initial={initial}
       weeklySessions={weeklySessions}
+      lessons={previewData.classes}
       classIds={classIds}
       onSaved={() => onSaved(personId)}
       scope={scope}
@@ -167,6 +168,7 @@ export function StudioInstructorEditor({
 function InstructorEditForm({
   initial,
   weeklySessions,
+  lessons,
   classIds,
   scope,
   timezone,
@@ -178,6 +180,7 @@ function InstructorEditForm({
 }: {
   initial: InstructorEditState;
   weeklySessions?: number | null;
+  lessons: StudioViewData["classes"];
   classIds?: string[];
   scope: StudioScope;
   timezone?: string;
@@ -516,6 +519,9 @@ function InstructorEditForm({
                             <FieldLabel id={`instructor-class-${lesson.id}`}>
                               {lesson.name}
                             </FieldLabel>
+                            <FieldDescription variant="hint">
+                              {lessons.find((item) => item.id === lesson.id)?.room ?? "—"}
+                            </FieldDescription>
                           </ItemContent>
                         </Item>
                       ))}
@@ -645,7 +651,9 @@ function InstructorEditForm({
       </form>
       <SheetFooter className="flex-wrap">
         <form.Subscribe
-          selector={(state) => state.isDirty || instructorClassesChanged(base, state.values)}
+          selector={(state) =>
+            !state.isDefaultValue || instructorClassesChanged(base, state.values)
+          }
         >
           {(dirty) =>
             target && (
@@ -664,13 +672,20 @@ function InstructorEditForm({
         <Button variant="outline" isDisabled={preventClose} onPress={onClose}>
           {t(($) => $.studio.cancel)}
         </Button>
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(submitting) => (
+        <form.Subscribe
+          selector={(state) =>
+            [
+              state.isSubmitting,
+              !state.isDefaultValue || instructorClassesChanged(base, state.values),
+            ] as const
+          }
+        >
+          {([submitting, dirty]) => (
             <PendingButton
               pending={submitting}
               type="submit"
               form="studio-instructor-profile"
-              isDisabled={disabled}
+              isDisabled={disabled || !dirty}
             >
               {t(($) => $.studio.save)}
             </PendingButton>

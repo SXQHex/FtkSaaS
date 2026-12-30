@@ -7,8 +7,8 @@ import type { Interval, Preview, ResourceRef, SessionView } from "@ftksaas/api-c
 import type { ScheduleReadItem, readScheduleSources } from "./schedule-read";
 import type { ScheduleEvent } from "./schedule-view";
 import type { ScheduleUnavailable } from "./schedule-availability";
+import type { Fact } from "../../components/fact-list";
 import type {
-  ScheduleFact,
   SchedulePanelMode,
   ScheduleSessionDraft,
   ScheduleSessionPanel,
@@ -316,7 +316,7 @@ export function scheduleSessionPanel(
 }
 
 /** Role limits when the session has them, otherwise the total; both only where the total still decides. */
-export function capacityFacts(capacity: SessionView["capacity"], t: TFunction): ScheduleFact[] {
+export function capacityFacts(capacity: SessionView["capacity"], t: TFunction): Fact[] {
   const fact = (label: string, reserved: number, limit: number, free: number) => ({
     label,
     value: t(($) => $.schedule.occupancy, { reserved, capacity: limit }),
@@ -344,7 +344,7 @@ export function capacityFacts(capacity: SessionView["capacity"], t: TFunction): 
   return facts;
 }
 /** Conditions the server allows but the person should see before a change is applied. */
-export function scheduleWarnings(review: Preview | undefined, t: TFunction): ScheduleFact[] {
+export function scheduleWarnings(review: Preview | undefined, t: TFunction): Fact[] {
   const sessions = review?.sessions ?? [];
   const room = sessions.find((item) => item.room_warning)?.room_warning;
   const label = t(($) => $.schedule.impact.warning);
@@ -400,7 +400,7 @@ export function scheduleImpact(
     timezone?: string;
   },
   t: TFunction,
-): ScheduleFact[] {
+): Fact[] {
   const dayFormat = createDisplayDateTimeFormat({
     timeZone: "UTC",
     weekday: "short",
@@ -419,7 +419,7 @@ export function scheduleImpact(
   const date = day(initial.date);
   const closes = (type: string) =>
     review?.effects.filter(({ entity }) => entity.type === type).length ?? 0;
-  const notification = (count: number | undefined, detail: string): ScheduleFact => ({
+  const notification = (count: number | undefined, detail: string): Fact => ({
     label: t(($) => $.schedule.impact.notification),
     value: !draft.notify
       ? t(($) => $.schedule.impact.notNotified)

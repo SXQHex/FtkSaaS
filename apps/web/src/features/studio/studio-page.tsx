@@ -426,6 +426,22 @@ function StudioContent({
     center?.timezone ??
     workspace.data?.centers.find((item) => item.id === scope.centerId)?.timezone;
   const path = `/o/${encodeURIComponent(scope.orgId)}/c/${encodeURIComponent(scope.centerId)}`;
+  function resourceDescription(kind: "room" | "class", id?: string) {
+    const count = (kind === "room" ? mapped.rooms : mapped.classes).find(
+      (item) => item.id === id,
+    )?.weeklySessions;
+    if (kind === "class")
+      return count == null
+        ? t(($) => $.studio.programFieldsHint)
+        : t(($) => $.studio.classWeeklySessions, { count });
+    if (id) return count == null ? undefined : t(($) => $.studio.roomWeeklySessions, { count });
+    return mapped.roomLimit === null
+      ? undefined
+      : t(($) => $.studio.roomUsageCount, {
+          count: mapped.rooms.filter((room) => room.active).length,
+          limit: mapped.roomLimit,
+        });
+  }
   return (
     <>
       <StudioView
@@ -516,6 +532,7 @@ function StudioContent({
                 key={`${scope.accountId}:${scope.orgId}:${scope.centerId}:${selection.kind}:${selection.id ?? "new"}`}
                 scope={scope}
                 selection={{ kind: selection.kind, id: selection.id }}
+                description={resourceDescription(selection.kind, selection.id)}
                 resources={editor.snapshot.resources}
                 onLockChange={publishLock}
                 onRefresh={async () => {
@@ -687,7 +704,13 @@ function StudioContent({
                 }}
               />
             );
-          return <StudioSheets selection={selection} data={capturedData} onClose={onClose} />;
+          return (
+            <StudioSheets
+              selection={{ kind: "closure", id: selection.id }}
+              data={capturedData}
+              onClose={onClose}
+            />
+          );
         }}
       />
       {workCalendarOpen && timezone && (

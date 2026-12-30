@@ -213,6 +213,75 @@ test("Studio flow: closure appends using the center version and inclusive local 
   expect(roomClosureReads).toBe(1);
 });
 
+test("Studio flow: a closure lists affected sessions and the events it does not cancel", async ({
+  page,
+}) => {
+  await mockStudio(page);
+  await page.route("**/functions/v1/backend-v1/management_state_get_v1", (route) => {
+    const payload: unknown = route.request().postDataJSON();
+    if (
+      !request_management_state_get_v1(payload) ||
+      payload.selector.operation !== "availability_exception_save_v1" ||
+      !payload.selector.key.impact_interval
+    )
+      return route.fallback();
+    const interval = { starts_at: "2030-06-01T15:00:00Z", ends_at: "2030-06-01T16:00:00Z" };
+    return route.fulfill({
+      json: {
+        ok: true,
+        trace_id: studioIds.role,
+        data: {
+          items: [],
+          next_cursor: null,
+          as_of: "2026-11-18T12:00:00Z",
+          availability_impact: {
+            sessions: [
+              {
+                ...interval,
+                session_id: "019a7b00-0000-7000-8000-000000000721",
+                reservations: 4,
+                pending_offers: 0,
+                confirmed: true,
+                version: 1,
+              },
+            ],
+            total: 3,
+            reservations: 9,
+            pending_offers: 0,
+            events: [
+              {
+                ...interval,
+                event_id: "019a7b00-0000-7000-8000-000000000722",
+                name: "Yaz milongası",
+                state: "published",
+                version: 1,
+              },
+            ],
+            events_total: 1,
+            center_version: 7,
+            proof: "studio-impact-7",
+          },
+        },
+      },
+    });
+  });
+  await openStudio(page);
+  const dialog = await openStudioClosureForm(page);
+  const save = dialog.getByRole("button", { name: "Tatili kaydet", exact: true });
+  await dialog.locator('[name="from"]').fill("2030-06-01");
+  await dialog.locator('[name="to"]').fill("2030-06-02");
+  await expect(dialog.getByText("3 seans · 9 rezervasyon", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("4 kişi", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("2 seans daha", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("1 etkinlik de etkilenir", { exact: true })).toBeVisible();
+  await expect(dialog.getByText(common.studio.closureEventsKept, { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Yaz milongası", { exact: true })).toBeVisible();
+  await expect(save).toBeDisabled();
+  await dialog.locator('[name="reason"]').selectOption({ label: "Resmi tatil" });
+  await expect(save).toBeEnabled();
+  expect((await scanAccessibility(page, "studio-closure-impact")).violations).toEqual([]);
+});
+
 test("Studio flow: an acknowledged closure missing from the fresh source only retries reads", async ({
   page,
 }) => {
