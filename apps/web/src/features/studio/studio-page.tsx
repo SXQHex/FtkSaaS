@@ -422,6 +422,10 @@ function StudioContent({
     })),
   };
   const center = snapshot?.setup.center.state === "known" ? snapshot.setup.center.value : undefined;
+  // The editor reads and retries its own document, so an unread center must not hide it.
+  const timezone =
+    center?.timezone ??
+    workspace.data?.centers.find((item) => item.id === scope.centerId)?.timezone;
   const path = `/o/${encodeURIComponent(scope.orgId)}/c/${encodeURIComponent(scope.centerId)}`;
   return (
     <>
@@ -444,7 +448,9 @@ function StudioContent({
           void sectionRead.refetch();
         }}
         onWorkCalendar={
-          page === "rooms" && center?.workCalendar ? () => setWorkCalendarOpen(true) : undefined
+          page === "rooms" && snapshot && timezone && center?.workCalendar !== false
+            ? () => setWorkCalendarOpen(true)
+            : undefined
         }
         instructorsHref={`${path}/instructors`}
         settingsHref={`${path}/settings`}
@@ -682,10 +688,10 @@ function StudioContent({
           return <StudioSheets selection={selection} data={capturedData} onClose={onClose} />;
         }}
       />
-      {workCalendarOpen && center && (
+      {workCalendarOpen && timezone && (
         <WorkCalendarEditor
           scope={scope}
-          timezone={center.timezone}
+          timezone={timezone}
           onClose={() => {
             if (!interactionLocked) setWorkCalendarOpen(false);
           }}

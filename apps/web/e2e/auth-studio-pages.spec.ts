@@ -164,3 +164,23 @@ test("Leaves and studio closures are listed and added on their own pages", async
   await expect(closures.getByText("Ana salon", { exact: true })).toBeVisible();
   await expect(closures.getByRole("row")).toHaveCount(2);
 });
+
+test("An unread center keeps the work days editor and its own retry reachable", async ({
+  page,
+}) => {
+  await mockStudio(page);
+  await page.route("**/functions/v1/backend-v1/settings_get_v1", (route) =>
+    route.fulfill({
+      json: {
+        ok: false,
+        error: { code: "TEMPORARY_FAILURE", retryable: true, trace_id: studioIds.role },
+      },
+    }),
+  );
+  await openStudio(page);
+  await openStudioRooms(page);
+  await activate(page.getByRole("tab", { name: "Çalışma günleri ve tatiller", exact: true }));
+  await activate(page.getByRole("button", { name: "Merkez çalışma saatleri", exact: true }));
+  const dialog = page.getByRole("dialog", { name: "Merkez çalışma saatleri", exact: true });
+  await expect(dialog.getByRole("alert").getByRole("button")).toBeVisible();
+});
