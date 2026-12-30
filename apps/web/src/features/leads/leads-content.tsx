@@ -105,14 +105,14 @@ export function LeadsContent({
     return () => onLockChange(false);
   }, [locked, onLockChange]);
   useEffect(() => {
-    if (locked) return;
+    if (locked || search.trim() === query) return;
     const timer = setTimeout(() => {
       setQuery(search.trim());
       setCursors([undefined]);
       setIndex(0);
     }, 300);
     return () => clearTimeout(timer);
-  }, [search, locked]);
+  }, [search, query, locked]);
   const assignees = useInfiniteQuery({
     queryKey: ["lead-assignees", scope.accountId, scope.orgId, scope.centerId],
     initialPageParam: undefined as string | undefined,

@@ -51,6 +51,7 @@ jobs:
   checks:
     permissions:
       contents: read
+      actions: read # job logs of recent runs, used only to balance browser shards
     needs: scope
     if: needs.scope.outputs.frontend == 'true'
     runs-on: ubuntu-latest
@@ -75,6 +76,10 @@ jobs:
         run: pnpm exec turbo run lint typecheck build test:coverage --filter=@ftksaas/web --filter=@ftksaas/ui
       - name: Build static E2E variants
         run: pnpm --filter @ftksaas/web exec node scripts/build-e2e.mjs
+      - name: Average recent browser test durations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node apps/web/scripts/ci-durations.mjs
       - run: pnpm --filter @ftksaas/web test:isolation
       - name: Verify frontend test and translation checks
         run: pnpm --filter @ftksaas/web test:ci:guards && pnpm --filter @ftksaas/web i18n:check

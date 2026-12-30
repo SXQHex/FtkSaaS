@@ -78,7 +78,7 @@ begin
   end if;
   select coalesce(jsonb_agg(x.data order by x.created_at,x.id),'[]'::jsonb) into items from (
    select a.created_at,a.id,jsonb_build_object('id',a.id,'version',a.version,'person_id',a.person_id,'subscriber_number',private.subscriber_number(org,a.person_id),'center_id',a.center_id,'discipline_id',a.discipline_id,'format',a.format,
-    'valid',jsonb_build_object('starts_at',a.valid_from,'ends_at',a.valid_until),'supersedes_id',a.supersedes_id,'terms',a.terms,'published_at',a.published_at) data
+    'valid',jsonb_build_object('starts_at',a.valid_from,'ends_at',a.valid_until),'supersedes_id',a.supersedes_id,'terms',a.terms,'published_at',a.published_at,'session_only',a.session_only) data
     from core.instructor_agreements a where a.org_id=org and a.center_id=center and (r?'all_people' or a.person_id=any(person_scope)) and (last_id is null or (a.created_at,a.id)>(last_time,last_id)) order by a.created_at,a.id limit lim+1
   ) x;
   if jsonb_array_length(items)>lim then

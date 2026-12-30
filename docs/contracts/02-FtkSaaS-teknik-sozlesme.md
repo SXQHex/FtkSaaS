@@ -96,8 +96,6 @@ Kapasite-only seans değişikliği kaynak/görevleri yeniden yazmaz. Bekleme ke�
 
 FD03'teki Google'ı erteleme hükmü son karar sohbetiyle değişmiştir: **e-posta + parola ana kayıt/giriş; Google ek kayıt ve giriş yöntemidir. Apple kapsam dışıdır. Instagram ile kayıt/giriş, hesap bağlama ve bunlara yönelik Graph/Basic Display entegrasyonu kapsam dışıdır; önceki IG akışı iptal edilmiştir.** Passkey ertelidir. İlk MFA doğrulayıcı uygulama kodu olarak kalır. Provider seçimi gerçek entegrasyonun kurulduğu veya test edildiği anlamına gelmez.
 
-Bu son karar kişisel Instagram login bağlamındadır; reklam/lead/P08 iptali ayrıca söylenmemiştir. Bu nedenle önceki ortak CRM kaynak modelindeki Instagram reklam başvuruları sessizce silinmez; kaynak alımı ayrı P08 entegrasyon/kabul işidir. Reklam kaynağı bulunması Instagram hesabıyla oturum açma veya hesap bağlama yeteneği vermez.
-
 
 ## 1. Bağlayıcılık, kaynak ve sınır
 
@@ -867,7 +865,7 @@ SQL/Cron/worker teknik işletimi, DB yönetimi, migration/deployment yönetim ek
 
 Kullanıcı S11–S17, M01–M22, O01–O21 ve platform P01–P09 gruplarını tek tek onayladı; son P08/P09 birlikte onaylandı. **17 kullanıcı + 22 merkez + 21 organizasyon + 9 platform = 69 ana grup kabul edildi.** S01–S10 yukarıdaki hükümlerle korunur. Yeni ana grup açılmaz; FD01–FD12 açık frontend seçimleri de 25 Ekim kabulüyle kapandı. Sonraki iş API karşılıkları ve uygulama boşluklarını tek matriste tamamlamaktır. Bu kapanış runtime geliştirmesini veya yayımlanmamış yerel taslağın kullanımını başlatmaz.
 
-**Kimlik alanları:** Buradaki S/M/O/P numaraları davranış sprintine aittir. Word kataloğundaki U/C/O/P aile numaralarıyla ve üretim kuyruğunun P01–P08 teslim numaralarıyla aynı kimlik değildir. Örneğin platform P08, reklam/CRM geliştirmelerinin tutulduğu üretim P08 değildir. Aşağıdaki tabloların kapsam başlığı numaranın namespace'idir.
+**Kimlik alanları:** Buradaki S/M/O/P numaraları davranış sprintine aittir. Word kataloğundaki U/C/O/P aile numaralarıyla ve üretim kuyruğunun P01–P08 teslim numaralarıyla aynı kimlik değildir. Örneğin platform P08, abone numarası/CRM geliştirmelerinin tutulduğu üretim P08 değildir. Aşağıdaki tabloların kapsam başlığı numaranın namespace'idir.
 
 #### Kullanıcı S11–S17 — kabul edilmiş devam grupları
 
@@ -1237,12 +1235,12 @@ Backend doğrulanmış iş verileriyle tam belgeyi hazırlar, gerçek dilini/kay
 | İlk aşamalar | Yeni → İletişime geçildi → Görüşme/deneme planlandı → Değerlendiriyor → Kazanıldı/Kaybedildi. Org ad/sıra/ara aşama düzenler; merkez ortak listeyi kullanır. |
 | Ortak alanlar | Ad, telefon, e-posta, ilgili disiplin/merkez, seviye, açıklama. Ad + en az bir iletişim zorunlu; form bazında telefon veya e-posta şartı seçilir. Mevcut telefon formlarına e-posta zorunluluğu eklenmez. |
 | Forma özel | İzinli ek alanlar; partnerli katılım/partner adı gibi değerler kaybolmaz. |
-| Kaynak | Form/sağlayıcı/kampanya/varsa UTM otomatik korunur, normal form düzenlemesinden değiştirilmez. |
+| Kaynak | Form/kampanya/varsa UTM otomatik korunur, normal form düzenlemesinden değiştirilmez. |
 | Atama | İlk kapsam belirli kişi/ekip veya merkez kuralı; eşleşmeyen yetkili inceleme kuyruğunda. |
 | Takip | Hatırlatma default kapalı; açılırsa 1/3/7 gün seçilir. |
 | Kapanış/etiket | Kaybedildi için neden zorunlu: ulaşılamadı, zaman uygun değil, fiyat, başka tercih, diğer. Ortak etiket orgdan; yerel ek ancak izinli. Kazanıldı öğrenci/satış/ödeme yaratmaz. |
 
-Web/reklam ortak CRM entegrasyonu üretim P08'dir; yukarıdaki kabul mevcut public_application_submit DTO'sunun telefonla çalıştığı anlamına gelmez.
+Web ortak CRM entegrasyonu üretim P08'dir; yukarıdaki kabul mevcut public_application_submit DTO'sunun telefonla çalıştığı anlamına gelmez.
 
 ##### FD10 — iş otomasyonu rapor import (kabul edildi)
 

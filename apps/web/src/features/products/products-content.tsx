@@ -78,13 +78,14 @@ export function ProductsContent({
     [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<ProductFilter>("all");
   useEffect(() => {
+    if (search === searchQuery) return;
     const timer = setTimeout(() => {
       setSearchQuery(search);
       setCursors([undefined]);
       setPageIndex(0);
     }, 300);
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search, searchQuery]);
   const workspace = useWorkspaceQuery(scope.accountId, scope.orgId, false);
   const current =
     (!workspace.isError || preservePending) &&

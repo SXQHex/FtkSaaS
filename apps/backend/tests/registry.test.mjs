@@ -149,11 +149,6 @@ import './starter-studio-acceptance.mjs';
 import './document-self-requirements-acceptance.mjs';
 import './crm-application-intake-acceptance.mjs';
 import './crm-application-review-acceptance.mjs';
-import './crm-provider-intake-acceptance.mjs';
-import './crm-provider-webhook-acceptance.mjs';
-import './crm-meta-queue-acceptance.mjs';
-import './crm-meta-queue-authority-acceptance.mjs';
-import './crm-provider-host-acceptance.mjs';
 import './crm-import-acceptance.mjs';
 import './crm-import-authority-acceptance.mjs';
 

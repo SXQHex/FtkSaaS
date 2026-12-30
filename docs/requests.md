@@ -115,9 +115,9 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-116 | Frontend · Merkez listesi taşıması | Backend | [`security.md` içindeki eski Data API anlatımını düzeltme](#xreq-116) · [İstemci protokolü](client-integration.md#gerçek-sözleşme) | Üretilen belge web istemcisinin merkez listesini Edge üzerinden okuduğunu söyler | Backend [PR 723](https://github.com/SXQHex/FtkSaaS/pull/723) ile main'de | [İhtiyaç ve kabul](#xreq-116) |
 | XREQ-117 | Backend · Etkinlik görevinde izin | Frontend | [İzin önizlemesinde etkinlikleri gösterme](#xreq-117) · [WF02](workflows.md#wf02) · `management_state_get_v1` | Yönetici izni kaydetmeden önce etkilenen etkinlikleri görür | İzin ve kapanış önizlemesinin frontend adayı hazır · etkinlik kaydındaki çakışma metni açık | [İhtiyaç ve kabul](#xreq-117) |
 | XREQ-118 | Frontend · Ders Programı | Backend | [Takvim satırında seri bilgisi](#xreq-118) · [WF03](workflows.md#wf03) · `calendar_get_v1` | Haftalık seriye bağlı seans takvimde seri simgesiyle görünür; seans başına ek okuma yapılmaz | Backend [PR 746](https://github.com/SXQHex/FtkSaaS/pull/746) ile main'de · frontend adayı hazır, gerçek ortam kabulü açık | [İhtiyaç ve kabul](#xreq-118) · [Backend değerlendirmesi](#backend-xreq-118) |
-| XREQ-119 | Frontend · Ders Programı | Backend | [Bir seriyi seçilen seanstan itibaren iptal etme](#xreq-119) · [WF03](workflows.md#wf03) · `session_cancel_preview_v1` | Yönetici seçilen seansı ve serinin sonraki seanslarını tek önizleme ve tek onayla iptal eder | Backend adayı hazır · frontend kabulü açık | [İhtiyaç ve kabul](#xreq-119) · [Backend değerlendirmesi](#backend-xreq-119) |
-| XREQ-120 | Frontend · Ders Programı | Backend | [Sabit gruba her hafta için üye ekleme](#xreq-120) · [WF03](workflows.md#wf03) · [WF06](workflows.md#wf06) · `reservation_create_v1` | Yönetici üyeyi bir kez ekler ve üyeye haftalık serinin sonraki seanslarında da yer ayrılır | Talep açık · backend değerlendirmesi bekleniyor | [İhtiyaç ve kabul](#xreq-120) |
-| XREQ-121 | Frontend · Stüdyo | Backend | [Tek teklife ait anlaşmayı listede ayırt etme](#xreq-121) · [WF14](workflows.md#wf14) · `instructor_agreements_list_v1` | Yönetici, yeni sürümü yayımlanabilen anlaşmayı yalnız bir teklifin seansları için oluşan ücret kaydından ayırt eder | Talep açık · backend değerlendirmesi bekleniyor | [İhtiyaç ve kabul](#xreq-121) |
+| XREQ-119 | Frontend · Ders Programı | Backend | [Bir seriyi seçilen seanstan itibaren iptal etme](#xreq-119) · [WF03](workflows.md#wf03) · `session_cancel_preview_v1` | Yönetici seçilen seansı ve serinin sonraki seanslarını tek önizleme ve tek onayla iptal eder | Backend [PR 746](https://github.com/SXQHex/FtkSaaS/pull/746) ile main'de · frontend kabulü açık | [İhtiyaç ve kabul](#xreq-119) · [Backend değerlendirmesi](#backend-xreq-119) |
+| XREQ-120 | Frontend · Ders Programı | Backend | [Sabit gruba her hafta için üye ekleme](#xreq-120) · [WF03](workflows.md#wf03) · [WF06](workflows.md#wf06) · `reservation_create_v1` | Yönetici üyeyi bir kez ekler ve üyeye haftalık serinin sonraki seanslarında da yer ayrılır | Backend adayı hazır · frontend kabulü açık | [İhtiyaç ve kabul](#xreq-120) · [Backend değerlendirmesi](#backend-xreq-120) |
+| XREQ-121 | Frontend · Stüdyo | Backend | [Tek teklife ait anlaşmayı listede ayırt etme](#xreq-121) · [WF14](workflows.md#wf14) · `instructor_agreements_list_v1` | Yönetici, yeni sürümü yayımlanabilen anlaşmayı yalnız bir teklifin seansları için oluşan ücret kaydından ayırt eder | Backend adayı hazır · frontend kabulü açık | [İhtiyaç ve kabul](#xreq-121) · [Backend değerlendirmesi](#backend-xreq-121) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -406,7 +406,7 @@ Mevcut ortak başvuru API'si üzerinden contact/kayit sunucu adaptörü hazırla
 
 ### Frontend kapsam değerlendirmesi — 7 Kasım 2026
 
-Kullanıcı gerçek Meta/Google form bağlantıları ve dış site adaptörlerinin tamamlanmasını bu sürüm için iptal etti. XREQ-018 contact/kayit site adaptörlerinin canlı handler/config/widget ve gerçek form kabulü bu sürümün frontend/Pro teslim koşulu olmaktan çıkarıldı. Mevcut backend kaynak teslimi veya tarihsel kanıt silinmez; iptal, yapılmış entegrasyon ya da başarılı kabul değildir. Gelecek sürüme otomatik taahhüt verilmez. Manuel aday, ortak CRM kutusu ve uygulamanın kendi public başvuru akışları kapsamda kalır.
+Kullanıcı dış site adaptörlerinin tamamlanmasını bu sürüm için iptal etti. XREQ-018 contact/kayit site adaptörlerinin canlı handler/config/widget ve gerçek form kabulü bu sürümün frontend/Pro teslim koşulu olmaktan çıkarıldı. Mevcut backend kaynak teslimi veya tarihsel kanıt silinmez; iptal, yapılmış entegrasyon ya da başarılı kabul değildir. Gelecek sürüme otomatik taahhüt verilmez. Manuel aday, ortak CRM kutusu ve uygulamanın kendi public başvuru akışları kapsamda kalır.
 
 Frontend plan/kabul sahibi güncellendi. Backend/site sahipleri kendi yaşayan kapsam ve teslim koşullarını bu açık kullanıcı kararına göre uzlaştırmalıdır; frontend karşı alanın belgelerini veya ortak ürün sözleşmesini kendi adına değiştirmedi.
 
@@ -2341,6 +2341,12 @@ Talep kabul edildi. `session_cancel_preview_v1` isteğe bağlı `scope` alanıyl
 - Seans okuması veya sabit grup listesi, üyenin haftalık üye mi yoksa tek seanslık mı olduğunu ayırt eder.
 - Bugünkü tek seanslık öncelikli rezervasyon aynen çalışır.
 
+<a id="backend-xreq-120"></a>
+
+### Backend değerlendirmesi — XREQ-120
+
+Talep kabul edildi. Yeni `series_membership_preview_v1` ve `series_membership_apply_v1` üyeyi seçilen seanstan itibaren haftalık seriye ekler veya çıkarır; alanlar, hafta bazlı nedenler, otomatik yeniden deneme ve bildirim kuralı [WF06](workflows.md#xreq-120) sahibindedir. Seri tek programdır: program sonlu olduğu ve seansları baştan oluştuğu için ileri hafta sayısı yoktur, kapsam programın son seansına kadardır. Yeni programa otomatik geçiş yapılmaz. Ayrım sabit grup listesindeki `weekly` ve `weekly_memberships` alanlarıyla okunur. [Seans kabulü](../apps/backend/tests/program-session-lifecycle.test.mjs) kapsamı, bütünlüğü, engelleri, otomatik kaydı ve çıkarmayı sınar.
+
 <a id="xreq-121"></a>
 
 ## XREQ-121
@@ -2354,3 +2360,9 @@ Talep kabul edildi. `session_cancel_preview_v1` isteğe bağlı `scope` alanıyl
 - Özel ücretli teklif kabul edildikten sonra oluşan kayıt, sürümlenebilen anlaşmadan ayırt edilir.
 - Sayfalama ve cursor bütün satırları eksiksiz kapsar.
 - Hakediş satırındaki anlaşma bağlantısı ve eğitmenin belge okuması çalışmaya devam eder.
+
+<a id="backend-xreq-121"></a>
+
+### Backend değerlendirmesi — XREQ-121
+
+Talep kabul edildi. `instructor_agreements_list_v1` satırındaki `session_only` değeri `true` ise kayıt yalnız kabul edilen teklifin seanslarına aittir ve sürümlenemez ([WF14](workflows.md#wf14)). Satırlar listeden çıkarılmaz; sayfalama ve kayıt bağlantıları değişmez. [Eğitmen kabulü](../apps/backend/tests/instructor-earnings.test.mjs) özel ücretli teklifin kaydını diğer anlaşmalardan ayırır.

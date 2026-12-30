@@ -800,6 +800,10 @@ export default interface Resources {
           "done": "Segment kaydedildi",
           "name": "Segment kaydı"
         },
+        "series_membership": {
+          "done": "Haftalık üyelik güncellendi",
+          "name": "Haftalık üyelik değişikliği"
+        },
         "session_assignment_set": {
           "done": "Seans eğitmeni değiştirildi",
           "name": "Seans eğitmeni değişikliği"
