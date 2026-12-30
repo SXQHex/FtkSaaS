@@ -133,6 +133,8 @@ export async function scanAccessibility(
           if (animation.playState !== "running" && !animation.pending && !isUnappliedTransition)
             return false;
           const effect = animation.effect;
+          // WebKit keeps finished transitions inside a closed collapsible, which the scan cannot see.
+          if (effect?.target?.checkVisibility() === false) return false;
           const isLoadingDecoration = effect?.target?.matches?.(
             "[data-slot='skeleton'], [data-slot='spinner']"
           ) && effect.getComputedTiming().iterations === Infinity;

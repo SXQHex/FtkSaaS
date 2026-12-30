@@ -378,8 +378,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "b354b749e6e34f5a501b65b57522b50360556147e516ccbd28605d53789caa17",
-        "reason": "Davet testine e-posta deneme sınırı, finans testine saat payı eklendi; rehberdeki üç denemelik iş sınırı rapor ve içe aktarma işine aittir ve değişmedi."
+        "fingerprint": "631cc8085cbcdfee91469293974a52209fddac256222f18e2603faa9abbda503",
+        "reason": "PR #759: Sadeleşen anlaşma formuyla değişen, kullanıcının onayladığı üç frontend beklentisi floor-exceptions.json içine eklendi. WF00 kuralları ve rehberi incelendi, davranış değişmedi."
       }
     },
     {
