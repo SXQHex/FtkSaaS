@@ -119,6 +119,17 @@ test('report CSV enforces the exact UTF-8 byte limit for ordered, quoted and emp
  }finally{await db.end();}
 });
 
+test('generated session location RPC body matches the installed workflow',async()=>{
+ const wrapper=fs.readFileSync('database/runtime-wrappers-current.sql','utf8').split('\n')
+  .find(line=>line.startsWith('create or replace function api_v1.account_session_location_record_v1('));
+ assert.ok(wrapper,'Missing generated session location RPC');
+ const db=await connect();
+ try{
+  const {rows:[installed]}=await db.query("select prosrc from pg_proc where oid='api_v1.account_session_location_record_v1(jsonb,uuid,uuid,uuid[],jsonb)'::regprocedure");
+  assert.equal(wrapper.split('$$')[1]?.trim(),installed.prosrc.trim());
+ }finally{await db.end();}
+});
+
 test('atomic migration transport applies exact SQL/history together and rolls back late failures',async()=>{
  const db=await connect();
  const history=async()=>(await db.query('select version,name,statements from supabase_migrations.schema_migrations order by version')).rows;

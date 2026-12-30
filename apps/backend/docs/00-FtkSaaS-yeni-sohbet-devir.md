@@ -1,5 +1,9 @@
 # Güncel kaynak ve kabul
 
+## Migration sırası ve üretilen oturum konumu RPC’si
+
+Development dağıtımı, yalnız yerel migration listesinin başıyla kesintisiz eşleşen uzak geçmişin devamını uygular. Üretilen oturum konumu RPC’si migration’ın kurduğu özel yordamı çağırır. Kaynak kabulü için geçmişteki boşluk ve üretilen RPC gövdesinin kurulu PostgreSQL tanımıyla eşitliği sınanır.
+
 ## E-posta yeniden denemesi ve saat payı
 
 `20261230090000_email_retry_budget_and_clock_tolerance` davet ve işlemsel e-postanın deneme sınırını ona çıkarır; sağlayıcının 401/403 cevabı artık işi kapatmaz ([WF20](../../../docs/workflows.md#wf20)). Tahsilat düzeltmesi, eğitmen ödemesi ve merkezler arası ödeme de beş dakikalık saat payını kabul eder. Önceden `failed` olmuş e-posta yeniden gönderilmez. Tablo ve sözleşme alanı değişmez. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
