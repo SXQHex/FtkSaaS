@@ -1,5 +1,6 @@
 import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -8,6 +9,7 @@ import { BackendError } from "../../lib/backend";
 import { showCompletionNotice } from "../../lib/completion-notice";
 import { PendingButton } from "../../components/completion-notice";
 import type { AgreementVersionView, ProductView } from "@ftksaas/api-contracts";
+import { openingRead } from "./opening-read";
 import type { StudioScope } from "./studio";
 import type { StudioViewData, StudioInstructor } from "./studio-view";
 import {
@@ -77,6 +79,7 @@ export function StudioAgreementEditor({
 }) {
   const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
+  const queries = useQueryClient();
   const [draft, setDraft] = useState<AgreementDraft>();
   const [draftTimezone, setDraftTimezone] = useState<string>();
   const timezone = draftTimezone ?? preferredTimezone;
@@ -111,14 +114,16 @@ export function StudioAgreementEditor({
   }, []);
   useEffect(() => {
     const controller = new AbortController();
+    const opened = { accountId, orgId, centerId };
     async function start() {
       if (!timezone) return;
       const versions = personId
-        ? await readStudioAgreements(
-            { accountId, orgId, centerId },
-            personId,
-            undefined,
+        ? await openingRead(
+            queries,
+            opened,
+            ["agreements", personId],
             controller.signal,
+            (context) => readStudioAgreements(opened, personId, context),
           )
         : [];
       const selected = selectedId ? versions.find((item) => item.id === selectedId) : undefined;
@@ -139,7 +144,7 @@ export function StudioAgreementEditor({
     return () => {
       controller.abort();
     };
-  }, [accountId, orgId, centerId, personId, selectedId, timezone]);
+  }, [accountId, orgId, centerId, personId, selectedId, timezone, queries]);
   useEffect(() => {
     onLockChange(preventClose);
     return () => onLockChange(false);

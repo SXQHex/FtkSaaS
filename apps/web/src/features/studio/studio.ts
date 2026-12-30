@@ -204,9 +204,13 @@ function readClassRows(
 export async function readStudioInstructorClasses(
   scope: StudioScope,
   instructorId: string,
-  signal?: AbortSignal,
+  readContext?: AccountReadContext,
 ) {
-  const items = await readClassRows(scope, await studioBackend(scope, signal), instructorId);
+  const items = await readClassRows(
+    scope,
+    await studioBackend(scope, undefined, readContext),
+    instructorId,
+  );
   return items.map((item) => ({
     lesson: classRecord(scope, item),
     assignment:

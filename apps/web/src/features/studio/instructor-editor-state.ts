@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { AccountReadContext } from "../../lib/scoped-backend";
 import { readStudioInstructorClasses, type ClassRecord, type StudioScope } from "./studio";
 import { readStudioInstructors } from "./studio-reads";
 
@@ -20,17 +21,17 @@ const assignmentProjection = z.object({
 export async function readInstructorEditor(
   scope: StudioScope,
   personId: string,
-  signal?: AbortSignal,
+  readContext?: AccountReadContext,
 ) {
   z.uuid().parse(personId);
-  const roles = await readStudioInstructors(scope, personId, undefined, signal);
+  const roles = await readStudioInstructors(scope, personId, readContext);
   const person = roles[0]?.person;
   if (person?.id !== personId) throw new Error("STUDIO_UNAVAILABLE");
   const classes: ClassRecord[] = [];
   // Profile editing remains available when class assignments are unreadable.
   if (!roles.some((role) => role.active)) return { person, roles, classes, assignments: null };
 
-  const rows = await readStudioInstructorClasses(scope, personId, signal);
+  const rows = await readStudioInstructorClasses(scope, personId, readContext);
   const assignments: InstructorClassAssignment[] = [];
   const seenClasses = new Set<string>();
   const seenAssignments = new Set<string>();

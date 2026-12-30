@@ -8,6 +8,7 @@ import { useCompletion } from "../../lib/completion-notice";
 import { capturePrivateReadback, clearPrivateQueries } from "../../lib/cache-invalidation";
 import { Button } from "@ftksaas/ui/components/button";
 import type { Fact } from "../../components/fact-list";
+import { openingRead } from "./opening-read";
 import type { StudioScope } from "./studio";
 import { ResourceLifecycleDialog } from "./resource-lifecycle-dialog";
 import {
@@ -99,10 +100,13 @@ export function ResourceLifecycleController({
     const assertCurrent = capturePrivateReadback(queries);
     async function load() {
       try {
-        const next = await readResourceLifecycle(
-          initial.current.scope,
-          initial.current.selection,
+        const { scope, selection } = initial.current;
+        const next = await openingRead(
+          queries,
+          scope,
+          ["lifecycle", selection.id],
           controller.signal,
+          (context) => readResourceLifecycle(scope, selection, context),
         ).finally(assertCurrent);
         if (!controller.signal.aborted) {
           setBase(next);

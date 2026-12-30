@@ -8,6 +8,7 @@ import type { PlanLimitRejection } from "@ftksaas/api-contracts";
 import { PlanLimitMessage } from "../states/plan-limit-state";
 import { ScopedPlanLimitActions } from "../states/plan-limit-actions";
 import { capturePrivateReadback } from "../../lib/cache-invalidation";
+import { openingRead } from "./opening-read";
 import { StudioResourceForm, type ResourceSelection } from "./resource-form";
 import {
   eligibleDisciplines,
@@ -81,12 +82,9 @@ export function StudioResourceEditor({
     const controller = new AbortController();
     if (id) {
       const assertCurrent = capturePrivateReadback(queries);
-      void readStudioResource(
-        { accountId, orgId, centerId },
-        kind,
-        id,
-        undefined,
-        controller.signal,
+      const opened = { accountId, orgId, centerId };
+      void openingRead(queries, opened, [kind, id], controller.signal, (context) =>
+        readStudioResource(opened, kind, id, context),
       )
         .then((value) => {
           if (controller.signal.aborted) return;

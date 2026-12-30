@@ -38,6 +38,7 @@ import {
   AlertDialogTitle,
 } from "@ftksaas/ui/components/alert-dialog";
 import type { StudioViewData } from "./studio-view";
+import { temporaryReadRetry } from "../../lib/backend";
 import { ClosureImpact } from "./closure-impact";
 import { FactList } from "../../components/fact-list";
 import {
@@ -181,15 +182,15 @@ function StudioSheetForm({
       closureControl?.previewRevision,
     ],
     enabled: canPreview,
-    retry: false,
     staleTime: 0,
-    queryFn: async ({ signal }) => {
+    ...temporaryReadRetry,
+    queryFn: async (context) => {
       if (!closureContext) throw new Error("STUDIO_UNAVAILABLE");
       const { resource, interval } = await closurePeriod(closureContext, {
         ...periodFields,
         kind: closureKind,
       });
-      return readClosureImpact(closureContext.scope, resource, interval, signal);
+      return readClosureImpact(closureContext.scope, resource, interval, context);
     },
   });
   const instructor = data.instructors.find((item) => item.id === selection.id);

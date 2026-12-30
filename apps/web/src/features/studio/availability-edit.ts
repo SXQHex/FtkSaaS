@@ -1,5 +1,6 @@
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
+import type { AccountReadContext } from "../../lib/scoped-backend";
 import { isoWeekdays } from "../../lib/iso-weekdays";
 import { studioBackend, type StudioScope } from "./studio";
 import { readStudioAvailability, type AvailabilityRecord } from "./studio-reads";
@@ -20,11 +21,12 @@ export interface AvailabilityIntent {
 export async function loadAvailability(
   scope: StudioScope,
   resource: ResourceRef,
+  readContext?: AccountReadContext,
 ): Promise<AvailabilityBase> {
   return {
     scope: { ...scope },
     resource: { ...resource },
-    records: await readStudioAvailability(scope, resource),
+    records: await readStudioAvailability(scope, resource, undefined, readContext),
   };
 }
 

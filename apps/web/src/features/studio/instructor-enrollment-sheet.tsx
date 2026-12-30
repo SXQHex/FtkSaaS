@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useTranslation } from "react-i18next";
@@ -10,6 +11,7 @@ import { PendingButton } from "../../components/completion-notice";
 import type { JobRef, JobStatusView, PlanLimitRejection } from "@ftksaas/api-contracts";
 import { PlanLimitMessage } from "../states/plan-limit-state";
 import { ScopedPlanLimitActions } from "../states/plan-limit-actions";
+import { openingRead } from "./opening-read";
 import type { StudioScope } from "./studio";
 import {
   enrollmentIntent,
@@ -67,6 +69,7 @@ export function InstructorEnrollmentSheet({
   onLockChange: (value: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const queries = useQueryClient();
   const [state, setState] = useState<InstructorEnrollment>();
   const [notice, setNotice] = useState<Notice>("loading");
   const [busy, setBusy] = useState(false);
@@ -113,7 +116,10 @@ export function InstructorEnrollmentSheet({
   });
   useEffect(() => {
     const controller = new AbortController();
-    void readInstructorEnrollment({ accountId, orgId, centerId }, personId, controller.signal)
+    const opened = { accountId, orgId, centerId };
+    void openingRead(queries, opened, ["enrollment", personId], controller.signal, (context) =>
+      readInstructorEnrollment(opened, personId, context),
+    )
       .then((next) => {
         if (!controller.signal.aborted && mounted.current) {
           afterInitialRead(next);
@@ -126,7 +132,7 @@ export function InstructorEnrollmentSheet({
       controller.abort();
       mounted.current = false;
     };
-  }, [accountId, orgId, centerId, personId]);
+  }, [accountId, orgId, centerId, personId, queries]);
   useEffect(() => {
     onLockChange(preventClose);
     return () => onLockChange(false);
