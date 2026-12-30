@@ -155,11 +155,8 @@ test("settings creates a master and an explicitly selected center relation with 
   const lifetime = await page.evaluate("window.__disciplineLifetime = performance.timeOrigin");
   await clickWorkspaceLink(page, "Ders programı");
   await expect(page.getByRole("button", { name: "Seans ekle", exact: true })).toBeEnabled();
-  await clickWorkspaceLink(page, "1Ayarlar");
-  const scope = page.getByLabel("Ayar kapsamı", { exact: true });
-  await expect(scope).toBeEnabled();
   for (const [index, name] of ["Sentetik yeni disiplin", "Sentetik ikinci disiplin"].entries()) {
-    await scope.selectOption("organization");
+    await clickWorkspaceLink(page, "Organizasyon");
     const add = page.getByRole("button", { name: "Disiplin ekle", exact: true });
     await expect(add).toBeEnabled();
     await activate(add);
@@ -180,11 +177,11 @@ test("settings creates a master and an explicitly selected center relation with 
     await expectCompletion(page, "Disiplin eklendi", sheet);
     await expect(sheet).toHaveCount(0);
     await page.setViewportSize({ width: 320, height: 1000 });
-    await scope.selectOption("center");
+    await clickWorkspaceLink(page, "Salonlar ve dersler");
     const table = page.getByRole("grid", { name: "Disiplinler", exact: true });
     const row = table.getByRole("row").filter({ hasText: name });
     await expect(row.getByText("Merkez listesinde yok", { exact: true })).toBeVisible();
-    await activate(row.getByRole("button", { name: "Düzenle", exact: true }));
+    await activate(row.getByRole("button"));
     await expect(sheet.getByLabel("Disiplin adı", { exact: true })).toHaveValue(name);
     await expect(sheet.getByLabel("Disiplin adı", { exact: true })).toHaveAttribute("readonly", "");
     await activate(sheet.getByRole("button", { name: "Değişiklikleri kaydet", exact: true }));

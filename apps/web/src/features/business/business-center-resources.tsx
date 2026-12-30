@@ -9,6 +9,8 @@ import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-
 import type { CenterView } from "@ftksaas/api-contracts";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { readDisciplineCatalog } from "../settings/discipline-reader";
+import { settingsSectionHref } from "../settings/settings-pages";
+import type { workspaceRoles } from "../workspace/workspace";
 import { readTeamPage } from "../settings/settings-team";
 import { useSettingsPolicies } from "../settings/use-settings-policies";
 
@@ -19,18 +21,19 @@ export function BusinessCenterResources({
   centers,
   resource,
   organization,
+  rolesIn,
 }: {
   scope: ClientScope;
   centers: CenterView[];
   resource: Resource;
   organization: boolean;
+  rolesIn: (centerId: string) => ReturnType<typeof workspaceRoles>;
 }) {
   const { t } = useTranslation();
   const id = useId();
   const [selected, setSelected] = useState(scope.centerId);
   const center = centers.find((row) => row.id === selected && row.state === "active");
   const title = t(($) => $.businessCenters.tabs[resource]);
-  const settings = { managers: "ekip", policies: "politika", disciplines: "salonlar" } as const;
   const centerScope = center ? { ...scope, centerId: center.id } : null;
   return (
     <Card className="min-w-0">
@@ -71,7 +74,15 @@ export function BusinessCenterResources({
               <Disciplines scope={centerScope} />
             )}
             <LinkButton
-              href={`/o/${scope.orgId}/c/${center.id}/settings?section=${settings[resource]}`}
+              href={
+                resource === "disciplines"
+                  ? `/o/${scope.orgId}/c/${center.id}/rooms`
+                  : settingsSectionHref(
+                      centerScope,
+                      resource === "managers" ? "ekip" : "politika",
+                      rolesIn(center.id),
+                    )
+              }
               variant="outline"
             >
               {t(($) => $.businessCenters.edit)}

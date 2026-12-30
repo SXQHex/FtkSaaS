@@ -1,18 +1,8 @@
-import {
-  settingsLayout,
-  type SettingsCardKey,
-  type SettingsFieldKey,
-  type SettingsSection,
-} from "./settings-layout";
+import type { workspaceRoles } from "../workspace/workspace";
+import type { SettingsCardKey, SettingsFieldKey, SettingsSection } from "./settings-layout";
 
-const all = settingsLayout.map(({ key }) => key);
-
-/**
- * Each page owns one scope and its sections. "settings" is the earlier single page: it keeps every
- * section and its scope choice until the new pages are accepted.
- */
+/** Each page owns one scope and its sections. */
 export const settingsPages = {
-  settings: { path: "/o/$orgId/c/$centerId/settings", sections: all },
   organization: {
     path: "/o/$orgId/c/$centerId/organization",
     level: "organization",
@@ -57,4 +47,28 @@ export function settingsPageSection(
   value: unknown,
 ): SettingsSection | undefined {
   return settingsPages[page].sections.find((section) => section === value);
+}
+
+/** The page that shows a section to these roles; without a center role that is the organization's. */
+export function settingsSectionPage(
+  section: SettingsSection,
+  roles: ReturnType<typeof workspaceRoles>,
+): SettingsPageKey {
+  const organizationOnly =
+    !roles.includes("center_manager") && (roles.includes("owner") || roles.includes("org_manager"));
+  const order: SettingsPageKey[] = organizationOnly
+    ? ["organization", "plan", "team"]
+    : ["center", "organization", "plan", "team"];
+  return order.find((page) => settingsPageSection(page, section)) ?? "center";
+}
+
+export function settingsSectionHref(
+  scope: { orgId: string; centerId: string },
+  section: SettingsSection,
+  roles: ReturnType<typeof workspaceRoles>,
+) {
+  const path = settingsPages[settingsSectionPage(section, roles)].path
+    .replace("$orgId", encodeURIComponent(scope.orgId))
+    .replace("$centerId", encodeURIComponent(scope.centerId));
+  return `${path}?${new URLSearchParams({ section })}`;
 }

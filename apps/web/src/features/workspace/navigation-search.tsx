@@ -6,7 +6,7 @@ import { SearchIcon } from "lucide-react";
 import type { NavigationGroup } from "./navigation";
 import { Button } from "@ftksaas/ui/components/button";
 import { DialogFooter } from "@ftksaas/ui/components/dialog";
-import { settingsLayout } from "../settings/settings-layout";
+import { settingsLayout, type SettingsSection } from "../settings/settings-layout";
 import { readPeoplePage } from "../people/people";
 import type { ClientScope } from "../../lib/scoped-backend";
 import {
@@ -21,7 +21,7 @@ import {
 export function NavigationSearch({
   disabled = false,
   groups,
-  settingsUrl,
+  settingsHref,
   memberScope,
   showActions,
   managementActions,
@@ -31,7 +31,7 @@ export function NavigationSearch({
 }: {
   disabled?: boolean;
   groups: NavigationGroup[];
-  settingsUrl?: string;
+  settingsHref?: (section: SettingsSection) => string;
   memberScope?: ClientScope;
   showActions: boolean;
   managementActions: boolean;
@@ -194,7 +194,7 @@ export function NavigationSearch({
                   ))}
                 </CommandGroup>
               ))}
-              {settingsUrl && (
+              {settingsHref && (
                 <CommandGroup heading={t(($) => $.settings.title)}>
                   {settingsLayout.map(({ key }) => {
                     const label = t(($) => $.settings.tabs[key]);
@@ -202,7 +202,7 @@ export function NavigationSearch({
                       <CommandItem
                         key={key}
                         id={`settings-${key}`}
-                        href={`${settingsUrl}?${new URLSearchParams({ section: key })}`}
+                        href={settingsHref(key)}
                         textValue={label}
                         onAction={() => changeOpen(false)}
                       >

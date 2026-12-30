@@ -57,9 +57,8 @@ export function PlanLimitActions({
     }).href,
   };
   const planHref = router.buildLocation({
-    to: "/o/$orgId/c/$centerId/settings",
+    to: "/o/$orgId/c/$centerId/plan",
     params,
-    search: { section: "plan" },
   }).href;
   const destinations = {
     active_students: people,

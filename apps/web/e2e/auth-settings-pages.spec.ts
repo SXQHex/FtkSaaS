@@ -25,7 +25,6 @@ test("Organization and center settings open on their own pages and save only the
       page.getByRole("link", { name: common.workspace.links.organization, exact: true }),
     ).toBeInViewport({ ratio: 1 });
   }
-  await expect(page.getByRole("combobox", { name: common.settings.scopeLabel })).toHaveCount(0);
   await expect(page.getByRole("tab")).toHaveText([
     "Genel",
     "Rezervasyon",
@@ -177,4 +176,68 @@ test("An owner without a center role keeps organization, plan and team", async (
   await expect(link(common.workspace.links.plan)).toBeVisible();
   await expect(link(common.workspace.links.team)).toBeVisible();
   await expect(link(common.workspace.links.centerSettings)).toHaveCount(0);
+});
+
+test("Old settings addresses open the page that now owns their section", async ({ page }) => {
+  await mockSettingsCompletion(page, { startUrl: null });
+  for (const [old, next] of [
+    ["settings", "center-settings"],
+    ["settings?section=yayin", "center-settings?section=yayin"],
+    ["settings?section=salonlar", "rooms"],
+    ["settings?section=ekip", "team"],
+    ["settings?section=plan", "plan"],
+    ["settings?section=organizasyon", "organization?section=organizasyon"],
+  ] as const) {
+    await page.goto(`${base}/${old}`);
+    await expect(page, old).toHaveURL(
+      new RegExp(`/${next.replace("?", "\\?")}(\\?section=\\w+)?$`),
+    );
+  }
+});
+
+test("An old settings address opens the organization's page without a center role", async ({
+  page,
+}) => {
+  await mockSettingsCompletion(page, {
+    billingOwner: true,
+    ownerWithoutCenterManagement: true,
+    startUrl: `${base}/settings?section=politika`,
+  });
+  await expect(page).toHaveURL(`${base}/organization?section=politika`);
+  await expect(page.getByRole("tab", { name: "Politikalar", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+});
+
+test("A center policy still offers the disciplines", async ({ page }) => {
+  await mockSettingsCompletion(page, { startUrl: null });
+  await page.route("**/functions/v1/backend-v1/policies_get_v1", (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: [
+          {
+            key: "negative_valuation",
+            scope: { kind: "center", center_id: I.center },
+            value: {
+              kind: "valuation",
+              discipline_id: I.discipline,
+              format: "group",
+              amount_minor: "10000",
+              currency: "TRY",
+            },
+            effective_at: "2026-11-16T12:00:00Z",
+            mandatory: false,
+            version: 1,
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto(`${base}/center-settings?section=politika`);
+  await activate(page.getByRole("button", { name: "Düzenle", exact: true }));
+  const discipline = page.getByRole("dialog").getByRole("combobox", { name: "Disiplin" });
+  await expect(discipline.getByRole("option", { name: "Tango", exact: true })).toHaveCount(1);
 });

@@ -5,10 +5,7 @@ import { test, expect } from "./test.js";
 import { mockStudio, openStudio, selfScope, studioIds as I } from "./studio-fixture.js";
 import type { CenterWorkCalendar } from "@ftksaas/api-contracts";
 import { scanAccessibility } from "./accessibility.js";
-async function fixture(
-  page: import("@playwright/test").Page,
-  entry: "settings" | "rooms" = "settings",
-) {
+async function fixture(page: import("@playwright/test").Page) {
   const studio = await mockStudio(page);
   studio.self = selfScope("center_manager");
   studio.roles[0]!.accountAccessGranted = true;
@@ -163,10 +160,10 @@ async function fixture(
     return route.fallback();
   });
   await openStudio(page);
-  await clickWorkspaceLink(page, entry === "rooms" ? "Salonlar ve dersler" : "1Ayarlar");
+  await clickWorkspaceLink(page, "Salonlar ve dersler");
   await activate(
     page.getByRole("tab", {
-      name: entry === "rooms" ? "Çalışma günleri ve tatiller" : "Salonlar",
+      name: "Çalışma günleri ve tatiller",
       exact: true,
     }),
   );
@@ -231,7 +228,7 @@ test("work calendar saves only after native impact and explicit review; local da
   });
   expect(f.studio.writes).toHaveLength(0);
   await page.reload();
-  await activate(page.getByRole("tab", { name: "Salonlar", exact: true }));
+  await activate(page.getByRole("tab", { name: "Çalışma günleri ve tatiller", exact: true }));
   await activate(page.getByRole("button", { name: "Merkez çalışma saatleri", exact: true }));
   await expect(f.sheet.getByLabel("Başlangıç saati", { exact: true })).toHaveValue("09:00:00");
   await activate(f.sheet.getByRole("button", { name: "Vazgeç", exact: true }));
@@ -307,7 +304,7 @@ for (const lost of [true, false])
   });
 
 test("work calendar opened from the rooms page saves after its review", async ({ page }) => {
-  const f = await fixture(page, "rooms");
+  const f = await fixture(page);
   await draft(page);
   const dialog = await review(page);
   await activate(

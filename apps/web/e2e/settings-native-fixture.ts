@@ -1068,7 +1068,8 @@ export async function mockSettingsCompletion(
     id: uid(768),
     display_name: "Sentetik bekleyen eğitmen",
   });
-  const startUrl = options.startUrl === undefined ? completionUrl("settings") : options.startUrl;
+  const startUrl =
+    options.startUrl === undefined ? completionUrl("center-settings") : options.startUrl;
   if (startUrl !== null && !directMemberEntry) await page.goto(startUrl);
   return {
     ...f,

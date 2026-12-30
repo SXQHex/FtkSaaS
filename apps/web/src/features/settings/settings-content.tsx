@@ -1,7 +1,5 @@
-import { cn } from "@ftksaas/ui/lib/utils";
 import { cacheVerifiedReadback } from "../../lib/cache-invalidation";
 import { invalidateWorkspace, useWorkspaceQuery } from "../workspace/workspace-query";
-import { WorkCalendarEditor } from "./work-calendar-editor";
 import { PreparationManagement } from "./preparation-management";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -48,7 +46,6 @@ import {
 } from "./settings-subscription";
 import { useSettingsSubscription } from "./use-settings-subscription";
 import { useSettingsHistory } from "./use-settings-history";
-import { useSettingsRooms } from "./use-settings-rooms";
 import { useSettingsPolicies } from "./use-settings-policies";
 import { useSettingsDocument } from "./use-settings-document";
 import { useSettingsTeam } from "./use-settings-team";
@@ -176,15 +173,11 @@ function SettingsManagement({
   onLockChange: (locked: boolean) => void;
 }) {
   const [teamSection, setTeamSection] = useState<TeamSection>("people");
-  const [workCalendarOpen, setWorkCalendarOpen] = useState(false);
   const { t } = useTranslation(),
     router = useRouter(),
     queries = useQueryClient();
-  const [selectedLevel, setLevel] = useState<DisciplineLevel>(
-    canCenter ? "center" : "organization",
-  );
   const own = settingsPages[page];
-  const level = "level" in own ? own.level : canCenter ? selectedLevel : "organization";
+  const level: DisciplineLevel = "level" in own ? own.level : canCenter ? "center" : "organization";
   // A page reads only what its own sections show.
   const shows = (...sections: SettingsSection[]) =>
     own.sections.some((key) => sections.includes(key));
@@ -255,14 +248,6 @@ function SettingsManagement({
     onLockChange: publishLock,
     onAccessLost: accessLost,
   });
-  const rooms = useSettingsRooms({
-    scope,
-    enabled: allowed && canCenter && level === "center" && shows("salonlar"),
-    readOnly,
-    locked,
-    onLockChange: publishLock,
-    onAccessLost: accessLost,
-  });
   const subscription = useSettingsSubscription({
     scope,
     enabled:
@@ -318,31 +303,13 @@ function SettingsManagement({
     section === "bildirim" || section === "sablon",
     locked,
   );
+  // A center policy can name any discipline the reader may see.
+  const catalogLevel = level === "organization" || canOrganization ? "organization" : "center";
   const query = useQuery({
-    queryKey: [
-      "settings-disciplines",
-      scope.accountId,
-      scope.orgId,
-      scope.centerId,
-      level,
-      canOrganization,
-    ],
-    queryFn: async (context) => {
-      if (level === "organization")
-        return {
-          items: await readDisciplineCatalog(scope, "organization", context),
-          centerItems: null,
-        };
-      const [local, global] = await Promise.all([
-        readDisciplineCatalog(scope, "center", context),
-        canOrganization
-          ? readDisciplineCatalog(scope, "organization", context)
-          : Promise.resolve(null),
-      ]);
-      return { items: global ?? local, centerItems: local };
-    },
-    // The center's own part is on the rooms and lessons page.
-    enabled: allowed && shows("genel") && page !== "center",
+    queryKey: ["settings-disciplines", scope.accountId, scope.orgId, scope.centerId, catalogLevel],
+    queryFn: (context) => readDisciplineCatalog(scope, catalogLevel, context),
+    // The center's own list is on the rooms and lessons page.
+    enabled: allowed && (page === "organization" || (page === "center" && section === "politika")),
     retry: false,
   });
   useEffect(() => {
@@ -487,69 +454,30 @@ function SettingsManagement({
     tables: {
       politika: policies.table,
       sablon: notifications.table,
-      salonlar: rooms.table && {
-        ...rooms.table,
-        after:
-          level === "center" &&
-          document.source?.catalog.fields.some((field) => field.key === "work_calendar") ? (
-            <Button
-              type="button"
-              variant="outline"
-              isDisabled={locked}
-              onPress={() => setWorkCalendarOpen(true)}
-            >
-              {t(($) => $.workCalendar.title)}
-            </Button>
-          ) : undefined,
-      },
       gecmis: history.table,
       ...(source
         ? {
             disciplines: {
-              columns:
-                level === "organization"
-                  ? ["name", "organizationState", "action"]
-                  : ["name", "organizationState", "centerState", "action"],
-              rows: source.items.map((item) => {
-                const local = source.centerItems?.find((row) => row.id === item.id)?.presentation
-                  .center;
-                const state = (active: boolean) => (
-                  <Badge variant={active ? "secondary" : "outline"}>
-                    {active ? t(($) => $.settings.on) : t(($) => $.settings.off)}
-                  </Badge>
-                );
-                const available = writable && (level === "organization" || item.state === "active");
-                return {
-                  id: item.id,
-                  cells: [
-                    item.name,
-                    state(item.state === "active"),
-                    ...(level === "center"
-                      ? [
-                          local
-                            ? state(local.state === "active")
-                            : t(($) => $.settings.disciplineStatus.notInCenterList),
-                        ]
-                      : []),
-                    <div key="action" className="flex flex-col items-start gap-1">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        isDisabled={locked || !available}
-                        onPress={() => setSelection({ id: item.id })}
-                      >
-                        {t(($) => $.settings.disciplineStatus.edit)}
-                      </Button>
-                      {!available && level === "center" && (
-                        <p className="text-xs text-muted-foreground">
-                          {t(($) => $.settings.disciplineStatus.masterInactive)}
-                        </p>
-                      )}
-                    </div>,
-                  ],
-                };
-              }),
+              columns: ["name", "organizationState", "action"],
+              rows: source.map((item) => ({
+                id: item.id,
+                cells: [
+                  item.name,
+                  <Badge key="state" variant={item.state === "active" ? "secondary" : "outline"}>
+                    {item.state === "active" ? t(($) => $.settings.on) : t(($) => $.settings.off)}
+                  </Badge>,
+                  <Button
+                    key="action"
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    isDisabled={locked || !writable}
+                    onPress={() => setSelection({ id: item.id })}
+                  >
+                    {t(($) => $.settings.disciplineStatus.edit)}
+                  </Button>,
+                ],
+              })),
             },
           }
         : {}),
@@ -581,8 +509,7 @@ function SettingsManagement({
     });
   }
   const organizationPanel =
-    canOrganization &&
-    (section === "organizasyon" || (section === "plan" && level === "organization")) ? (
+    canOrganization && section === "organizasyon" ? (
       <OrganizationLifecyclePanel
         scope={scope}
         organizationLabel={organizationLabel}
@@ -603,22 +530,10 @@ function SettingsManagement({
     <div
       className={
         section === "ekip"
-          ? cn("settings-team-page flex min-w-0 flex-col gap-4", page === "team" && "p-0!")
+          ? "settings-team-page flex min-w-0 flex-col gap-4"
           : "flex flex-col gap-4"
       }
     >
-      {workCalendarOpen && (
-        <WorkCalendarEditor
-          key={`${scope.accountId}:${scope.orgId}:${scope.centerId}`}
-          scope={scope}
-          timezone={timezone}
-          onClose={() => {
-            if (!locked) setWorkCalendarOpen(false);
-          }}
-          onLockChange={publishLock}
-          onAccessLost={accessLost}
-        />
-      )}
       {((!allowed && !(level === "organization" && organizationLoading)) || query.isError) && (
         <Alert role="alert" variant="destructive">
           <AlertDescription>
@@ -661,7 +576,7 @@ function SettingsManagement({
               replace: true,
             });
         }}
-        organizationPanel={section === "organizasyon" ? organizationPanel : undefined}
+        organizationPanel={organizationPanel}
         team={
           <SettingsTeamView
             team={team}
@@ -679,23 +594,6 @@ function SettingsManagement({
         onDiscard={document.onDiscard}
         data={data}
         locked={locked}
-        scope={
-          "level" in own || section === "ekip" || section === "organizasyon"
-            ? undefined
-            : {
-                selected: level,
-                organizationLabel,
-                centerLabel,
-                organizationAvailable: canOrganization,
-                centerAvailable: canCenter,
-              }
-        }
-        onScope={(next) => {
-          if (!locked) {
-            setSelection(undefined);
-            setLevel(next);
-          }
-        }}
         availableActions={[
           ...(publicHref ? ["preview" as const] : []),
           ...(copyable ? ["copyLink" as const] : []),
@@ -714,7 +612,6 @@ function SettingsManagement({
           ...(subscription.paymentSource && !readOnly ? ["payment" as const] : []),
           ...(subscription.renewalSource && !readOnly ? ["cancelSubscription" as const] : []),
           ...(document.resetCards.length ? ["reset" as const] : []),
-          ...(rooms.canCreate ? ["room" as const] : []),
           ...(document.canRemoveLogo ? ["removeLogo" as const] : []),
           ...(writable && source && level === "organization" ? ["discipline" as const] : []),
           ...(writable
@@ -744,7 +641,6 @@ function SettingsManagement({
           if (action.kind === "cancelSubscription" && subscription.renewalSource)
             setRenewal(structuredClone(subscription.renewalSource));
           if (action.kind === "reset") document.onReset(action.card);
-          if (action.kind === "room") rooms.create();
           if (action.kind === "removeLogo") document.onRemoveLogo();
           if (action.kind === "discipline" && level === "organization") setSelection({});
           if (action.kind === "renameOrganization" && level === "organization")
@@ -752,7 +648,6 @@ function SettingsManagement({
           if (action.kind === "renameCenter" && level === "center") setIdentity("center");
         }}
       />
-      {page === "settings" && section === "plan" && organizationPanel}
       {team.dialog}
       {notifications.dialog}
       {publicSettings && (
@@ -786,8 +681,8 @@ function SettingsManagement({
           before={policy}
           timezone={timezone}
           disciplines={
-            source?.items
-              .filter((row) => row.state === "active")
+            source
+              ?.filter((row) => row.state === "active")
               .map((row) => ({ id: row.id, name: row.name })) ?? []
           }
           onSaved={async (result, assertCurrent) => {
@@ -902,8 +797,6 @@ function SettingsManagement({
       )}
       {subscription.notice}
       {history.notice}
-      {rooms.notice}
-      {rooms.editor}
       {policies.notice}
       {document.dialog}
       {selection && (
