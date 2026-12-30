@@ -76,7 +76,7 @@ end$$;
 create function private.series_membership_run(r jsonb,org uuid,center uuid,operation uuid) returns jsonb
 language plpgsql security invoker set search_path='' as $$
 declare s core.sessions;m private.series_memberships;v record;places record;sessions jsonb:='[]';skipped jsonb;category text:=r->>'booking_category';notify boolean:=(r->>'notify_member')::boolean;
- target uuid:=(r->>'person_id')::uuid;credits bigint;bank uuid[];first_at timestamptz;
+ target uuid:=(r->>'person_id')::uuid;credits bigint;bank uuid[];ranges uuid[];
 begin
  -- One lock order for the whole program, shared with the series cancellation.
  perform 1 from core.sessions q where q.org_id=org and q.center_id=center and q.program_id=(select a.program_id from core.sessions a
@@ -97,16 +97,20 @@ begin
   else
    if m.booking_category is distinct from category then perform private.fail('INVALID_STATE_TRANSITION');end if;
    update private.series_memberships x set starts_at=least(x.starts_at,s.starts_at),notify_member=notify,version=x.version+1 where x.id=m.id returning * into m;
+   m.person_id:=target;
   end if;
   sessions:=private.series_membership_reserve(m,operation,false);
   update private.series_memberships x set next_check_at=case when sessions @> '[{"status":"blocked"}]' then clock_timestamp()+interval '1 hour' end where x.id=m.id;
  else
-  if m.id is null then perform private.fail('NOT_FOUND');end if;
+  -- An earlier leave may already have set a later end; every range that reaches past this session is shortened.
+  select array_agg(x.id) into ranges from private.series_memberships x where x.org_id=org and x.program_id=s.program_id
+   and (x.ends_at is null or x.ends_at>greatest(x.starts_at,s.starts_at)) and private.p07_same_person(org,x.person_id,target);
+  if ranges is null then perform private.fail('NOT_FOUND');end if;
   if length(btrim(coalesce(r->>'reason','')))=0 then perform private.fail('VALIDATION_FAILED');end if;
-  first_at:=greatest(m.starts_at,s.starts_at);
   for v in select q.id session_id,q.starts_at,q.ends_at,q.nominal,b.id,b.version,b.mode,b.source_sale_id from core.sessions q
    join core.reservations b on b.org_id=q.org_id and b.session_id=q.id and b.state='active' and private.p07_same_person(org,b.person_id,target)
-   where q.org_id=org and q.center_id=center and q.program_id=s.program_id and q.starts_at>=first_at and q.starts_at>clock_timestamp()
+   where q.org_id=org and q.center_id=center and q.program_id=s.program_id and q.starts_at>=s.starts_at and q.starts_at>clock_timestamp()
+    and exists(select 1 from private.series_memberships x where x.id=any(ranges) and q.starts_at>=x.starts_at and (x.ends_at is null or q.starts_at<x.ends_at))
     and q.state='planned' and q.attendance_state='open' and q.actual_started_at is null order by q.starts_at,q.id,b.id loop
    select * into places from private.session_occupancy(org,v.session_id,clock_timestamp());credits:=0;
    -- A flexible place is the member's own booking and stays.
@@ -118,7 +122,7 @@ begin
     'capacity',v.nominal,'occupied',places.total,'credits',credits,'status',case when v.mode='priority' then 'cancel' else 'kept' end,'reservation_id',v.id)
     ||case when v.source_sale_id is not null then jsonb_build_object('sale_id',v.source_sale_id) else '{}'::jsonb end);
   end loop;
-  update private.series_memberships x set ends_at=first_at,next_check_at=case when first_at>clock_timestamp() then x.next_check_at end,version=x.version+1 where x.id=m.id returning * into m;
+  update private.series_memberships x set ends_at=greatest(x.starts_at,s.starts_at),version=x.version+1 where x.id=any(ranges);
  end if;
  select coalesce(jsonb_agg(jsonb_build_object('session_id',q.id,'interval',jsonb_build_object('starts_at',q.starts_at,'ends_at',q.ends_at),
   'reason',case when q.state='cancelled' then 'cancelled' when q.attendance_state<>'open' then 'attendance_closed' else 'started' end) order by q.starts_at,q.id),'[]') into skipped
@@ -197,6 +201,8 @@ begin
    perform 1 from core.sessions q where q.org_id=org and q.program_id=(select x.program_id from private.series_memberships x where x.id=due) order by q.id for update;
    select * into m from private.series_memberships x where x.id=due and x.next_check_at<=clock_timestamp() for update;
    if m.id is null then continue;end if;
+   -- A merged person's rights and places belong to the remaining record.
+   m.person_id:=private.p07_person_root(org,m.person_id);
    if not exists(select 1 from private.person_center_relationships x where x.org_id=org and x.center_id=m.center_id and x.person_id=m.person_id and x.kind='student' and x.state='active') then
     update private.series_memberships x set ends_at=coalesce(x.ends_at,greatest(x.starts_at,clock_timestamp())),next_check_at=null,version=x.version+1 where x.id=due;
     continue;

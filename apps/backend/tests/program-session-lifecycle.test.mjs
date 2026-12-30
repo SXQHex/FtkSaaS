@@ -981,6 +981,18 @@ test('Session capacity revision: total, categories, explicit override and physic
   assert.deepEqual((await rows('select distinct r.cancellation_reason,a.state from core.reservations r join core.entitlement_allocations a on a.reservation_id=r.id where r.id=any($1)',[[filled[full],adopted,filled[after]]])),[{cancellation_reason:'Leaves the group',state:'released'}]);
   assert.deepEqual(await weekly(),{[before]:false,[first]:true});assert.equal(await told('series_membership_ended'),0);
   await fill();assert.deepEqual(await places(),{[before]:single,[first]:booked[first],[last]:own});
+  // An earlier leave also shortens a membership that already has an end.
+  const earlier=()=>look({action:'remove',booking_category:undefined,reason:'Leaves earlier',notify_member:false}),sooner=await earlier();
+  assert.deepEqual(outcome(sooner),[[first,'cancel']]);await mut('series_membership_apply_v1',{preview:token(sooner)});
+  assert.deepEqual(await places(),{[before]:single,[last]:own});
+  await fail('series_membership_preview_v1',ask({action:'remove',booking_category:undefined,reason:'Already left'}),'NOT_FOUND');
+  // The membership of a merged record goes on for the remaining person.
+  const former=await student('weekly-former',false);
+  await mut('series_membership_apply_v1',{preview:token(await look({person_id:former.p}))});
+  await db.query("update core.people set state='merged',merged_into_id=$2 where id=$1",[former.p,member.p]);
+  await fill();const merged=await places();assert(merged[first]);
+  const gather=await earlier();assert.deepEqual(outcome(gather).filter(x=>x[1]==='cancel').map(x=>x[0]).sort(),Object.keys(merged).filter(x=>![before,last].includes(x)).sort());
+  await mut('series_membership_apply_v1',{preview:token(gather)});assert.deepEqual(await places(),{[before]:single,[last]:own});
   // A missing document names every week it blocks.
   const [file,doc,version]=[key(),key(),key()];
   await db.query("insert into core.files(id,org_id,purpose,object_key,mime,size_bytes,state) values($1,$2,'document',$3,'application/pdf',1,'ready')",[file,org,'synthetic/'+file]);

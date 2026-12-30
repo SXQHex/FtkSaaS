@@ -713,7 +713,7 @@
     },
     {
       "path": "apps/backend/tests/program-session-lifecycle.test.mjs",
-      "sha256": "b7adc942d1e373ab0ccd6b5b6dd5ee16794d21cb406936a07a1e22b7b788810b",
+      "sha256": "295d1295e07d094f2a6ce1aaf56e76f2ca1b20c197cac668270230f7eef41442",
       "shared": [
         [
           1,
@@ -743,7 +743,7 @@
           "ranges": [
             [
               709,
-              1109
+              1121
             ]
           ]
         }

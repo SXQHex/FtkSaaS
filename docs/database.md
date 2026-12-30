@@ -1,6 +1,6 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `9540cf70fc8c81df04ecf7e898a829a9ecfa437aa5c1db0b7839f9c17af12926`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `1abcd294a710f22a10bad4c9367e07e742b9c86f5f3b28e8f699f59124c6dc52`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
@@ -450,4 +450,4 @@ Sıralı migration: 443. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261230010000_worker_discovery_and_billing_day.sql](../apps/backend/supabase/migrations/20261230010000_worker_discovery_and_billing_day.sql) | `d970248c78b70d160cc2918d256f03c0d61bd31d73e2f4aa9c58e7cb3a37d2b8` |
 | [20261230020000_drop_unused_functions.sql](../apps/backend/supabase/migrations/20261230020000_drop_unused_functions.sql) | `3c4e98ade4f8194b551d54b2f23e3cd87f87347e337317ca64fae8d2c3246081` |
 | [20261230090000_email_retry_budget_and_clock_tolerance.sql](../apps/backend/supabase/migrations/20261230090000_email_retry_budget_and_clock_tolerance.sql) | `454d540ed5a3d8c02940c70d255832106f20c0642c4a59a65af03a957a48e1a1` |
-| [20261230100000_series_memberships.sql](../apps/backend/supabase/migrations/20261230100000_series_memberships.sql) | `7e3c7a4a504d998dca2578f8a853b504a0d2d052d378bcac11d0b832f634ec15` |
+| [20261230100000_series_memberships.sql](../apps/backend/supabase/migrations/20261230100000_series_memberships.sql) | `2c265c1697ade7e2c3e966bf5d0bf8dd1e7a15bfc94771c2a1a93d2ad3dd49c6` |

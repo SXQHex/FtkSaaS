@@ -378,7 +378,7 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "70f2edd5254e331b08a9db2661e5b707c95b429dd745163a615a260afa7d5f37",
+        "fingerprint": "80a1d0f0877aab5aae56ae3eee65557899f6aabfd3f4684f5386a368137455fd",
         "reason": "Haftalık grup üyeliği ve anlaşma listesindeki session_only alanı eklendi; kurallar WF06 ve WF14 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
@@ -650,7 +650,7 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "11b35b160a41b9dcd6395e012132bf7d88a67efd6e52411f5357f32a26e6072f",
+        "fingerprint": "6afc9f4bf5597f3a2c58e6a1870f5b99e7f1348ca6b267956b3bc9b383c75552",
         "reason": "Haftalık grup üyeliği ve anlaşma listesindeki session_only alanı eklendi; kurallar WF06 ve WF14 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
@@ -800,7 +800,7 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "01fb1e843ab19deaebeaea1fdc0a8aa0c63f41f83d09ef7543630ed426da2818",
+        "fingerprint": "a558f32cd5d381ad9dffd97ae7c7857ae79d64803e2263c99b678c2adb83c928",
         "reason": "Sabit grup listesi haftalık üyeliği ayırt eder; seri iptali haftalık üyeliğe de uygulanır (XREQ-120)."
       }
     },
@@ -1121,7 +1121,7 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "89e00a5f710378abbd4bd6694e848d629818b637321acdb5f21dad71aa263925",
+        "fingerprint": "0f4cca99f8e0a4c7acce4a049e0e63f336c67d0c50c69277d0afde00f4037fd6",
         "reason": "Haftalık grup üyeliği ve anlaşma listesindeki session_only alanı eklendi; kurallar WF06 ve WF14 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
@@ -1270,7 +1270,7 @@
         "series_membership_apply_v1"
       ],
       "review": {
-        "fingerprint": "4210b6f2ed633225319d3ecd64e501c320b33afd2889abd54ed1ca2ea5b4b56b",
+        "fingerprint": "05acfe166b3e46df7a9260b7ce09985bfc642127a40542f40ca546f16b55fa7d",
         "reason": "Haftalık grup üyeliği önizlemesi, onayı, otomatik yeniden denemesi ve çıkarması eklendi (XREQ-120)."
       }
     },
@@ -2122,7 +2122,7 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "d9db64054d308118d507b287c24867294bb19737165fec029e6c2a7d62ddbf03",
+        "fingerprint": "3b08e5cee3357964567676f1ed6089b695f8cc4d42668e6b12bf5318154698fe",
         "reason": "Anlaşma listesi satırı session_only ile tek teklife ait kaydı bildirir (XREQ-121)."
       }
     },
