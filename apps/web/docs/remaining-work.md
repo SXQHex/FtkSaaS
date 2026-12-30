@@ -370,7 +370,7 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 **Ek kabul koşulları** · [Hedef](../design-reference/index.html#studyo)
 
 - [ ] **Eğitmen daveti.** [Davetle seçilen derslerin](../../../docs/requests.md#xreq-112) kabulden sonra başka oturumda atandığını gerçek geliştirme ortamında doğrula. [Davet testi](../e2e/auth-studio-enrollment.spec.ts) yalnız sentetik veriyi kanıtlar.
-- [ ] **Kalabalık listede hız.** 30 eğitmen ve haftada 98 seansla sekme değişimi ve panel açılışı masaüstünde 84 ms'ye varan işlemci işi oluşturuyor. 390 px genişlik ve 4 kat işlemci yavaşlatmasında dokunuştan sonraki ilk görüntü 216–328 ms sürüyor. [D1 ve B1](#sayfa-akicilik-kontrolu) sınırlarını bu yoğunlukta sağla. Kullanıcı kararıyla bu aşım diğer görünüm satırlarını açık tutmaz.
+- [ ] **Kalabalık listede hız.** 30 eğitmen ve haftada 98 seansla sekme değişimi ve panel açılışı masaüstünde 89 ms'ye varan işlemci işi oluşturuyor. 390 px genişlik ve 4 kat işlemci yavaşlatmasında dokunuştan sonraki ilk görüntü 216–328 ms sürüyor. [D1 ve B1](#sayfa-akicilik-kontrolu) sınırlarını bu yoğunlukta sağla. Kullanıcı kararıyla bu aşım diğer görünüm satırlarını açık tutmaz.
 
 </details>
 
