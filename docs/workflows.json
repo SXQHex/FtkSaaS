@@ -378,8 +378,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "a9b8b144b6b060748259e3ab613a7989734bcb637e01bf8526bf7392abb1b0bc",
-        "reason": "Birleşik kaynakta migration sıra denetimi, bozuk JSON yanıtı ve ortak RPC üretimi kaynak ve testlerle eşleştirildi."
+        "fingerprint": "7b51dcbabae8d06cc1213bf9990a5766aa3beda8244e05e722e1cfb638dc5249",
+        "reason": "Yalnız floor-exceptions.json içine Stüdyo etki onayının onaylanan test beklentisi istisnaları eklendi; WF00 davranışı değişmedi."
       }
     },
     {

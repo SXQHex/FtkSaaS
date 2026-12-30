@@ -75,7 +75,6 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
       await panel.locator("#agreement-from").fill("2026-11-17T11:30");
       await panel.locator("#agreement-until").fill("2027-01-01T09:00");
       await panel.locator("#agreement-reason").fill("Sentetik Pro zinciri anlaşması");
-      await activate(panel.getByRole("checkbox"), "Space");
       await activate(panel.getByRole("button", { name: "Yeni sürümü yayınla", exact: true }));
       await expect(panel).toHaveCount(0);
       expect(f.studio.agreements.at(-1)).toMatchObject({

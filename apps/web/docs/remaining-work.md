@@ -4,14 +4,14 @@
 
 **Tek aktif panel Yönetici panelidir.** Üye ve eğitmen yönetimi bu panelin parçasıdır. Giriş, hesap, Platform ve herkese açık sayfalar kendi erişim sınırlarıyla izlenir.
 
-[Sayfalar](#sayfa-akicilik-sirasi) · [G1–G8 ve XREQ-113](#ortak-acilis-isleri) · [Akıcılık ve güvenlik](#sayfa-akicilik-kontrolu) · [Görsel ve işlevsel kabul](#ortak-sayfa-kabul-kontrolu) · [CI süresi](#test-katmani-ayrimi)
+[Sayfalar](#sayfa-akicilik-sirasi) · [G1–G9 ve XREQ-113](#ortak-acilis-isleri) · [Akıcılık ve güvenlik](#sayfa-akicilik-kontrolu) · [Görsel ve işlevsel kabul](#ortak-sayfa-kabul-kontrolu) · [CI süresi](#test-katmani-ayrimi)
 
 ## Her görünüm için çalışma döngüsü
 
 **İlk okuma kuralı.** Tüm sayfaların ilk açılışında [WF00](../../../docs/workflows.md#wf00) kapsamında izinli tüm okumalar `page_reads_get_v1` üzerinden yapılır. Aynı kural her sekme, diyalog, çekmece, yan panel ve yan sayfa ilk açıldığında da geçerlidir. Ortak veriler ve görünüme özgü veriler bu kapsamdadır. Aynı anda hazır olanları [WF00 sınırları içinde](#toplu-okuma) tek istekte birleştir. Tek bir izinli okuma kaldığında da aynı API’yi kullan. Açılmamış görünüm için istek gönderme. Güncel ortak veriyi tekrar isteme.
 
 1. **Kapsamı çıkar.** Sayfayı, her sekmeyi, diyaloğu, çekmeceyi, yan paneli ve yan sayfayı ayrı bir kontrol satırı olarak izle. Listeyi [hedef ve uygulamayla](#ortak-sayfa-kabul-kontrolu) karşılaştır. Rol, plan veya veri koşuluyla açılan ek görünümleri de ayrı satıra ekle. Listede görünen bir işlem ayrı ekran açmıyorsa ilgili görünümde sınandığını belirt. Birden fazla yerde kullanılan bileşeni her açıldığı bağlamda denetle.
-2. **Ölç ve uygula.** Her satırda [G1–G8](#ortak-acilis-isleri), [XREQ-113](#saat-dilimi-kontrolu), [A–F](#sayfa-akicilik-kontrolu) ve o görünüme ait açık kabul koşullarını birlikte uygula. Ortak kod bir kez yazılır. Düzeltme ve doğrulama her görünümde ayrı yapılır. Bir ölçüt uygulanamıyorsa nedenini o satırın kanıtına yaz. Eksik uygulama veya sonuçlanmamış karar varsa satır açık kalır.
+2. **Ölç ve uygula.** Her satırda [G1–G9](#ortak-acilis-isleri), [XREQ-113](#saat-dilimi-kontrolu), [A–F](#sayfa-akicilik-kontrolu) ve o görünüme ait açık kabul koşullarını birlikte uygula. Ortak kod bir kez yazılır. Düzeltme ve doğrulama her görünümde ayrı yapılır. Bir ölçüt uygulanamıyorsa nedenini o satırın kanıtına yaz. Eksik uygulama veya sonuçlanmamış karar varsa satır açık kalır.
 3. **Ayrı kapat.** PR’de her görünümün adını, önceki ve sonraki ölçümlerini, toplu ve ayrı isteklerini, XREQ-113 sonucunu, testlerini ve varsa engelini ayrı kaydet. Bir satırın başarısı diğerini kapatmaz. Ana görünüm geçse bile son alt görünüm ve sayfaya özgü son koşul kapanana kadar sayfa açık kalır.
 
 **Kapanış.** Uygulamayı, ilgili olumlu ve olumsuz testleri, son kaynak SHA’sını ve [zorunlu CI kanıtını](../../../docs/ci-policy.md) doğrula. Görsel onay, otomatik test ve gerçek ortam kabulünü ayrı değerlendir. Sentetik veri yalnız test ettiği davranışı kanıtlar.
@@ -21,7 +21,7 @@ Kapanan maddeyi kaldır. Son madde kapanınca başlığı da kaldır ve kanıtı
 <a id="ortak-acilis-isleri"></a>
 
 <details>
-<summary><strong>Her görünüm için kontrol şablonu · G1–G8 ve XREQ-113</strong></summary>
+<summary><strong>Her görünüm için kontrol şablonu · G1–G9 ve XREQ-113</strong></summary>
 
 Aşağıdaki kutuları her görünüm için PR’de ayrı doldur. Bu şablonun kendisini işaretleme. Ortak altyapının teslimi tek başına hiçbir görünümü kapatmaz.
 
@@ -42,6 +42,7 @@ Korumalı ekranların ortak okumaları için [WF00](../../../docs/workflows.md#w
   - İşletme mahsup listesinde günü UTC metninden kesmeden hesap saat diliminde göster.
   - Finans’ta `,00` kısmını koru. Hakediş ortalamasını tam liraya yuvarlama.
   - Sıralama ve aramada Türkçe harf kurallarını koru, dili i18next’ten al.
+- [ ] **G9 · Etki onayı.** Başka kayıtları etkileyen kayıt işlemleri [etki onayı kuralına](development.md#ortak-kaynaklar) uyar. İkinci önizleme ekranı ve "Etkiyi okudum" kutusu kaldırılır, sunucunun etki kontrolü korunur.
 
 <a id="saat-dilimi-kontrolu"></a>
 
@@ -58,7 +59,7 @@ Korumalı ekranların ortak okumaları için [WF00](../../../docs/workflows.md#w
 
 ## Sayfalar ve açık görünümler
 
-Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşullarına ulaşabilirsin. Her görünümün kutusu G1–G8, XREQ-113 ve A–F birlikte doğrulandığında kapanır. Ek kabul koşullarını ilgili görünümde denetle. Bir koşul birkaç görünümü kapsıyorsa her biri için ayrı sonuç kaydet. Göreli yönetim yollarının başına `/o/$orgId/c/$centerId` gelir.
+Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşullarına ulaşabilirsin. Her görünümün kutusu G1–G9, XREQ-113 ve A–F birlikte doğrulandığında kapanır. Ek kabul koşullarını ilgili görünümde denetle. Bir koşul birkaç görünümü kapsıyorsa her biri için ayrı sonuç kaydet. Göreli yönetim yollarının başına `/o/$orgId/c/$centerId` gelir.
 
 <a id="yonetim"></a>
 

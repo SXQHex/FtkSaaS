@@ -69,8 +69,7 @@ export function AvailabilityPeriodDialog({
                     </FieldLabel>
                     <Input
                       id={inputId}
-                      placeholder="YYYY-AA-GG"
-                      autoComplete="off"
+                      type="date"
                       value={field.state.value}
                       onChange={(event) => field.handleChange(event.target.value)}
                       onBlur={field.handleBlur}

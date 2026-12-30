@@ -41,7 +41,6 @@ import {
 import { Input } from "@ftksaas/ui/components/input";
 import { Textarea } from "@ftksaas/ui/components/textarea";
 import { NativeSelect } from "@ftksaas/ui/components/native-select";
-import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Skeleton } from "@ftksaas/ui/components/skeleton";
@@ -51,7 +50,6 @@ type Notice =
   | "ready"
   | "read-error"
   | "invalid"
-  | "approval-required"
   | "unknown"
   | "conflict"
   | "rejected"
@@ -102,8 +100,7 @@ export function StudioAgreementEditor({
   const summary = useRef<HTMLDivElement>(null);
   const preventClose = mutating || notice === "unknown" || notice === "saved-unread";
   const superseded = Boolean(base && history.some((item) => item.supersedes_id === base.id));
-  const editable =
-    !busy && !superseded && ["ready", "invalid", "approval-required"].includes(notice);
+  const editable = !busy && !superseded && ["ready", "invalid"].includes(notice);
   const { accountId, orgId, centerId } = scope;
   useLayoutEffect(() => {
     mounted.current = true;
@@ -159,15 +156,7 @@ export function StudioAgreementEditor({
   function change(patch: Partial<AgreementDraft>) {
     if (editable) {
       if ("from" in patch || "until" in patch) setDateErrors({});
-      setDraft((current) =>
-        current
-          ? {
-              ...current,
-              ...patch,
-              accepted: "accepted" in patch ? Boolean(patch.accepted) : false,
-            }
-          : current,
-      );
+      setDraft((current) => (current ? { ...current, ...patch } : current));
     }
   }
   async function choosePredecessor(id: string) {
@@ -297,11 +286,7 @@ export function StudioAgreementEditor({
           pending.current = await agreementIntent(scope, newDraft, timezone, base);
         } catch (error) {
           if (mounted.current) {
-            setNotice(
-              error instanceof Error && error.message === "AGREEMENT_APPROVAL_REQUIRED"
-                ? "approval-required"
-                : "invalid",
-            );
+            setNotice("invalid");
             const errors: Partial<Record<"from" | "until", string>> = {};
             for (const issue of error instanceof z.ZodError ? error.issues : []) {
               const field = issue.path[0];
@@ -375,19 +360,17 @@ export function StudioAgreementEditor({
         ? t(($) => $.studio.resourceReadError)
         : notice === "invalid"
           ? t(($) => $.studio.agreementInvalid)
-          : notice === "approval-required"
-            ? t(($) => $.studio.agreementApprovalRequired)
-            : notice === "unknown"
-              ? t(($) => $.studio.resourceUnknown)
-              : notice === "conflict"
-                ? t(($) => $.studio.agreementConflict)
-                : notice === "rejected"
-                  ? t(($) => $.studio.agreementRejected)
-                  : notice === "saved-unread"
-                    ? t(($) => $.studio.agreementSavedUnread)
-                    : superseded
-                      ? t(($) => $.studio.agreementSuperseded)
-                      : undefined;
+          : notice === "unknown"
+            ? t(($) => $.studio.resourceUnknown)
+            : notice === "conflict"
+              ? t(($) => $.studio.agreementConflict)
+              : notice === "rejected"
+                ? t(($) => $.studio.agreementRejected)
+                : notice === "saved-unread"
+                  ? t(($) => $.studio.agreementSavedUnread)
+                  : superseded
+                    ? t(($) => $.studio.agreementSuperseded)
+                    : undefined;
   const choosesPredecessor =
     history.length > 0 &&
     draft?.personId === historyPerson &&
@@ -457,14 +440,7 @@ export function StudioAgreementEditor({
               tabIndex={-1}
               role="status"
               variant={
-                [
-                  "invalid",
-                  "approval-required",
-                  "unknown",
-                  "conflict",
-                  "rejected",
-                  "read-error",
-                ].includes(notice)
+                ["invalid", "unknown", "conflict", "rejected", "read-error"].includes(notice)
                   ? "destructive"
                   : "default"
               }
@@ -548,11 +524,7 @@ export function StudioAgreementEditor({
                     name="predecessor"
                     className="w-full"
                     value={base?.id ?? ""}
-                    disabled={
-                      busy ||
-                      preventClose ||
-                      !["ready", "invalid", "approval-required"].includes(notice)
-                    }
+                    disabled={busy || preventClose || !["ready", "invalid"].includes(notice)}
                     onChange={(event) => {
                       void choosePredecessor(event.target.value);
                     }}
@@ -697,29 +669,9 @@ export function StudioAgreementEditor({
                     </div>
                   </section>
                 )}
-                <Field orientation="horizontal" data-invalid={notice === "approval-required"}>
-                  <Checkbox
-                    id="agreement-approval"
-                    name="accepted"
-                    isSelected={draft.accepted}
-                    onChange={(accepted) => change({ accepted })}
-                    isDisabled={!editable}
-                    isRequired
-                    isInvalid={notice === "approval-required"}
-                    aria-labelledby="agreement-approval-label"
-                    aria-describedby="agreement-impact-description"
-                  >
-                    <span className="sr-only">{t(($) => $.studio.impactAccepted)}</span>
-                  </Checkbox>
-                  <div>
-                    <FieldLabel id="agreement-approval-label" htmlFor="agreement-approval">
-                      {t(($) => $.studio.impactAccepted)}
-                    </FieldLabel>
-                    <FieldDescription id="agreement-impact-description" variant="hint">
-                      {t(($) => $.studio.agreementPublishImpact)}
-                    </FieldDescription>
-                  </div>
-                </Field>
+                <FieldDescription variant="hint">
+                  {t(($) => $.studio.agreementPublishImpact)}
+                </FieldDescription>
               </FieldSet>
               {chain.length > 0 && (
                 <section aria-labelledby="agreement-versions">

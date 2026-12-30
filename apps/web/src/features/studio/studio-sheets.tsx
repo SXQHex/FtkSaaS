@@ -28,6 +28,15 @@ import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Item, ItemGroup, ItemMedia, ItemContent } from "@ftksaas/ui/components/item";
 import { RadioGroup, RadioGroupItem } from "@ftksaas/ui/components/radio-group";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
+import { Text } from "react-aria-components";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@ftksaas/ui/components/alert-dialog";
 import type { StudioViewData } from "./studio-view";
 import { ClosureImpact } from "./closure-impact";
 import { FactList } from "../../components/fact-list";
@@ -149,6 +158,7 @@ function StudioSheetForm({
   const [sessionAction, setSessionAction] = useState<"keep" | "cancel">("cancel");
   const [notifyMembers, setNotifyMembers] = useState(true);
   const [reason, setReason] = useState("");
+  const [confirming, setConfirming] = useState<ClosureDraft>();
   const closureContext = closureControl?.context;
   const canPreview = Boolean(
     closureContext &&
@@ -252,10 +262,10 @@ function StudioSheetForm({
             draft.to === periodFields.to &&
             draft.startOffset === periodFields.startOffset &&
             draft.endOffset === periodFields.endOffset;
-          closureControl.onSubmit(
-            { ...draft, sessionAction, notifyMembers },
-            matchesPreview && !impact.isError ? impact.data : undefined,
-          );
+          const next = { ...draft, sessionAction, notifyMembers };
+          const shown = matchesPreview && !impact.isError ? impact.data : undefined;
+          if (shown?.total || shown?.events_total) setConfirming(next);
+          else closureControl.onSubmit(next, shown);
         }}
       >
         <FieldGroup className="gap-4">
@@ -531,7 +541,7 @@ function StudioSheetForm({
                   <h3 className="mb-2 text-xs font-semibold text-muted-foreground">
                     {t(($) => $.studio.impact)}
                   </h3>
-                  <ClosureImpact impact={impact} timezone={closureContext?.center.timezone} />
+                  <ClosureImpact summary impact={impact} />
                 </div>
                 <Field orientation="horizontal">
                   <div className="flex-1">
@@ -570,6 +580,39 @@ function StudioSheetForm({
           </PendingButton>
         )}
       </SheetFooter>
+      <AlertDialog
+        isOpen={confirming !== undefined}
+        overlayClassName="bg-black/45 supports-backdrop-filter:backdrop-blur-none"
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+        onOpenChange={(open) => {
+          if (!open) setConfirming(undefined);
+        }}
+      >
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {confirming?.sessionAction === "cancel" && impact.data?.total
+              ? t(($) => $.studio.closureConfirm, { count: impact.data.total })
+              : t(($) => $.studio.closureConfirmKeep)}
+          </AlertDialogTitle>
+        </AlertDialogHeader>
+        <Text slot="description" elementType="div">
+          <ClosureImpact impact={impact} timezone={closureContext?.center.timezone} />
+        </Text>
+        <AlertDialogFooter>
+          <AlertDialogCancel autoFocus>{t(($) => $.studio.cancel)}</AlertDialogCancel>
+          <AlertDialogAction
+            slot={null}
+            variant={confirming?.sessionAction === "cancel" ? "destructive" : "default"}
+            isDisabled={impact.isFetching || impact.isError}
+            onPress={() => {
+              if (confirming) closureControl?.onSubmit(confirming, impact.data);
+              setConfirming(undefined);
+            }}
+          >
+            {selection.leave ? t(($) => $.studio.leave.save) : t(($) => $.studio.saveClosure)}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialog>
     </Sheet>
   );
 }

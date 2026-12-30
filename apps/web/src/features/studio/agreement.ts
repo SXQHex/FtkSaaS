@@ -41,7 +41,6 @@ export interface AgreementDraft {
   from: string;
   until: string;
   reason: string;
-  accepted: boolean;
   terms: PayTermsDraft;
 }
 export interface AgreementIntent {
@@ -118,7 +117,6 @@ export async function agreementDraft(
     from: "",
     until: base?.valid.ends_at ? localInput(base.valid.ends_at) : "",
     reason: "",
-    accepted: false,
     terms: termsDraft(base?.terms),
   };
 }
@@ -236,7 +234,6 @@ export async function agreementIntent(
   timezone: string,
   base?: AgreementVersionView,
 ): Promise<AgreementIntent> {
-  if (!draft.accepted) throw new Error("AGREEMENT_APPROVAL_REQUIRED");
   const personId = z.uuid().parse(draft.personId),
     disciplineId = z.uuid().parse(draft.disciplineId);
   const format = z.enum(["group", "private"]).parse(draft.format);
