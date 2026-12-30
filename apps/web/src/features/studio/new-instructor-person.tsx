@@ -243,7 +243,6 @@ export function NewInstructorPerson({
                     </div>
                     <Input
                       id="new-instructor-name"
-                      className="border-[color:var(--control-outline-border)]"
                       name="name"
                       autoComplete="name"
                       autoFocus
@@ -276,7 +275,6 @@ export function NewInstructorPerson({
                     </FieldLabel>
                     <Input
                       id="new-instructor-email"
-                      className="border-[color:var(--control-outline-border)]"
                       name="email"
                       type="email"
                       placeholder={t(($) => $.studio.instructorEmailPlaceholder)}
@@ -334,11 +332,11 @@ export function NewInstructorPerson({
                             className={cn(
                               "h-auto w-full cursor-pointer items-start justify-start gap-[0.8125rem] rounded-md border-border bg-transparent px-4 py-2.5 text-sm leading-normal after:hidden",
                               "data-selected:border-foreground data-selected:bg-transparent data-selected:text-foreground",
-                              "[&>[data-slot=checkbox-indicator]]:mt-[3px] [&>[data-slot=checkbox-indicator]]:size-[13px] [&>[data-slot=checkbox-indicator]]:rounded-[3px]",
+                              "[&>[data-slot=checkbox-indicator]]:mt-0.5 [&>[data-slot=checkbox-indicator]]:size-4 [&>[data-slot=checkbox-indicator]]:rounded-[4px]",
                               "[&>[data-slot=checkbox-indicator]]:border [&>[data-slot=checkbox-indicator]]:border-input",
                               selected
                                 ? "[&>[data-slot=checkbox-indicator]]:bg-primary [&>[data-slot=checkbox-indicator]]:text-primary-foreground"
-                                : "[&>[data-slot=checkbox-indicator]]:bg-[light-dark(transparent,color-mix(in_srgb,var(--foreground)_20%,var(--background)))]",
+                                : "[&>[data-slot=checkbox-indicator]]:shadow-xs dark:[&>[data-slot=checkbox-indicator]]:bg-input/30",
                             )}
                             isSelected={selected}
                             isDisabled={preventClose}
@@ -475,7 +473,7 @@ export function NewInstructorPerson({
       <SheetFooter className="flex-wrap">
         <Button
           className="h-auto min-h-8 max-w-full whitespace-normal"
-          variant="outline-subtle"
+          variant="outline"
           isDisabled={preventClose}
           onPress={close}
         >

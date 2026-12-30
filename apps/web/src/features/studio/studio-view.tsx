@@ -840,7 +840,7 @@ export function StudioView({
         {page !== "rooms" && (
           <TabsContent id="agreements">
             <Card className="gap-0">
-              <CardHeader>
+              <CardHeader className="pb-3">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                   <div className="flex items-center gap-1">
                     <h2 className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">

@@ -437,7 +437,6 @@ function InstructorEditForm({
                 <FieldLabel htmlFor="instructor-name">{t(($) => $.studio.fullName)}</FieldLabel>
                 <Input
                   id="instructor-name"
-                  className="border-[color:var(--control-outline-border)]"
                   readOnly={!writablePersonField(base.person.field_policy?.display_name)}
                   name="name"
                   autoComplete="name"
@@ -470,7 +469,6 @@ function InstructorEditForm({
             </div>
             <Input
               id="instructor-email"
-              className="border-[color:var(--control-outline-border)] bg-transparent"
               type="email"
               readOnly
               aria-describedby="instructor-email-hint"

@@ -68,6 +68,7 @@ export function AvailabilityRetireMenu({
 // composes explicit confirmation; no write or guessed lifecycle state lives here.
 export function ResourceLifecycleDialog({
   kind,
+  leave = false,
   decision,
   facts,
   reason,
@@ -82,6 +83,8 @@ export function ResourceLifecycleDialog({
   recovery,
 }: {
   kind: "rule" | "closure";
+  /** The closure is a person's leave. */
+  leave?: boolean;
   decision?: LeaveDecision;
   facts: Fact[];
   reason: string;
@@ -103,7 +106,9 @@ export function ResourceLifecycleDialog({
         ? t(($) => $.studio.lifecycle.rejectLeave)
         : kind === "rule"
           ? t(($) => $.studio.lifecycle.retire)
-          : t(($) => $.studio.lifecycle.cancelClosure);
+          : leave
+            ? t(($) => $.studio.leave.cancel)
+            : t(($) => $.studio.lifecycle.cancelClosure);
   const description =
     decision === "reject"
       ? undefined
@@ -111,7 +116,9 @@ export function ResourceLifecycleDialog({
         ? t(($) => $.studio.lifecycle.approveLeaveDescription)
         : kind === "rule"
           ? t(($) => $.studio.lifecycle.ruleDescription)
-          : t(($) => $.studio.lifecycle.closureDescription);
+          : leave
+            ? t(($) => $.studio.leave.cancelDescription)
+            : t(($) => $.studio.lifecycle.closureDescription);
   return (
     <AlertDialog
       isOpen

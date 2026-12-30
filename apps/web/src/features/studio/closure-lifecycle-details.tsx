@@ -79,7 +79,9 @@ export function ClosureLifecycleDetails({
           </>
         ) : record.state === "active" ? (
           <Button variant="destructive" onPress={() => setAction("cancel")}>
-            {t(($) => $.studio.lifecycle.cancelClosure)}
+            {record.resource.kind === "person"
+              ? t(($) => $.studio.leave.cancel)
+              : t(($) => $.studio.lifecycle.cancelClosure)}
           </Button>
         ) : undefined
       }
