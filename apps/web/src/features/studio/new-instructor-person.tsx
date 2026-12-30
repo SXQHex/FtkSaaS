@@ -246,6 +246,7 @@ export function NewInstructorPerson({
                       className="border-[color:var(--control-outline-border)]"
                       name="name"
                       autoComplete="name"
+                      autoFocus
                       required
                       disabled={preventClose}
                       value={field.state.value}

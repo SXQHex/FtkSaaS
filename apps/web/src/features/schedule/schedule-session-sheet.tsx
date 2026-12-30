@@ -13,7 +13,7 @@ import {
 } from "@ftksaas/ui/components/sheet";
 import { Button } from "@ftksaas/ui/components/button";
 import { PendingButton } from "../../components/completion-notice";
-import { ReadRetryButton } from "../../components/read-retry-button";
+import { FactList, type Fact } from "../../components/fact-list";
 import { Badge } from "@ftksaas/ui/components/badge";
 import {
   Field,
@@ -87,69 +87,16 @@ export interface ScheduleSessionDraft {
   replacementOffset?: string;
   offset: string;
 }
-export interface ScheduleFact {
-  label: string;
-  value: string;
-  detail?: string;
-  items?: string[];
-  more?: ReactNode;
-  /** Set when the value could not be read. */
-  onRetry?: () => void;
-  quiet?: boolean;
-}
 export interface ScheduleSessionPanel {
   title: string;
   subtitle: string;
   badges: string[];
   currentInstructor?: string;
   scopeHint?: string;
-  facts: ScheduleFact[];
+  facts: Fact[];
   roster: { id: string; name: string; detail: string }[] | null;
-  effects: ScheduleFact[];
+  effects: Fact[];
 }
-export function FactList({ facts }: { facts: ScheduleFact[] }) {
-  return (
-    <ItemGroup className="gap-0 overflow-hidden rounded-[0.625rem] border">
-      {facts.map((fact) => (
-        <Item
-          key={fact.label}
-          role="listitem"
-          size="sm"
-          className="rounded-none border-0 border-t border-border px-3 py-2.5 first:border-t-0"
-        >
-          <ItemContent className="gap-0.5 leading-tight">
-            <div className="flex justify-between gap-3">
-              <span>{fact.label}</span>
-              <span
-                className={cn(
-                  "flex items-center gap-1 text-end font-semibold tabular-nums",
-                  fact.quiet && "font-medium text-muted-foreground",
-                )}
-              >
-                {fact.value}
-                {fact.onRetry && <ReadRetryButton onPress={fact.onRetry} />}
-              </span>
-            </div>
-            {fact.detail && (
-              <ItemDescription size="sm" className="leading-tight">
-                {fact.detail}
-              </ItemDescription>
-            )}
-            {fact.items && (
-              <ul className="mt-1 grid gap-0.5 text-xs text-muted-foreground tabular-nums">
-                {fact.items.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            )}
-            {fact.more}
-          </ItemContent>
-        </Item>
-      ))}
-    </ItemGroup>
-  );
-}
-
 export function ScheduleSessionSheet({
   open,
   mode,

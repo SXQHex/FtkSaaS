@@ -31,6 +31,7 @@ export interface ResourceSelection {
 }
 export function StudioResourceForm({
   selection,
+  description,
   initial,
   disciplines,
   busy = false,
@@ -44,6 +45,7 @@ export function StudioResourceForm({
   onClose,
 }: {
   selection: ResourceSelection;
+  description?: string;
   initial: ResourceDraft;
   disciplines: { id: string; name: string; disabled?: boolean }[];
   busy?: boolean;
@@ -102,10 +104,8 @@ export function StudioResourceForm({
         <SheetTitle className="leading-[1.4] tracking-[-0.01em] break-words">
           {selection.id ? initial.name || title : title}
         </SheetTitle>
-        {kind === "class" && (
-          <SheetDescription className="leading-normal">
-            {t(($) => $.studio.programFieldsHint)}
-          </SheetDescription>
+        {description && (
+          <SheetDescription className="leading-normal">{description}</SheetDescription>
         )}
         <SheetClose
           className="absolute top-4 right-5"
@@ -130,7 +130,6 @@ export function StudioResourceForm({
         }}
       >
         <FieldGroup className="gap-4">
-          <p className="text-xs text-muted-foreground">{t(($) => $.studio.requiredFields)}</p>
           <form.Field name="name">
             {(field) => (
               <Field
@@ -138,8 +137,7 @@ export function StudioResourceForm({
                 data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
               >
                 <FieldLabel htmlFor={`${kind}-name`}>
-                  {kind === "room" ? t(($) => $.studio.roomName) : t(($) => $.studio.className)}{" "}
-                  <span aria-hidden="true">*</span>
+                  {kind === "room" ? t(($) => $.studio.roomName) : t(($) => $.studio.className)}
                 </FieldLabel>
                 <Input
                   id={`${kind}-name`}
@@ -148,6 +146,7 @@ export function StudioResourceForm({
                   onChange={(event) => field.handleChange(event.target.value)}
                   onBlur={field.handleBlur}
                   autoComplete="off"
+                  autoFocus={!selection.id}
                   required
                   disabled={disabled}
                   aria-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
@@ -171,9 +170,7 @@ export function StudioResourceForm({
                     className="gap-1"
                     data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
                   >
-                    <FieldLabel htmlFor="room-capacity">
-                      {t(($) => $.studio.capacity)} <span aria-hidden="true">*</span>
-                    </FieldLabel>
+                    <FieldLabel htmlFor="room-capacity">{t(($) => $.studio.capacity)}</FieldLabel>
                     <Input
                       type="number"
                       min={0}
@@ -239,7 +236,7 @@ export function StudioResourceForm({
                     data-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
                   >
                     <FieldLabel htmlFor="class-discipline">
-                      {t(($) => $.studio.discipline)} <span aria-hidden="true">*</span>
+                      {t(($) => $.studio.discipline)}
                     </FieldLabel>
                     <NativeSelect
                       id="class-discipline"
@@ -346,13 +343,22 @@ export function StudioResourceForm({
         <Button variant="outline" isDisabled={preventClose} onPress={onClose}>
           {t(($) => $.studio.cancel)}
         </Button>
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(submitting) => (
+        <form.Subscribe
+          selector={({ isSubmitting, isDefaultValue, values }) =>
+            [
+              isSubmitting,
+              !isDefaultValue &&
+                values.name &&
+                (kind === "room" ? values.capacity : values.disciplineId),
+            ] as const
+          }
+        >
+          {([submitting, ready]) => (
             <PendingButton
               pending={submitting}
               type="submit"
               form="studio-resource-editor"
-              isDisabled={!onSubmit || disabled}
+              isDisabled={!onSubmit || disabled || !ready}
             >
               {selection.id
                 ? t(($) => $.studio.save)
