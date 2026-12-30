@@ -2,7 +2,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { StudioImpact } from "@ftksaas/api-contracts";
 import { useTranslation } from "react-i18next";
 import { FactList } from "../../components/fact-list";
-import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
+import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 
 /** Sessions and events a closure or leave touches; events are listed but never cancelled by it. */
 export function ClosureImpact({
@@ -10,12 +10,13 @@ export function ClosureImpact({
   timezone,
   summary = false,
 }: {
-  impact: UseQueryResult<StudioImpact>;
+  impact: UseQueryResult<StudioImpact, unknown>;
   timezone?: string;
   /** Totals only, for the form; its confirmation lists the rows. */
   summary?: boolean;
 }) {
   const { t } = useTranslation();
+  const displayDateTime = useDisplayDateTimeFormat();
   const { data } = impact;
   if (impact.isFetching || impact.isError || !data)
     return (
@@ -38,7 +39,7 @@ export function ClosureImpact({
         />
       </div>
     );
-  const time = createDisplayDateTimeFormat({
+  const time = displayDateTime({
     timeZone: timezone,
     weekday: "short",
     day: "numeric",

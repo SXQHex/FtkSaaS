@@ -162,6 +162,9 @@ export function StudioView({
   earningsHref,
   onRetry,
   sectionState = state,
+  sectionStale = false,
+  canAdd = true,
+  onRefreshRetry,
   onSectionRetry = onRetry,
   onWeeklyRetry,
   renderEditor,
@@ -182,6 +185,11 @@ export function StudioView({
   onRetry: () => void;
   /** The open tab reads its own list; without one it follows the page. */
   sectionState?: "loading" | "ready" | "error";
+  /** The list on screen is the last verified one; its own refresh failed. */
+  sectionStale?: boolean;
+  canAdd?: boolean;
+  /** Present while the page keeps lists whose last refresh failed. */
+  onRefreshRetry?: () => void;
   onSectionRetry?: () => void;
   onWeeklyRetry: () => void;
   availabilityContent: ReactNode;
@@ -209,7 +217,7 @@ export function StudioView({
     (item) => filter === "all" || item.active === (filter === "active"),
   );
   const activeRoomCount = data.rooms.filter((room) => room.active).length;
-  const addDisabled = state !== "ready" || interactionLocked;
+  const addDisabled = state !== "ready" || !canAdd || interactionLocked;
   const closureCopy = {
     instructors: {
       tab: t(($) => $.studio.leave.title),
@@ -277,9 +285,15 @@ export function StudioView({
   const empty = emptyText(state);
   const listState = state === "ready" ? sectionState : state;
   const sectionEmpty = emptyText(listState);
-  const sectionRetry = state === "ready" && sectionState === "error" && (
-    <ReadRetryButton onPress={onSectionRetry} isDisabled={interactionLocked} />
+  const refreshRetry = onRefreshRetry && (
+    <ReadRetryButton onPress={onRefreshRetry} isDisabled={interactionLocked} />
   );
+  const sectionRetry =
+    state === "ready" && (sectionState === "error" || sectionStale) ? (
+      <ReadRetryButton onPress={onSectionRetry} isDisabled={interactionLocked} />
+    ) : (
+      refreshRetry
+    );
   const status = (active: boolean, resource = false) => (
     <Badge variant={active ? "outline" : "secondary"}>
       {resource
@@ -492,9 +506,12 @@ export function StudioView({
           <TabsContent id="instructors">
             <Card className="gap-0 py-0">
               <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
-                <h2 className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">
-                  {t(($) => $.studio.instructors)}
-                </h2>
+                <div className="flex items-center gap-1">
+                  <h2 className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">
+                    {t(($) => $.studio.instructors)}
+                  </h2>
+                  {refreshRetry}
+                </div>
                 <ToggleGroup
                   variant="segmented"
                   size="segmented"
@@ -594,6 +611,7 @@ export function StudioView({
               <Card className="gap-0 py-0">
                 <StudioListHeader
                   title={t(($) => $.studio.classTypes)}
+                  titleAction={refreshRetry}
                   description={t(($) => $.studio.classDescription)}
                   addLabel={t(($) => $.studio.addClass)}
                   addDisabled={addDisabled}
@@ -679,6 +697,7 @@ export function StudioView({
               <Card className="gap-0 py-0">
                 <StudioListHeader
                   title={t(($) => $.studio.rooms)}
+                  titleAction={refreshRetry}
                   description={
                     <>
                       {data.roomLimit === null
@@ -759,7 +778,7 @@ export function StudioView({
               titleAction={sectionRetry}
               description={t(($) => $.studio.closuresDescription)}
               addLabel={closureCopy.add}
-              addDisabled={addDisabled || listState !== "ready"}
+              addDisabled={addDisabled || listState !== "ready" || sectionStale}
               extraAction={
                 <>
                   {personFilter}
@@ -936,7 +955,11 @@ export function StudioView({
                   variant="outline"
                   size="sm"
                   isDisabled={
-                    listState !== "ready" || interactionLocked || data.agreementsPlanBlocked
+                    listState !== "ready" ||
+                    sectionStale ||
+                    !canAdd ||
+                    interactionLocked ||
+                    data.agreementsPlanBlocked
                   }
                   onPress={() => setSelection({ kind: "agreement" })}
                 >

@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { StudioImpact, StudioResource } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
 import { showCompletionNotice } from "../../lib/completion-notice";
 import { StudioSheets } from "./studio-sheets";
+import { openingRead } from "./opening-read";
 import {
   ClosureTimeError,
   closureIntent,
@@ -51,6 +53,7 @@ export function StudioClosureEditor({
   onLockChange: (value: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const queries = useQueryClient();
   const [context, setContext] = useState<ClosureContext>();
   const [notice, setNotice] = useState<Notice>("loading");
   const [busy, setBusy] = useState(false);
@@ -81,7 +84,10 @@ export function StudioClosureEditor({
   const { accountId, orgId, centerId } = scope;
   useEffect(() => {
     const controller = new AbortController();
-    void readClosureContext({ accountId, orgId, centerId }, undefined, controller.signal)
+    const opened = { accountId, orgId, centerId };
+    void openingRead(queries, opened, ["center"], controller.signal, (context) =>
+      readClosureContext(opened, context),
+    )
       .then((result) => {
         if (!controller.signal.aborted && mounted.current) {
           setContext(result);
@@ -94,7 +100,7 @@ export function StudioClosureEditor({
     return () => {
       controller.abort();
     };
-  }, [accountId, orgId, centerId]);
+  }, [accountId, orgId, centerId, queries]);
   useEffect(() => {
     onLockChange(preventClose);
     return () => onLockChange(false);

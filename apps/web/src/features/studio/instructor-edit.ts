@@ -1,3 +1,4 @@
+import type { AccountReadContext } from "../../lib/scoped-backend";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { readInstructorEditor, type InstructorEditorState } from "./instructor-editor-state";
@@ -27,9 +28,9 @@ export interface InstructorEditIntent {
 export async function loadInstructorEditor(
   scope: StudioScope,
   personId: string,
-  signal?: AbortSignal,
+  readContext?: AccountReadContext,
 ): Promise<InstructorEditState> {
-  const state = await readInstructorEditor(scope, personId, signal);
+  const state = await readInstructorEditor(scope, personId, readContext);
   return { ...state, scope: { ...scope } };
 }
 

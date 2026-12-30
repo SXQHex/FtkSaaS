@@ -23,6 +23,7 @@ import {
 } from "./instructor-edit";
 import { InstructorRevoke } from "./instructor-revoke";
 import { StudioSheets } from "./studio-sheets";
+import { openingRead } from "./opening-read";
 import type { StudioScope } from "./studio";
 import type { StudioViewData } from "./studio-view";
 import type { StudioSnapshot } from "./management-snapshot";
@@ -78,6 +79,7 @@ export function StudioInstructorEditor({
   onLockChange: (locked: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const queries = useQueryClient();
   const [initial, setInitial] = useState<InstructorEditState>();
   const [failed, setFailed] = useState(false);
   const [reading, setReading] = useState(false);
@@ -88,7 +90,10 @@ export function StudioInstructorEditor({
     const controller = new AbortController();
     // Every opened editor starts with a new exact read, independently of the
     // summary's display cache. A cached prior edit cannot become its write base.
-    void loadInstructorEditor({ accountId, orgId, centerId }, personId, controller.signal)
+    const opened = { accountId, orgId, centerId };
+    void openingRead(queries, opened, ["instructor", personId], controller.signal, (context) =>
+      loadInstructorEditor(opened, personId, context),
+    )
       .then((state) => {
         if (controller.signal.aborted) return;
         setInitial(state);
@@ -101,7 +106,7 @@ export function StudioInstructorEditor({
       controller.abort();
       mounted.current = false;
     };
-  }, [accountId, orgId, centerId, personId, onObserved]);
+  }, [accountId, orgId, centerId, personId, onObserved, queries]);
   async function retryInitial() {
     if (reading) return;
     setReading(true);

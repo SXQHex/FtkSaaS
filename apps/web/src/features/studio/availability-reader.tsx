@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { BackendError } from "../../lib/backend";
@@ -64,6 +65,7 @@ export function StudioAvailabilityReader({
   onRefresh: () => Promise<void>;
 }) {
   const { t } = useTranslation();
+  const queries = useQueryClient();
   const [retiringId, setRetiringId] = useState<string>();
   const [resourceKey, setResourceKey] = useState("");
   const [periodId, setPeriodId] = useState("");
@@ -143,6 +145,15 @@ export function StudioAvailabilityReader({
     accepted.current = [];
     setProgress({ done: 0, total: 0 });
   }
+  const cacheKey = ({ kind, id }: AvailabilityBase["resource"]) => [
+    "studio",
+    scope.accountId,
+    scope.orgId,
+    scope.centerId,
+    "availability",
+    kind,
+    id,
+  ];
   async function selectResource(id: string) {
     if (preventLeave) return;
     const choice = choices.find((item) => item.key === id);
@@ -161,7 +172,12 @@ export function StudioAvailabilityReader({
     setBusy(true);
     setNotice("loading");
     try {
-      const result = await loadAvailability(scope, choice!.resource);
+      // Kept with the page's other reads, so a return to the tab shows it at once and a save rereads it.
+      const { resource } = choice!;
+      const result = await queries.fetchQuery({
+        queryKey: cacheKey(resource),
+        queryFn: (context) => loadAvailability(scope, resource, context),
+      });
       if (!mounted.current || current !== generation.current) return;
       setBase(result);
       setPeriodId(defaultPeriod(result.records));
@@ -233,6 +249,8 @@ export function StudioAvailabilityReader({
     lock.current = true;
     setBusy(true);
     setMutating(true);
+    // Whatever this write returns, the hours read before it are no longer current.
+    void queries.invalidateQueries({ queryKey: cacheKey(intent.resource), refetchType: "none" });
     try {
       for (; nextStep.current < intent.steps.length;) {
         if (!mounted.current) return;

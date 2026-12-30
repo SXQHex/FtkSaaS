@@ -178,9 +178,9 @@ export async function readClosureImpact(
   scope: StudioScope,
   resource: StudioResource,
   interval: Interval,
-  signal?: AbortSignal,
+  readContext?: AccountReadContext,
 ) {
-  const backend = await studioBackend(scope, signal);
+  const backend = await studioBackend(scope, undefined, readContext);
   const page = await backend.call(
     "management_state_get_v1",
     managementStateRequest(

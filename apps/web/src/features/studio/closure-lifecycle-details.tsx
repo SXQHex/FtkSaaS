@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { temporaryReadRetry } from "../../lib/backend";
 import { readClosureImpact } from "./closure";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -34,9 +35,9 @@ export function ClosureLifecycleDetails({
   const [action, setAction] = useState<"cancel" | LeaveDecision>();
   const impact = useQuery({
     queryKey: ["studio-closure-impact", scope, record.id, record.interval],
-    queryFn: ({ signal }) => readClosureImpact(scope, record.resource, record.interval, signal),
+    queryFn: (context) => readClosureImpact(scope, record.resource, record.interval, context),
     enabled: record.state === "active" || record.state === "pending",
-    retry: false,
+    ...temporaryReadRetry,
   });
   if (action)
     return (

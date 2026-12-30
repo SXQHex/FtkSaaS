@@ -48,7 +48,7 @@ import { NewInstructorPerson } from "./new-instructor-person";
 import { InstructorEnrollmentSheet } from "./instructor-enrollment-sheet";
 import type { JobRef } from "@ftksaas/api-contracts";
 import type { AccountView } from "@ftksaas/api-contracts";
-import { BackendError, temporaryReadRetry } from "../../lib/backend";
+import { BackendError, keepsReadContent, temporaryReadRetry } from "../../lib/backend";
 import { getSupabaseClient } from "../../lib/supabase";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
@@ -264,7 +264,7 @@ function StudioContent({
   );
   const workspace = useWorkspaceQuery(scope.accountId, scope.orgId, false);
   const canReadPlan =
-    !workspace.isError &&
+    keepsReadContent(workspace) &&
     workspace.data?.selected?.id === scope.orgId &&
     workspaceRoles(workspace.data, scope.centerId).includes("owner");
   const studioKey = ["studio", scope.accountId, scope.orgId, scope.centerId] as const;
@@ -286,8 +286,8 @@ function StudioContent({
       ),
     ...temporaryReadRetry,
   });
-  // Failed live reads do not render cached private lists as current authority.
-  const base = query.isError ? undefined : query.data;
+  // A temporary failure keeps the verified lists; a refusal hides them.
+  const base = keepsReadContent(query) ? query.data : undefined;
   // A tab's own list is read when that tab opens.
   const closuresKey = [...studioKey, "closures"] as const;
   const closures = useQuery({
@@ -385,8 +385,8 @@ function StudioContent({
     base &&
     studioSnapshot(
       base,
-      closures.isError ? undefined : closures.data,
-      agreements.isError ? undefined : agreements.data,
+      keepsReadContent(closures) ? closures.data : undefined,
+      keepsReadContent(agreements) ? agreements.data : undefined,
     );
   const week =
     snapshot?.setup.center.state === "known" ? snapshot.setup.center.value.week : undefined;
@@ -394,10 +394,14 @@ function StudioContent({
     ...scheduleRangeQuery(scope, week),
     enabled: Boolean(week),
   });
-  const weekly = week && schedule.isSuccess ? studioWeek(week, schedule.data.entries) : undefined;
+  const weekly =
+    week && keepsReadContent(schedule) && schedule.data
+      ? studioWeek(week, schedule.data.entries)
+      : undefined;
   const mapped = snapshot
     ? studioViewData(snapshot, t, localTimezone, observedInstructors, weekly)
     : empty;
+  const keptFailures = [query, schedule].filter((read) => read.isError && keepsReadContent(read));
   const routes: readonly unknown[] = Object.values(router.routesById);
   const data = {
     ...mapped,
@@ -457,8 +461,19 @@ function StudioContent({
           });
         }}
         interactionLocked={interactionLocked}
-        state={query.isError ? "error" : query.isPending ? "loading" : "ready"}
-        sectionState={sectionRead.isError ? "error" : sectionRead.isPending ? "loading" : "ready"}
+        state={base ? "ready" : query.isError ? "error" : "loading"}
+        sectionState={
+          keepsReadContent(sectionRead) ? "ready" : sectionRead.isError ? "error" : "loading"
+        }
+        canAdd={!query.isError}
+        onRefreshRetry={
+          keptFailures.length
+            ? () => {
+                for (const read of keptFailures) void read.refetch();
+              }
+            : undefined
+        }
+        sectionStale={sectionRead !== query && sectionRead.isError}
         onSectionRetry={() => {
           void sectionRead.refetch();
         }}

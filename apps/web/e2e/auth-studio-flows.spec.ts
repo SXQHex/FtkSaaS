@@ -220,6 +220,7 @@ test("Studio flow: a closure lists affected sessions and the events it does not 
   page,
 }) => {
   const state = await mockStudio(page);
+  state.native.timeZoneName = "America/New_York";
   await page.route("**/functions/v1/backend-v1/management_state_get_v1", (route) => {
     const payload: unknown = route.request().postDataJSON();
     if (
@@ -281,6 +282,8 @@ test("Studio flow: a closure lists affected sessions and the events it does not 
   await expect(confirm.getByText("4 kişi", { exact: true })).toBeHidden();
   await activate(confirm.getByRole("button", { name: "9 seans · 40 rezervasyon", exact: true }));
   await expect(confirm.getByText("4 kişi", { exact: true })).toBeVisible();
+  // The account's clock: 10:00 UTC is 06:00 in New York, 13:00 at the center.
+  await expect(confirm.getByText(/06:00/)).toBeVisible();
   await expect(confirm.getByText("6 kişi", { exact: true })).toBeVisible();
   await expect(confirm.getByText("2 seans daha", { exact: true })).toBeVisible();
   await expect(confirm.getByText(common.studio.closureEventsKept, { exact: true })).toBeVisible();

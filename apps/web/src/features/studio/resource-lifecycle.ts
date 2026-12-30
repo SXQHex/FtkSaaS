@@ -1,3 +1,4 @@
+import type { AccountReadContext } from "../../lib/scoped-backend";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { managementStateRequest } from "../../lib/management-state-request";
@@ -27,9 +28,9 @@ export interface ResourceLifecycleIntent {
 export async function readResourceLifecycle(
   scope: StudioScope,
   selection: ResourceLifecycleSelection,
-  signal?: AbortSignal,
+  readContext?: AccountReadContext,
 ): Promise<ResourceLifecycleBase> {
-  const backend = await studioBackend(scope, signal);
+  const backend = await studioBackend(scope, undefined, readContext);
   const selector =
     selection.kind === "rule"
       ? {

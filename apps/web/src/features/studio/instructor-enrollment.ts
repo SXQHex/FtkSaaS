@@ -1,3 +1,4 @@
+import type { AccountReadContext } from "../../lib/scoped-backend";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { BackendError } from "../../lib/backend";
@@ -78,9 +79,9 @@ export async function createInstructorPerson(intent: NewInstructorIntent) {
 export async function readInstructorEnrollment(
   scope: StudioScope,
   personId: string,
-  signal?: AbortSignal,
+  readContext?: AccountReadContext,
 ) {
-  const backend = await studioBackend(scope, signal);
+  const backend = await studioBackend(scope, undefined, readContext);
   const management = (selector: ManagementSelector) =>
     studioPages((cursor) =>
       backend.call(
@@ -89,7 +90,7 @@ export async function readInstructorEnrollment(
       ),
     );
   const [roles, links, invitations] = await Promise.all([
-    readStudioInstructors(scope, personId, undefined, signal),
+    readStudioInstructors(scope, personId, readContext),
     management({ operation: "account_link_remove_v1", key: { person_id: personId } }).catch(
       (error: unknown) => {
         // Discovery needs a role/relationship/invitation scope; a newly created
