@@ -277,7 +277,7 @@ export function ScheduleSessionSheet({
           rows={2}
           disabled={fieldsDisabled}
           onChange={(event) => set("reason", event.target.value)}
-          className="max-h-48 min-h-14 resize-y! rounded-md border-input! bg-transparent!"
+          className="max-h-48 min-h-14 resize-y!"
         />
       ))}
     </Field>
@@ -343,7 +343,7 @@ export function ScheduleSessionSheet({
             rows={2}
             disabled={fieldsDisabled}
             onChange={(event) => set("note", event.target.value)}
-            className="max-h-48 min-h-14 resize-y! rounded-md border-input! bg-transparent!"
+            className="max-h-48 min-h-14 resize-y!"
           />
         ))}
       </Field>
