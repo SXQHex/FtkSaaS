@@ -52,11 +52,10 @@ test('P14 native transactional email: opt-in, source freshness, leases, retry, d
    await worker(participantEmail,{email_phase:'finish',retryable:false});
    const titles=['Rezervasyon sonucu','Ders talebi sonucu','Ders iptali','Ders değişikliği','Yer teklifi sonucu','Tahsilat sonucu','İade sonucu','Erişim değişikliği','Ders hatırlatması','Etkinlik hatırlatması','Paket bitişi hatırlatması','Ödeme vadesi hatırlatması'];
    for(const title of titles){
-    const render=async language=>(await db.query('select private.notification_email_copy($1,$2) value',[language,title])).rows[0].value;
+    const render=async language=>(await db.query("select jsonb_build_object('language',t.language,'title',t.content->'title') value from private.content_templates c cross join lateral private.content_pick('platform',c.code,'email',array[$1,'tr']) t where c.scope_key='platform' and c.channel='email' and c.language='tr' and c.version=1 and c.code like 'notification.%' and c.content->>'title'=$2 limit 1",[language,title])).rows[0].value;
     const tr=await render('tr'),en=await render('en');assert.equal(tr.title,title);assert.equal(tr.language,'tr');assert.equal(en.language,'en');assert.notEqual(en.title,title);
     assert.deepEqual(await render('unsupported'),tr);assert.deepEqual(await render(null),tr);
    }
-   assert.equal((await db.query("select private.notification_email_copy('en','untrusted payload title') value")).rows[0].value,null);
   });
   await t.test('catalog user/auto/fallback languages work without browser; retry freezes template and payload',async()=>{
    const scope={org_id:org,scope:'organization'},before=await must(owner,'settings_get_v1',scope),userScope={scope:'user'};

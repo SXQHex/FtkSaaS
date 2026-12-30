@@ -621,7 +621,7 @@
         {
           "line": 1,
           "path": "apps/backend/tests/subscriber-number-acceptance.mjs",
-          "sha256": "acacec64c1ad9c3568f52286210a681ecbe2caf85c09125f64d73b7ace97d5e4"
+          "sha256": "765b9eaba5a14858d71f7af359b19e9275bfa5fe10fd7aa7945903b5e66b2d5c"
         },
         {
           "line": 2,
@@ -840,7 +840,7 @@
         {
           "line": 7,
           "path": "apps/backend/tests/transactional-email-acceptance.mjs",
-          "sha256": "86a01a3435b5c4ba763b49c2a93ce2167c0a061991a24ea3e55c0c20d3a2f275"
+          "sha256": "da0419752ae64f3f55b8a573aff77b33722a64997b8e8c7be69b1155cff1626a"
         },
         {
           "line": 8,
@@ -939,7 +939,7 @@
         {
           "line": 15,
           "path": "apps/backend/tests/starter-operations-acceptance.mjs",
-          "sha256": "f2d00d8eddf467710390cd690756099cb661994343f470f5e65872b61d175bf7",
+          "sha256": "e2dfdcdc2f5f9079e16a31ad86f2c16b230567763be4532269b44d8a4b8a01e4",
           "shared": [
             [
               1,
@@ -970,7 +970,7 @@
               "ranges": [
                 [
                   232,
-                  259
+                  266
                 ]
               ]
             },
@@ -978,8 +978,8 @@
               "id": "starter-operations-import-templates",
               "ranges": [
                 [
-                  260,
-                  276
+                  267,
+                  283
                 ]
               ]
             },
@@ -987,8 +987,8 @@
               "id": "starter-operations-report-access",
               "ranges": [
                 [
-                  277,
-                  294
+                  284,
+                  301
                 ]
               ]
             },
@@ -996,8 +996,8 @@
               "id": "starter-operations-inbox",
               "ranges": [
                 [
-                  295,
-                  321
+                  302,
+                  328
                 ]
               ]
             }
@@ -1021,7 +1021,7 @@
         {
           "line": 141,
           "path": "apps/backend/tests/p07-account-profile-merge-acceptance.mjs",
-          "sha256": "e356ccef1f5f695a403d4b67f1808695a70744d174afb1ecc4ee78f580b8218f"
+          "sha256": "2b4b100b10d088c2d1701c36fbc58a210765dceec72b0a19752ef32e87a6f09c"
         },
         {
           "line": 142,
@@ -1157,7 +1157,7 @@
         {
           "line": 160,
           "path": "apps/backend/tests/reminder-scheduling-acceptance.mjs",
-          "sha256": "51d3a84ca9410d68a1a5ceb8bc705bb11c474dfdf9a1c4f5f7ab5377bede9757"
+          "sha256": "b299b96f67b621f36c94bb3c69d0a866339b4c5c3be143abb0570bfb216a0d39"
         },
         {
           "line": 161,

@@ -155,10 +155,7 @@
         "apps/backend/scripts/native-runtime-diagnostics.mjs",
         "apps/backend/scripts/optimize-standalone-validators.mjs",
         "apps/backend/scripts/paths.mjs",
-        "apps/backend/scripts/probe-db.mjs",
-        "apps/backend/scripts/remote-backend-verify.sql",
         "apps/backend/scripts/render_catalogs.py",
-        "apps/backend/scripts/run-sql.mjs",
         "apps/backend/scripts/start-dev.mjs",
         "apps/backend/scripts/test-clean.mjs",
         "apps/backend/scripts/update-docs.mjs",
@@ -381,8 +378,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "0b39c9e0fdd52720af780054535e11d0b0280f333be9afc3ee9c48161835eba6",
-        "reason": "PR #755: eski Stüdyo sayfasının kaldırılmasıyla değişen, kullanıcının onayladığı beş frontend beklentisi floor-exceptions.json içine eklendi. WF00 kuralları ve rehberi incelendi, davranış değişmedi."
+        "fingerprint": "f961149124f04a5b13335eb7ea1c272ede9b108dcedc65942f8717d46e7b9822",
+        "reason": "Çağrılmayan SQL fonksiyonları silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
       }
     },
     {
@@ -483,8 +480,8 @@
         "account_signup_check_v1"
       ],
       "review": {
-        "fingerprint": "656b8eb9945a3b240f3925fa12b19e58d26fd17611abfc232fde1ba3bc99f1ad",
-        "reason": "Kayıt ve oturum konumu geçitleri gövde sınırını ortak yardımcıdan okur; 64 KiB sınırı ve hata yanıtları aynı kaldı."
+        "fingerprint": "5320ec2fc667179a1b45974bbf60f9fa0c7d8522e4dd0196a08850f988ac1baf",
+        "reason": "Hiçbir işlemin, işçinin veya betiğin çağırmadığı fonksiyonlar silindi; testler ürünün kullandığı fonksiyonlara çevrildi. Akış davranışı değişmedi."
       }
     },
     {
@@ -964,8 +961,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "54894037ebc45ac9f213ace49bec2940105fd2ccc1472c0a930f7fe52bcc4888",
-        "reason": "PR 753 test tarihi düzeltmesi incelendi: satış bitişi sabit 2027-01-01 yerine bugünden hesaplanır. Assertion, API sözleşmesi ve akış davranışı değişmedi."
+        "fingerprint": "50e785f50cff46d4d10661a911aa4000f382d6cc4009b26edd5e9a295a9def5a",
+        "reason": "Hiçbir işlemin, işçinin veya betiğin çağırmadığı fonksiyonlar silindi; testler ürünün kullandığı fonksiyonlara çevrildi. Akış davranışı değişmedi."
       }
     },
     {
@@ -1090,7 +1087,8 @@
         "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
         "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql",
         "apps/backend/supabase/migrations/20261229000000_scope_preview_dependencies.sql",
-        "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql"
+        "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql",
+        "apps/backend/supabase/migrations/20261230020000_drop_unused_functions.sql"
       ],
       "operations": [
         "products_list_v1",
@@ -1122,8 +1120,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "c8aeedbff8628b007245ec91ad509bff6c2393b14ae501c25c31152bec0e6344",
-        "reason": "PR 753 test tarihi düzeltmesi incelendi: satış bitişi sabit 2027-01-01 yerine bugünden hesaplanır. Assertion, API sözleşmesi ve akış davranışı değişmedi."
+        "fingerprint": "799755f677cc381053f4ae0b73c6cbbb2eb5c675ce2c2e024abcf721f55e6b8d",
+        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
       }
     },
     {
@@ -1455,8 +1453,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "2a56342603ceb6e3361976106654d0498718892ca3bacc1697015d88851f8bc2",
-        "reason": "PR 753 test tarihi düzeltmesi incelendi: satış bitişi sabit 2027-01-01 yerine bugünden hesaplanır. Assertion, API sözleşmesi ve akış davranışı değişmedi."
+        "fingerprint": "7d4213015e65fa3befeb3748045fca66bcd1cefb77ac8fad4bc5c6a087c4f670",
+        "reason": "Hiçbir işlemin, işçinin veya betiğin çağırmadığı fonksiyonlar silindi; testler ürünün kullandığı fonksiyonlara çevrildi. Akış davranışı değişmedi."
       }
     },
     {
@@ -1673,7 +1671,8 @@
         "apps/backend/supabase/migrations/20261201000930_compress_new_report_and_media_payloads.sql",
         "apps/backend/supabase/migrations/20261201001158_seek_receipts_by_operation_identity.sql",
         "apps/backend/supabase/migrations/20261201105640_share_finance_read_calculations.sql",
-        "apps/backend/supabase/migrations/20261221001350_report_details_and_export_tracking.sql"
+        "apps/backend/supabase/migrations/20261221001350_report_details_and_export_tracking.sql",
+        "apps/backend/supabase/migrations/20261230020000_drop_unused_functions.sql"
       ],
       "operations": [
         "report_get_v1",
@@ -1687,8 +1686,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "8194cbf7bd7c7a6f4e0fd04df3a59b2d7471bc2978c4d1a32ceaf7eeda731a5e",
-        "reason": "Bağlı Stüdyo kabul testine yalnız ileri tarihli platform faturası reddi eklendi; akış davranışı ve anlatımı değişmedi."
+        "fingerprint": "c030a45a24d7d668b844efbeb98202e3ab5a8a6061278f281b3078cdad53043a",
+        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
       }
     },
     {
@@ -1793,8 +1792,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "17b84177ef3a0ae89eba2196656af03e1041cea050cc10bb65cc5eb4db5e3ddb",
-        "reason": "E-posta kuyruğunun tek çağrıda boşalması, süresi dolan önizleme kopyası ve işlem sonucunun temizliği, geç incelenen SaaS ödemesinin kabulü kaynak ve rehberle karşılaştırıldı."
+        "fingerprint": "6a89290c3eb834bb3c693c0b5825f322d390167f551e3b008fc7a5347fe97213",
+        "reason": "Hiçbir işlemin, işçinin veya betiğin çağırmadığı fonksiyonlar silindi; testler ürünün kullandığı fonksiyonlara çevrildi. Akış davranışı değişmedi."
       }
     },
     {
@@ -1927,7 +1926,8 @@
         "apps/backend/supabase/migrations/20261201000930_compress_new_report_and_media_payloads.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261226123558_studio_session_defaults.sql",
-        "apps/backend/supabase/migrations/20261230010000_worker_discovery_and_billing_day.sql"
+        "apps/backend/supabase/migrations/20261230010000_worker_discovery_and_billing_day.sql",
+        "apps/backend/supabase/migrations/20261230020000_drop_unused_functions.sql"
       ],
       "operations": [
         "notification_preferences_set_v1",
@@ -1942,8 +1942,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "9b64f39ce2825fd84e6f323fe6a9a66c3ed2cc26c6365ecf75a7e5bc755c2784",
-        "reason": "Yeni fatura günü fonksiyonlarına ödeme yolunun kullandığı servis yetkisi eklendi; rehber metniyle karşılaştırıldı."
+        "fingerprint": "95c24a2db50f67030a2fe5eecff32df8c4c135fcf2be3ea130d030aac885eac0",
+        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
       }
     },
     {
@@ -2031,8 +2031,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "5cb2d655274000e833da7ce8461aa73db2ee44b7e7c64f871fe2703e6b48f146",
-        "reason": "Yeni fatura günü fonksiyonlarına ödeme yolunun kullandığı servis yetkisi eklendi; rehber metniyle karşılaştırıldı."
+        "fingerprint": "4bc02e24e52a4f199b95540789adf75368d1718e083567e5f269239fee1cdcdb",
+        "reason": "Hiçbir işlemin, işçinin veya betiğin çağırmadığı fonksiyonlar silindi; testler ürünün kullandığı fonksiyonlara çevrildi. Akış davranışı değişmedi."
       }
     },
     {
@@ -2190,7 +2190,8 @@
         "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql",
         "apps/backend/supabase/migrations/20261229000100_collection_allocation.sql",
         "apps/backend/supabase/migrations/20261229040000_event_leave_conflicts.sql",
-        "apps/backend/supabase/migrations/20261229050000_event_closed_room.sql"
+        "apps/backend/supabase/migrations/20261229050000_event_closed_room.sql",
+        "apps/backend/supabase/migrations/20261230020000_drop_unused_functions.sql"
       ],
       "operations": [
         "event_save_v1",
@@ -2213,8 +2214,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "bbcd663fa0cbaf34e745d1fab70e1162f6601439a8e48201b325d391b37d3b24",
-        "reason": "PR 753 test tarihi düzeltmesi incelendi: satış bitişi sabit 2027-01-01 yerine bugünden hesaplanır. Assertion, API sözleşmesi ve akış davranışı değişmedi."
+        "fingerprint": "2709ebc3c232432250992fbeb63c4cd28a29f658214cab4895287998387c541d",
+        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
       }
     },
     {
@@ -2482,7 +2483,8 @@
         "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql",
         "apps/backend/supabase/migrations/20261229020000_document_publication_history_and_invoice_date.sql",
         "apps/backend/supabase/migrations/20261229210000_email_backlog_expired_copies_late_payment.sql",
-        "apps/backend/supabase/migrations/20261230010000_worker_discovery_and_billing_day.sql"
+        "apps/backend/supabase/migrations/20261230010000_worker_discovery_and_billing_day.sql",
+        "apps/backend/supabase/migrations/20261230020000_drop_unused_functions.sql"
       ],
       "operations": [
         "account_delete_preview_v1",
@@ -2510,8 +2512,8 @@
         "platform_plan_sale_set_v1"
       ],
       "review": {
-        "fingerprint": "68ece1d8776aa90808975716e56eba3092d0204aec4b0d5c66b5f0aad9b26b04",
-        "reason": "PR 753 test tarihi düzeltmesi incelendi: satış bitişi sabit 2027-01-01 yerine bugünden hesaplanır. Assertion, API sözleşmesi ve akış davranışı değişmedi."
+        "fingerprint": "3166294cd22ff8e4a994c76ecc2029856f6f085d6d8e75e99661fd9dffcadb9a",
+        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
       }
     },
     {
@@ -2593,7 +2595,8 @@
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261202062637_waitlist_management_outcomes.sql",
         "apps/backend/supabase/migrations/20261226123558_studio_session_defaults.sql",
-        "apps/backend/supabase/migrations/20261226124343_studio_availability.sql"
+        "apps/backend/supabase/migrations/20261226124343_studio_availability.sql",
+        "apps/backend/supabase/migrations/20261230020000_drop_unused_functions.sql"
       ],
       "operations": [
         "waitlist_join_v1",
@@ -2602,8 +2605,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "615c6a10e5a5b25854d56eb1d04ba281f588bb1c53ed1d1f60d075ba8758cb87",
-        "reason": "Tatil iptalinde bekleme listesi ve teklif geçişleri aynı. Bildirim kimlikleri alıcı başına ayrılır."
+        "fingerprint": "f13d69e967eea78c7160dc4a855e20c96195a562a3cdccd97f0cc0d2ef708916",
+        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
       }
     },
     {
@@ -2799,7 +2802,8 @@
         "apps/backend/supabase/migrations/20261229030000_drop_unused_functions.sql",
         "apps/backend/scripts/sql-functions.mjs",
         "apps/backend/supabase/migrations/20261229210000_email_backlog_expired_copies_late_payment.sql",
-        "apps/backend/supabase/migrations/20261230010000_worker_discovery_and_billing_day.sql"
+        "apps/backend/supabase/migrations/20261230010000_worker_discovery_and_billing_day.sql",
+        "apps/backend/supabase/migrations/20261230020000_drop_unused_functions.sql"
       ],
       "operations": [
         "seat_offer_issue_v1",
@@ -2814,8 +2818,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "8949cd24609f8433bb669e476a327a746da9ad379aafc3f538b3f0ed2606277b",
-        "reason": "Yeni fatura günü fonksiyonlarına ödeme yolunun kullandığı servis yetkisi eklendi; rehber metniyle karşılaştırıldı."
+        "fingerprint": "79e0ed31c3f2708dfb93e3f3193f4572b191821c9d1f3cd3faab4ad873f0b16c",
+        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
       }
     }
   ]
