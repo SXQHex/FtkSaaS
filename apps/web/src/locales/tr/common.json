@@ -660,7 +660,7 @@
     "classWeeklySessions_other": "Haftada {{count}} seans planlı.",
     "roomWeeklySessions_one": "Haftada {{count}} seans burada.",
     "roomWeeklySessions_other": "Haftada {{count}} seans burada.",
-    "closureImpactUnavailable": "Seansları iptal etmek için önce etkiyi hesapla.",
+    "closureImpactUnavailable": "Kaydetmeden önce etkinin okunması gerekiyor. Etki satırından yeniden dene.",
     "closureImpactStale": "Etkilenen seanslar değişti. Güncel etkiyi inceleyip tekrar kaydet.",
     "closuresDescription": "Seanslar bu aralıkta açılamaz.",
     "addClosure": "Tatil ekle",

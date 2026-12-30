@@ -226,9 +226,22 @@ describe("closure calendar/instant boundaries", () => {
     startOffset: "",
     endOffset: "",
   };
+  const impact = {
+    sessions: [],
+    total: 0,
+    reservations: 0,
+    pending_offers: 0,
+    center_version: 9,
+    proof: "fixture-impact",
+  };
+  it("saves only after the impact was read, also when sessions stay", async () => {
+    await expect(
+      closureIntent(closureContext("Europe/Istanbul"), { ...draft, sessionAction: "keep" }),
+    ).rejects.toThrow("CLOSURE_IMPACT_UNAVAILABLE");
+  });
   it("uses calendar days across a 23-hour DST day, with a local Temporal fallback", async () => {
     vi.stubGlobal("Temporal", undefined);
-    const intent = await closureIntent(closureContext("America/New_York"), draft);
+    const intent = await closureIntent(closureContext("America/New_York"), draft, impact);
     expect(intent.version).toBe(9);
     expect(intent.interval).toEqual({
       starts_at: "2025-03-09T05:00:00Z",
@@ -248,8 +261,8 @@ describe("closure calendar/instant boundaries", () => {
     const context = closureContext("America/Havana");
     const value = { ...draft, from: "2020-11-01", to: "2020-11-01" };
     await expect(closureIntent(context, value)).rejects.toBeInstanceOf(ClosureTimeError);
-    const earlier = await closureIntent(context, { ...value, startOffset: "-04:00" });
-    const later = await closureIntent(context, { ...value, startOffset: "-05:00" });
+    const earlier = await closureIntent(context, { ...value, startOffset: "-04:00" }, impact);
+    const later = await closureIntent(context, { ...value, startOffset: "-05:00" }, impact);
     expect(earlier.interval.starts_at).toBe("2020-11-01T04:00:00Z");
     expect(later.interval.starts_at).toBe("2020-11-01T05:00:00Z");
     expect(earlier.interval.ends_at).toBe(later.interval.ends_at);

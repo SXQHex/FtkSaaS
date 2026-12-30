@@ -8056,7 +8056,7 @@ export default interface Resources {
       "closureEventsKept": "Etkinlikler iptal edilmez. Görevliyi ya da salonu Etkinlikler sayfasından değiştir.",
       "closureImpactStale": "Etkilenen seanslar değişti. Güncel etkiyi inceleyip tekrar kaydet.",
       "closureImpactSummary": "{{sessions}} seans · {{reservations}} rezervasyon",
-      "closureImpactUnavailable": "Seansları iptal etmek için önce etkiyi hesapla.",
+      "closureImpactUnavailable": "Kaydetmeden önce etkinin okunması gerekiyor. Etki satırından yeniden dene.",
       "closureInvalid": "Hedefi, başlangıç ve bitiş günlerini ve gerekçeyi kontrol et.",
       "closureRejected": "Tatil kaydedilemedi. Güncel durumu yükleyip yeniden hazırla; mevcut seanslar değiştirilmedi.",
       "closureSavedUnread": "Tatil kaydedildi; son okuma tamamlanamadı. Tekrar kaydetmeden yalnız güncel durumu oku.",

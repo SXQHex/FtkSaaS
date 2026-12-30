@@ -140,19 +140,18 @@ export async function closureIntent(
   const period = await closurePeriod(context, draft);
   const reason = z.string().trim().min(1).parse(draft.reason);
   const sessionAction = draft.sessionAction ?? "keep";
-  if (sessionAction === "cancel" && !impact?.proof) throw new Error("CLOSURE_IMPACT_UNAVAILABLE");
+  if (!impact?.proof) throw new Error("CLOSURE_IMPACT_UNAVAILABLE");
   return {
     ...period,
     scope: { ...context.scope },
     key: uuidv7(),
-    version: impact?.center_version ?? context.center.version,
+    version: impact.center_version,
     reason,
     sessionAction,
-    ...(sessionAction === "cancel" &&
-      impact && {
-        impactProof: impact.proof,
-        notifyMembers: draft.notifyMembers,
-      }),
+    ...(sessionAction === "cancel" && {
+      impactProof: impact.proof,
+      notifyMembers: draft.notifyMembers,
+    }),
   };
 }
 export async function saveClosure(intent: ClosureIntent) {
