@@ -38,7 +38,7 @@ function metaConfiguration(configuration,client){
 }
 export function createMetaWebhookHandler(configuration,dependencies={}){return metaWebhook(configuration,dependencies,false);}
 export function createMetaQueuedWebhookHandler(configuration,dependencies={}){return metaWebhook(configuration,dependencies,true);}
-function metaWebhook(configuration,{client,fetchImpl=fetch,bodyTimeoutMs=10000}={},queued){
+function metaWebhook(configuration,{client,fetchImpl=fetch,bodyTimeoutMs=10000,recordUnconfiguredForm}={},queued){
  if(!Number.isInteger(bodyTimeoutMs)||bodyTimeoutMs<1||bodyTimeoutMs>10000)throw Error('PROVIDER_CONFIG');
  const {config,routes}=metaConfiguration(configuration,client);
  return async request=>{
@@ -49,16 +49,22 @@ function metaWebhook(configuration,{client,fetchImpl=fetch,bodyTimeoutMs=10000}=
   let raw,notifications;try{raw=await rawBody(request,1048576,bodyTimeoutMs);}catch(error){return bodyFailure(error);}
   try{notifications=parseMetaLeadNotifications(raw,request.headers.get('x-hub-signature-256'),config.app_secret);}catch(error){return reply(error.message==='PROVIDER_AUTH'?403:400,'Request rejected');}
   try{
-   if(queued){
-    for(const event of notifications)if(!routes.has(event.external_page_id+':'+event.external_form_id))throw Error('PROVIDER_ADMISSION');
-    await enqueueMetaNotifications(client,notifications);return reply(200);
-   }
+   // Meta reports every form of a Page and unsubscribes a Page that keeps failing, so a form without a route must not refuse the others.
+   const known=[],unconfigured=new Map();
    for(const event of notifications){
-    const route=routes.get(event.external_page_id+':'+event.external_form_id);if(!route)throw Error('PROVIDER_ADMISSION');
+    const key=event.external_page_id+':'+event.external_form_id;
+    if(routes.has(key))known.push(event);
+    else unconfigured.set(key,{page_id:event.external_page_id,form_id:event.external_form_id,leads:(unconfigured.get(key)?.leads??0)+1});
+   }
+   if(queued){if(known.length)await enqueueMetaNotifications(client,known);}
+   else for(const event of known){
+    const route=routes.get(event.external_page_id+':'+event.external_form_id);
     await authorizeProviderRoute(client,'meta',event.external_form_id,event.external_page_id);
     const lead=await readMetaLead(event,{page_id:route.page_id,form_id:route.form_id,api_version:route.api_version,access_token:route.access_token,app_secret:config.app_secret},{fetchImpl});
     await submitProviderApplication(client,route.mapper.map(lead));
    }
+   // A skipped lead is acknowledged only after it is recorded; without a recorder Meta keeps retrying.
+   for(const form of unconfigured.values()){if(!recordUnconfiguredForm)throw Error('PROVIDER_ADMISSION');recordUnconfiguredForm(form);}
    return reply(200);
   }catch{return reply(503,'Delivery not committed');}
  };

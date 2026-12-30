@@ -31,6 +31,12 @@ test('P11 CRM contact outcomes keep stale-version and live staff-grant checks',{
  const view=(await managed('crm_activity_save_v1',{lead_id:lead,activity_id:activity.primary_id})).items[0];
  const outcome={lead_id:lead,activity_id:activity.primary_id,expected_version:view.versions[0].version,kind:'outcome',outcome:'interested',note:'Synthetic completed callback'};
  await api('crm_activity_save_v1',outcome,key(),staff);await denied('crm_activity_save_v1',outcome,'VERSION_CONFLICT',key(),staff);
+ // Correcting the note of a completed contact is not a new contact; completing a reopened follow-up is.
+ const kept=async()=>(await db.query("select a.completed_at='2026-01-02T10:00:00Z' completed,l.last_meaningful_contact_at='2026-01-02T10:00:00Z' contact from core.crm_activities a join core.leads l on l.id=a.lead_id where a.id=$1",[activity.primary_id])).rows[0];
+ await db.query("update core.crm_activities set completed_at='2026-01-02T10:00:00Z' where id=$1",[activity.primary_id]);await db.query("update core.leads set last_meaningful_contact_at='2026-01-02T10:00:00Z' where id=$1",[lead]);
+ const save=async body=>api('crm_activity_save_v1',{lead_id:lead,activity_id:activity.primary_id,expected_version:(await managed('crm_activity_save_v1',{lead_id:lead,activity_id:activity.primary_id})).items[0].versions[0].version,...body},key(),staff);
+ await save({kind:'outcome',outcome:'interested',note:'Synthetic corrected note'});assert.deepEqual(await kept(),{completed:true,contact:true});
+ await save({kind:'followup',due_at:new Date().toISOString()});await save({kind:'outcome',outcome:'interested'});assert.deepEqual(await kept(),{completed:false,contact:false});
  await grant(false,'person.activate');
  await denied('lead_convert_v1',{lead_id:lead},'FORBIDDEN',key(),staff);
 });

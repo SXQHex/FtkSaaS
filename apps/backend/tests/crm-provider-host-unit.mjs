@@ -39,6 +39,13 @@ test('scheduler starts once, waits for each run, and stops its timer',async t=>{
  await host.stop();t.mock.timers.tick(HOST_LIMITS.interval_ms*2);await new Promise(r=>setImmediate(r));assert.equal(claims,1);
 });
 
+test('host acknowledges a form it does not serve and logs only its page, form and lead count',async()=>{
+ const {createHmac}=await import('node:crypto');const logs=[],host=createProviderHost({...config,meta},{client:{query:async()=>{throw Error('Unexpected queue call');}},emit:e=>logs.push(e)});
+ const body=JSON.stringify({object:'page',entry:[{id:'100',changes:[{field:'leadgen',value:{page_id:'100',form_id:'999',leadgen_id:'300'}}]}]}),signature=createHmac('sha256',meta.app_secret).update(body).digest('hex');
+ const response=await host.handle(request('/webhooks/meta',{method:'POST',headers:{'content-type':'application/json','x-hub-signature-256':'sha256='+signature},body}));assert.equal(response.status,200);
+ const {request_id,...event}=logs.find(e=>e.event==='crm_unconfigured_form');assert.equal(request_id,response.headers.get('x-request-id'));assert.deepEqual(event,{event:'crm_unconfigured_form',entry_point:'http',page_id:'100',form_id:'999',leads:1});await host.stop();
+});
+
 test('real Node listener forwards the signed raw stream to durable ingress',async t=>{
  const {startProviderServer}=await import('../transports/crm-provider-host.mjs'),{once}=await import('node:events'),{createHmac}=await import('node:crypto');let queries=0;
  const host=createProviderHost({...config,meta},{client:{query:async(sql,args)=>{queries++;assert.match(sql,/crm_meta_enqueue/);assert.equal(JSON.parse(args[0])[0].external_lead_id,'300');return {rows:[{result:{accepted:1}}]};}},emit:()=>undefined}),server=startProviderServer(host,{port:0});

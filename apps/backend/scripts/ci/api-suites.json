@@ -656,7 +656,7 @@
         {
           "line": 408,
           "path": "apps/backend/tests/crm-lifecycle-authority-acceptance.mjs",
-          "sha256": "14e926653ed5f76e6b2a1f49c7dac167cbfb7c81832ec3a932c7b0d8076af01a"
+          "sha256": "88c10f62e66d2de627e2a9a215dc8ecc011c38fce781f8df89067602420dac79"
         },
         {
           "line": 409,
@@ -929,7 +929,7 @@
         {
           "line": 13,
           "path": "apps/backend/tests/p05-acceptance.mjs",
-          "sha256": "ca57d7882f0be579b7285666eb4117d36552d14b55a3149b02756bb6c3b72722"
+          "sha256": "e06b8b750ad7705c8a6f99824e3d7038be0d4db7e17f0f1fed739fcd176eeb2a"
         },
         {
           "line": 14,

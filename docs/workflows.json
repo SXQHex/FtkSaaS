@@ -378,8 +378,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "b354b749e6e34f5a501b65b57522b50360556147e516ccbd28605d53789caa17",
-        "reason": "Davet testine e-posta deneme sınırı, finans testine saat payı eklendi; rehberdeki üç denemelik iş sınırı rapor ve içe aktarma işine aittir ve değişmedi."
+        "fingerprint": "ca344eeff4ed8729e569d4823cac7285001fa171adc4cb0a2b949f3b13f852c0",
+        "reason": "Bozuk ve boş JSON gövdesinin 400 VALIDATION_FAILED cevabı kaynak, paket testi ve hata bölümüyle karşılaştırıldı."
       }
     },
     {
@@ -1582,8 +1582,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "48dbcc5e94330d1f1481ad3cf12d9a3790bddd45201ec80cabd21a1c6b2bbfc6",
-        "reason": "Public başvuru ve takvim geçitleri gövde sınırını ortak yardımcıdan okur; sınırlar, imza ve hata yanıtları aynı kaldı."
+        "fingerprint": "b3ef2bc1e12967f801dd495d3299e1df63a1977a2910ed8e2946f74cfa491b3e",
+        "reason": "Yapılandırılmamış Meta formunun günlüğe yazılıp atlanması ve kayıt yokken 503 kalması kaynak, host testi ve sağlayıcı anlatımıyla karşılaştırıldı."
       }
     },
     {
@@ -1793,8 +1793,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "e1a94df5e2521fb685713f312e336ae80426218d2021f3dc77c73ea2fb050d8e",
-        "reason": "İşlemsel e-posta testine on deneme senaryosu eklendi; inbox ve e-posta tercihi anlatımı değişmedi."
+        "fingerprint": "84f7da5cbfde42a8fde7e31af5513b568c530f3c9ab9f633f70a8d0c511dffe8",
+        "reason": "P05 testine tamamlanmış kişi takibinin zaman denetimi eklendi; belge ve gelen kutusu davranışı ile anlatımı değişmedi."
       }
     },
     {
@@ -2297,7 +2297,8 @@
         "apps/backend/supabase/migrations/20261130203048_index_people_and_crm_search_predicates.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261224091000_staff_crm_center_scope.sql",
-        "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql"
+        "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql",
+        "apps/backend/supabase/migrations/20261230120000_crm_completed_contact_time.sql"
       ],
       "operations": [
         "leads_list_v1",
@@ -2312,8 +2313,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "0080c64f4145f5c4f61c8bea34e711dd510af9fe3e1c784a6014282760dee391",
-        "reason": "Bağlı kabul testlerine belge yayın kapsamı ve ileri tarihli fatura senaryoları eklendi; segment, otomasyon ve başvuru davranışı değişmedi."
+        "fingerprint": "d3f5c83a16410fefaad3fcdd173ea1b243d5f9ace5c25bfb8ee2f5f46e429361",
+        "reason": "Tamamlanmış görüşme düzeltilince tamamlanma ve son temas zamanının korunması kaynak, test ve faaliyet anlatımıyla karşılaştırıldı."
       }
     },
     {
@@ -2514,8 +2515,8 @@
         "platform_plan_sale_set_v1"
       ],
       "review": {
-        "fingerprint": "3166294cd22ff8e4a994c76ecc2029856f6f085d6d8e75e99661fd9dffcadb9a",
-        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
+        "fingerprint": "9b09e35006d28fa252ad8813fa6c49046e1ae880b2767a35a101bfc5f93f3208",
+        "reason": "Ortak handler bozuk JSON gövdesini doğrulama hatası sayar; platform ve silme akışlarının sırası ve anlatımı değişmedi."
       }
     },
     {
@@ -2822,8 +2823,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "69a5ddc71a8a8cc80a0a603c8a355c6171487c8213d11b7c87f51a886caa07d9",
-        "reason": "Davet ve işlemsel e-postanın on denemesi, artan beklemesi ve 401/403 davranışı kaynak, test ve rehberle karşılaştırıldı."
+        "fingerprint": "5f0e058349e0d93dba920f52505a2e4bf65c0e1e2426bb7e9e6b99ccab231a57",
+        "reason": "İmzalı tick bozuk JSON gövdesinde 400 döner; imza, tek kullanım ve işçi anlatımı ile P05 davranışı değişmedi."
       }
     }
   ]

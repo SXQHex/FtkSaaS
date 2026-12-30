@@ -15,7 +15,7 @@ export async function openWorkerTick(req:Request,env:Env,now:number,purpose=''){
  const serviceKey=env('SUPABASE_SERVICE_ROLE_KEY'),base=env('SUPABASE_URL'),signingKey=env('FTK_INVITATION_TICK_SECRET');
  if(!serviceKey||!base||!signingKey||!/^[a-f0-9]{64}$/.test(signingKey))return reply(503,{error:'SERVICE_UNAVAILABLE'});
  const raw=await req.text();if(raw.length>256)return reply(400,{error:'VALIDATION_FAILED'});
- const request=parseJson(raw);
+ let request:unknown;try{request=parseJson(raw);}catch{return reply(400,{error:'VALIDATION_FAILED'});}
  if(!isRecord(request)||Object.keys(request).length!==1||typeof request.request_id!=='string'||!uuid.test(request.request_id))return reply(400,{error:'VALIDATION_FAILED'});
  const at=req.headers.get('x-ftk-worker-time')??'',provided=req.headers.get('x-ftk-worker-signature')??'';
  if(!/^\d{10}$/.test(at)||Math.abs(now/1000-Number(at))>30||!/^[a-f0-9]{64}$/.test(provided))return reply(403,{error:'FORBIDDEN'});

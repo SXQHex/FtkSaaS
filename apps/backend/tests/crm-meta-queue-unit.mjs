@@ -22,6 +22,18 @@ test('durable Meta receiver rejects bad signature, unknown route, queue failure 
  const invalid=webhook.createMetaQueuedWebhookHandler(config,{client:{query:async()=>({rows:[{result:{accepted:0}}]})}});assert.equal((await invalid(request())).status,503);
 });
 
+test('a form without a route is recorded and skipped while the configured form is queued',async()=>{
+ const change=(form_id,leadgen_id)=>({field:'leadgen',value:{page_id:'100',form_id,leadgen_id}});
+ const send=(changes,options)=>{const body=JSON.stringify({object:'page',entry:[{id:'100',changes}]}),signature=createHmac('sha256',config.app_secret).update(body).digest('hex');
+  return webhook.createMetaQueuedWebhookHandler(config,options)(new Request('https://example.invalid/meta',{method:'POST',headers:{'content-type':'application/json','x-hub-signature-256':'sha256='+signature},body}));};
+ const queued=[],recorded=[],client={query:async(sql,args)=>{const events=JSON.parse(args[0]);queued.push(...events.map(e=>e.external_lead_id));return {rows:[{result:{accepted:events.length}}]};}};
+ const mixed=[change('999','400'),change('200','300'),change('999','401')],recordUnconfiguredForm=form=>recorded.push(form);
+ assert.equal((await send(mixed,{client,recordUnconfiguredForm})).status,200);assert.deepEqual(queued,['300']);assert.deepEqual(recorded,[{page_id:'100',form_id:'999',leads:2}]);
+ assert.equal((await send([change('999','400')],{client,recordUnconfiguredForm})).status,200);assert.deepEqual(queued,['300']);assert.equal(recorded.length,2);
+ assert.equal((await send(mixed,{client,recordUnconfiguredForm:()=>{throw Error('Synthetic log failure');}})).status,503);
+ assert.equal((await send(mixed,{client:{query:async()=>{throw Error('Synthetic queue failure');}},recordUnconfiguredForm})).status,503);assert.equal(recorded.length,2);
+});
+
 test('one worker invocation processes only its claimed notification and completes under the same lease',async()=>{
  let completed=0,fetches=0;const claim={id,lease_token:id,notification:event};
  const worker=webhook.createMetaQueueWorker({...config,lease_seconds:60,retry_seconds:30},{client:{query:async(sql,args)=>{

@@ -1,5 +1,9 @@
 # Güncel kaynak ve kabul
 
+## Son temas tarihi, bozuk JSON ve yapılandırılmamış Meta formu
+
+`20261230120000_crm_completed_contact_time` tamamlanmış görüşme düzeltilince ilk tamamlanma ve son temas zamanını korur ([WF16](../../../docs/workflows.md#wf16)). Daha önce kaymış tarihler düzeltilmez; özgün zaman satırda kalmamıştır. Bozuk JSON gövdesi 503 yerine `VALIDATION_FAILED` döner ([WF00](../../../docs/workflows.md#wf00)). Meta host’u yapılandırılmamış formu günlüğe yazıp atlar ([kurulum](remote-backend-setup.md)); canlı Meta teslimi doğrulanmadı. Tablo ve sözleşme alanı değişmez. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
+
 ## E-posta yeniden denemesi ve saat payı
 
 `20261230090000_email_retry_budget_and_clock_tolerance` davet ve işlemsel e-postanın deneme sınırını ona çıkarır; sağlayıcının 401/403 cevabı artık işi kapatmaz ([WF20](../../../docs/workflows.md#wf20)). Tahsilat düzeltmesi, eğitmen ödemesi ve merkezler arası ödeme de beş dakikalık saat payını kabul eder. Önceden `failed` olmuş e-posta yeniden gönderilmez. Tablo ve sözleşme alanı değişmez. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.

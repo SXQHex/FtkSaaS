@@ -41,7 +41,7 @@ export function createProviderHost(configuration,{client,clientFactory=()=>clien
    else if((route==='meta'&&!config.meta)||(route==='google'&&!config.google))response=json({message:'Provider unconfigured'},503);
    else if(inflight>=HOST_LIMITS.max_inflight)response=json({message:'Unavailable'},503);
    else{
-    inflight++;admitted=true;native=clientFactory();const run=()=>route==='ops'?status(native).then(json):route==='meta'?createMetaQueuedWebhookHandler(config.meta,{client:native,bodyTimeoutMs:HOST_LIMITS.body_ms})(request):createGoogleWebhookHandler(config.google,{client:native,bodyTimeoutMs:HOST_LIMITS.body_ms})(request);
+    inflight++;admitted=true;native=clientFactory();const run=()=>route==='ops'?status(native).then(json):route==='meta'?createMetaQueuedWebhookHandler(config.meta,{client:native,bodyTimeoutMs:HOST_LIMITS.body_ms,recordUnconfiguredForm:form=>emit({event:'crm_unconfigured_form',entry_point:'http',request_id:requestId,...form})})(request):createGoogleWebhookHandler(config.google,{client:native,bodyTimeoutMs:HOST_LIMITS.body_ms})(request);
     response=await bounded(run,HOST_LIMITS.http_ms,()=>native?.abort?.());
    }
   }catch{response=json({message:'Unavailable'},503);}
