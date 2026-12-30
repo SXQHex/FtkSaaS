@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `9782d66b648644c7e9b5e0fc3d28baa52980e8b5ca19e954091cc2dd41c20363`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `80e798b5dc6e4c88e7c509cecd7415e4594892c99da390bd8f4fdc46be7b4d4e`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 440. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 441. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -448,3 +448,4 @@ Sıralı migration: 440. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261229160000_session_series_calendar_and_cancel.sql](../apps/backend/supabase/migrations/20261229160000_session_series_calendar_and_cancel.sql) | `423a51ecc4d614cdd6c9905353e43eade77bcbb4b69ec5b49f2fb3010134d2c3` |
 | [20261229210000_email_backlog_expired_copies_late_payment.sql](../apps/backend/supabase/migrations/20261229210000_email_backlog_expired_copies_late_payment.sql) | `72938e8ac22cb7d5287a97c721b90e3d70eccbb6784c9a19821986db62ef38d2` |
 | [20261230010000_worker_discovery_and_billing_day.sql](../apps/backend/supabase/migrations/20261230010000_worker_discovery_and_billing_day.sql) | `d970248c78b70d160cc2918d256f03c0d61bd31d73e2f4aa9c58e7cb3a37d2b8` |
+| [20261230020000_drop_unused_functions.sql](../apps/backend/supabase/migrations/20261230020000_drop_unused_functions.sql) | `3c4e98ade4f8194b551d54b2f23e3cd87f87347e337317ca64fae8d2c3246081` |

@@ -216,7 +216,7 @@ D01–D09, U01–U08 ve etkinlik kararları [teknik sözleşmede](02-FtkSaaS-tek
 - Tam bir disiplin etiketinde center_discipline/organization_discipline ancak aynı disiplin ve açık usage_targets:event ile eşleşir. 0 veya birden çok etikette bu iki dar scope kullanılamaz.
 - center_all_disciplines/organization_all de event uygunluğu ve merkez/diğer mevcut gate'lere tabidir.
 - Kapsam uyumsuzluğu CLASS_ACCESS_DENIED; kullanılabilir hak yetersizliği ENTITLEMENT_UNAVAILABLE. Normal ders için negatif limit veya override etkinliğe uygulanmaz; yeni hata/rol eklenmedi.
-- private.event_package_scope_matches scope filtresi, private.require_event_available_credit pozitif kullanılabilir hak kapısıdır. Bu yardımcılar tek başına kayıt RPC’si değildir; güncel event_register_v1 yolu yetki/kapasite ve ortak hak havuzu kilidi/atomik allocation ile birlikte bunları tüketir. Negatif kredi yasağı korunur.
+- private.event_package_scope_matches scope filtresi, private.event_eligibility pozitif kullanılabilir hak kapısıdır. Bu yardımcılar tek başına kayıt RPC’si değildir; güncel event_register_v1 yolu yetki/kapasite ve ortak hak havuzu kilidi/atomik allocation ile birlikte bunları tüketir. Negatif kredi yasağı korunur.
 
 ## Q-E01 çalışma durumları ve izinler
 

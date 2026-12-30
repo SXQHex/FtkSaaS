@@ -252,8 +252,15 @@ test('ST-02 report shaping and immutable export snapshots',{timeout:300000},asyn
    const numberedJob=(await api('report_export_start_v1',{...resolved.request,format:'csv'})).job_id;await drain(p06,importTick);const numberedFile=await api('report_file_get_v1',{job_id:numberedJob});
    const numberedResponse=await fetch(context().env.API_URL+numberedFile.download_path,{method:'POST',headers:{apikey:context().env.ANON_KEY,authorization:'Bearer '+owner.jwt,'content-type':'application/json'},body:JSON.stringify({client_api_version:1,request_id:key(),...scoped({job_id:numberedJob}),operation_key:key()})});assert(numberedResponse.ok);
    const numberedCsv=await numberedResponse.text();assert.equal(numberedCsv.split('\r\n')[0],'group_key,subscriber_number');assert(numberedCsv.includes('"'+subscriberNo+'"'));
-   const shaped=(await rows('select private.work_report_rows($1,$2) v',[{report:'collections_debts',group_by:'total',report_order:'group_key_desc'},[{group_key:'a',count:1,amount_minor:'9007199254740993',currency:'TRY'},{group_key:'a',count:1,amount_minor:'2',currency:'TRY'},{group_key:'z',count:1,amount_minor:'7',currency:'TRY'},{group_key:'a',count:1,amount_minor:'9',currency:'USD'}]].map(JSON.stringify)))[0].v;
-   assert.equal(shaped[0].group_key,'z');assert.equal(shaped.find(x=>x.group_key==='a'&&x.currency==='TRY').amount_minor,'9007199254740995');assert.equal(shaped.find(x=>x.currency==='USD').amount_minor,'9');
+   await db.query('begin');
+   try{
+    for(const [currency,amount] of [['USD','9007199254740993'],['USD','2'],['EUR','9']])await db.query("insert into core.debts(id,org_id,center_id,person_id,amount_minor,currency,due_at,state) values($1,$2,$3,$4,$5,$6,$7,'open')",[key(),org,center,studentPerson,amount,currency,interval.starts_at]);
+    await db.query("insert into core.cash_movements(id,org_id,center_id,person_id,kind,amount_minor,currency,occurred_at,operation_id) select $1,$2,$3,$4,'refund',1,'EUR',$5,id from core.operation_receipts where org_id=$2 limit 1",[key(),org,center,studentPerson,interval.starts_at]);
+    const totals=(await rows('select (fact).metric,(fact).currency,(fact).amount_minor from private.report_rows_ordered($1,$2,$3) order by row_no',[{report:'collections_debts',filters:filters(),group_by:'total',report_order:'group_key_desc'},org,[center]]));
+    const debt=currency=>totals.filter(x=>x.metric==='outstanding_debt'&&x.currency===currency).map(x=>x.amount_minor);
+    assert.deepEqual(debt('USD'),['9007199254740995']);assert.deepEqual(debt('EUR'),['9']);
+    const metrics=totals.map(x=>x.metric);assert(new Set(metrics).size>1);assert.deepEqual(metrics,[...metrics].sort().reverse());
+   }finally{await db.query('rollback');}
    const escaped=(await rows('select private.work_report_csv($1,$2,1024) v',[[{group_key:'=SUM(A1)',amount_minor:'7'}],['group_key','amount_minor']].map(JSON.stringify)))[0].v.toString('utf8');assert.match(escaped,/"'=SUM\(A1\)"/);
   });
 });

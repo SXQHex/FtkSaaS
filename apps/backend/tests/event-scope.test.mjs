@@ -60,9 +60,14 @@ test('Q-D01 real PostgreSQL label integrity and scope matrix',async t=>{
   await reject('event center',()=>row('event_disciplines',{id:newUuidV7(),org_id:id('A'),center_id:id('Aothercenter'),event_id:id('none'),discipline_id:id('Asalsa')}),'23503');
  });
  await t.test('cross-tenant scope filter returns no match',async()=>assert(!(await scope('single','orgbroad','B'))));
- await t.test('Q-D01-A06 kernel rejects zero/negative/unknown availability without a negative-limit bypass',async()=>{
-  for(const n of [0,-1,null])await reject('no negative',()=>db.query('select private.require_event_available_credit($1)',[n]),'P0001','ENTITLEMENT_UNAVAILABLE');
-  await db.query('select private.require_event_available_credit(1)');
+ await t.test('Q-D01-A06 registration rejects a spent package without a negative-limit bypass',async()=>{
+  await row('people',{id:id('student'),org_id:id('A'),display_name:'synthetic',state:'active'});
+  await row('center_relationships',{id:newUuidV7(),org_id:id('A'),center_id:id('Acenter'),person_id:id('student'),kind:'student',state:'active',started_at:'2026-01-01T00:00:00Z'});
+  const starts=new Date(Date.now()+86400000),ends=new Date(+starts+3600000);
+  await row('events',{id:id('open'),org_id:id('A'),center_id:id('Acenter'),name:'open',starts_at:starts,ends_at:ends,timezone:'Europe/Istanbul',venue,nominal:10,maximum:10,state:'published',terms:{...terms,allowed_product_version_ids:[id('orgbroad')]},published:true,attendance_state:'open',attendance_revision:0});
+  await row('sales',{id:id('sale'),org_id:id('A'),center_id:id('Acenter'),person_id:id('student'),product_version_id:id('orgbroad'),net_minor:'0',currency:'TRY',valid_from:new Date(Date.now()-86400000),valid_until:new Date(+ends+86400000),state:'active',terms_hash:'synthetic',start_date:starts.toISOString().slice(0,10),end_date:new Date(+ends+86400000).toISOString().slice(0,10),timezone:'UTC',paid_days:2});
+  const eligibility=async()=>(await db.query('select private.event_eligibility($1,$2,$3,$4) code',[id('A'),id('open'),id('student'),id('sale')])).rows[0].code;
+  assert.equal(await eligibility(),'ENTITLEMENT_UNAVAILABLE');
   assert.equal((await db.query('select count(*)::int n from core.credit_deficits where org_id=$1',[id('A')])).rows[0].n,0);
  });
  await t.test('private helper and label table are not client APIs',async()=>{

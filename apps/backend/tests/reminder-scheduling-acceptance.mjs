@@ -1,4 +1,3 @@
-import {readFileSync} from 'node:fs';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {connect} from '../scripts/db.mjs';
 import {lifecycleFixture} from './crm-lifecycle-fixture.mjs';import {must,call} from './api-client.mjs';import {newUuidV7 as id} from '../scripts/uuid.mjs';
@@ -42,11 +41,8 @@ test('P15 native settings inheritance, scheduler freshness and independent remin
  const first=await session(2);assert.equal(await targetClaim(first.rid),undefined);
  await write(orgScope,{lesson_reminder_hours:3});let job=await targetClaim(first.rid);assert(job);await write(orgScope,{lesson_reminder_hours:1});assert.equal((await invoke(job)).data.state,'pending');assert.equal((await db.query('select attempts::int attempts from core.outbox_jobs where id=$1',[job.request.job_id])).rows[0].attempts,0);
  await write(orgScope,{lesson_reminder_hours:3});await db.query('update core.outbox_jobs set next_attempt_at=now() where id=$1',[job.request.job_id]);job=await targetClaim(first.rid);const result=await invoke(job);assert.equal(result.ok,true);assert.deepEqual(await invoke(job),result);assert.equal((await db.query('select count(*)::int n from core.notifications where subject_id=$1 and kind=\'reminder\'',[first.rid])).rows[0].n,1);assert.equal((await db.query('select count(*)::int n from private.transactional_email_jobs where job_id=$1',[result.data.result_reference.id])).rows[0].n,0);
- await t.test('legacy succeeded generation stays deduplicated across migration while opted out',async()=>{
+ await t.test('opting out and back in does not resend a delivered reminder',async()=>{
   const memberScope={scope:'member',org_id:org};await write(memberScope,{in_app_reminders:false});
-  await db.query('update private.p05_jobs set reminder_source_version=null where job_id=$1',[job.request.job_id]);await db.query("update core.outbox_jobs set dedupe_key='p05.lesson:'||$2::uuid::text where id=$1",[job.request.job_id,first.rid]);
-  const source=readFileSync('database/reminder-workers.sql','utf8'),begin=source.indexOf('update private.p05_jobs c set reminder_source_version'),end=source.indexOf('-- Keep the mature claim');assert(begin>=0&&end>begin);await db.query(source.slice(begin,end));
-  assert.equal((await db.query('select reminder_source_version from private.p05_jobs where job_id=$1',[job.request.job_id])).rows[0].reminder_source_version,(await db.query("select private.reminder_source_generation($1,'lesson',$2) value",[org,first.rid])).rows[0].value);
   await write(memberScope,{in_app_reminders:true});assert.equal(await targetClaim(first.rid),undefined);assert.equal((await db.query("select count(*)::int n from core.notifications where org_id=$1 and subject_id=$2 and kind='reminder'",[org,first.rid])).rows[0].n,1);
  });
  await t.test('rescheduled source gets a new generation while cancellation and old leases produce no duplicate notice',async()=>{

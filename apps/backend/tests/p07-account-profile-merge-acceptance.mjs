@@ -139,7 +139,7 @@ test('P07 account profile and manual cross-center alias merge',async t=>{
   });
   await t.test('old debt continues to block participation/booking; old paid right and credit remain actionable',async()=>{
    assert.equal((await rows('select limit_count from core.negative_limit_overrides where org_id=$1 and center_id=$2 and person_id=$3 and discipline_id=$4',[org,c1,target,discipline]))[0].limit_count,'0');
-   const eligibility=(await rows('select private.lesson_eligibility($1,$2) code',[org,existingReservation]))[0].code;assert.equal(eligibility.eligible,false);assert.equal(eligibility.reason,'debt_policy');
+   const eligibility=(await rows('select private.lesson_row_eligibility($1,r,s) code from core.reservations r join core.sessions s on s.org_id=r.org_id and s.id=r.session_id where r.org_id=$1 and r.id=$2',[org,existingReservation]))[0].code;assert.equal(eligibility.eligible,false);assert.equal(eligibility.reason,'debt_policy');
    const personBefore=await must(owner,'person_get_v1',scope({person_id:target}));assert(personBefore.contacts.some(x=>x.value==='p07-old@ftksaas.invalid'));
    await fail('person_update_v1',{person_id:target,expected_version:personBefore.version,patch:{contacts:[]}},'FORBIDDEN');
    const canonical=personBefore.contacts.filter(c=>c.value===member.email&&c.verified_at).map(({kind,value})=>({kind,value}));assert.equal(canonical.length,1);
