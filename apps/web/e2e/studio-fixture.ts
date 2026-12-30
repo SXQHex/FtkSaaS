@@ -259,6 +259,7 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
     effects: [] as string[],
     nextWrite: "normal" as "normal" | "unknown" | "conflict",
     failedReads: new Set<string>(),
+    deniedReads: new Set<string>(),
     /** Planned work each room reports; unread unless a test sets it. */
     roomEffects: undefined as RoomDeactivationEffects | undefined,
     reads: [] as string[],
@@ -354,6 +355,7 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
       expect(r.center_id).toBe(I.center);
       expect(r.include_session_summary).toBe(true);
       if (state.failedReads.has(op)) return fail(route, "TEMPORARY_FAILURE", true);
+      if (state.deniedReads.has(op)) return fail(route, "FORBIDDEN");
       const interval = r.interval as { starts_at: string; ends_at: string };
       return send(
         route,
@@ -518,6 +520,7 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
     if (op === "products_list_v1") return send(route, list([]));
     state.reads.push(op);
     if (state.failedReads.has(op)) return fail(route, "TEMPORARY_FAILURE", true);
+    if (state.deniedReads.has(op)) return fail(route, "FORBIDDEN");
     if (op === "person_get_v1") {
       const person = state.people.find((person) => person.id === r.person_id);
       return person ? send(route, person) : fail(route, "NOT_FOUND");
