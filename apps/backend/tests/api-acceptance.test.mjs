@@ -29,7 +29,7 @@ async function apiFixture(t){
  await must(owner,'policy_publish_v1',{org_id:org,key:'reservation_window',value:{kind:'window',opens_minutes_before:10080,closes_minutes_before:0,manager_exception:false},effective_at:new Date(Date.now()-1000).toISOString(),mandatory:false},key());
  terms={name:'One shared right',kind:'credits',booking_mode:'flexible',credits:1,price_minor:'1000',currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'none'},scopes:[{scope_kind:'organization_all',center_id:null,discipline_id:null,usage_targets:['lesson','event']}]};
  product=(await mutate(owner,'product_publish_v1',{terms})).primary_id;
- dates={start_date:'2026-01-01',end_date:'2027-01-01'};
+ dates={start_date:'2026-01-01',end_date:new Date(Date.now()+30*86400000).toISOString().slice(0,10)};
  const preview=await must(owner,'sale_preview_v1',scoped({person_id:studentPerson,product_version_id:product,...dates}));
  sale=(await mutate(owner,'sale_apply_v1',{preview:{id:preview.id,token:preview.token}})).primary_id;
  await mutate(owner,'collection_record_v1',{person_id:studentPerson,amount_minor:'1000',currency:'TRY',occurred_at:new Date().toISOString()});

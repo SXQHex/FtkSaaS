@@ -4,7 +4,7 @@
   "suites": [
     {
       "path": "apps/backend/tests/api-acceptance.test.mjs",
-      "sha256": "e038431347349b1920c57df9d15abc2a3e4586cd12674fcf92aa1f075363fdea",
+      "sha256": "9ef392b17a95e21c21a15342d6edd269fd75a2ea3e34478fed1971e03f58cab0",
       "shared": [
         [
           2,
@@ -1382,7 +1382,7 @@
     },
     {
       "path": "apps/backend/tests/starter-attendance-protection.test.mjs",
-      "sha256": "a3fb3938f5e33eba978905822c7f046950d10eef0d1b9071dbeb3e70684acd7d",
+      "sha256": "c6eb4cfd28c72ef15c56bcd82f5359eb0ca6284cb9a2acb3fbd4070b388b9c6f",
       "shared": [
         [
           3,

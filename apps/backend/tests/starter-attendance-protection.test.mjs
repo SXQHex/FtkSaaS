@@ -236,7 +236,7 @@ test('Starter package ledger, paid daily journey and closure atomicity',async t=
  await t.test('package-backed closure and correction use the same entitlement ledger',async()=>{
   const p=await linked('package-student');
   const product=(await mut('product_publish_v1',{terms:{name:'Starter lesson · rights',kind:'credits',booking_mode:'flexible',credits:2,price_minor:'1000',currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'none'},scopes:[{scope_kind:'center_discipline',center_id:center,discipline_id:discipline,usage_targets:['lesson']}]}})).primary_id;
-  const pv=await must(owner,'sale_preview_v1',scope({person_id:p.p,product_version_id:product,start_date:'2026-01-01',end_date:'2027-01-01'}));
+  const pv=await must(owner,'sale_preview_v1',scope({person_id:p.p,product_version_id:product,start_date:'2026-01-01',end_date:new Date(Date.now()+30*86400000).toISOString().slice(0,10)}));
   const sale=(await mut('sale_apply_v1',{preview:token(pv)})).primary_id;
   const ses=(await makeSession()).primary_id,rv=(await mut('reservation_create_v1',{session_id:ses,person_id:p.p,source_sale_id:sale,mode:'flexible'})).primary_id;
   await fixturePastSession(ses);
@@ -420,7 +420,7 @@ test('Starter policy impact, effective boundaries and sale snapshots',async t=>{
   await publish('participation_block_credit',{kind:'blocked_credit',effect:'release'});
   const p=await linked('sale-blocked-policy');
   const product=(await mut('product_publish_v1',{terms:{name:'Starter lesson · blocked credits',kind:'credits',booking_mode:'flexible',credits:2,price_minor:'1000',currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'none'},scopes:[{scope_kind:'center_discipline',center_id:center,discipline_id:discipline,usage_targets:['lesson']}]}})).primary_id;
-  const pv=await must(owner,'sale_preview_v1',scope({person_id:p.p,product_version_id:product,start_date:'2026-01-01',end_date:'2027-01-01'}));
+  const pv=await must(owner,'sale_preview_v1',scope({person_id:p.p,product_version_id:product,start_date:'2026-01-01',end_date:new Date(Date.now()+30*86400000).toISOString().slice(0,10)}));
   const sale=(await mut('sale_apply_v1',{preview:token(pv)})).primary_id;
   assert.deepEqual((await rows('select participation_block_policy_snapshot v from core.sales where id=$1',[sale]))[0].v,{kind:'blocked_credit',effect:'release'});
   const ses=(await makeSession()).primary_id,rv=(await mut('reservation_create_v1',{session_id:ses,person_id:p.p,source_sale_id:sale,mode:'flexible'})).primary_id;
