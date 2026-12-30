@@ -336,6 +336,7 @@ export function StudioAvailabilityReader({
         readOnly={!editable}
         locked={preventLeave || busy}
         loading={busy}
+        reading={notice === "loading"}
         pending={mutating}
         valuesKnown={valuesKnown}
         onDirtyChange={setDirty}
@@ -346,15 +347,13 @@ export function StudioAvailabilityReader({
           void write(draft);
         }}
         notice={
-          notice === "loading" ||
-          notice === "read-error" ||
-          (rows?.length === 0 && notice === "ready")
+          notice === "read-error" || (rows?.length === 0 && notice === "ready")
             ? message
             : undefined
         }
         periodControl={
           <>
-            {base && (
+            {(base || notice === "loading") && (
               <div className="flex items-center gap-2 px-5 pb-3">
                 <DropdownMenuTrigger>
                   <Button

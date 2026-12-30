@@ -130,9 +130,13 @@ export function StudioInstructorEditor({
         data={previewData}
         onClose={onClose}
         readOnlyInstructor
-        instructorNotice={
-          failed ? t(($) => $.studio.resourceReadError) : t(($) => $.studio.loading)
+        instructorLoading={!failed}
+        instructorDescription={
+          weeklySessions == null
+            ? undefined
+            : t(($) => $.studio.instructorWeeklySessions, { count: weeklySessions })
         }
+        instructorNotice={failed ? t(($) => $.studio.resourceReadError) : undefined}
         footerActions={
           failed && (
             <Button

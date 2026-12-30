@@ -254,43 +254,51 @@ export function StudioClosureEditor({
           void write(draft, impact);
         },
         offsets,
-        notice: message && (
-          <Alert
-            ref={summary}
-            tabIndex={-1}
-            role="status"
-            variant={["loading", "saved-unread"].includes(notice) ? "default" : "destructive"}
-          >
-            <AlertDescription className="flex flex-col items-start gap-3">
+        // A visible loading box would push the fields and then pull them back.
+        notice:
+          notice === "loading" ? (
+            <p role="status" className="sr-only">
               {message}
-              {notice === "unknown" ? (
-                <Button
-                  variant="outline"
-                  isDisabled={busy}
-                  onPress={() => {
-                    void write();
-                  }}
-                >
-                  {t(($) => $.studio.retrySameRequest)}
-                </Button>
-              ) : (
-                ["read-error", "conflict", "rejected", "saved-unread"].includes(notice) && (
-                  <Button
-                    variant="outline"
-                    isDisabled={busy}
-                    onPress={() => {
-                      void reload();
-                    }}
-                  >
-                    {notice === "conflict" || notice === "rejected"
-                      ? t(($) => $.studio.loadLatest)
-                      : t(($) => $.studio.retryRead)}
-                  </Button>
-                )
-              )}
-            </AlertDescription>
-          </Alert>
-        ),
+            </p>
+          ) : (
+            message && (
+              <Alert
+                ref={summary}
+                tabIndex={-1}
+                role="status"
+                variant={notice === "saved-unread" ? "default" : "destructive"}
+              >
+                <AlertDescription className="flex flex-col items-start gap-3">
+                  {message}
+                  {notice === "unknown" ? (
+                    <Button
+                      variant="outline"
+                      isDisabled={busy}
+                      onPress={() => {
+                        void write();
+                      }}
+                    >
+                      {t(($) => $.studio.retrySameRequest)}
+                    </Button>
+                  ) : (
+                    ["read-error", "conflict", "rejected", "saved-unread"].includes(notice) && (
+                      <Button
+                        variant="outline"
+                        isDisabled={busy}
+                        onPress={() => {
+                          void reload();
+                        }}
+                      >
+                        {notice === "conflict" || notice === "rejected"
+                          ? t(($) => $.studio.loadLatest)
+                          : t(($) => $.studio.retryRead)}
+                      </Button>
+                    )
+                  )}
+                </AlertDescription>
+              </Alert>
+            )
+          ),
       }}
     />
   );

@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { lateAppearance } from "../../lib/late-appearance";
+import { cn } from "@ftksaas/ui/lib/utils";
 import { useTranslation } from "react-i18next";
 import type { StudioImpact } from "@ftksaas/api-contracts";
 import { PendingButton } from "../../components/completion-notice";
@@ -92,6 +94,8 @@ export function StudioSheets({
   footerActions,
   preventClose = false,
   readOnlyInstructor = false,
+  instructorLoading = false,
+  instructorDescription,
   instructorNotice,
   closureControl,
   closureEffect,
@@ -102,6 +106,8 @@ export function StudioSheets({
   footerActions?: ReactNode;
   preventClose?: boolean;
   readOnlyInstructor?: boolean;
+  instructorLoading?: boolean;
+  instructorDescription?: string;
   instructorNotice?: string;
   closureControl?: ClosureControl;
   /** What an existing closure touches; absent once it is cancelled or rejected. */
@@ -116,6 +122,8 @@ export function StudioSheets({
       footerActions={footerActions}
       preventClose={preventClose}
       readOnlyInstructor={readOnlyInstructor}
+      instructorLoading={instructorLoading}
+      instructorDescription={instructorDescription}
       instructorNotice={instructorNotice}
       closureControl={closureControl}
       closureEffect={closureEffect}
@@ -130,6 +138,8 @@ function StudioSheetForm({
   footerActions,
   preventClose,
   readOnlyInstructor,
+  instructorLoading,
+  instructorDescription,
   instructorNotice,
   closureControl,
   closureEffect,
@@ -140,6 +150,8 @@ function StudioSheetForm({
   footerActions?: ReactNode;
   preventClose: boolean;
   readOnlyInstructor: boolean;
+  instructorLoading: boolean;
+  instructorDescription?: string;
   instructorNotice?: string;
   closureControl?: ClosureControl;
   /** What an existing closure touches; absent once it is cancelled or rejected. */
@@ -197,7 +209,7 @@ function StudioSheetForm({
   const closure = data.closures.find((item) => item.id === selection.id);
   const addClosure = selection.leave ? t(($) => $.studio.leave.add) : t(($) => $.studio.addClosure);
   const titles = {
-    instructor: instructor ? t(($) => $.studio.editInstructor) : t(($) => $.studio.addInstructor),
+    instructor: instructor?.name ?? t(($) => $.studio.addInstructor),
     closure: closure
       ? closure.personId !== null
         ? t(($) => $.studio.leave.details)
@@ -223,7 +235,7 @@ function StudioSheetForm({
             ? closure.period
             : selection.kind === "closure"
               ? t(($) => $.studio.closuresDescription)
-              : t(($) => $.studio.sheetDescription)}
+              : (instructorDescription ?? t(($) => $.studio.sheetDescription))}
         </SheetDescription>
         <SheetClose
           isDisabled={preventClose}
@@ -303,7 +315,11 @@ function StudioSheetForm({
               </Field>
               <FieldSet className="gap-3">
                 <FieldLegend variant="label">{t(($) => $.studio.teachingDisciplines)}</FieldLegend>
-                {readOnlyInstructor ? (
+                {instructorLoading ? (
+                  <p role="status" className={cn("text-sm text-muted-foreground", lateAppearance)}>
+                    {t(($) => $.studio.loading)}
+                  </p>
+                ) : readOnlyInstructor ? (
                   <FieldDescription variant="hint">
                     {t(($) => $.studio.classAssignmentsUnknown)}
                   </FieldDescription>
