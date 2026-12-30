@@ -378,8 +378,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "b38fbcc82dbaff7d07342bcde8752457b38928dd5f0ee3b36354489702614b31",
-        "reason": "Başvuru kaynağı sözleşmesinin yalnız web formu alanlarına inmesi ve bozuk JSON gövdesinin 400 cevabı kaynak, paket testleri ve hata bölümüyle karşılaştırıldı; ortak zarf anlatımı değişmedi."
+        "fingerprint": "903e600d940b65a5088cf754886ead610d699663f2bdc8666730fc6ada3b5043",
+        "reason": "Başvuru kaynağı sözleşmesinin yalnız web formu alanlarına inmesi ve bozuk JSON gövdesinin 400 cevabı karşılaştırıldı. PR #759 ile gelen üç frontend istisnası da listede korunur; ortak zarf anlatımı değişmedi."
       }
     },
     {

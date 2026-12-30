@@ -3,6 +3,7 @@ import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import type { StudioWeek } from "./studio-week";
 import type { InstructorEditState } from "./instructor-edit";
 import type { TFunction } from "i18next";
+import type { PayTerms } from "@ftksaas/api-contracts";
 import type { StudioSnapshot } from "./management-snapshot";
 import type { StudioViewData } from "./studio-view";
 
@@ -11,6 +12,19 @@ import { formatMinorAmount as money } from "../../lib/money";
 function sortedUniqueNumbers(values: number[]) {
   return [...new Set(values)].sort((left, right) => left - right);
 }
+
+export const agreementFee = (terms: PayTerms) =>
+  terms.components
+    .map((component) =>
+      component.kind === "percentage"
+        ? component.rate_bps == null
+          ? "—"
+          : formatDisplayRate(component.rate_bps)
+        : component.amount_minor == null
+          ? "—"
+          : money(component.amount_minor, terms.currency),
+    )
+    .join(" + ");
 
 export function studioViewData(
   snapshot: StudioSnapshot,
@@ -218,17 +232,7 @@ export function studioViewData(
       instructor:
         people.get(item.person_id)?.display_name ?? t(($) => $.studio.unavailableResource),
       model: t(($) => $.studio.payModels[item.terms.model]),
-      fee: item.terms.components
-        .map((component) =>
-          component.kind === "percentage"
-            ? component.rate_bps == null
-              ? "—"
-              : formatDisplayRate(component.rate_bps)
-            : component.amount_minor == null
-              ? "—"
-              : money(component.amount_minor, item.terms.currency),
-        )
-        .join(" + "),
+      fee: agreementFee(item.terms),
       effective: `${showAgreementDay(item.valid.starts_at)} – ${item.valid.ends_at ? showAgreementDay(item.valid.ends_at) : t(($) => $.studio.openEnded)}`,
       version: String(item.version),
       documentStatus: item.document_status,
