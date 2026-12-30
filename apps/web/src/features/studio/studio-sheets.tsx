@@ -456,7 +456,7 @@ function StudioSheetForm({
                             <option value="">{t(($) => $.studio.choose)}</option>
                             {closureControl.offsets![key].map((offset, index) => (
                               <option key={offset} value={offset}>
-                                {index + 1}. 00:00
+                                {t(($) => $.studio.closureOffsetTime, { index: index + 1 })}
                               </option>
                             ))}
                           </NativeSelect>

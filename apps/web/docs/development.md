@@ -1,6 +1,6 @@
 # Web geliştirme
 
-`apps/web` ürün Vite SPA'sıdır. Dosya tabanlı TanStack Router, TanStack Query, native Supabase Auth ve Edge istemcisi kullanır. Türkçe kaynak ve selector tipleri `src/i18n` altındadır.
+`apps/web` ürün Vite SPA'sıdır. Dosya tabanlı TanStack Router, TanStack Query, native Supabase Auth ve Edge istemcisi kullanır. Türkçe çeviri kaynağı [ortak i18n paketinde](../../../packages/i18n/locales/tr/common.json), selector tipleri `src/i18n` altındadır. Eski locale dosyası yolundan erişim aynı kaynağa yönlenir. Yeni çeviri için `pnpm --filter @ftksaas/web i18n:extract` ve `pnpm --filter @ftksaas/web i18n:types`; `i18n:check` anahtar kapsamını ve placeholder tutarlılığını doğrular. `audit-export` yalnız backend yayıncısına aittir. Türkçe dışındaki diller etkinleştirilmemiştir.
 
 ## Hedef çizimler
 

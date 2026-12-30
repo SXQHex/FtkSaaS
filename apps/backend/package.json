@@ -39,6 +39,7 @@
     "typescript": "catalog:"
   },
   "dependencies": {
+    "@ftksaas/i18n": "workspace:*",
     "pg": "8.23.1",
     "uuid": "catalog:"
   },

@@ -68,4 +68,12 @@ Mevcut native platform operatörünün canlı access token'ı, API key'i ve hede
 node apps/backend/scripts/content-publish.mjs apps/backend/config/content/platform-v1.json
 ```
 
+Denetim CSV metinleri ortak [i18n paketi](../../packages/i18n/locales/tr/common.json) içinde yönetilir. Web’in eski JSON yolu aynı dosyaya yönelir. Rapor sütunlarına özgü metinler aynı pakette [audit-export.json](../../packages/i18n/locales/tr/audit-export.json) içindedir. İlk `report.audit` yayını, ortak katalog migration’ı uygulandıktan sonra yapılır:
+
+```sh
+node apps/backend/scripts/content-publish.mjs --audit tr 1
+```
+
+Bu komut ortak katalogdan kapalı rapor sözlüğünü ve SHA-256 kaynak sürümünü üretir. Sonraki çeviri değişikliklerinde sürümü artırarak yeniden yayımla; eski sürüm değiştirilmez. Web ve rapor yayını aynı Git kaynağından yapılmalıdır. İlk yayın gerçekleşene kadar mevcut işlerin Türkçe üreticisi çalışmaya devam eder. İlk yayın, gerçek dosya kabulü ve eskimiş renderer’ın emekliye ayrılması ayrı teslim kanıtıdır.
+
 Komut aynı native Auth/Edge `content_catalog_save_v1` yetkisini kullanır; service key veya DB bypass kullanmaz. Aynı sürüm/aynı veri yeniden yayımlanabilir; farklı veri VERSION_CONFLICT olur. Yeni dil dosyası aynı kapalı veri biçimiyle, yeni çeviri düzeltmesi yeni içerik sürümüyle yayımlanır; migration/deploy gerekmez. Organizasyonun gerçek metni repoya alınmaz; yetkili katalog API'si DB'de yönetir. Kanonik belge veya paylaşım kaynağı değişikliği mevcut yayın/epoch komutunu gerektirir. Taslak için okunan revision, yayın için izinli değişkenlerin tamamı gerekir. Bu komut sağlayıcıya e-posta göndermez ve runtime dağıtmaz.

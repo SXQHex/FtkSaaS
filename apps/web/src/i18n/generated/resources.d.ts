@@ -3530,6 +3530,8 @@ export default interface Resources {
         "searchMembers": "Sayfa, üye ya da eylem ara ve git",
         "select": "Odaktaki satırı veya eylemi seç"
       },
+      "shortcutMac": "Mac",
+      "shortcutWindows": "Windows",
       "shortcuts": "Kısayollar",
       "states": "Durum ekranları",
       "support": "Destek",
@@ -7579,6 +7581,10 @@ export default interface Resources {
         "ownerOnly": "Yalnız Sahip",
         "reloadPreview": "Önizlemeyi yenile",
         "removalDescription": "{{person}}: {{role}} rolü kaldırılacak.",
+        "removalReason": {
+          "center_manager": "Ekip önizlemesinde onaylanan Merkez yöneticisi rolü kaldırma işlemi.",
+          "staff": "Ekip önizlemesinde onaylanan Personel rolü kaldırma işlemi."
+        },
         "removalTitle": "Rol kaldırma önizlemesi",
         "removalUnavailable": "Kaybedilecek yetkiler ve devredilecek açık işler okunamıyor.",
         "removeRole": "Rolü kaldır",
@@ -8058,6 +8064,7 @@ export default interface Resources {
       "closureImpactSummary": "{{sessions}} seans · {{reservations}} rezervasyon",
       "closureImpactUnavailable": "Kaydetmeden önce etkinin okunması gerekiyor. Etki satırından yeniden dene.",
       "closureInvalid": "Hedefi, başlangıç ve bitiş günlerini ve gerekçeyi kontrol et.",
+      "closureOffsetTime": "{{index}}. 00:00",
       "closureRejected": "Tatil kaydedilemedi. Güncel durumu yükleyip yeniden hazırla; mevcut seanslar değiştirilmedi.",
       "closureSavedUnread": "Tatil kaydedildi; son okuma tamamlanamadı. Tekrar kaydetmeden yalnız güncel durumu oku.",
       "closureStartOffset": "Başlangıç saati",
@@ -8557,6 +8564,7 @@ export default interface Resources {
       "searchPlaceholder": "Sayfa adı ara…",
       "searchResults": "Sayfalar",
       "searchShort": "Ara…",
+      "searchShortcut": "Ctrl K",
       "searchTitle": "Sayfalarda ara",
       "switchScope": "Stüdyo ve merkez seç",
       "toggleNavigation": "Menüyü aç veya kapat",

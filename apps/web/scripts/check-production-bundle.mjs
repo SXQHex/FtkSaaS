@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { verifiedNoop } from "./production-policy.mjs";
+import { forbiddenWorkspaceModule, verifiedNoop } from "./production-policy.mjs";
 
 const modules = JSON.parse(
   readFileSync(new URL("../.tmp/production-modules.json", import.meta.url), "utf8"),
@@ -22,9 +22,7 @@ const forbidden = modules.filter(
 );
 assert.deepEqual(forbidden, [], "Devtools modules entered the production bundle");
 assert.deepEqual(
-  modules.filter((id) =>
-    /apps\/(?:backend|web1)\/|packages\/(?!ui\/src\/)|design-reference\//.test(id),
-  ),
+  modules.filter(forbiddenWorkspaceModule),
   [],
   "Server, non-UI workspace, or design reference modules entered the browser bundle",
 );

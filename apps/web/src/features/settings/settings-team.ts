@@ -712,7 +712,8 @@ export async function readTeamRoleRemovalPreview(
 export function confirmedTeamRoleRemoval(
   scope: ClientScope,
   preview: Awaited<ReturnType<typeof readTeamRoleRemovalPreview>>,
-  recipientId?: string,
+  recipientId: string | undefined,
+  reason: string,
 ): TeamIntent {
   const handover = preview.impact.handover_required;
   if (handover && !preview.impact.recipients.some((person) => person.person_id === recipientId))
@@ -732,7 +733,7 @@ export function confirmedTeamRoleRemoval(
         request: {
           ...request,
           person_id: preview.personId,
-          reason: "Ekip önizlemesinde onaylanan Merkez yöneticisi rolü kaldırma işlemi.",
+          reason,
         },
       }
     : {
@@ -741,7 +742,7 @@ export function confirmedTeamRoleRemoval(
         request: {
           ...request,
           assignment_id: preview.assignment_id,
-          reason: "Ekip önizlemesinde onaylanan Personel rolü kaldırma işlemi.",
+          reason,
         },
       };
 }
