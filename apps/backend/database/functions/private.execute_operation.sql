@@ -515,7 +515,7 @@ begin
       'attendance_start_v1','lesson_request_create_v1','lesson_request_withdraw_v1','lesson_request_reject_v1',
       'lesson_request_offer_alternative_v1','lesson_request_accept_alternative_v1','lesson_request_approve_v1','waitlist_join_v1',
       'waitlist_leave_v1','seat_offer_accept_v1','seat_offer_reject_v1','session_cancel_preview_v1',
-      'session_cancel_apply_v1','replacement_session_create_v1' then
+      'session_cancel_apply_v1','replacement_session_create_v1','series_membership_preview_v1','series_membership_apply_v1' then
   select d.data,d.primary_id,d.entity_version,d.subject_table,d.audit_diff,d.audited_request,d.effective_center_id,d.actor_person_id
   into out,record_id,version_n,subject,audit_delta,r,center,person
   from private.execute_schedule_operation(p_operation,r,org,center,person,actor.id,record_id,operation_id,

@@ -73,8 +73,6 @@ test('configured forms are discoverable without secrets, scoped to live managers
  const other=(await api('center_create_v1',{name:'Other configured form center',timezone:'UTC'})).primary_id;
  const ids=Array.from({length:4},key);
  for(let i=0;i<ids.length;i++)await db.query("insert into private.crm_intake_forms(id,org_id,center_id,channel,form_key,source_url,enabled) values($1,$2,$3,'web_form',$4,'https://example.invalid/private-source',$5)",[ids[i],org,i<2?center:i===2?other:null,'synthetic-form-'+i,i!==1]);
- const providerId=String(BigInt('0x'+key().replaceAll('-','').slice(-16)));
- await db.query("insert into private.crm_intake_forms(id,org_id,center_id,channel,form_key,source_url,enabled,external_form_id,external_page_id) values($1,$2,$3,'meta',$4,'https://example.invalid/hidden-provider',true,$5,'123')",[key(),org,center,'hidden-'+key(),providerId]);
  const oq={org_id:org,scope:'organization'},cq={org_id:org,scope:'center',center_id:center};
  assert.equal((await must(owner,'settings_catalog_get_v1',oq)).configured_forms,undefined);
  const first=(await must(owner,'settings_catalog_get_v1',{...oq,include_configured_forms:true,configured_forms_page:{limit:1}})).configured_forms;

@@ -5,7 +5,7 @@ CREATE OR REPLACE FUNCTION private.notification_content_code(n core.notification
  SET search_path TO ''
 AS $function$
  select 'notification.'||case
- when n.kind in ('reservation_create_v1','reservation_cancel_v1','reservation_impact_apply_v1') then 'reservation'
+ when n.kind in ('reservation_create_v1','reservation_cancel_v1','reservation_impact_apply_v1','series_membership_apply_v1','series_membership_added','series_membership_ended') then 'reservation'
  when n.kind in ('lesson_request_reject_v1','lesson_request_offer_alternative_v1','lesson_request_accept_alternative_v1','lesson_request_approve_v1') then 'lesson_request'
  when n.kind in ('session_cancelled_by_center','session_cancel_apply_v1') then 'cancellation'
  when n.kind='event_cancelled_by_center' then 'event_cancellation'

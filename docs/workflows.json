@@ -378,8 +378,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "631cc8085cbcdfee91469293974a52209fddac256222f18e2603faa9abbda503",
-        "reason": "PR #759: Sadeleşen anlaşma formuyla değişen, kullanıcının onayladığı üç frontend beklentisi floor-exceptions.json içine eklendi. WF00 kuralları ve rehberi incelendi, davranış değişmedi."
+        "fingerprint": "a9b8b144b6b060748259e3ab613a7989734bcb637e01bf8526bf7392abb1b0bc",
+        "reason": "Birleşik kaynakta migration sıra denetimi, bozuk JSON yanıtı ve ortak RPC üretimi kaynak ve testlerle eşleştirildi."
       }
     },
     {
@@ -480,8 +480,8 @@
         "account_signup_check_v1"
       ],
       "review": {
-        "fingerprint": "5320ec2fc667179a1b45974bbf60f9fa0c7d8522e4dd0196a08850f988ac1baf",
-        "reason": "Hiçbir işlemin, işçinin veya betiğin çağırmadığı fonksiyonlar silindi; testler ürünün kullandığı fonksiyonlara çevrildi. Akış davranışı değişmedi."
+        "fingerprint": "27bc84aa15e29e86c80b6bc3b53b9f583562cac2de555ac0c7d84e6241dd45e6",
+        "reason": "Oturum konumu RPC üretimi kurulu yordamla, mevcut Auth ve imzalı giriş akışıyla karşılaştırıldı."
       }
     },
     {
@@ -650,8 +650,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "962519ce21c871a1add523184a04a6e4669ad165a828b1998df55496c37f2adb",
-        "reason": "PR 753 test tarihi düzeltmesi incelendi: satış bitişi sabit 2027-01-01 yerine bugünden hesaplanır. Assertion, API sözleşmesi ve akış davranışı değişmedi."
+        "fingerprint": "588c30decd5d013854ea5100b46cf21806cc8a45af58cf12042e8c48232d5d84",
+        "reason": "Birleşik üretim çıktıları incelendi. Bu akışın çağrıları ve izinleri kendi kaynak ve rehberiyle eşleşiyor."
       }
     },
     {
@@ -776,7 +776,8 @@
         "apps/backend/supabase/migrations/20261226124703_invitation_class_defaults.sql",
         "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql",
         "apps/backend/supabase/migrations/20261229000000_scope_preview_dependencies.sql",
-        "apps/backend/supabase/migrations/20261229160000_session_series_calendar_and_cancel.sql"
+        "apps/backend/supabase/migrations/20261229160000_session_series_calendar_and_cancel.sql",
+        "apps/backend/supabase/migrations/20261230100000_series_memberships.sql"
       ],
       "operations": [
         "availability_save_v1",
@@ -799,8 +800,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "680764d1bc7663c781858848a6fa6328d007a65d4fb0033527c676807b1c29a7",
-        "reason": "PR 753 test tarihi düzeltmesi incelendi: satış bitişi sabit 2027-01-01 yerine bugünden hesaplanır. Assertion, API sözleşmesi ve akış davranışı değişmedi."
+        "fingerprint": "71d1f8a0b2abc0f8d259d3bdb75c45a2722b87b191655f249ba1518d5deca0c3",
+        "reason": "Haftalık üyelik denetim etiketi ekran kataloğuyla eşleştirildi; program ve seans davranışı değişmedi."
       }
     },
     {
@@ -961,8 +962,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "5f9c6ece1de30c26379f3c84abcf117d07a7ce752275043de686cec6f8ff6797",
-        "reason": "Davet testine on deneme ve düzeltilen anahtar senaryosu eklendi; davet durumları ve anlatımı değişmedi."
+        "fingerprint": "0b67c1bdf85ef7662489b786b34235e75e94f740821c3852f374b20f4ffbc9cf",
+        "reason": "Birleşik üretim çıktıları incelendi. Bu akışın çağrıları ve izinleri kendi kaynak ve rehberiyle eşleşiyor."
       }
     },
     {
@@ -1120,8 +1121,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "799755f677cc381053f4ae0b73c6cbbb2eb5c675ce2c2e024abcf721f55e6b8d",
-        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
+        "fingerprint": "f6eb1d0379f0e7cfe78d0a1bfd5bdd2588294edab2fd28015ca151437d2a61d1",
+        "reason": "Birleşik üretim çıktıları incelendi. Bu akışın çağrıları ve izinleri kendi kaynak ve rehberiyle eşleşiyor."
       }
     },
     {
@@ -1251,7 +1252,8 @@
         "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
         "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql",
         "apps/backend/supabase/migrations/20261226123558_studio_session_defaults.sql",
-        "apps/backend/supabase/migrations/20261226124343_studio_availability.sql"
+        "apps/backend/supabase/migrations/20261226124343_studio_availability.sql",
+        "apps/backend/supabase/migrations/20261230100000_series_memberships.sql"
       ],
       "operations": [
         "lesson_request_create_v1",
@@ -1263,11 +1265,13 @@
         "reservation_create_v1",
         "reservation_cancel_v1",
         "reservation_list_v1",
-        "reservation_capacity_override_v1"
+        "reservation_capacity_override_v1",
+        "series_membership_preview_v1",
+        "series_membership_apply_v1"
       ],
       "review": {
-        "fingerprint": "f4c68b79dfc736d2d1744152a31eb382c8b31b9bfcd7f594fa218c20213571a8",
-        "reason": "Hesaplaşma testine saat payı senaryosu eklendi; rezervasyon davranışı ve anlatımı değişmedi."
+        "fingerprint": "9bdb2aa102838590b96d0026adf08fe8c59bb4f7cc5e51493ac9aa1cea7834a8",
+        "reason": "Denetim etiketi düzeltildi; rezervasyon, haftalık üyelik ve tekrar deneme kuralları değişmedi."
       }
     },
     {
@@ -1355,8 +1359,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "b2826fecb4d71f727489439638936f87d31fe196585148e504968071e1d372d6",
-        "reason": "PR 753 test tarihi düzeltmesi incelendi: satış bitişi sabit 2027-01-01 yerine bugünden hesaplanır. Assertion, API sözleşmesi ve akış davranışı değişmedi."
+        "fingerprint": "f75a5ae570808cd695181ae55759b77b53264a95835a73c450430652fb6e20ad",
+        "reason": "Birleşik üretim çıktıları incelendi. Bu akışın çağrıları ve izinleri kendi kaynak ve rehberiyle eşleşiyor."
       }
     },
     {
@@ -1454,8 +1458,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "1f25f64bb2c1464851498f1eca2574d1bcb5c4c1b8324ef477d47ab9a93128ea",
-        "reason": "Tahsilat düzeltmesi, iptali ve yöntem değişikliğindeki beş dakikalık saat payı kaynak, test ve rehberle karşılaştırıldı."
+        "fingerprint": "c70552cb1905e0f937f5f0511a2b6fc5238a3d2988aee892b4a431905db7cbf9",
+        "reason": "Birleşik üretim çıktıları incelendi. Bu akışın çağrıları ve izinleri kendi kaynak ve rehberiyle eşleşiyor."
       }
     },
     {
@@ -1473,21 +1477,6 @@
         "apps/backend/tests/crm-application-contract-unit.mjs",
         "apps/backend/tests/crm-ingress-unit.mjs",
         "apps/backend/tests/crm-web-form-unit.mjs",
-        "apps/backend/tests/crm-meta-lead-unit.mjs",
-        "apps/backend/tests/crm-google-lead-unit.mjs",
-        "apps/backend/tests/crm-meta-graph-unit.mjs",
-        "apps/backend/tests/crm-provider-intake-unit.mjs",
-        "apps/backend/tests/crm-provider-intake-acceptance.mjs",
-        "apps/backend/tests/crm-provider-fixture.mjs",
-        "apps/backend/tests/crm-provider-mapping-unit.mjs",
-        "apps/backend/tests/crm-provider-webhook-unit.mjs",
-        "apps/backend/tests/crm-provider-webhook-acceptance.mjs",
-        "apps/backend/tests/crm-meta-queue-unit.mjs",
-        "apps/backend/tests/crm-meta-queue-acceptance.mjs",
-        "apps/backend/tests/crm-meta-queue-authority-acceptance.mjs",
-        "apps/backend/tests/crm-provider-host-unit.mjs",
-        "apps/backend/tests/crm-provider-host-db-unit.mjs",
-        "apps/backend/tests/crm-provider-host-acceptance.mjs",
         "apps/backend/tests/hosted-calendar-runner-unit.mjs",
         "apps/backend/tests/discipline-presentation-acceptance.mjs",
         "apps/backend/tests/s14-public-runner-unit.mjs",
@@ -1517,25 +1506,10 @@
         "apps/backend/supabase/migrations/20261104131917_crm_application_intake.sql",
         "apps/backend/scripts/crm-intake-form-config.mjs",
         "apps/backend/transports/crm-web-form-gateway.mjs",
-        "apps/backend/transports/crm-meta-lead.mjs",
-        "apps/backend/transports/crm-google-lead.mjs",
-        "apps/backend/transports/crm-meta-graph.mjs",
-        "apps/backend/database/crm-provider-intake.sql",
         "apps/backend/supabase/migrations/20261105012400_crm_provider_intake.sql",
-        "apps/backend/scripts/crm-provider-intake.mjs",
-        "apps/backend/scripts/crm-provider-form-config.mjs",
-        "apps/backend/database/crm-provider-route.sql",
         "apps/backend/supabase/migrations/20261105024500_crm_provider_route.sql",
-        "apps/backend/transports/crm-provider-mapping.mjs",
-        "apps/backend/transports/crm-provider-webhook.mjs",
-        "apps/backend/database/crm-meta-queue.sql",
         "apps/backend/supabase/migrations/20261105041500_crm_meta_queue.sql",
-        "apps/backend/scripts/crm-meta-queue.mjs",
-        "apps/backend/database/crm-provider-health.sql",
         "apps/backend/supabase/migrations/20261105055000_crm_provider_health.sql",
-        "apps/backend/transports/crm-provider-host.mjs",
-        "apps/backend/transports/crm-provider-host-db.mjs",
-        "apps/backend/config/crm-provider-host.service",
         "apps/backend/transports/calendar-gateway.mjs",
         "apps/backend/supabase/functions/personal-calendar/handler.ts",
         "apps/backend/supabase/functions/personal-calendar/index.ts",
@@ -1568,7 +1542,8 @@
         "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
         "apps/backend/supabase/migrations/20261205133407_public_calendar_page_profiles.sql",
         "apps/backend/supabase/migrations/20261205144033_closed_public_page_profiles.sql",
-        "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql"
+        "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql",
+        "apps/backend/supabase/migrations/20261230140000_crm_web_form_channel_only.sql"
       ],
       "operations": [
         "publication_set_v1",
@@ -1582,8 +1557,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "48dbcc5e94330d1f1481ad3cf12d9a3790bddd45201ec80cabd21a1c6b2bbfc6",
-        "reason": "Public başvuru ve takvim geçitleri gövde sınırını ortak yardımcıdan okur; sınırlar, imza ve hata yanıtları aynı kaldı."
+        "fingerprint": "676b570279205f539832c2a74201adf86fcfd6dca9b861848c8d8ca53349ce87",
+        "reason": "Başvuru formunda web kanalı, ortak gelen kutusu ve izinli eski aktarım sözleşme ve testlerle eşleştirildi."
       }
     },
     {
@@ -1687,8 +1662,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "951fdd3be994fb6f8b9f3ce175bcc9e5c0fe96702e8aca9665453f4054b1f38f",
-        "reason": "Finans izleme testine saat payı senaryosu eklendi; rapor ve içe aktarma davranışı ve anlatımı değişmedi."
+        "fingerprint": "4d0b2566b26746d812904c5bae3dc52a0920b5921c5e69db23189b4edd637499",
+        "reason": "Birleşik üretim çıktıları incelendi. Bu akışın çağrıları ve izinleri kendi kaynak ve rehberiyle eşleşiyor."
       }
     },
     {
@@ -1793,8 +1768,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "e1a94df5e2521fb685713f312e336ae80426218d2021f3dc77c73ea2fb050d8e",
-        "reason": "İşlemsel e-posta testine on deneme senaryosu eklendi; inbox ve e-posta tercihi anlatımı değişmedi."
+        "fingerprint": "bdc129e86913d48178000a9daaa6f766d52f0e666f5780786a0623b90a56736e",
+        "reason": "Birleşik üretim çıktıları incelendi. Bu akışın çağrıları ve izinleri kendi kaynak ve rehberiyle eşleşiyor."
       }
     },
     {
@@ -1943,8 +1918,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "95c24a2db50f67030a2fe5eecff32df8c4c135fcf2be3ea130d030aac885eac0",
-        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
+        "fingerprint": "b6acea9d59adf69be0cb3f610d350919a6e5d642f6ace2f8c0ab759d70dd75c9",
+        "reason": "Birleşik üretim çıktıları incelendi. Bu akışın çağrıları ve izinleri kendi kaynak ve rehberiyle eşleşiyor."
       }
     },
     {
@@ -2032,8 +2007,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "4bc02e24e52a4f199b95540789adf75368d1718e083567e5f269239fee1cdcdb",
-        "reason": "Hiçbir işlemin, işçinin veya betiğin çağırmadığı fonksiyonlar silindi; testler ürünün kullandığı fonksiyonlara çevrildi. Akış davranışı değişmedi."
+        "fingerprint": "33ed0484bfc3a297a7cf12cdbcdeac9b86dc605dc81bbb7a0f099144acf78af3",
+        "reason": "Birleşik üretim çıktıları incelendi. Bu akışın çağrıları ve izinleri kendi kaynak ve rehberiyle eşleşiyor."
       }
     },
     {
@@ -2099,7 +2074,8 @@
         "apps/backend/supabase/migrations/20261220011735_instructor_finance_and_offers.sql",
         "apps/backend/supabase/migrations/20261226174802_weekly_agreement_signal.sql",
         "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql",
-        "apps/backend/supabase/migrations/20261230090000_email_retry_budget_and_clock_tolerance.sql"
+        "apps/backend/supabase/migrations/20261230090000_email_retry_budget_and_clock_tolerance.sql",
+        "apps/backend/supabase/migrations/20261230100000_series_memberships.sql"
       ],
       "operations": [
         "instructor_agreement_publish_v1",
@@ -2117,8 +2093,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "f1e312e0c20f00127f357aef98b149ec059212ed3c4278ef0dd07d37ee2483a5",
-        "reason": "Eğitmen ödemesi ve düzeltmesindeki beş dakikalık saat payı kaynak, test ve rehberle karşılaştırıldı."
+        "fingerprint": "8f8f796d4d102b143e4173192c1349b7c6bfaf9fd7b01f5ea76ff1276d4a4cef",
+        "reason": "Denetim etiketi düzeltildi; anlaşma, hakediş ve eğitmen ödeme kuralları değişmedi."
       }
     },
     {
@@ -2216,8 +2192,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "2709ebc3c232432250992fbeb63c4cd28a29f658214cab4895287998387c541d",
-        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
+        "fingerprint": "df45141fe2cd6ba53df8dfe11812714708cae885288d04fbda6959e904fddef4",
+        "reason": "Birleşik üretim çıktıları incelendi. Bu akışın çağrıları ve izinleri kendi kaynak ve rehberiyle eşleşiyor."
       }
     },
     {
@@ -2297,7 +2273,8 @@
         "apps/backend/supabase/migrations/20261130203048_index_people_and_crm_search_predicates.sql",
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261224091000_staff_crm_center_scope.sql",
-        "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql"
+        "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql",
+        "apps/backend/supabase/migrations/20261230120000_crm_completed_contact_time.sql"
       ],
       "operations": [
         "leads_list_v1",
@@ -2312,8 +2289,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "0080c64f4145f5c4f61c8bea34e711dd510af9fe3e1c784a6014282760dee391",
-        "reason": "Bağlı kabul testlerine belge yayın kapsamı ve ileri tarihli fatura senaryoları eklendi; segment, otomasyon ve başvuru davranışı değişmedi."
+        "fingerprint": "9c787cd3ab758d479694bcf14d0dd36507554e76a742981ec36c79263c3f6e78",
+        "reason": "Tamamlanmış temas tarihinin korunması ve dış kanal kaldırma değişiklikleri CRM kaynak ve testleriyle eşleştirildi."
       }
     },
     {
@@ -2514,8 +2491,8 @@
         "platform_plan_sale_set_v1"
       ],
       "review": {
-        "fingerprint": "3166294cd22ff8e4a994c76ecc2029856f6f085d6d8e75e99661fd9dffcadb9a",
-        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
+        "fingerprint": "b40699e8581cab8b9e891230661e4f32e96e844cb329a3f2790fe687fb9e2967",
+        "reason": "Birleşik üretim çıktıları incelendi. Bu akışın çağrıları ve izinleri kendi kaynak ve rehberiyle eşleşiyor."
       }
     },
     {
@@ -2551,8 +2528,8 @@
         "settlement_authority_set_v1"
       ],
       "review": {
-        "fingerprint": "8e8d3f0befde8a8743319f4c4acb5b71c8a1a809c6bf4b928a963835e50aaf6d",
-        "reason": "Merkezler arası ödeme teklifindeki beş dakikalık saat payı kaynak, test ve rehberle karşılaştırıldı."
+        "fingerprint": "3d082e5982c07786faeb49417bbee72f0aba75fb78337a1325d71bb6b2e216e1",
+        "reason": "Birleşik üretim çıktıları incelendi. Bu akışın çağrıları ve izinleri kendi kaynak ve rehberiyle eşleşiyor."
       }
     },
     {
@@ -2608,8 +2585,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "f13d69e967eea78c7160dc4a855e20c96195a562a3cdccd97f0cc0d2ef708916",
-        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
+        "fingerprint": "ddf44183cbefe2978f1afb94e00a5200148d54fb1b449c37ebd28e8167f58a23",
+        "reason": "Birleşik üretim çıktıları incelendi. Bu akışın çağrıları ve izinleri kendi kaynak ve rehberiyle eşleşiyor."
       }
     },
     {
@@ -2822,8 +2799,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "69a5ddc71a8a8cc80a0a603c8a355c6171487c8213d11b7c87f51a886caa07d9",
-        "reason": "Davet ve işlemsel e-postanın on denemesi, artan beklemesi ve 401/403 davranışı kaynak, test ve rehberle karşılaştırıldı."
+        "fingerprint": "06035d6081a966dd03e1fa425c0252df8880440acedd95a19df21701e8cacc2f",
+        "reason": "Haftalık üyelik yeniden denemesi ve bozuk işçi isteğinin 400 yanıtı işçi kaynak ve testleriyle eşleştirildi."
       }
     }
   ]

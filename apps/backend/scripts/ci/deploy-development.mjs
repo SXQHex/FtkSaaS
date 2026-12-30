@@ -81,10 +81,13 @@ export function sameMigration(sql,statements){
  return separator(sql.slice(cursor),true);
 }
 export function migrationPlan(local,remote){
- const byVersion=new Map(local.map(m=>[m.version,m]));
- const seen=new Set();
- for(const r of remote){const m=byVersion.get(r.version);if(!m||seen.has(r.version)||!sameMigration(m.sql,r.statements))throw Error('Remote migration content/history mismatch: '+r.version);seen.add(r.version);}
- return local.filter(m=>!seen.has(m.version));
+ if(local.some((m,i)=>i>0&&m.version<=local[i-1].version))throw Error('Local migration versions must be strictly increasing');
+ for(const [i,r] of remote.entries()){
+  const m=local[i];
+  if(m?.version!==r.version)throw Error('Remote migration content/history mismatch: expected '+(m?.version??'end of local history')+', found '+r.version);
+  if(!sameMigration(m.sql,r.statements))throw Error('Remote migration content/history mismatch: '+r.version);
+ }
+ return local.slice(remote.length);
 }
 const literal=s=>"'"+s.replaceAll("'","''")+"'";
 
@@ -160,7 +163,7 @@ end $ftk_delivery$;`;
 // back inside subtransactions; no synthetic migration or table survives.
 export function migrationTransportProbe(local,remote){
  migrationPlan(local,remote);
- const applied=local.filter(m=>remote.some(r=>r.version===m.version));
+ const applied=local.slice(0,remote.length);
  const first={version:'20990101000001',name:'20990101000001_delivery_probe.sql',sql:'begin;\ncreate temporary table ftk_migration_delivery_probe(value integer);\ncommit;\nbegin;\ninsert into ftk_migration_delivery_probe values (1);\ncommit;\n'};
  const failure={version:'20990101000002',name:'20990101000002_delivery_failure.sql',sql:'begin;\nselect 1/0;\ncommit;\n'};
  if(remote.some(r=>r.version===first.version||r.version===failure.version))throw Error('Migration probe identity already exists');

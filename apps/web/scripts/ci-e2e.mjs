@@ -1,24 +1,30 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { browserMatrixForEvent } from "./browser-profiles.mjs";
 import { checkTestResults } from "./check-test-results.mjs";
+import { durationsFile } from "./ci-durations.mjs";
 
-function reportTests(suites, parentTitles) {
+function reportTests(suites, parentTitles, entry) {
   return suites.flatMap((suite) => {
     // The file suite is not part of the test title; nested describes are.
     const titles = parentTitles === undefined ? [] : [...parentTitles, suite.title];
     return [
       ...(suite.specs ?? []).flatMap((spec) =>
-        spec.tests.map((test) => ({
-          file: spec.file,
-          title: [...titles, spec.title].join(" › "),
-          id: `${test.projectId}/${spec.id}`,
-          expectedStatus: test.expectedStatus,
-        })),
+        spec.tests.map((test) => {
+          const title = [...titles, spec.title].join(" › ");
+          return {
+            file: spec.file,
+            title,
+            entry: entry ?? suite.file ?? spec.file,
+            line: `[${test.projectId}] › ${spec.file} › ${title}`,
+            id: `${test.projectId}/${spec.id}`,
+            expectedStatus: test.expectedStatus,
+          };
+        }),
       ),
-      ...reportTests(suite.suites ?? [], titles),
+      ...reportTests(suite.suites ?? [], titles, entry ?? suite.file),
     ];
   });
 }
@@ -120,6 +126,32 @@ export function verifyBrowserSelection(all, selected, profile, repeats) {
 const shardCountFor = (event, profile) =>
   browserMatrixForEvent(event).filter((entry) => entry.profile === profile).length;
 
+// Longest test first onto the least loaded shard. Unmeasured tests weigh the median.
+export function planShards(all, durations, profile, event) {
+  const tests = inventory(all, profile);
+  const known = tests
+    .map(({ line }) => durations[line])
+    .filter((value) => value !== undefined)
+    .sort((a, b) => a - b);
+  const median = known[Math.floor(known.length / 2)] ?? 1;
+  const weighted = tests
+    .map((test) => ({ ...test, weight: durations[test.line] ?? median }))
+    .sort((a, b) => b.weight - a.weight || (a.id < b.id ? -1 : 1));
+  const shards = Array.from({ length: shardCountFor(event, profile) }, () => ({
+    seconds: 0,
+    lines: [],
+  }));
+  for (const { id, file, entry, line, weight } of weighted) {
+    const shard = shards.reduce((least, next) => (next.seconds < least.seconds ? next : least));
+    shard.seconds += weight;
+    shard.lines.push(line);
+    // Playwright matches a test by its call site but loads only listed files, so a
+    // test registered by a helper (lock.ts) also needs its spec named; no title matches this.
+    if (entry !== file) shard.lines.push(`[${id.split("/")[0]}] › ${entry} › (load ${id})`);
+  }
+  return shards;
+}
+
 export function verifyShardPlan(all, shards, files, profile, event) {
   assert.equal(shards.length, shardCountFor(event, profile), "Incomplete shard plan");
   const tests = inventory(all, profile);
@@ -187,7 +219,6 @@ function runShard(env) {
       env: { ...env, ...extraEnv, PLAYWRIGHT_JSON_OUTPUT_FILE: "" },
     });
   const discover = (...flags) => JSON.parse(playwright(["--list", "--reporter=json", ...flags]));
-  const shardFlag = (index) => `--shard=${index}/${shardCount}`;
   const all = discover();
   if (!files.length && (event === "pull_request" || event === "schedule")) {
     reviewedRepeats(
@@ -196,13 +227,23 @@ function runShard(env) {
       JSON.parse(readFileSync(new URL("./browser-rule-repeats.json", import.meta.url), "utf8")),
     );
   }
-  const shardReports = Array.from({ length: shardCount }, (_, index) =>
-    discover(shardFlag(index + 1)),
-  );
+  const durations = existsSync(durationsFile)
+    ? JSON.parse(readFileSync(durationsFile, "utf8"))
+    : {};
+  const plan = planShards(all, durations, profile, event);
+  mkdirSync(".tmp", { recursive: true });
+  const shardFlags = plan.map(({ lines }, index) => {
+    const path = `.tmp/shard-${index + 1}.txt`;
+    writeFileSync(path, lines.join("\n"));
+    return `--test-list=${path}`;
+  });
+  const shardReports = shardFlags.map((flag) => discover(flag));
   const expected = verifyShardPlan(all, shardReports, files, profile, event)[shard - 1];
   const development = requiresDevelopmentServer(shardReports[shard - 1], profile);
-  console.log(`${profile}: shard ${shard}/${shardCount}, ${expected.length} tests`);
-  playwright([shardFlag(shard)], "inherit", { FTK_E2E_DEV_SERVER: String(development) });
+  console.log(
+    `${profile}: shard ${shard}/${shardCount}, ${expected.length} tests, planned ${Math.round(plan[shard - 1].seconds)}s of test time`,
+  );
+  playwright([shardFlags[shard - 1]], "inherit", { FTK_E2E_DEV_SERVER: String(development) });
   verifyShardResult(
     JSON.parse(readFileSync("test-reports/playwright.json", "utf8")),
     expected,

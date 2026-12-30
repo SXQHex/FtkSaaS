@@ -53,6 +53,8 @@ export interface Operations {
   session_capacity_set_v1: {request: T.RequestSessionCapacitySet; response: T.SuccessSessionCapacitySet};
   session_cancel_preview_v1: {request: T.RequestSessionCancelPreview; response: T.SuccessSessionCancelPreview};
   session_cancel_apply_v1: {request: T.RequestSessionCancelApply; response: T.SuccessSessionCancelApply};
+  series_membership_preview_v1: {request: T.RequestSeriesMembershipPreview; response: T.SuccessSeriesMembershipPreview};
+  series_membership_apply_v1: {request: T.RequestSeriesMembershipApply; response: T.SuccessSeriesMembershipApply};
   replacement_session_create_v1: {request: T.RequestReplacementSessionCreate; response: T.SuccessReplacementSessionCreate};
   session_assignment_set_v1: {request: T.RequestSessionAssignmentSet; response: T.SuccessSessionAssignmentSet};
   lesson_request_create_v1: {request: T.RequestLessonRequestCreate; response: T.SuccessLessonRequestCreate};
