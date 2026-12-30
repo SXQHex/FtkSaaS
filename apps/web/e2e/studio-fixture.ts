@@ -537,6 +537,8 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
         ),
       );
     if (op === "management_state_get_v1") {
+      if (state.failedReads.has(String(r.operation))) return fail(route, "TEMPORARY_FAILURE", true);
+      if (state.deniedReads.has(String(r.operation))) return fail(route, "FORBIDDEN");
       const selector = r.selector as { key: Record<string, unknown> };
       const k = selector.key;
       if (r.operation === "class_save_v1" || r.operation === "class_assignment_set_v1")

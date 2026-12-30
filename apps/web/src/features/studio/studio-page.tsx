@@ -67,6 +67,15 @@ const empty: StudioViewData = {
   setup: [],
 };
 
+/** The code of a failure that takes the page away, not only one of its reads. */
+function accessLossCode(cause: unknown) {
+  const code =
+    cause instanceof BackendError ? cause.code : cause instanceof Error ? cause.message : undefined;
+  return ["FORBIDDEN", "AUTH_REQUIRED", "SESSION_REVOKED", "ACCOUNT_CHANGED"].find(
+    (known) => known === code,
+  );
+}
+
 const studioPaths = {
   instructors: "/o/$orgId/c/$centerId/instructors",
   rooms: "/o/$orgId/c/$centerId/rooms",
@@ -205,7 +214,8 @@ function StudioContent({
   const queries = useQueryClient();
   const [editor, setEditor] = useState<{
     selection: StudioSheetSelection;
-    snapshot: StudioSnapshot;
+    /** Absent only for a room opened while another list was unread. */
+    snapshot?: StudioSnapshot;
     enrollment?: "invite" | "resume";
   }>();
   const proposalKey = [
@@ -250,14 +260,9 @@ function StudioContent({
   );
   const accessLost = useCallback(
     (cause: unknown) => {
-      const code =
-        cause instanceof BackendError
-          ? cause.code
-          : cause instanceof Error
-            ? cause.message
-            : undefined;
+      const code = accessLossCode(cause);
       if (code === "FORBIDDEN") void invalidateWorkspace(queries, scope.accountId);
-      else if (code && ["AUTH_REQUIRED", "SESSION_REVOKED", "ACCOUNT_CHANGED"].includes(code)) {
+      else if (code) {
         queries.clear();
         void router.invalidate();
       } else return false;
@@ -293,8 +298,20 @@ function StudioContent({
   });
   // A temporary failure keeps the verified lists; a refusal hides them.
   const base = keepsReadContent(query) ? query.data : undefined;
+  // Another list's failure must not hide the rooms; a lost access must.
+  const readRoomsAlone =
+    section === "resources" && !base && query.isError && !accessLossCode(query.error);
+  const roomsRead = useQuery({ ...studioRoomsQuery(scope), enabled: readRoomsAlone });
+  const roomsAlone = readRoomsAlone && keepsReadContent(roomsRead) ? roomsRead.data : undefined;
   // An open panel holds the same data; one with an unsettled write stays recoverable.
-  if (query.isError && !base && editor && !interactionLocked) setEditor(undefined);
+  if (
+    query.isError &&
+    !base &&
+    editor &&
+    !interactionLocked &&
+    !(roomsAlone && editor.selection.kind === "room")
+  )
+    setEditor(undefined);
   // A tab's own list is read when that tab opens.
   const closuresKey = [...studioKey, "closures"] as const;
   const closures = useQuery({
@@ -384,9 +401,10 @@ function StudioContent({
     const source = queries.getQueryCache().find(filters);
     const rooms = await refreshStudioRooms(queries, scope);
     assertCurrent();
-    const current = source?.state.data as StudioBase | undefined;
-    if (!current || queries.getQueryCache().find(filters) !== source)
+    if (!source || queries.getQueryCache().find(filters) !== source)
       throw new Error("STUDIO_UNAVAILABLE");
+    if (!keepsReadContent(source.state)) return { rooms, classes: [], disciplines: [] };
+    const current = source.state.data as StudioBase;
     const resources = { ...current.resources, rooms };
     const setup = { ...current.setup, activeRooms: rooms.filter((room) => room.active).length };
     await cacheVerifiedReadback(queries, queryKey, { ...current, resources, setup });
@@ -439,6 +457,8 @@ function StudioContent({
   const routes: readonly unknown[] = Object.values(router.routesById);
   const data = {
     ...mapped,
+    rooms:
+      roomsAlone?.map((room) => ({ ...room, classes: [], weeklySessions: null })) ?? mapped.rooms,
     centerDisciplines,
     closures: mapped.closures.filter(
       (item) => (item.personId !== null) === (page === "instructors"),
@@ -501,6 +521,7 @@ function StudioContent({
           keepsReadContent(sectionRead) ? "ready" : sectionRead.isError ? "error" : "loading"
         }
         canAdd={!query.isError}
+        roomsAlone={roomsAlone !== undefined}
         onRefreshRetry={
           keptFailures.length
             ? () => {
@@ -566,7 +587,8 @@ function StudioContent({
               setEditor(undefined);
               return;
             }
-            if (snapshot) setEditor({ selection, snapshot });
+            if (snapshot || (roomsAlone && selection.kind === "room"))
+              setEditor({ selection, snapshot });
           },
         }}
         availabilityContent={
@@ -584,7 +606,6 @@ function StudioContent({
         }
         renderEditor={(selection, onClose) => {
           if (!editor) return null;
-          const capturedData = studioViewData(editor.snapshot, t, localTimezone);
           if (selection.kind === "room" || selection.kind === "class") {
             return (
               <StudioResourceEditor
@@ -592,7 +613,13 @@ function StudioContent({
                 scope={scope}
                 selection={{ kind: selection.kind, id: selection.id }}
                 description={resourceDescription(selection.kind, selection.id)}
-                resources={editor.snapshot.resources}
+                resources={
+                  editor.snapshot?.resources ?? {
+                    rooms: roomsRead.data ?? [],
+                    classes: [],
+                    disciplines: [],
+                  }
+                }
                 onLockChange={publishLock}
                 onRefresh={async () => {
                   if (selection.kind === "room") return refreshRoom();
@@ -604,6 +631,9 @@ function StudioContent({
               />
             );
           }
+          const captured = editor.snapshot;
+          if (!captured) return null;
+          const capturedData = studioViewData(captured, t, localTimezone);
           if (selection.kind === "instructor" && !selection.id) {
             if (!pendingInstructor || !editor.enrollment)
               return (
@@ -665,8 +695,8 @@ function StudioContent({
                 scope={scope}
                 personId={selection.id}
                 timezone={
-                  editor.snapshot.setup.center.state === "known"
-                    ? editor.snapshot.setup.center.value.timezone
+                  captured.setup.center.state === "known"
+                    ? captured.setup.center.value.timezone
                     : undefined
                 }
                 previewData={capturedData}
@@ -701,7 +731,7 @@ function StudioContent({
                   ...capturedData,
                   rooms: capturedData.rooms.filter((room) => room.active),
                   instructors: capturedData.instructors.filter((person) =>
-                    editor.snapshot.instructors.some(
+                    captured.instructors.some(
                       (item) =>
                         item.person.id === person.id &&
                         item.person.relationships.some(
@@ -717,7 +747,7 @@ function StudioContent({
               />
             );
           if (selection.kind === "closure" && selection.id) {
-            const record = editor.snapshot.closures.find((item) => item.id === selection.id);
+            const record = captured.closures.find((item) => item.id === selection.id);
             if (record)
               return (
                 <ClosureLifecycleDetails
@@ -730,8 +760,8 @@ function StudioContent({
                     hasWorkspaceManagementScope(workspace.data, scope.centerId)
                   }
                   timezone={
-                    editor.snapshot.setup.center.state === "known"
-                      ? editor.snapshot.setup.center.value.timezone
+                    captured.setup.center.state === "known"
+                      ? captured.setup.center.value.timezone
                       : undefined
                   }
                   onClose={onClose}
@@ -751,7 +781,7 @@ function StudioContent({
                 selectedId={selection.id}
                 personId={
                   selection.id
-                    ? editor.snapshot.agreements.find((item) => item.id === selection.id)?.person_id
+                    ? captured.agreements.find((item) => item.id === selection.id)?.person_id
                     : selection.personId
                 }
                 data={capturedData}
