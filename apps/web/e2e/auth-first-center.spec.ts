@@ -199,7 +199,7 @@ test("first center validates the ready form, records its explicit zone and resto
   expect(f.writes).toHaveLength(1);
   await expect(page.getByRole("link", { name: text.settings, exact: true })).toHaveAttribute(
     "href",
-    `/o/${I.org}/c/${I.center}/settings`,
+    `/o/${I.org}/c/${I.center}/team`,
   );
   await page.reload();
   await openWorkspaceNavigation(page);
@@ -245,11 +245,11 @@ test("managed center resumes only the live missing room and discipline", async (
   const f = await setup(page, { existing: true, managesCenter: true });
   await expect(page.getByRole("link", { name: text.room, exact: true })).toHaveAttribute(
     "href",
-    `/o/${I.org}/c/${I.center}/settings?section=salonlar`,
+    `/o/${I.org}/c/${I.center}/rooms`,
   );
   await expect(page.getByRole("link", { name: text.discipline, exact: true })).toHaveAttribute(
     "href",
-    `/o/${I.org}/c/${I.center}/settings?section=genel`,
+    `/o/${I.org}/c/${I.center}/rooms`,
   );
   await expect(page.getByRole("button", { name: text.action, exact: true })).toHaveCount(0);
   expect(f.writes).toHaveLength(0);

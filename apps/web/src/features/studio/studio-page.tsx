@@ -551,7 +551,7 @@ function StudioContent({
             : undefined
         }
         instructorsHref={`${path}/instructors`}
-        settingsHref={`${path}/settings`}
+        settingsHref={`${path}/center-settings`}
         earningsHref={`${path}/earnings`}
         onRetry={() => {
           void query.refetch();

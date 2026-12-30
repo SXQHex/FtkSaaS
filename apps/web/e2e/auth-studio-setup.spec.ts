@@ -174,7 +174,7 @@ test("verified account submits one studio setup request and hands the fulfilled 
   await expectCompletion(page, setup.completed, wizard);
   await expect(page.getByRole("link", { name: setup.settings, exact: true })).toHaveAttribute(
     "href",
-    `/o/${I.org}/c/${center.id}/settings`,
+    `/o/${I.org}/c/${center.id}/team`,
   );
   expect(platformQueries).toBe(1);
 });

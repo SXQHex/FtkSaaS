@@ -394,25 +394,16 @@ test("C-ortak measures scoped SPA reads, cursor and single-write readback", asyn
   const overview = page.getByRole("region", { name: "Sıradaki ders", exact: true });
   await expect(overview.getByText("Sentetik seans", { exact: true })).toBeVisible();
   await measure.finish("overview");
-  await clickWorkspaceLink(page, "1Ayarlar");
-  const settingScope = page.getByLabel("Ayar kapsamı", { exact: true });
-  const organizationScope = settingScope.locator('option[value="organization"]');
-  const discipline = page
-    .getByRole("grid", { name: "Disiplinler", exact: true })
-    .getByText("Tango", { exact: true });
-  await expect(settingScope).toBeEnabled();
-  // The center-only table can render before the organization catalog is available.
-  await expect(organizationScope).toBeEnabled();
-  await expect(discipline).toBeVisible();
+  await clickWorkspaceLink(page, "Ayarlar");
+  const address = page.getByRole("textbox", { name: "Adres", exact: true });
+  await expect(address).toBeEditable();
   await measure.finish("settings");
 
   await page.goBack();
   await expect(overview.getByText("Sentetik seans", { exact: true })).toBeVisible();
   await measure.finish("back-to-overview");
   await page.goForward();
-  await expect(settingScope).toBeEnabled();
-  await expect(organizationScope).toBeEnabled();
-  await expect(discipline).toBeVisible();
+  await expect(address).toBeEditable();
   await measure.finish("forward-to-settings");
 
   await clickWorkspaceLink(page, "Salonlar ve dersler");

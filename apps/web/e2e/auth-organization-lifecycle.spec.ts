@@ -52,7 +52,7 @@ test("organization close uses current org version, explicit impact review and sa
   await expect(review).toContainText("Aktif rezervasyonlar");
   expect(f.writes).toHaveLength(0);
   await apply(page);
-  await expect(page.getByRole("combobox", { name: "Ayar kapsamı", exact: true })).toBeDisabled();
+  await expect(page.getByRole("tab", { name: "Genel", exact: true })).toBeDisabled();
   await activate(review.getByRole("button", { name: "Aynı isteği yeniden dene", exact: true }));
   await expect.poll(() => f.writes.length).toBe(2);
   expect(f.writes[0]!.r.operation_key).toBe(f.writes[1]!.r.operation_key);
@@ -131,10 +131,6 @@ test("organization deletion recovers a lost ACK after reload with its exact inte
   await expect(review.getByText(/Yanıt alınamadı/)).toBeVisible();
   page.on("dialog", (dialog) => void dialog.accept());
   await page.reload();
-  await page
-    .getByRole("combobox", { name: "Ayar kapsamı", exact: true })
-    .selectOption("organization");
-  await activate(page.getByRole("tab", { name: "Plan", exact: true }));
   expect(f.writes).toHaveLength(1);
   const previews = f.requests.filter((row) => row.op === "organization_delete_preview_v1").length;
   await preview(page, "resume");
@@ -173,10 +169,6 @@ test("deletion ACK retains its native job ID before failed readback and reload r
   expect(deletionJobReads()).toEqual([f.job.id]);
   page.on("dialog", (dialog) => void dialog.accept());
   await page.reload();
-  await page
-    .getByRole("combobox", { name: "Ayar kapsamı", exact: true })
-    .selectOption("organization");
-  await activate(page.getByRole("tab", { name: "Plan", exact: true }));
   await activate(page.getByRole("button", { name: "Durumu yenile", exact: true }));
   await expect(page.getByText("Silme süreci kısmen tamamlandı.", { exact: true })).toBeVisible();
   expect(deletionJobReads()).toEqual([f.job.id, f.job.id]);

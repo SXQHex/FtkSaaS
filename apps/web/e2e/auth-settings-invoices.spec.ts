@@ -1,6 +1,7 @@
 import { expectCompletion } from "./completion.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
+import { origin } from "./auth-fixture.js";
 import { mockSettingsCompletion } from "./settings-native-fixture.js";
 import { at, uid } from "./pro-completion-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
@@ -96,8 +97,7 @@ test("owner updates and clears the tax profile and downloads unchanged original 
       body: pdfSelected ? pdf : zip,
     });
   });
-  await activate(page.getByRole("tab", { name: "Plan", exact: true }));
-  await page.getByRole("combobox", { name: "Ayar kapsamı" }).selectOption("organization");
+  await page.goto(`${origin}/o/${I.org}/c/${I.center}/plan`);
   const office = page.getByRole("textbox", { name: "Vergi dairesi" });
   const identifier = page.getByRole("textbox", { name: "Vergi kimliği" });
   await expect(office).toHaveValue("");
@@ -158,8 +158,7 @@ test("organization manager settings do not expose owner invoice data or call own
       ownerCalls.push(op);
     return route.fallback();
   });
-  await activate(page.getByRole("tab", { name: "Plan", exact: true }));
-  await page.getByRole("combobox", { name: "Ayar kapsamı" }).selectOption("organization");
+  await page.goto(`${origin}/o/${I.org}/c/${I.center}/plan`);
   await expect(page.getByRole("textbox", { name: "Fatura unvanı" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Vergi profili", exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Kesilmiş faturalar", exact: true })).toHaveCount(

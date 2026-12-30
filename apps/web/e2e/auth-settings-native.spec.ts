@@ -14,6 +14,7 @@ import {
   origin,
 } from "./auth-fixture.js";
 import common from "../src/locales/tr/common.json" with { type: "json" };
+const base = `${origin}/o/${I.org}/c/${I.center}`;
 async function confirm(page: import("@playwright/test").Page) {
   const dialog = page.getByRole("dialog");
   await activate(
@@ -43,8 +44,8 @@ test("a pending subscription owner can reach the first payment form through the 
     startUrl: `${origin}/account?org=${I.org}&center=${I.center}`,
   });
   await activate(page.getByRole("link", { name: common.settings.tabs.plan, exact: true }), "Enter");
-  await expect(page).toHaveURL(`${origin}/o/${I.org}/c/${I.center}/settings?section=plan`);
-  const plan = page.getByRole("tabpanel", { name: common.settings.tabs.plan, exact: true });
+  await expect(page).toHaveURL(`${base}/plan`);
+  const plan = page.getByRole("main");
   await expect(plan.getByText(/Ödeme bekliyor/)).toBeVisible();
   await expect(plan.getByRole("button", { name: common.settings.changePlan })).toBeDisabled();
   await activate(
@@ -68,7 +69,7 @@ test("a pending subscription owner can reach the first payment form through the 
 test("a pending organization's member gets no billing link or payment action", async ({ page }) => {
   const fixture = await mockSettingsCompletion(page, {
     bootstrapBilling: "member",
-    startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=plan`,
+    startUrl: `${base}/plan`,
   });
   await expect(
     page.getByRole("alert").filter({ hasText: common.settings.subscriptionReadError }),
@@ -95,7 +96,7 @@ test("command palette opens a settings section in the current managed center", a
     await page.keyboard.press("Enter");
   }
   await expect(page).toHaveURL(
-    new RegExp(`/o/${I.org}/c/${I.center}/settings\\?section=politika$`),
+    new RegExp(`/o/${I.org}/c/${I.center}/center-settings\\?section=politika$`),
   );
   await expect(page.getByRole("tab", { name: "Politikalar", exact: true })).toHaveAttribute(
     "aria-selected",
@@ -258,10 +259,9 @@ test("organization publication address uses versioned settings and closes old ad
     });
   });
   await activate(page.getByRole("tab", { name: "Yayın", exact: true }));
-  const scope = page.getByRole("combobox", { name: "Ayar kapsamı", exact: true });
   const address = page.getByRole("textbox", { name: "Sayfa adresi", exact: true });
   await expect(address).toHaveValue(`${origin}/public/ilk-adres/calendar?center_id=${I.center}`);
-  await scope.selectOption("organization");
+  await page.goto(`${base}/organization?section=yayin`);
   await activate(page.getByRole("button", { name: "Yayın ayarlarını düzenle", exact: true }));
   const editor = page.getByRole("dialog");
   const slug = editor.getByLabel("Yayın adresi kısa adı", { exact: true });
@@ -313,11 +313,9 @@ test("organization publication address uses versioned settings and closes old ad
 test("policy editing publishes a native protected change after review and keeps source scope and local instant", async ({
   page,
 }) => {
-  const f = await mockSettingsCompletion(page);
-  await page
-    .getByRole("combobox", { name: "Ayar kapsamı", exact: true })
-    .selectOption("organization");
-  await activate(page.getByRole("tab", { name: "Politikalar", exact: true }));
+  const f = await mockSettingsCompletion(page, {
+    startUrl: `${base}/organization?section=politika`,
+  });
   await activate(page.getByRole("button", { name: "Düzenle", exact: true }));
   const editor = page.getByRole("dialog");
   await editor.getByRole("spinbutton", { name: "Kapanış (dakika önce)", exact: true }).fill("120");
@@ -341,8 +339,8 @@ test("program duration changes only the reviewed center setting and survives a f
   page,
 }) => {
   const f = await mockSettingsCompletion(page);
-  const form = page.getByRole("form", { name: "Stüdyo bilgileri", exact: true });
-  const duration = form.getByRole("spinbutton", { name: "Varsayılan program süresi (dakika)" });
+  const form = page.getByRole("form", { name: common.settings.pages.center.general, exact: true });
+  const duration = page.getByRole("spinbutton", { name: "Varsayılan program süresi (dakika)" });
   await expect(duration).toHaveValue("60");
   await duration.fill("75");
   await submitWithDevice(
@@ -360,22 +358,14 @@ test("program duration changes only the reviewed center setting and survives a f
   expect(f.writes[0]?.r.patch).toEqual({ program_duration_minutes: 75 });
   await page.reload();
   await expect(duration).toHaveValue("75");
-  await page
-    .getByRole("combobox", { name: "Ayar kapsamı", exact: true })
-    .selectOption("organization");
+  await page.goto(`${base}/organization`);
   await expect(duration).toHaveValue("45");
 });
 test("V07.1 reviews organization billing fields and reloads the saved values without a center write", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const f = await mockSettingsCompletion(page);
-  const scope = page.getByRole("combobox", { name: "Ayar kapsamı", exact: true });
-  await scope.selectOption("organization");
-  const plan = page.getByRole("tab", { name: "Plan", exact: true });
-  await activate(plan);
-  await expect(plan).toHaveAttribute("aria-selected", "true");
-  await expect(plan).toBeInViewport();
+  const f = await mockSettingsCompletion(page, { startUrl: `${base}/plan` });
   const form = page.getByRole("form", { name: "Fatura bilgileri", exact: true });
   const name = form.getByRole("textbox", { name: "Fatura unvanı" });
   const address = form.getByRole("textbox", { name: "Fatura adresi" });
@@ -404,11 +394,13 @@ test("V07.1 reviews organization billing fields and reloads the saved values wit
     billing_email: null,
   });
   await page.reload();
-  await scope.selectOption("organization");
   await expect(name).toHaveValue("Örnek Atölye");
   await expect(address).toHaveValue("Örnek Sokak\nAnkara");
   await expect(email).toHaveValue("");
-  await scope.selectOption("center");
+  await page.goto(`${base}/center-settings`);
+  await expect(
+    page.getByRole("form", { name: common.settings.pages.center.general, exact: true }),
+  ).toBeVisible();
   await expect(form).toHaveCount(0);
 });
 test("E42 saves an automation preparation and restores the organization source with live scope", async ({
@@ -611,9 +603,7 @@ test("E42 manages a center payment template and an organization CRM template wit
   await activate(collection.getByRole("button", { name: "Kaldırmayı incele", exact: true }));
   expect(f.writes).toHaveLength(1);
   await activate(review.getByRole("button", { name: "Vazgeç", exact: true }));
-  await page
-    .getByRole("combobox", { name: "Ayar kapsamı", exact: true })
-    .selectOption("organization");
+  await page.goto(`${base}/organization?section=sablon`);
   const crm = page.getByRole("form", { name: "Aday hazırlık şablonları", exact: true });
   await crm.getByLabel("Şablon adı", { exact: true }).fill("Telefon başvurusu");
   await crm.getByLabel(common.leads.source, { exact: true }).fill("phone");
@@ -656,11 +646,7 @@ test("downgrade preserves the selected scope and period, then a stale Pro editor
   page,
 }) => {
   test.setTimeout(60_000);
-  const f = await mockSettingsCompletion(page);
-  await page
-    .getByRole("combobox", { name: "Ayar kapsamı", exact: true })
-    .selectOption("organization");
-  await activate(page.getByRole("tab", { name: "Plan", exact: true }));
+  const f = await mockSettingsCompletion(page, { startUrl: `${base}/plan` });
   await activate(page.getByRole("button", { name: "Planı değiştir", exact: true }));
   const editor = page.getByRole("dialog", { name: "Planı daralt", exact: true });
   await activate(editor.getByRole("radio", { name: /^Starter/ }), "Space");
@@ -703,7 +689,6 @@ test("downgrade preserves the selected scope and period, then a stale Pro editor
     },
   });
   expect(f.state.pending).toBe(true);
-  const base = `${origin}/o/${I.org}/c/${I.center}`;
   await expect(page.getByText("Pro", { exact: true }).first()).toBeVisible();
   await page.goto(`${base}/instructors`);
   await activate(page.getByRole("tab", { name: "Anlaşmalar", exact: true }));
@@ -733,11 +718,7 @@ test("downgrade preserves the selected scope and period, then a stale Pro editor
   expect(f.studio.agreements).toHaveLength(1);
   expect(f.studio.effects).not.toContain("instructor_agreement_publish_v1");
   await activate(staleEditor.getByRole("button", { name: "Vazgeç", exact: true }));
-  await page.goto(`${base}/settings`);
-  await page
-    .getByRole("combobox", { name: "Ayar kapsamı", exact: true })
-    .selectOption("organization");
-  await activate(page.getByRole("tab", { name: "Plan", exact: true }));
+  await page.goto(`${base}/plan`);
   await expect(page.getByText("Starter", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Planı değiştir", exact: true })).toBeDisabled();
 });
@@ -748,11 +729,11 @@ for (const target of [
   test(`Business downgrade review names the kept center and submits the selected ${target.name} scope`, async ({
     page,
   }) => {
-    const f = await mockSettingsCompletion(page, { billingOwner: true, businessDowngrade: true });
-    await page
-      .getByRole("combobox", { name: "Ayar kapsamı", exact: true })
-      .selectOption("organization");
-    await activate(page.getByRole("tab", { name: "Plan", exact: true }));
+    const f = await mockSettingsCompletion(page, {
+      billingOwner: true,
+      businessDowngrade: true,
+      startUrl: `${base}/plan`,
+    });
     await activate(page.getByRole("button", { name: "Planı değiştir", exact: true }));
     const dialog = page.getByRole("dialog", { name: "Planı daralt", exact: true });
     await activate(dialog.getByRole("radio", { name: new RegExp(`^${target.name}`) }), "Space");
@@ -811,7 +792,7 @@ test("team matrix saves native permission cells and recovers a lost response wit
     billingOwner: true,
     permissionUnknown: true,
     permissionStaleReadback: true,
-    startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`,
+    startUrl: `${base}/team`,
   });
   await activate(page.getByRole("tab", { name: "İzinler", exact: true }));
   const panel = page.getByRole("tabpanel", { name: "İzinler", exact: true });
@@ -906,7 +887,6 @@ test("team matrix saves native permission cells and recovers a lost response wit
   await expect(discard).toBeDisabled();
   expect(requestsFor(f.writes, "permission_set_v1")).toHaveLength(2);
   await expect(page.getByRole("tab", { name: "Kişiler", exact: true })).toBeDisabled();
-  await expect(page.getByRole("tab", { name: "Genel", exact: true })).toBeDisabled();
   await openWorkspaceNavigation(page);
   await expect(page.locator("[data-workspace-logo]").locator("..")).toBeDisabled();
   await closeWorkspaceNavigation(page);
@@ -969,7 +949,7 @@ test("closing a read closes its writes on screen and after the server's own read
 }) => {
   const f = await mockSettingsCompletion(page, {
     billingOwner: true,
-    startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`,
+    startUrl: `${base}/team`,
   });
   await activate(page.getByRole("tab", { name: "İzinler", exact: true }));
   const panel = page.getByRole("tabpanel", { name: "İzinler", exact: true });
@@ -1004,8 +984,7 @@ test("staff saves from the team drawer and native channel/template limits stay r
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 900 });
-  const f = await mockSettingsCompletion(page);
-  await activate(page.getByRole("tab", { name: "Ekip", exact: true }));
+  const f = await mockSettingsCompletion(page, { startUrl: `${base}/team` });
   const directory = page.getByRole("region", { name: "Ekip üyeleri", exact: true });
   const dimensions = await directory.evaluate((region) => ({
     visible: region.clientWidth,
@@ -1033,7 +1012,10 @@ test("staff saves from the team drawer and native channel/template limits stay r
     role: "staff",
     scope: { center_id: I.center },
   });
-  await activate(page.getByRole("tab", { name: "Şablonlar", exact: true }));
+  await page.goto(`${base}/center-settings?section=sablon`);
+  await expect(
+    page.getByRole("button", { name: "Yönetim sınırı", exact: true }).first(),
+  ).toBeVisible();
   const documentScan = await scanAccessibility(page, "settings-template-list");
   expect(documentScan.violations).toEqual([]);
   await activate(page.getByRole("button", { name: "Yönetim sınırı", exact: true }).first());
@@ -1061,8 +1043,10 @@ test("staff saves from the team drawer and native channel/template limits stay r
 test("failed role detail readback stays unread and recovers with one acknowledged write", async ({
   page,
 }) => {
-  const f = await mockSettingsCompletion(page, { roleDetailReadbackFailure: true });
-  await activate(page.getByRole("tab", { name: "Ekip", exact: true }));
+  const f = await mockSettingsCompletion(page, {
+    roleDetailReadbackFailure: true,
+    startUrl: `${base}/team`,
+  });
   await activate(
     page
       .getByRole("row")
@@ -1106,8 +1090,10 @@ test("failed role detail readback stays unread and recovers with one acknowledge
 test("team role save retries the same command when transport fails before assignment", async ({
   page,
 }) => {
-  const f = await mockSettingsCompletion(page, { roleAssignmentTransportFailure: true });
-  await activate(page.getByRole("tab", { name: "Ekip", exact: true }));
+  const f = await mockSettingsCompletion(page, {
+    roleAssignmentTransportFailure: true,
+    startUrl: `${base}/team`,
+  });
   const row = page.getByRole("row").filter({ hasText: "Sentetik yönetici" });
   await activate(row.getByRole("button", { name: "Düzenle", exact: true }));
   const editor = page.getByRole("dialog", { name: "Rolleri düzenle", exact: true });
@@ -1136,7 +1122,7 @@ test("the team directory shows reference roles and keeps multiple removals stage
   const f = await mockSettingsCompletion(page, {
     billingOwner: true,
     managerWithStaff: true,
-    startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`,
+    startUrl: `${base}/team`,
   });
   const owner = page.getByRole("row").filter({ hasText: "Sentetik hesap" });
   await expect(owner.getByText("Sahip", { exact: true })).toBeVisible();
@@ -1180,7 +1166,7 @@ for (const managerRemoval of ["handover-stale", "empty"] as const) {
       billingOwner: true,
       ownerWithoutCenterManagement: managerRemoval === "empty",
       managerRemoval,
-      startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`,
+      startUrl: `${base}/team`,
     });
     const row = page.getByRole("row").filter({ hasText: "Sentetik yönetici" });
     await activate(row.getByRole("button", { name: "Düzenle", exact: true }));
@@ -1269,7 +1255,7 @@ test("owner who gives up center management rereads the owner directory under the
   const f = await mockSettingsCompletion(page, {
     billingOwner: true,
     managerRemoval: "empty",
-    startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`,
+    startUrl: `${base}/team`,
   });
   const owner = page.getByRole("row").filter({ hasText: "Sentetik hesap" });
   await expect(owner.getByText("Merkez yöneticisi", { exact: true })).toBeVisible();
@@ -1307,7 +1293,7 @@ for (const staffRemoval of ["handover-unavailable", "forbidden"] as const) {
     const f = await mockSettingsCompletion(page, {
       billingOwner: true,
       staffRemoval,
-      startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`,
+      startUrl: `${base}/team`,
     });
     const row = page.getByRole("row").filter({ hasText: "Sentetik personel" });
     await activate(row.getByRole("button", { name: "Düzenle", exact: true }));
@@ -1351,7 +1337,7 @@ for (const staffRemoval of ["handover-stale", "empty"] as const) {
               await directoryReadFinished;
             }
           : undefined,
-      startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`,
+      startUrl: `${base}/team`,
     });
     const row = page.getByRole("row").filter({ hasText: "Sentetik personel" });
     await activate(row.getByRole("button", { name: "Düzenle", exact: true }));
@@ -1442,7 +1428,7 @@ test("a blank team invitation shows the first identity error and sends no reques
 }) => {
   const f = await mockSettingsCompletion(page, {
     billingOwner: true,
-    startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`,
+    startUrl: `${base}/team`,
   });
   const invite = page.getByRole("button", { name: "Kişi davet et", exact: true });
   await expect(invite).toBeVisible();
@@ -1503,9 +1489,9 @@ test("the team invitation creates a person and queues one email independently of
   const f = await mockSettingsCompletion(page, {
     billingOwner: true,
     invitationReadbackFailure: true,
-    startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`,
+    startUrl: `${base}/team`,
   });
-  const team = page.getByRole("tabpanel", { name: "Ekip", exact: true });
+  const team = page.getByRole("main");
   await expect(team.getByRole("tab", { name: "Kişiler", exact: true })).toHaveAttribute(
     "aria-selected",
     "true",
@@ -1574,7 +1560,7 @@ for (const changedContact of [false, true]) {
   }) => {
     const f = await mockSettingsCompletion(page, {
       billingOwner: true,
-      startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`,
+      startUrl: `${base}/team`,
     });
     const person = {
       ...f.studio.people[0]!,
@@ -1645,7 +1631,7 @@ test("team invitation limits a center reader to the selected center and requires
       json: { ok: false, error: { code: "FORBIDDEN", retryable: false, trace_id: uid(990) } },
     });
   });
-  await page.goto(`${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`);
+  await page.goto(`${base}/team`);
   await activate(page.getByRole("button", { name: "Kişi davet et", exact: true }));
   const drawer = page.getByRole("dialog", { name: "Kişi davet et", exact: true });
   const searchName = common.settings.teamNative.search;
@@ -1667,13 +1653,13 @@ test("team invitation limits a center reader to the selected center and requires
 test("team invitation saves both roles after the invite and reuses the uncertain role key", async ({
   page,
 }) => {
-  const url = `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`;
+  const url = `${base}/team`;
   const f = await mockSettingsCompletion(page, {
     billingOwner: true,
     teamRoleResponseFailure: true,
     startUrl: url,
   });
-  const team = page.getByRole("tabpanel", { name: "Ekip", exact: true });
+  const team = page.getByRole("main");
   const row = team.getByRole("row").filter({ hasText: "Sentetik ekip daveti" });
   await expect(row).toHaveCount(0);
   await activate(team.getByRole("button", { name: "Kişi davet et", exact: true }));
@@ -1794,7 +1780,7 @@ test("editing staff and a manager always shows both selected-center role options
 }) => {
   const f = await mockSettingsCompletion(page, {
     billingOwner: true,
-    startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`,
+    startUrl: `${base}/team`,
   });
   const edit = (person: string) =>
     page
@@ -1852,7 +1838,7 @@ test("an owner without center management can select staff while editing without 
   const f = await mockSettingsCompletion(page, {
     billingOwner: true,
     ownerWithoutCenterManagement: true,
-    startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`,
+    startUrl: `${base}/team`,
   });
   const owner = page.getByRole("row").filter({ hasText: "Sentetik hesap" });
   await expect(owner.getByText("Sahip", { exact: true })).toBeVisible();
@@ -1884,7 +1870,7 @@ test("center manager can edit staff on the manager's row without changing manage
   page,
 }) => {
   const f = await mockSettingsCompletion(page, {
-    startUrl: `${origin}/o/${I.org}/c/${I.center}/settings?section=ekip`,
+    startUrl: `${base}/team`,
   });
   const row = page.getByRole("row").filter({ hasText: "Sentetik yönetici" });
   await activate(row.getByRole("button", { name: "Düzenle", exact: true }));

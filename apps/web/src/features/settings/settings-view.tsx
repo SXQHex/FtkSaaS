@@ -12,7 +12,7 @@ import {
   PlusIcon,
   UploadIcon,
 } from "lucide-react";
-import { BuildingIcon, CalendarIcon, DashboardIcon } from "../../components/studiom-icons";
+import { BuildingIcon, CalendarIcon } from "../../components/studiom-icons";
 import { cn } from "@ftksaas/ui/lib/utils";
 import { useIsMobile } from "@ftksaas/ui/hooks/use-mobile";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@ftksaas/ui/components/tabs";
@@ -66,7 +66,6 @@ const icons = {
   genel: BuildingIcon,
   kurallar: CalendarIcon,
   politika: ShieldIcon,
-  salonlar: DashboardIcon,
   bildirim: BellIcon,
   sablon: MailIcon,
   yayin: MonitorIcon,
@@ -81,11 +80,7 @@ type ColumnKey =
   | "version"
   | "summary"
   | "action"
-  | "room"
-  | "capacity"
   | "futureSessions"
-  | "futureOperations"
-  | "active"
   | "template"
   | "kind"
   | "automation"
@@ -160,7 +155,6 @@ export type SettingsAction =
         | "publicSettings"
         | "invite"
         | "discipline"
-        | "room"
         | "changePlan"
         | "changePeriod"
         | "cancelChange"
@@ -176,14 +170,6 @@ export type SettingsAction =
 export interface SettingsViewProps {
   page: SettingsPageKey;
   data: SettingsViewData;
-  scope?: {
-    selected: "organization" | "center";
-    organizationLabel: string;
-    centerLabel: string;
-    organizationAvailable: boolean;
-    centerAvailable: boolean;
-  };
-  onScope?: (scope: "organization" | "center") => void;
   section?: SettingsSection;
   locked?: boolean;
   onSection?: (section: SettingsSection) => void;
@@ -258,8 +244,6 @@ export function SettingsView({
   resetCards,
   team,
   organizationPanel,
-  scope,
-  onScope,
 }: SettingsViewProps) {
   const { t } = useTranslation(),
     mobile = useIsMobile(),
@@ -761,32 +745,6 @@ export function SettingsView({
         <p className="mt-1 text-sm text-muted-foreground">
           {t(($) => $.settings.pages[page].description)}
         </p>
-        {scope && (
-          <Field className="mt-4 max-w-md">
-            <FieldLabel htmlFor={`${prefix}-scope`}>{t(($) => $.settings.scopeLabel)}</FieldLabel>
-            <NativeSelect
-              id={`${prefix}-scope`}
-              name="settings_scope"
-              value={scope.selected}
-              disabled={locked || !onScope}
-              aria-describedby={`${prefix}-scope-hint`}
-              onChange={(event) => {
-                if (event.target.value === "organization" || event.target.value === "center")
-                  onScope?.(event.target.value);
-              }}
-            >
-              <NativeSelectOption value="organization" disabled={!scope.organizationAvailable}>
-                {scope.organizationLabel}
-              </NativeSelectOption>
-              <NativeSelectOption value="center" disabled={!scope.centerAvailable}>
-                {scope.centerLabel}
-              </NativeSelectOption>
-            </NativeSelect>
-            <FieldDescription id={`${prefix}-scope-hint`}>
-              {t(($) => $.settings.scopeHint)}
-            </FieldDescription>
-          </Field>
-        )}
       </header>
       <Tabs
         selectedKey={current}
@@ -843,9 +801,8 @@ export function SettingsView({
                   if (hidden(card.key)) return null;
                   if (card.key === "plan-billing" && !data.forms?.[card.key]?.read) return null;
                   const form =
-                    panel.key !== "gecmis" &&
-                    (card.fields.length > 0 || ["ay-marka", "ay-salon"].includes(card.key));
-                  const table = ["politika", "salonlar", "sablon", "gecmis"].includes(panel.key);
+                    panel.key !== "gecmis" && (card.fields.length > 0 || card.key === "ay-marka");
+                  const table = ["politika", "sablon", "gecmis"].includes(panel.key);
                   const heading = `${prefix}-${card.key}-title`;
                   const content = (
                     <Card key={card.key} className="min-w-0 gap-4">
@@ -870,18 +827,6 @@ export function SettingsView({
                               onPress={() => action("publicSettings")}
                             >
                               {t(($) => $.settings.publicEditor.title)}
-                            </Button>
-                          </CardAction>
-                        )}
-                        {panel.key === "salonlar" && (
-                          <CardAction>
-                            <Button
-                              type="button"
-                              isDisabled={locked || !canAction("room")}
-                              onPress={() => action("room")}
-                            >
-                              <PlusIcon data-icon="inline-start" />
-                              {t(($) => $.settings.addRoom)}
                             </Button>
                           </CardAction>
                         )}
@@ -921,11 +866,6 @@ export function SettingsView({
                                 card,
                                 (key) => card.key !== "plan-billing" || Boolean(data.fields?.[key]),
                               )
-                            )}
-                            {card.key === "ay-salon" && (
-                              <p className="mt-4 text-xs text-muted-foreground">
-                                {t(($) => $.settings.roomHint)}
-                              </p>
                             )}
                             {card.key === "ay-hat" && (
                               <div className="mt-6 flex flex-col gap-3">

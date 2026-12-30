@@ -1,6 +1,10 @@
 import { expectCompletion } from "./completion.js";
 import { activate, hasTouchInput } from "./device-input.js";
-import { closeWorkspaceNavigation, openWorkspaceNavigation } from "./auth-fixture.js";
+import {
+  clickWorkspaceLink,
+  closeWorkspaceNavigation,
+  openWorkspaceNavigation,
+} from "./auth-fixture.js";
 import { backendReads } from "./opening-reads.js";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./test.js";
@@ -148,6 +152,11 @@ async function businessFixture(
           },
         ]),
       );
+    if (
+      ["products_list_v1", "calendar_get_v1", "document_directory_get_v1"].includes(op) &&
+      request.center_id === second
+    )
+      return send(nativePage([]));
     if (op === "management_state_get_v1" && request.center_id === second) {
       if (request.operation === "class_save_v1") return send(nativePage([]));
       if (request.operation === "room_save_v1") {
@@ -162,6 +171,7 @@ async function businessFixture(
           ]),
         );
       }
+      if (request.operation !== "policy_publish_v1") return send(nativePage([]));
     }
     if (op === "subscription_get_v1" && role === "owner")
       return send({
@@ -1037,7 +1047,7 @@ test("Business center switching keeps resource and policy reads scoped to the se
   ]);
 
   await activate(page.getByRole("link", { name: text.edit, exact: true }));
-  await expect(page).toHaveURL(new RegExp(`/c/${second}/settings\\?section=salonlar`));
+  await expect(page).toHaveURL(new RegExp(`/c/${second}/rooms`));
   await expect(page.getByText("Sentetik B salonu", { exact: true })).toBeVisible();
   await expect
     .poll(() =>
@@ -1049,6 +1059,7 @@ test("Business center switching keeps resource and policy reads scoped to the se
       ),
     )
     .toBe(true);
+  await clickWorkspaceLink(page, common.workspace.links.centerSettings);
   await selectTab(text.tabs.policies);
   const editPolicy = (label: string) =>
     page.getByRole("row", { name: new RegExp(label) }).getByRole("button", {

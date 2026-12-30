@@ -145,7 +145,7 @@ export async function mockCompletion(
   }
   return { studio, requests };
 }
-export const completionUrl = (name: "documents" | "reports" | "audit" | "settings") =>
+export const completionUrl = (name: "documents" | "reports" | "audit" | "center-settings") =>
   `${origin}/o/${I.org}/c/${I.center}/${name}`;
 export const nativePage = (items: unknown[], next_cursor: string | null = null) => ({
   items,

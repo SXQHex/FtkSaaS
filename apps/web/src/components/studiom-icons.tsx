@@ -1,12 +1,6 @@
 import { createLucideIcon } from "lucide-react";
 
 // Path geometry from the supplied Studiom reference.
-export const DashboardIcon = createLucideIcon("Dashboard", [
-  ["rect", { width: "7", height: "9", x: "3", y: "3", rx: "1", key: "0" }],
-  ["rect", { width: "7", height: "5", x: "14", y: "3", rx: "1", key: "1" }],
-  ["rect", { width: "7", height: "9", x: "14", y: "12", rx: "1", key: "2" }],
-  ["rect", { width: "7", height: "5", x: "3", y: "16", rx: "1", key: "3" }],
-]);
 export const CalendarIcon = createLucideIcon("Calendar", [
   ["path", { d: "M8 2v4M16 2v4", key: "0" }],
   ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1" }],

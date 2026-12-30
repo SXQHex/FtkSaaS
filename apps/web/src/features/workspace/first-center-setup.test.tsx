@@ -73,7 +73,7 @@ it("keeps an owned center result without replacing the newer session's shared wo
 
   expect(queries.getQueryData(key)).toBe(current);
   expect(queries.getQueryState(key)?.isInvalidated).toBe(true);
-  expect(screen.getByRole("link")).toHaveAttribute("href", `/o/${orgId}/c/${center.id}/settings`);
+  expect(screen.getByRole("link")).toHaveAttribute("href", `/o/${orgId}/c/${center.id}/team`);
   unmount();
   queries.clear();
 });

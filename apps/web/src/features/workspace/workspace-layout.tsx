@@ -34,6 +34,7 @@ import {
   BreadcrumbLink,
 } from "@ftksaas/ui/components/breadcrumb";
 import { StateBanner } from "../states/state-view";
+import { settingsSectionHref } from "../settings/settings-pages";
 import { settingsSubscriptionQuery } from "../settings/settings-subscription";
 import { businessWorkspaceQuery } from "../business/business-workspace";
 import { cn } from "@ftksaas/ui/lib/utils";
@@ -197,10 +198,6 @@ export function WorkspaceLayout({
       : undefined;
   const manager =
     memberSearchScope && hasWorkspaceManagementScope(view, memberSearchScope.centerId);
-  const settingsUrl = manager
-    ? groups.find((group) => group.key === "studio")?.items.find((item) => item.key === "settings")
-        ?.url
-    : undefined;
   const roleNames = roles.map((role) => t(($) => $.workspace.roles[role]));
   const roleLabel = roleNames.length ? roleNames.join(", ") : t(($) => $.auth.account);
   const caption = t(($) => $.workspace.views[mode]);
@@ -281,7 +278,7 @@ export function WorkspaceLayout({
             !subscription.isFetching &&
             subscription.data?.subscription.state === "pending_payment" && (
               <LinkButton
-                href={`/o/${setupScope.orgId}/c/${setupScope.centerId}/settings?section=plan`}
+                href={`/o/${setupScope.orgId}/c/${setupScope.centerId}/plan`}
                 variant="outline"
                 size="sm"
                 isDisabled={pending || scopeLocked || scopeControl?.locked}
@@ -321,7 +318,11 @@ export function WorkspaceLayout({
             <NavigationSearch
               key={pathname}
               disabled={!interactive}
-              settingsUrl={settingsUrl}
+              settingsHref={
+                manager
+                  ? (section) => settingsSectionHref(memberSearchScope, section, roles)
+                  : undefined
+              }
               memberScope={memberSearchScope}
               showActions={
                 !pending && !scopeLocked && !scopeControl?.locked && mode === "management"

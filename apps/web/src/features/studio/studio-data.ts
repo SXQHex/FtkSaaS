@@ -260,8 +260,8 @@ export function studioViewData(
           center?.address == null
             ? null
             : Boolean(center.name.trim() && center.timezone && center.address.trim()),
-        href: `${base}/settings`,
-        route: "/o/$orgId/c/$centerId/settings",
+        href: `${base}/center-settings`,
+        route: "/o/$orgId/c/$centerId/center-settings",
         available: Boolean(center?.addressWritable),
       },
       {

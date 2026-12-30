@@ -20,6 +20,7 @@ import type { AccountView, CenterView } from "@ftksaas/api-contracts";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { getSupabaseClient } from "../../lib/supabase";
 import { useAccountAppearance } from "../account/use-account-appearance";
+import { settingsSectionHref } from "../settings/settings-pages";
 import { settingsSubscriptionQuery } from "../settings/settings-subscription";
 import { workspaceRoles } from "../workspace/workspace";
 import { WorkspaceLayout, type WorkspaceSelection } from "../workspace/workspace-layout";
@@ -144,6 +145,7 @@ function BusinessCentersPage({
               scope={{ accountId: account.id, orgId, centerId }}
               centers={workspace.centers}
               roles={workspaceRoles(workspace, active)}
+              rolesIn={(id) => workspaceRoles(workspace, id)}
               personId={workspace.selected?.self_context?.person_id}
               onLockChange={setLocked}
             />
@@ -160,12 +162,14 @@ function BusinessCenterPanels({
   scope,
   centers,
   roles,
+  rolesIn,
   personId,
   onLockChange,
 }: {
   scope: ClientScope;
   centers: CenterView[];
   roles: ReturnType<typeof workspaceRoles>;
+  rolesIn: (centerId: string) => ReturnType<typeof workspaceRoles>;
   personId?: string;
   onLockChange: (lock: boolean) => void;
 }) {
@@ -263,7 +267,11 @@ function BusinessCenterPanels({
                       </TableCell>
                       <TableCell className="space-x-2">
                         <LinkButton
-                          href={root(row.id) + "/settings?section=genel"}
+                          href={settingsSectionHref(
+                            { ...scope, centerId: row.id },
+                            "genel",
+                            rolesIn(row.id),
+                          )}
                           size="sm"
                           variant="outline"
                         >
@@ -278,10 +286,7 @@ function BusinessCenterPanels({
                 </TableBody>
               </Table>
               {owner && (
-                <LinkButton
-                  href={root(scope.centerId) + "/settings?section=plan"}
-                  variant="outline"
-                >
+                <LinkButton href={root(scope.centerId) + "/plan"} variant="outline">
                   {t(($) => $.businessCenters.plan)}
                 </LinkButton>
               )}
@@ -295,6 +300,7 @@ function BusinessCenterPanels({
               centers={centers}
               resource={section}
               organization={owner || orgManager}
+              rolesIn={rolesIn}
             />
           </TabsContent>
         ))}
