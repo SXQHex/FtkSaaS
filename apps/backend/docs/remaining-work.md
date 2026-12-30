@@ -636,7 +636,7 @@ Bu tablo yalnız izdir; eski kabul metinleri ikinci kez tutulmaz.
 - [x] **Tür:** D/H · **Plan:** Tümü; Starter dar kapsam · **Özellik:** F25
 - **Bağımlılık:** S06
 - **Kabul:** Backend'in oluşturduğu gerçek ders yayınına anonim HTTP başvurusu tek merkeze düşer ve yetkili API ile incelenir. Kabulü backend kendi fixture/transport'u ile yürütür; uygulama ekranının hazır olması veya frontend onayı önkoşul değildir.
-- **Sınır/olumsuz durum:** Başvuru hesap/satış/rezervasyon/pazarlama izni yaratmaz; Starter'ın ayrı temel aday takibi P05 kapsamındadır, genel reklam/CRM yetkisi açılmaz.
+- **Sınır/olumsuz durum:** Başvuru hesap/satış/rezervasyon/pazarlama izni yaratmaz; Starter'ın ayrı temel aday takibi P05 kapsamındadır, genel CRM yetkisi açılmaz.
 - **Doğrulama senaryosu:** Native domain zinciri ve ingress/provider sözleşmesi ayrı kanıtlanır; hosted kabulde backend'in kontrol ettiği yayın, güvenilir imzalı HTTP transport'u ve gerçek sağlayıcı token/action/hostname ile inbox→yetkili inceleme, replay ve rate sınanır. Tarayıcı widget'ı, uygulamanın `/p/[slug]` ekranı ve frontend deployment'ı bu backend kapısının önkoşulu değildir. Geçerli sağlayıcı proof'u teknik bir girdidir; ekran tamamlanmasını beklemek yerine backend işletiminde temin edilir. Mock/Edge-owned sentetik bağlam hosted sağlayıcı başarısı sayılmaz.
 - **Kaynak alanı:** public ingress/review; provider config; runbook
 
@@ -737,7 +737,7 @@ Bu tablo yalnız izdir; eski kabul metinleri ikinci kez tutulmaz.
 <a id="p05"></a>
 ### P05 — Telefon temelli ortak başvuru modeli
 
-**Backend teslimi:** Starter temel aday/not/takip PR177; telefon temelli ortak alım/geçmiş ve P06 inceleme/eşleme PR182 ile aday/main/development kabulünü geçti. [Kaynak/ortam kanıtı](00-FtkSaaS-yeni-sohbet-devir.md#p05p06-ortak-alım-ve-xreq-016-kaynak-paketi) sahibindedir. Gerçek web formu ve sağlayıcı kabulü P07–P09'da kalır; frontend ekran kabulü ayrı tutulur.
+**Backend teslimi:** Starter temel aday/not/takip PR177; telefon temelli ortak alım/geçmiş ve P06 inceleme/eşleme PR182 ile aday/main/development kabulünü geçti. [Kaynak/ortam kanıtı](00-FtkSaaS-yeni-sohbet-devir.md#p05p06-ortak-alım-ve-xreq-016-kaynak-paketi) sahibindedir. Gerçek web formu kabulü P07'de kalır; frontend ekran kabulü ayrı tutulur.
 
 **Karar uyumu ve ilk teslim:** [CRM kararı](../../../docs/decisions/P08-accepted-scope.md) ile [plan kapsamını](../../../docs/contracts/01-FtkSaaS-urun-kapsam-sozlesmesi.md) mevcut kişi/CRM/API kaynaklarına eşleştir; ayrı karar sprinti veya paralel backlog açma. Var olan kodu koru. Mevcut aşama/plan/kimlik kuralları yeniden sorulmaz; yalnız karşılığı olmayan ürün davranışı kullanıcıya getirilir. Fiziksel tablo/indeks/webhook teknik seçimlerini backend çözer. Ayrı fırsat nesnesini ilk teslim için varsayma.
 
@@ -746,7 +746,7 @@ Bu tablo yalnız izdir; eski kabul metinleri ikinci kez tutulmaz.
 - [x] **Frontend sözleşme devri:** Mevcut makine kaynağından üretilmiş DTO/tip; gerekli okuma/yazma ve seçim verileri; WF sırası; yetki/plan, doğrulama/hata, başarı sonrası yeniden okuma ve belirsiz sonuç/replay davranışı. Desteklenmeyen yüzey hazır gösterilmez; frontend adına kabul verilmez.
 - [x] **Temel kabul:** Yetkisiz tenant/merkez/aktör ve plan erişimi, not/takip kalıcılığı, aynı komutun tekrarında tek kayıt, farklı gerçek başvuruda geçmiş koruma, belirsiz telefon eşleşmesi ve otomatik hesap/öğrenci/satış/izin oluşmaması. Runtime, aday ve hosted kanıt ayrı tutulur.
 
-Değişen dilimin sözleşme, üretilmiş tip/envanter, WF/F01–F33 izi ve alan devri aynı PR'da güncellenir. İş sırası [kuyruktadır](production-queue.md); bu görev aktif paketi değiştirmez. Sağlayıcı resmi erişim/izin/alan eşlemesi ve gerçek teslim/retry kabulü P08/P09'a aittir; Starter dilimini engellemez.
+Değişen dilimin sözleşme, üretilmiş tip/envanter, WF/F01–F33 izi ve alan devri aynı PR'da güncellenir. İş sırası [kuyruktadır](production-queue.md); bu görev aktif paketi değiştirmez.
 
 - [x] **Tür:** K · **Plan:** Starter temel dilim; Pro/Business ortak alım · **Özellik:** F07,F21,F25
 - **Bağımlılık:** S03,A01
@@ -786,56 +786,6 @@ Değişen dilimin sözleşme, üretilmiş tip/envanter, WF/F01–F33 izi ve alan
 **P07.3 — Dış site backend kabulü:** İki dış formun gerçek HTTP→Turnstile→CRM inbox kabulü yapılmadı; V1 kapsamı dışındadır. Kaynak testleri gerçek token/action/hostname veya entegrasyon kabulüne çevrilmez. Yeniden kapsam kararı olmadan bu iş aktif sıraya alınmaz. Ortak ingress'in uygulama içi public başvuru kabulü S14'te ayrıca yürür.
 
 
-<a id="p08"></a>
-### P08 — Meta yerel reklam formu alımı
-
-- [ ] **Durum:** Bu sürüm dışı; kabul edilmedi · **Tür:** K/H · **Plan:** Pro/Business · **Özellik:** F21,F25
-- **Bağımlılık:** P05,P06
-- **Kabul:** Instagram/Facebook yerel form başvurusu ortak inboxa alınır.
-- **Sınır/olumsuz durum:** Sosyal login değildir; provider/form org eşlemesi güvenilir, tokenlar gizli.
-- **Doğrulama senaryosu:** Resmi erişim/yöntem uygulama anında doğrulanır; imza/izin, replay/retry ve alan eşleme; gerçek provider kanıtı.
-- **Kaynak alanı:** sağlayıcı adapter/credential eşleme; ilgili test
-
-**Teslim sınırı:** [XREQ-018’deki7Kasım kullanıcı kararı](../../../docs/requests.md#xreq-018), gerçek Meta/Google form bağlantılarını bu sürümün Pro teslim koşulundan çıkardı. Aşağıdaki açık sağlayıcı adımları tamamlandı veya başarılı entegrasyon sayılmaz; G02’yi bekletmez. Mevcut kaynak/test/kanıt korunur; uygulamanın kendi public başvurusu S14 ve manuel/ortak CRM akışı ayrı yürür.
-
-**Ortak veri hedefi:** Son kullanıcı talimatıyla Meta (öncelikle Instagram reklamları) ve Google Ads başvuruları mevcut `core.public_applications` tablosunda birleşir. Sağlayıcı başına başvuru/kişi tablosu kurulmaz; kaynak/form/dış başvuru kimliği ve provider atfı aynı başvurunun kanıtıdır. İmza/anahtar doğrulaması sağlayıcıya özel, kalıcı alım/inbox/eşleme/dönüşüm ortaktır. Mevcut web_form-only eşlemesinin provider desteğine genişletilmesi P08.2b/P09.2b kaynak işidir; bu ilk doğrulama katmanı henüz provider kayıtlarını yazmaz.
-
-**Uygulama dilimleri (P08–P11 ortak PR):**
-
-- [ ] P08.1 — Resmi güncel Meta yöntemi, uygulama/hesap/sayfa/form yetkileri ve örnek alan sözleşmesini doğrula. Token paylaşmadan erişim eksiklerini ayır; gerçek erişim yoksa canlı kabul kapalı kalsın. Kaynak alanı: sağlayıcı transport/config; doğrulama: resmi kaynak ve yetki/form readback'i.
-- [ ] P08.2 — Doğrulanmış sağlayıcı bildirimi→güvenilir form/tenant eşlemesi→mevcut ortak başvuru zincirini uygula. Sağlayıcı başvuru kimliğinde tekillik, yeniden teslim, geç hata rollback'i, kaynak/onay kanıtı ve telefon önerisi korunsun; ikinci başvuru deposu kurulmasın. Küçük imza/eşleme testleri ve izole native alım suite'i kullan; invalid sender, yanlış form/tenant ve yarış negatif olsun.
-- [ ] P08.2a — Instagram önceliğiyle Meta Page leadgen doğrulama kaynağının aday/main kabulü: exact challenge/token, ham gövde SHA256 imzası, tam dış kimlik ve batch/zaman ayrımı. Bu dilim endpoint/kalıcı alım değildir; [kaynak/kanıt](00-FtkSaaS-yeni-sohbet-devir.md#p08p09-sağlayıcı-doğrulama-kaynak-dilimi) sahibindedir.
-- [ ] P08.2b.1 — Meta Graph sunucu okuma katmanının kaynak/native kabulü: sabit Graph hostu, açık sürüm/credential ve Page/form sınırı, lead/form/ad tutarlılığı, ayrı field_data/custom_disclaimer_responses kanıtı. HTTP/payload sınırları küçük unit suite ile doğrulanır; gerçek Page token/form erişimi ayrıca gerekir. Bu katman ortak inbox yazımı veya onay normalizasyonu değildir.
-- [ ] P08.2b.2 — Ortak native kalıcı alımın kaynak/aday kabulü: güvenilir provider/form tek eşlemesi, gerçek receiver LOGIN/form scope’u, kilit altında canlı yetki/plan, aynı tabloya dış lead tekilliği ve kapalı kaynak/onay görünümü. Meta/Google aynı sınırı kullanır; iki küçük native kökte yarış/inbox ve iptal/plan/rollback doğrulanır. Kaynak hazırlanması gerçek CI/hosted/provider kabulü değildir.
-- [ ] P08.2b — Güvenilir Page/form eşlemesiyle yetkili Graph lead verisini ve custom_disclaimer_responses yanıtlarını al; ardından aynı ortak başvuru modeline kalıcı dış kimlik tekilliğiyle yaz. Instagram platformunu Page nesnesinden tahmin etme; gerçek form/reklam kanıtıyla koru. Güvenilir token/yetki, native/gerçek sağlayıcı kabulü açık kalır.
-- [ ] P08.2c — HTTP/mapping adapter aday kabulü: imza → gerçek native form admission → Graph → açık alan/checkbox eşlemesi → receipt → ACK; küçük unit ve ayrı native HTTP kökü. Bu kaynak handler’ı hosted mount değildir.
-- [ ] P08.2d — Kalıcı minimal Meta bildirim batch’i → ACK ve tekil lease worker kaynak/native kabulü; commit prefix’ini yeniden okuyarak sonraki kayıtları host timeout’unda aç bırakma. Kaynak kuyruğu provider başvuru deposu değildir; tenant/form/merkez snapshot ve kalıcı nonce tekilliği korunur. Canlı mount için host/DB süre bütçesi, düzenli worker zamanlaması, biriken/yeniden denenemeyen kayıt gözlemi ve gerçek URL/credential/form/onay/tekrar kabulü ayrıca gerekir.
-- [ ] P08.2e — Son kullanıcı kapsamıyla endpoint/süre sınırı/worker zamanlaması/izleme kaynak paketini tek push ile merge adayına getir. Backend Node host, gerçek HTTP/native LOGIN kabulü ve korumalı aggregate status aynı PR’dedir. Gerçek hosted yerleşim/TLS URL readback’i dağıtımda ayrıca doğrulanır; kaynak host implementasyonu yayında demek değildir.
-- [ ] **Ertelenen sağlayıcı kabulü:** Kullanıcı kararıyla gerçek Meta/Google hesap/token/izin/form/alan-onay kurulumu ve gerçek teslim/tekrar testleri bu merge paketini bekletmez; tamamlandı işaretlenmez. Kuyruk metadata retention/temizleme ve gerçek yük/izleme alarmı eşikleri de kanıtsız kapatılmaz.
-- [ ] P08.3 — Yetkili gerçek Meta formundan tek kayıt ve retry kabulünü doğrula; yetkili inbox yeniden okumasıyla bağla. Sentetik payload başarıları gerçek sağlayıcı erişimi/teslimi yerine geçmez. Hesap erişimi veya entegrasyon kurulumu gerektiğinde somut eksik üzerinden ilerle.
-
-<a id="p09"></a>
-### P09 — Google yerel reklam formu alımı
-
-- [ ] **Durum:** Bu sürüm dışı; kabul edilmedi · **Tür:** K/H · **Plan:** Pro/Business · **Özellik:** F21,F25
-- **Bağımlılık:** P05,P06
-- **Kabul:** Google yerel reklam formu ortak kaynağa alınır.
-- **Sınır/olumsuz durum:** Web forma yönlendirme ile native form ayrıdır; Meta kabulü Google kanıtı değildir.
-- **Doğrulama senaryosu:** Güncel resmi erişim/yöntem incelemesi, gönderici doğrulama, dedupe/geri doldurma ve gerçek sağlayıcı kabulü.
-- **Kaynak alanı:** Google adapter/config; ilgili test
-
-**Teslim sınırı:** [XREQ-018’deki7Kasım kullanıcı kararı](../../../docs/requests.md#xreq-018), gerçek Meta/Google form bağlantılarını bu sürümün Pro teslim koşulundan çıkardı. Aşağıdaki açık sağlayıcı adımları tamamlandı veya başarılı entegrasyon sayılmaz; G02’yi bekletmez. Mevcut kaynak/test/kanıt korunur; uygulamanın kendi public başvurusu S14 ve manuel/ortak CRM akışı ayrı yürür.
-
-**Uygulama dilimleri:**
-
-- [ ] P09.1 — Güncel Google yerel lead formunun resmi teslim/yetkilendirme ve alan/kimlik sözleşmesini doğrula. Reklamdan web forma yönlendirmeyi bu yolla karıştırma; Meta token/yetki/alanlarını Google'a taşıma. Kaynak alanı: ayrı Google transport/config; doğrulama: resmi kaynak ve gerçek form erişimi.
-- [ ] P09.2 — Doğrulanmış gönderici ve güvenilir form eşlemesiyle ortak alıma bağla; aynı dış kimlik retry tek kayıt, farklı gerçek başvurular ayrı geçmiş olsun. Sağlayıcı yeniden teslim/geri doldurma yolu varsa aynı tekillik kuralını uygula. Küçük doğrulama/alan testi ve izole native ortak alım kabulü; geçersiz kimlik, yanlış eşleme ve kısmi hata negatif olsun.
-- [ ] P09.2a — Google anahtar/form doğrulama ve normalizasyon kaynağının aday/main kabulü: int64 hassasiyeti, column_id eşlemesi, test/zaman/atfın korunması. [Kaynak/kanıt](00-FtkSaaS-yeni-sohbet-devir.md#p08p09-sağlayıcı-doğrulama-kaynak-dilimi); endpoint veya inbox yazımı değildir.
-- [ ] P09.2b.1 — P08.2b.2 ortak native alımını Google kaynak kimliği/test/zaman/atıf verisiyle doğrula; ayrı başvuru deposu kurulmaz. HTTP receiver/custom soru-onay eşlemesi ve gerçek Google teslimi ayrıca açık kalır.
-- [ ] P09.2b — Güvenilir provider/form→tenant eşlemesi, kalıcı lead_id tekilliği, custom soru/onay alanları, test kayıtları ve HTTP retry/ack ile ortak alımı tamamla. Provider kaynağını web_form gibi gösterme; web CAPTCHA'yı sentetik proof/bot_verified ile aşma.
-- [ ] P09.2c — Google HTTP200{} yalnız kalıcı receipt sonrası; kimlik/payload4xx ile geçici işlem5xx ayrımı, yalnız açık column_id alan/onay eşlemesi ve ortak native inbox readback kabulü. Gerçek form metni/sürümü/soru kimliği ve hosted URL doğrulanmadan live kapanış yoktur.
-- [ ] P09.3 — Yetkili gerçek Google formu→inbox ve tekrar teslimini doğrula; Meta başarısını Google kabulü sayma. Gerçek erişim eksikse mevcut bağımsız kaynak/test dilimlerini durdurma, bu kabulü açık bırak.
-
 <a id="p10"></a>
 ### P10 — Eski başvuru kontrollü aktarımı
 
@@ -868,7 +818,7 @@ Değişen dilimin sözleşme, üretilmiş tip/envanter, WF/F01–F33 izi ve alan
 
 **Uygulama dilimleri:**
 
-**Kaynak incelemesi ve uygulama:** Mevcut P04 free/paid trial ve dönüşüm kaynakları korunur. Pro F24 worker plan uyumu migration110 ile düzeltilir; beş küçük bağımsız native kök; yetki/faaliyet, dönüşüm/kota/Abone No/rollback, yenileme/hareketsizlik projeksiyonu, canlı segment ve worker yetki/tekilliğini ayrı fixture ile sınar. P11.2/P11.3 aday/main kaynak kabulü ve PR204 sonrası gerçek development teslimi doğrulandı; backend P11 kapsamı tamamlandı. Kaynak/ortam kanıtı devir sahibindedir. Frontend ekran kabulü, gerçek Meta/Google ve P10.3 aktarımı bu kapanışa dahil değildir.
+**Kaynak incelemesi ve uygulama:** Mevcut P04 free/paid trial ve dönüşüm kaynakları korunur. Pro F24 worker plan uyumu migration110 ile düzeltilir; beş küçük bağımsız native kök; yetki/faaliyet, dönüşüm/kota/Abone No/rollback, yenileme/hareketsizlik projeksiyonu, canlı segment ve worker yetki/tekilliğini ayrı fixture ile sınar. P11.2/P11.3 aday/main kaynak kabulü ve PR204 sonrası gerçek development teslimi doğrulandı; backend P11 kapsamı tamamlandı. Kaynak/ortam kanıtı devir sahibindedir. Frontend ekran kabulü ve P10.3 aktarımı bu kapanışa dahil değildir.
 
 - [x] P11.1 — Mevcut lead/trial/activity/convert ve segment liste/detail/config/worker kodunu senaryo bazında eşle; kaynakta çalışan yolu yeniden yazma. Yalnız doğrulanmış sözleşme/runtime/kabul boşluklarını düzelt. Kaynak alanı: p04 CRM, p05 segment/automation ve mevcut kabul testleri; F22/F23/F24 izi aynı dilimde güncellensin.
 - [x] P11.2 — Lead→deneme→sonuç/takip→açık öğrenci dönüşümü için tenant konfigürasyonu, süre/tekrar ve izinli indirim sınırlarını native testle doğrula. Başvuru tek başına öğrencilik/No/satış/rezervasyon açmasın; dönüşüm mevcut No/kota/kimlik kapılarını kullansın. Stale sürüm, canlı rol/plan kaybı, aynı komut replay ve geç hata negatif olsun.
@@ -973,7 +923,7 @@ Değişen dilimin sözleşme, üretilmiş tip/envanter, WF/F01–F33 izi ve alan
 - **Doğrulama senaryosu:** Onay/ret/iptal/düzeltme ve retry; iki tarafın yetkili tutarlarının aynı ledger ile mutabakatı.
 - **Kaynak alanı:** cross-center-settlement kaynak/test; mevcut ledger
 
-- **Teslim durumu:** Uygulanabilir native kaynak/main/development ve gerçek iki merkez kabulü tamamlandı; [tutar/rol/replay/rapor/CSV kanıtı](00-FtkSaaS-yeni-sohbet-devir.md#b03b04-gerçek-hesaplaşma-ve-rapor-kapanışı--6-kasım-2026). Frontend ekranı ve gerçek sağlayıcı formu bu işin kapanışı değildir.
+- **Teslim durumu:** Uygulanabilir native kaynak/main/development ve gerçek iki merkez kabulü tamamlandı; [tutar/rol/replay/rapor/CSV kanıtı](00-FtkSaaS-yeni-sohbet-devir.md#b03b04-gerçek-hesaplaşma-ve-rapor-kapanışı--6-kasım-2026). Frontend ekranı bu işin kapanışı değildir.
 
 <a id="b04"></a>
 ### B04 — Birleşik rapor ve CRM kapsamı
@@ -985,7 +935,7 @@ Değişen dilimin sözleşme, üretilmiş tip/envanter, WF/F01–F33 izi ve alan
 - **Doğrulama senaryosu:** A/B/Org filtreleri, No, cross-center tutar ve yetki kaybı sonrası indirme; kaynakla mutabakat.
 - **Kaynak alanı:** report/CRM scope projeksiyonları; ilgili test
 
-- **Teslim durumu:** Uygulanabilir native kaynak/main/development ve gerçek iki merkez kabulü tamamlandı; [tutar/rol/replay/rapor/CSV kanıtı](00-FtkSaaS-yeni-sohbet-devir.md#b03b04-gerçek-hesaplaşma-ve-rapor-kapanışı--6-kasım-2026). Frontend ekranı ve gerçek sağlayıcı formu bu işin kapanışı değildir.
+- **Teslim durumu:** Uygulanabilir native kaynak/main/development ve gerçek iki merkez kabulü tamamlandı; [tutar/rol/replay/rapor/CSV kanıtı](00-FtkSaaS-yeni-sohbet-devir.md#b03b04-gerçek-hesaplaşma-ve-rapor-kapanışı--6-kasım-2026). Frontend ekranı bu işin kapanışı değildir.
 
 ## Ortak üretim işletimi
 
@@ -1168,7 +1118,7 @@ Bu kapılar backend teslimini değerlendirir. Kaynak, gerekli native CI, main/de
 - **Doğrulama senaryosu:** Geçerli Pro akışları, başka tenant/merkez ve yetki kaybı retleri, son yer/son hak/finans yarışları; gerçek e-posta ve yürürlükteki sağlayıcı/config/worker kanıtı. Eksik girdi ve erteli kapsam açık ayrılır.
 - **Kaynak alanı:** Ortak S/P/O kaynak/testleri; backend kabul matrisi ve devir. Frontend entegrasyon talepleri ayrı sahiplerindedir.
 
-**Backend kapanışı:** Yürürlükteki ortak S/P, O01/O02/O11 ve S08 gerçek sağlayıcı kabulü, güncel main kaynak/native CI/development sonuçlarıyla [G02 kanıt uzlaştırmasında](00-FtkSaaS-yeni-sohbet-devir.md#g02-bagli-zincir-incelemesi) karşılandı. G01/G03 ve frontend entegrasyon kabulü ayrı kalır; kapsam dışı P07–P09 veya erteli O03–O10 tamamlandı gösterilmez.
+**Backend kapanışı:** Yürürlükteki ortak S/P, O01/O02/O11 ve S08 gerçek sağlayıcı kabulü, güncel main kaynak/native CI/development sonuçlarıyla [G02 kanıt uzlaştırmasında](00-FtkSaaS-yeni-sohbet-devir.md#g02-bagli-zincir-incelemesi) karşılandı. G01/G03 ve frontend entegrasyon kabulü ayrı kalır; kapsam dışı P07 veya erteli O03–O10 tamamlandı gösterilmez.
 
 <a id="g01"></a>
 ### G01 — Aynı uygulamanın Starter kısıt kabulü
@@ -1224,7 +1174,7 @@ A03 ve G03 genel iz/kabul kapılarıdır. Aşağıdaki tablo görev navigasyonud
 | F22 | Deneme teklifi ve kontrollü indirim | P11 | [WF16](../../../docs/workflows.md#wf16) |
 | F23 | Yenileme ve hareketsiz öğrenci takip listeleri | P11, P16, B04 | [WF16](../../../docs/workflows.md#wf16) |
 | F24 | Davranışa dayalı segmentler ve takip otomasyonu | P11, P14–P16, B04 | [WF16](../../../docs/workflows.md#wf16), [WF20](../../../docs/workflows.md#wf20) |
-| F25 | Paylaşılabilir işletme takvimi ve başvuru/kayıt sayfası | S14, S15, P05, P07–P09, B02 | [WF09](../../../docs/workflows.md#wf09), [WF15](../../../docs/workflows.md#wf15) |
+| F25 | Paylaşılabilir işletme takvimi ve başvuru/kayıt sayfası | S14, S15, P05, P07, B02 | [WF09](../../../docs/workflows.md#wf09), [WF15](../../../docs/workflows.md#wf15) |
 | F26 | Talep sonucu, ders değişikliği ve benzeri işlemsel bildirimler | S06, S07, P14, P16 | [WF11](../../../docs/workflows.md#wf11), [WF12](../../../docs/workflows.md#wf12), [WF20](../../../docs/workflows.md#wf20) |
 | F27 | Otomatik yaklaşan ders/paket bitiş hatırlatmaları | P15, P16 | [WF12](../../../docs/workflows.md#wf12), [WF20](../../../docs/workflows.md#wf20) |
 | F28 | Operasyon ve finans raporları, tarih filtresi, dışa aktarım | S05, S11, B04, O05 | [WF00](../../../docs/workflows.md#wf00), [WF10](../../../docs/workflows.md#wf10), [WF12](../../../docs/workflows.md#wf12), [WF20](../../../docs/workflows.md#wf20) |

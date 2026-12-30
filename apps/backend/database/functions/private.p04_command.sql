@@ -50,9 +50,9 @@ begin
    select * into a from core.crm_activities where org_id=org and center_id=center and lead_id=l.id and id=(r->>'activity_id')::uuid for update;
    if not found then perform private.fail('NOT_FOUND');end if;
    if a.version is distinct from (r->>'expected_version')::bigint then perform private.fail('VERSION_CONFLICT');end if;
-   pid:=a.id;update core.crm_activities set kind=r->>'kind',due_at=(r->>'due_at')::timestamptz,outcome=r->>'outcome',note=r->>'note',completed_at=case when r->>'kind' in ('contact','outcome') then clock_timestamp() end,version=version+1 where id=pid returning version into ver;
+   pid:=a.id;update core.crm_activities set kind=r->>'kind',due_at=(r->>'due_at')::timestamptz,outcome=r->>'outcome',note=r->>'note',completed_at=case when r->>'kind' in ('contact','outcome') then coalesce(completed_at,clock_timestamp()) end,version=version+1 where id=pid returning version into ver;
   end if;
-  if r->>'kind' in ('contact','outcome') then update core.leads set last_meaningful_contact_at=clock_timestamp(),version=version+1 where id=l.id;end if;
+  if r->>'kind' in ('contact','outcome') and a.completed_at is null then update core.leads set last_meaningful_contact_at=clock_timestamp(),version=version+1 where id=l.id;end if;
   subject:='crm_activities';
  elsif op='lead_convert_v1' then
   select * into l from core.leads where org_id=org and center_id=center and id=(r->>'lead_id')::uuid for update;
