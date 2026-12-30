@@ -142,6 +142,8 @@ test("Studio drawing: live form composition, responsive AA", async ({ page }) =>
       if (form === "instructor")
         await expect(dialog.getByRole("textbox", { name: "Ad soyad", exact: true })).toBeEditable();
       if (form === "agreement")
+        await activate(dialog.getByRole("button", { name: "Diğer koşullar", exact: true }));
+      if (form === "agreement")
         await expect(
           dialog.getByRole("textbox", { name: "Para birimi (ISO 4217)", exact: true }),
         ).toHaveValue("TRY");
