@@ -11,6 +11,6 @@ export const Route = createFileRoute("/o/$orgId/c/$centerId/settings")({
   }),
   beforeLoad: requireAccountSession,
   loader: ({ context, params }) => loadScopedAccount(context, params.orgId),
-  component: SettingsRoutePage,
+  component: () => <SettingsRoutePage page="settings" />,
   errorComponent: PanelError,
 });

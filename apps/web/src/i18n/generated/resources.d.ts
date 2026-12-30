@@ -7321,6 +7321,31 @@ export default interface Resources {
         "title": "Organizasyon yaşam döngüsü",
         "unknown": "Yanıt alınamadı. Silme isteği tamamlanmış sayılmaz. Aynı isteği yeniden deneyerek durumunu geri al."
       },
+      "pages": {
+        "center": {
+          "description": "Yalnız seçili merkezin bilgileri, kuralları ve bildirimleri.",
+          "general": "Merkez bilgileri",
+          "title": "Ayarlar"
+        },
+        "organization": {
+          "description": "Bütün merkezler için ortak bilgiler, kurallar ve şablonlar.",
+          "general": "Organizasyon bilgileri",
+          "lifecycle": "Kapatma ve silme",
+          "title": "Organizasyon"
+        },
+        "plan": {
+          "description": "Organizasyonun planı, kullanımı, ödemeleri ve faturaları.",
+          "title": "Plan ve ödeme"
+        },
+        "settings": {
+          "description": "Stüdyonun bilgileri, rezervasyon kuralları, bildirimleri ve ekibi.",
+          "title": "Ayarlar"
+        },
+        "team": {
+          "description": "Ekip üyeleri, davetler ve izinler.",
+          "title": "Ekip"
+        }
+      },
       "paymentAmountError": "Geçerli, sıfırdan büyük bir tutar gir. Binlik ayırıcı kullanma; para biriminin ondalık basamak sayısını aşma.",
       "paymentEditor": {
         "amount": "Ödenen tutar",
@@ -8515,6 +8540,7 @@ export default interface Resources {
       "general": "Genel",
       "groups": {
         "general": "Genel",
+        "organization": "Organizasyon",
         "personal": "Kişisel",
         "sales": "Satış",
         "studio": "Stüdyo",
@@ -8526,6 +8552,7 @@ export default interface Resources {
         "audit": "Denetim",
         "automation": "Otomasyon",
         "businessCenters": "Merkezler",
+        "centerSettings": "Ayarlar",
         "documents": "1Belgeler",
         "earnings": "Hakediş",
         "events": "Etkinlikler",
@@ -8536,14 +8563,17 @@ export default interface Resources {
         "leads": "Adaylar",
         "myEarnings": "Hakedişim",
         "mySchedule": "Programım",
+        "organization": "Organizasyon",
         "overview": "Genel bakış",
         "people": "Üyeler",
+        "plan": "Plan ve ödeme",
         "products": "Paketler",
         "reports": "Raporlar",
         "requests": "Talepler",
         "rooms": "Salonlar ve dersler",
         "schedule": "Ders programı",
         "settings": "1Ayarlar",
+        "team": "Ekip",
         "today": "Bugün"
       },
       "navigation": "Ana menü",

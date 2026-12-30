@@ -45,6 +45,7 @@ import { Route as OOrgIdCCenterIdSplatRouteImport } from './routes/o.$orgId.c.$c
 import { Route as OOrgIdCCenterIdAccessRouteImport } from './routes/o.$orgId.c.$centerId.access'
 import { Route as OOrgIdCCenterIdAuditRouteImport } from './routes/o.$orgId.c.$centerId.audit'
 import { Route as OOrgIdCCenterIdAutomationRouteImport } from './routes/o.$orgId.c.$centerId.automation'
+import { Route as OOrgIdCCenterIdCenterSettingsRouteImport } from './routes/o.$orgId.c.$centerId.center-settings'
 import { Route as OOrgIdCCenterIdCentersRouteImport } from './routes/o.$orgId.c.$centerId.centers'
 import { Route as OOrgIdCCenterIdDocumentsRouteImport } from './routes/o.$orgId.c.$centerId.documents'
 import { Route as OOrgIdCCenterIdEarningsRouteImport } from './routes/o.$orgId.c.$centerId.earnings'
@@ -52,8 +53,10 @@ import { Route as OOrgIdCCenterIdEventsRouteImport } from './routes/o.$orgId.c.$
 import { Route as OOrgIdCCenterIdFinanceRouteImport } from './routes/o.$orgId.c.$centerId.finance'
 import { Route as OOrgIdCCenterIdInstructorsRouteImport } from './routes/o.$orgId.c.$centerId.instructors'
 import { Route as OOrgIdCCenterIdLeadsRouteImport } from './routes/o.$orgId.c.$centerId.leads'
+import { Route as OOrgIdCCenterIdOrganizationRouteImport } from './routes/o.$orgId.c.$centerId.organization'
 import { Route as OOrgIdCCenterIdOverviewRouteImport } from './routes/o.$orgId.c.$centerId.overview'
 import { Route as OOrgIdCCenterIdPeopleRouteImport } from './routes/o.$orgId.c.$centerId.people'
+import { Route as OOrgIdCCenterIdPlanRouteImport } from './routes/o.$orgId.c.$centerId.plan'
 import { Route as OOrgIdCCenterIdProductsRouteImport } from './routes/o.$orgId.c.$centerId.products'
 import { Route as OOrgIdCCenterIdReportsRouteImport } from './routes/o.$orgId.c.$centerId.reports'
 import { Route as OOrgIdCCenterIdRequestsRouteImport } from './routes/o.$orgId.c.$centerId.requests'
@@ -61,6 +64,7 @@ import { Route as OOrgIdCCenterIdRoomsRouteImport } from './routes/o.$orgId.c.$c
 import { Route as OOrgIdCCenterIdScheduleRouteImport } from './routes/o.$orgId.c.$centerId.schedule'
 import { Route as OOrgIdCCenterIdSettingsRouteImport } from './routes/o.$orgId.c.$centerId.settings'
 import { Route as OOrgIdCCenterIdStudioRouteImport } from './routes/o.$orgId.c.$centerId.studio'
+import { Route as OOrgIdCCenterIdTeamRouteImport } from './routes/o.$orgId.c.$centerId.team'
 import { Route as OOrgIdCCenterIdEventsEventIdRouteImport } from './routes/o.$orgId.c.$centerId.events_.$eventId'
 import { Route as OOrgIdCCenterIdPeoplePersonIdRouteImport } from './routes/o.$orgId.c.$centerId.people_.$personId'
 import { Route as OOrgIdCCenterIdPeopleMergeRouteImport } from './routes/o.$orgId.c.$centerId.people_.merge'
@@ -249,6 +253,12 @@ const OOrgIdCCenterIdAutomationRoute =
     path: '/o/$orgId/c/$centerId/automation',
     getParentRoute: () => rootRouteImport,
   } as any)
+const OOrgIdCCenterIdCenterSettingsRoute =
+  OOrgIdCCenterIdCenterSettingsRouteImport.update({
+    id: '/o/$orgId/c/$centerId/center-settings',
+    path: '/o/$orgId/c/$centerId/center-settings',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const OOrgIdCCenterIdCentersRoute = OOrgIdCCenterIdCentersRouteImport.update({
   id: '/o/$orgId/c/$centerId/centers',
   path: '/o/$orgId/c/$centerId/centers',
@@ -286,6 +296,12 @@ const OOrgIdCCenterIdLeadsRoute = OOrgIdCCenterIdLeadsRouteImport.update({
   path: '/o/$orgId/c/$centerId/leads',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OOrgIdCCenterIdOrganizationRoute =
+  OOrgIdCCenterIdOrganizationRouteImport.update({
+    id: '/o/$orgId/c/$centerId/organization',
+    path: '/o/$orgId/c/$centerId/organization',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const OOrgIdCCenterIdOverviewRoute = OOrgIdCCenterIdOverviewRouteImport.update({
   id: '/o/$orgId/c/$centerId/overview',
   path: '/o/$orgId/c/$centerId/overview',
@@ -294,6 +310,11 @@ const OOrgIdCCenterIdOverviewRoute = OOrgIdCCenterIdOverviewRouteImport.update({
 const OOrgIdCCenterIdPeopleRoute = OOrgIdCCenterIdPeopleRouteImport.update({
   id: '/o/$orgId/c/$centerId/people',
   path: '/o/$orgId/c/$centerId/people',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OOrgIdCCenterIdPlanRoute = OOrgIdCCenterIdPlanRouteImport.update({
+  id: '/o/$orgId/c/$centerId/plan',
+  path: '/o/$orgId/c/$centerId/plan',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OOrgIdCCenterIdProductsRoute = OOrgIdCCenterIdProductsRouteImport.update({
@@ -329,6 +350,11 @@ const OOrgIdCCenterIdSettingsRoute = OOrgIdCCenterIdSettingsRouteImport.update({
 const OOrgIdCCenterIdStudioRoute = OOrgIdCCenterIdStudioRouteImport.update({
   id: '/o/$orgId/c/$centerId/studio',
   path: '/o/$orgId/c/$centerId/studio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OOrgIdCCenterIdTeamRoute = OOrgIdCCenterIdTeamRouteImport.update({
+  id: '/o/$orgId/c/$centerId/team',
+  path: '/o/$orgId/c/$centerId/team',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OOrgIdCCenterIdEventsEventIdRoute =
@@ -393,6 +419,7 @@ export interface FileRoutesByFullPath {
   '/o/$orgId/c/$centerId/access': typeof OOrgIdCCenterIdAccessRoute
   '/o/$orgId/c/$centerId/audit': typeof OOrgIdCCenterIdAuditRoute
   '/o/$orgId/c/$centerId/automation': typeof OOrgIdCCenterIdAutomationRoute
+  '/o/$orgId/c/$centerId/center-settings': typeof OOrgIdCCenterIdCenterSettingsRoute
   '/o/$orgId/c/$centerId/centers': typeof OOrgIdCCenterIdCentersRoute
   '/o/$orgId/c/$centerId/documents': typeof OOrgIdCCenterIdDocumentsRoute
   '/o/$orgId/c/$centerId/earnings': typeof OOrgIdCCenterIdEarningsRoute
@@ -400,8 +427,10 @@ export interface FileRoutesByFullPath {
   '/o/$orgId/c/$centerId/finance': typeof OOrgIdCCenterIdFinanceRoute
   '/o/$orgId/c/$centerId/instructors': typeof OOrgIdCCenterIdInstructorsRoute
   '/o/$orgId/c/$centerId/leads': typeof OOrgIdCCenterIdLeadsRoute
+  '/o/$orgId/c/$centerId/organization': typeof OOrgIdCCenterIdOrganizationRoute
   '/o/$orgId/c/$centerId/overview': typeof OOrgIdCCenterIdOverviewRoute
   '/o/$orgId/c/$centerId/people': typeof OOrgIdCCenterIdPeopleRoute
+  '/o/$orgId/c/$centerId/plan': typeof OOrgIdCCenterIdPlanRoute
   '/o/$orgId/c/$centerId/products': typeof OOrgIdCCenterIdProductsRoute
   '/o/$orgId/c/$centerId/reports': typeof OOrgIdCCenterIdReportsRoute
   '/o/$orgId/c/$centerId/requests': typeof OOrgIdCCenterIdRequestsRoute
@@ -409,6 +438,7 @@ export interface FileRoutesByFullPath {
   '/o/$orgId/c/$centerId/schedule': typeof OOrgIdCCenterIdScheduleRoute
   '/o/$orgId/c/$centerId/settings': typeof OOrgIdCCenterIdSettingsRoute
   '/o/$orgId/c/$centerId/studio': typeof OOrgIdCCenterIdStudioRoute
+  '/o/$orgId/c/$centerId/team': typeof OOrgIdCCenterIdTeamRoute
   '/o/$orgId/c/$centerId/events/$eventId': typeof OOrgIdCCenterIdEventsEventIdRoute
   '/o/$orgId/c/$centerId/people/$personId': typeof OOrgIdCCenterIdPeoplePersonIdRoute
   '/o/$orgId/c/$centerId/people/merge': typeof OOrgIdCCenterIdPeopleMergeRoute
@@ -451,6 +481,7 @@ export interface FileRoutesByTo {
   '/o/$orgId/c/$centerId/access': typeof OOrgIdCCenterIdAccessRoute
   '/o/$orgId/c/$centerId/audit': typeof OOrgIdCCenterIdAuditRoute
   '/o/$orgId/c/$centerId/automation': typeof OOrgIdCCenterIdAutomationRoute
+  '/o/$orgId/c/$centerId/center-settings': typeof OOrgIdCCenterIdCenterSettingsRoute
   '/o/$orgId/c/$centerId/centers': typeof OOrgIdCCenterIdCentersRoute
   '/o/$orgId/c/$centerId/documents': typeof OOrgIdCCenterIdDocumentsRoute
   '/o/$orgId/c/$centerId/earnings': typeof OOrgIdCCenterIdEarningsRoute
@@ -458,8 +489,10 @@ export interface FileRoutesByTo {
   '/o/$orgId/c/$centerId/finance': typeof OOrgIdCCenterIdFinanceRoute
   '/o/$orgId/c/$centerId/instructors': typeof OOrgIdCCenterIdInstructorsRoute
   '/o/$orgId/c/$centerId/leads': typeof OOrgIdCCenterIdLeadsRoute
+  '/o/$orgId/c/$centerId/organization': typeof OOrgIdCCenterIdOrganizationRoute
   '/o/$orgId/c/$centerId/overview': typeof OOrgIdCCenterIdOverviewRoute
   '/o/$orgId/c/$centerId/people': typeof OOrgIdCCenterIdPeopleRoute
+  '/o/$orgId/c/$centerId/plan': typeof OOrgIdCCenterIdPlanRoute
   '/o/$orgId/c/$centerId/products': typeof OOrgIdCCenterIdProductsRoute
   '/o/$orgId/c/$centerId/reports': typeof OOrgIdCCenterIdReportsRoute
   '/o/$orgId/c/$centerId/requests': typeof OOrgIdCCenterIdRequestsRoute
@@ -467,6 +500,7 @@ export interface FileRoutesByTo {
   '/o/$orgId/c/$centerId/schedule': typeof OOrgIdCCenterIdScheduleRoute
   '/o/$orgId/c/$centerId/settings': typeof OOrgIdCCenterIdSettingsRoute
   '/o/$orgId/c/$centerId/studio': typeof OOrgIdCCenterIdStudioRoute
+  '/o/$orgId/c/$centerId/team': typeof OOrgIdCCenterIdTeamRoute
   '/o/$orgId/c/$centerId/events/$eventId': typeof OOrgIdCCenterIdEventsEventIdRoute
   '/o/$orgId/c/$centerId/people/$personId': typeof OOrgIdCCenterIdPeoplePersonIdRoute
   '/o/$orgId/c/$centerId/people/merge': typeof OOrgIdCCenterIdPeopleMergeRoute
@@ -510,6 +544,7 @@ export interface FileRoutesById {
   '/o/$orgId/c/$centerId/access': typeof OOrgIdCCenterIdAccessRoute
   '/o/$orgId/c/$centerId/audit': typeof OOrgIdCCenterIdAuditRoute
   '/o/$orgId/c/$centerId/automation': typeof OOrgIdCCenterIdAutomationRoute
+  '/o/$orgId/c/$centerId/center-settings': typeof OOrgIdCCenterIdCenterSettingsRoute
   '/o/$orgId/c/$centerId/centers': typeof OOrgIdCCenterIdCentersRoute
   '/o/$orgId/c/$centerId/documents': typeof OOrgIdCCenterIdDocumentsRoute
   '/o/$orgId/c/$centerId/earnings': typeof OOrgIdCCenterIdEarningsRoute
@@ -517,8 +552,10 @@ export interface FileRoutesById {
   '/o/$orgId/c/$centerId/finance': typeof OOrgIdCCenterIdFinanceRoute
   '/o/$orgId/c/$centerId/instructors': typeof OOrgIdCCenterIdInstructorsRoute
   '/o/$orgId/c/$centerId/leads': typeof OOrgIdCCenterIdLeadsRoute
+  '/o/$orgId/c/$centerId/organization': typeof OOrgIdCCenterIdOrganizationRoute
   '/o/$orgId/c/$centerId/overview': typeof OOrgIdCCenterIdOverviewRoute
   '/o/$orgId/c/$centerId/people': typeof OOrgIdCCenterIdPeopleRoute
+  '/o/$orgId/c/$centerId/plan': typeof OOrgIdCCenterIdPlanRoute
   '/o/$orgId/c/$centerId/products': typeof OOrgIdCCenterIdProductsRoute
   '/o/$orgId/c/$centerId/reports': typeof OOrgIdCCenterIdReportsRoute
   '/o/$orgId/c/$centerId/requests': typeof OOrgIdCCenterIdRequestsRoute
@@ -526,6 +563,7 @@ export interface FileRoutesById {
   '/o/$orgId/c/$centerId/schedule': typeof OOrgIdCCenterIdScheduleRoute
   '/o/$orgId/c/$centerId/settings': typeof OOrgIdCCenterIdSettingsRoute
   '/o/$orgId/c/$centerId/studio': typeof OOrgIdCCenterIdStudioRoute
+  '/o/$orgId/c/$centerId/team': typeof OOrgIdCCenterIdTeamRoute
   '/o/$orgId/c/$centerId/events_/$eventId': typeof OOrgIdCCenterIdEventsEventIdRoute
   '/o/$orgId/c/$centerId/people_/$personId': typeof OOrgIdCCenterIdPeoplePersonIdRoute
   '/o/$orgId/c/$centerId/people_/merge': typeof OOrgIdCCenterIdPeopleMergeRoute
@@ -570,6 +608,7 @@ export interface FileRouteTypes {
     | '/o/$orgId/c/$centerId/access'
     | '/o/$orgId/c/$centerId/audit'
     | '/o/$orgId/c/$centerId/automation'
+    | '/o/$orgId/c/$centerId/center-settings'
     | '/o/$orgId/c/$centerId/centers'
     | '/o/$orgId/c/$centerId/documents'
     | '/o/$orgId/c/$centerId/earnings'
@@ -577,8 +616,10 @@ export interface FileRouteTypes {
     | '/o/$orgId/c/$centerId/finance'
     | '/o/$orgId/c/$centerId/instructors'
     | '/o/$orgId/c/$centerId/leads'
+    | '/o/$orgId/c/$centerId/organization'
     | '/o/$orgId/c/$centerId/overview'
     | '/o/$orgId/c/$centerId/people'
+    | '/o/$orgId/c/$centerId/plan'
     | '/o/$orgId/c/$centerId/products'
     | '/o/$orgId/c/$centerId/reports'
     | '/o/$orgId/c/$centerId/requests'
@@ -586,6 +627,7 @@ export interface FileRouteTypes {
     | '/o/$orgId/c/$centerId/schedule'
     | '/o/$orgId/c/$centerId/settings'
     | '/o/$orgId/c/$centerId/studio'
+    | '/o/$orgId/c/$centerId/team'
     | '/o/$orgId/c/$centerId/events/$eventId'
     | '/o/$orgId/c/$centerId/people/$personId'
     | '/o/$orgId/c/$centerId/people/merge'
@@ -628,6 +670,7 @@ export interface FileRouteTypes {
     | '/o/$orgId/c/$centerId/access'
     | '/o/$orgId/c/$centerId/audit'
     | '/o/$orgId/c/$centerId/automation'
+    | '/o/$orgId/c/$centerId/center-settings'
     | '/o/$orgId/c/$centerId/centers'
     | '/o/$orgId/c/$centerId/documents'
     | '/o/$orgId/c/$centerId/earnings'
@@ -635,8 +678,10 @@ export interface FileRouteTypes {
     | '/o/$orgId/c/$centerId/finance'
     | '/o/$orgId/c/$centerId/instructors'
     | '/o/$orgId/c/$centerId/leads'
+    | '/o/$orgId/c/$centerId/organization'
     | '/o/$orgId/c/$centerId/overview'
     | '/o/$orgId/c/$centerId/people'
+    | '/o/$orgId/c/$centerId/plan'
     | '/o/$orgId/c/$centerId/products'
     | '/o/$orgId/c/$centerId/reports'
     | '/o/$orgId/c/$centerId/requests'
@@ -644,6 +689,7 @@ export interface FileRouteTypes {
     | '/o/$orgId/c/$centerId/schedule'
     | '/o/$orgId/c/$centerId/settings'
     | '/o/$orgId/c/$centerId/studio'
+    | '/o/$orgId/c/$centerId/team'
     | '/o/$orgId/c/$centerId/events/$eventId'
     | '/o/$orgId/c/$centerId/people/$personId'
     | '/o/$orgId/c/$centerId/people/merge'
@@ -686,6 +732,7 @@ export interface FileRouteTypes {
     | '/o/$orgId/c/$centerId/access'
     | '/o/$orgId/c/$centerId/audit'
     | '/o/$orgId/c/$centerId/automation'
+    | '/o/$orgId/c/$centerId/center-settings'
     | '/o/$orgId/c/$centerId/centers'
     | '/o/$orgId/c/$centerId/documents'
     | '/o/$orgId/c/$centerId/earnings'
@@ -693,8 +740,10 @@ export interface FileRouteTypes {
     | '/o/$orgId/c/$centerId/finance'
     | '/o/$orgId/c/$centerId/instructors'
     | '/o/$orgId/c/$centerId/leads'
+    | '/o/$orgId/c/$centerId/organization'
     | '/o/$orgId/c/$centerId/overview'
     | '/o/$orgId/c/$centerId/people'
+    | '/o/$orgId/c/$centerId/plan'
     | '/o/$orgId/c/$centerId/products'
     | '/o/$orgId/c/$centerId/reports'
     | '/o/$orgId/c/$centerId/requests'
@@ -702,6 +751,7 @@ export interface FileRouteTypes {
     | '/o/$orgId/c/$centerId/schedule'
     | '/o/$orgId/c/$centerId/settings'
     | '/o/$orgId/c/$centerId/studio'
+    | '/o/$orgId/c/$centerId/team'
     | '/o/$orgId/c/$centerId/events_/$eventId'
     | '/o/$orgId/c/$centerId/people_/$personId'
     | '/o/$orgId/c/$centerId/people_/merge'
@@ -745,6 +795,7 @@ export interface RootRouteChildren {
   OOrgIdCCenterIdAccessRoute: typeof OOrgIdCCenterIdAccessRoute
   OOrgIdCCenterIdAuditRoute: typeof OOrgIdCCenterIdAuditRoute
   OOrgIdCCenterIdAutomationRoute: typeof OOrgIdCCenterIdAutomationRoute
+  OOrgIdCCenterIdCenterSettingsRoute: typeof OOrgIdCCenterIdCenterSettingsRoute
   OOrgIdCCenterIdCentersRoute: typeof OOrgIdCCenterIdCentersRoute
   OOrgIdCCenterIdDocumentsRoute: typeof OOrgIdCCenterIdDocumentsRoute
   OOrgIdCCenterIdEarningsRoute: typeof OOrgIdCCenterIdEarningsRoute
@@ -752,8 +803,10 @@ export interface RootRouteChildren {
   OOrgIdCCenterIdFinanceRoute: typeof OOrgIdCCenterIdFinanceRoute
   OOrgIdCCenterIdInstructorsRoute: typeof OOrgIdCCenterIdInstructorsRoute
   OOrgIdCCenterIdLeadsRoute: typeof OOrgIdCCenterIdLeadsRoute
+  OOrgIdCCenterIdOrganizationRoute: typeof OOrgIdCCenterIdOrganizationRoute
   OOrgIdCCenterIdOverviewRoute: typeof OOrgIdCCenterIdOverviewRoute
   OOrgIdCCenterIdPeopleRoute: typeof OOrgIdCCenterIdPeopleRoute
+  OOrgIdCCenterIdPlanRoute: typeof OOrgIdCCenterIdPlanRoute
   OOrgIdCCenterIdProductsRoute: typeof OOrgIdCCenterIdProductsRoute
   OOrgIdCCenterIdReportsRoute: typeof OOrgIdCCenterIdReportsRoute
   OOrgIdCCenterIdRequestsRoute: typeof OOrgIdCCenterIdRequestsRoute
@@ -761,6 +814,7 @@ export interface RootRouteChildren {
   OOrgIdCCenterIdScheduleRoute: typeof OOrgIdCCenterIdScheduleRoute
   OOrgIdCCenterIdSettingsRoute: typeof OOrgIdCCenterIdSettingsRoute
   OOrgIdCCenterIdStudioRoute: typeof OOrgIdCCenterIdStudioRoute
+  OOrgIdCCenterIdTeamRoute: typeof OOrgIdCCenterIdTeamRoute
   OOrgIdCCenterIdEventsEventIdRoute: typeof OOrgIdCCenterIdEventsEventIdRoute
   OOrgIdCCenterIdPeoplePersonIdRoute: typeof OOrgIdCCenterIdPeoplePersonIdRoute
   OOrgIdCCenterIdPeopleMergeRoute: typeof OOrgIdCCenterIdPeopleMergeRoute
@@ -1021,6 +1075,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OOrgIdCCenterIdAutomationRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/o/$orgId/c/$centerId/center-settings': {
+      id: '/o/$orgId/c/$centerId/center-settings'
+      path: '/o/$orgId/c/$centerId/center-settings'
+      fullPath: '/o/$orgId/c/$centerId/center-settings'
+      preLoaderRoute: typeof OOrgIdCCenterIdCenterSettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/o/$orgId/c/$centerId/centers': {
       id: '/o/$orgId/c/$centerId/centers'
       path: '/o/$orgId/c/$centerId/centers'
@@ -1070,6 +1131,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OOrgIdCCenterIdLeadsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/o/$orgId/c/$centerId/organization': {
+      id: '/o/$orgId/c/$centerId/organization'
+      path: '/o/$orgId/c/$centerId/organization'
+      fullPath: '/o/$orgId/c/$centerId/organization'
+      preLoaderRoute: typeof OOrgIdCCenterIdOrganizationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/o/$orgId/c/$centerId/overview': {
       id: '/o/$orgId/c/$centerId/overview'
       path: '/o/$orgId/c/$centerId/overview'
@@ -1082,6 +1150,13 @@ declare module '@tanstack/react-router' {
       path: '/o/$orgId/c/$centerId/people'
       fullPath: '/o/$orgId/c/$centerId/people'
       preLoaderRoute: typeof OOrgIdCCenterIdPeopleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/o/$orgId/c/$centerId/plan': {
+      id: '/o/$orgId/c/$centerId/plan'
+      path: '/o/$orgId/c/$centerId/plan'
+      fullPath: '/o/$orgId/c/$centerId/plan'
+      preLoaderRoute: typeof OOrgIdCCenterIdPlanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/o/$orgId/c/$centerId/products': {
@@ -1131,6 +1206,13 @@ declare module '@tanstack/react-router' {
       path: '/o/$orgId/c/$centerId/studio'
       fullPath: '/o/$orgId/c/$centerId/studio'
       preLoaderRoute: typeof OOrgIdCCenterIdStudioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/o/$orgId/c/$centerId/team': {
+      id: '/o/$orgId/c/$centerId/team'
+      path: '/o/$orgId/c/$centerId/team'
+      fullPath: '/o/$orgId/c/$centerId/team'
+      preLoaderRoute: typeof OOrgIdCCenterIdTeamRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/o/$orgId/c/$centerId/events_/$eventId': {
@@ -1201,6 +1283,7 @@ const rootRouteChildren: RootRouteChildren = {
   OOrgIdCCenterIdAccessRoute: OOrgIdCCenterIdAccessRoute,
   OOrgIdCCenterIdAuditRoute: OOrgIdCCenterIdAuditRoute,
   OOrgIdCCenterIdAutomationRoute: OOrgIdCCenterIdAutomationRoute,
+  OOrgIdCCenterIdCenterSettingsRoute: OOrgIdCCenterIdCenterSettingsRoute,
   OOrgIdCCenterIdCentersRoute: OOrgIdCCenterIdCentersRoute,
   OOrgIdCCenterIdDocumentsRoute: OOrgIdCCenterIdDocumentsRoute,
   OOrgIdCCenterIdEarningsRoute: OOrgIdCCenterIdEarningsRoute,
@@ -1208,8 +1291,10 @@ const rootRouteChildren: RootRouteChildren = {
   OOrgIdCCenterIdFinanceRoute: OOrgIdCCenterIdFinanceRoute,
   OOrgIdCCenterIdInstructorsRoute: OOrgIdCCenterIdInstructorsRoute,
   OOrgIdCCenterIdLeadsRoute: OOrgIdCCenterIdLeadsRoute,
+  OOrgIdCCenterIdOrganizationRoute: OOrgIdCCenterIdOrganizationRoute,
   OOrgIdCCenterIdOverviewRoute: OOrgIdCCenterIdOverviewRoute,
   OOrgIdCCenterIdPeopleRoute: OOrgIdCCenterIdPeopleRoute,
+  OOrgIdCCenterIdPlanRoute: OOrgIdCCenterIdPlanRoute,
   OOrgIdCCenterIdProductsRoute: OOrgIdCCenterIdProductsRoute,
   OOrgIdCCenterIdReportsRoute: OOrgIdCCenterIdReportsRoute,
   OOrgIdCCenterIdRequestsRoute: OOrgIdCCenterIdRequestsRoute,
@@ -1217,6 +1302,7 @@ const rootRouteChildren: RootRouteChildren = {
   OOrgIdCCenterIdScheduleRoute: OOrgIdCCenterIdScheduleRoute,
   OOrgIdCCenterIdSettingsRoute: OOrgIdCCenterIdSettingsRoute,
   OOrgIdCCenterIdStudioRoute: OOrgIdCCenterIdStudioRoute,
+  OOrgIdCCenterIdTeamRoute: OOrgIdCCenterIdTeamRoute,
   OOrgIdCCenterIdEventsEventIdRoute: OOrgIdCCenterIdEventsEventIdRoute,
   OOrgIdCCenterIdPeoplePersonIdRoute: OOrgIdCCenterIdPeoplePersonIdRoute,
   OOrgIdCCenterIdPeopleMergeRoute: OOrgIdCCenterIdPeopleMergeRoute,

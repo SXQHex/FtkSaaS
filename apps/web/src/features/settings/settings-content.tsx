@@ -1,3 +1,4 @@
+import { cn } from "@ftksaas/ui/lib/utils";
 import { cacheVerifiedReadback } from "../../lib/cache-invalidation";
 import { invalidateWorkspace, useWorkspaceQuery } from "../workspace/workspace-query";
 import { WorkCalendarEditor } from "./work-calendar-editor";
@@ -12,6 +13,8 @@ import type { ClientScope } from "../../lib/scoped-backend";
 import { Button } from "@ftksaas/ui/components/button";
 import { Badge } from "@ftksaas/ui/components/badge";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { settingsPages, type SettingsPageKey } from "./settings-pages";
+import type { SettingsSection } from "./settings-layout";
 import { SettingsView, type SettingsViewData } from "./settings-view";
 import "./settings-team.css";
 import { SettingsTeamView, type TeamSection } from "./settings-team-view";
@@ -55,11 +58,13 @@ import { SettingsTaxProfile } from "./settings-tax-profile";
 import { SettingsInvoiceHistory } from "./settings-invoice-history";
 
 export function SettingsContent({
+  page,
   scope,
   localTimezone,
   onLockChange,
   preservePending = false,
 }: {
+  page: SettingsPageKey;
   scope: ClientScope;
   localTimezone?: string;
   onLockChange: (locked: boolean) => void;
@@ -99,7 +104,7 @@ export function SettingsContent({
   if (!organization || !center)
     return (
       <div>
-        <SettingsView data={{}} />
+        <SettingsView page={page} data={{}} />
       </div>
     );
   const organizationCatalog =
@@ -110,6 +115,7 @@ export function SettingsContent({
   const canCenter = roles.includes("center_manager");
   return (
     <SettingsManagement
+      page={page}
       key={`${scope.accountId}:${scope.orgId}:${scope.centerId}`}
       scope={scope}
       organizationLabel={organization.name}
@@ -135,6 +141,7 @@ export function SettingsContent({
 }
 
 function SettingsManagement({
+  page,
   scope,
   organizationLabel,
   centerLabel,
@@ -151,6 +158,7 @@ function SettingsManagement({
   canCenter,
   onLockChange,
 }: {
+  page: SettingsPageKey;
   scope: ClientScope;
   organizationLabel: string;
   centerLabel: string;
@@ -175,9 +183,13 @@ function SettingsManagement({
   const [selectedLevel, setLevel] = useState<DisciplineLevel>(
     canCenter ? "center" : "organization",
   );
-  const level = canCenter ? selectedLevel : "organization";
-  const navigate = useNavigate({ from: "/o/$orgId/c/$centerId/settings" });
-  const { section = "genel" } = useSearch({ from: "/o/$orgId/c/$centerId/settings" });
+  const own = settingsPages[page];
+  const level = "level" in own ? own.level : canCenter ? selectedLevel : "organization";
+  // A page reads only what its own sections show.
+  const shows = (...sections: SettingsSection[]) =>
+    own.sections.some((key) => sections.includes(key));
+  const navigate = useNavigate({ from: own.path });
+  const { section = own.sections[0] } = useSearch({ from: own.path });
   const [selection, setSelection] = useState<{ id?: string }>(),
     [locked, setLocked] = useState(false),
     [identity, setIdentity] = useState<DisciplineLevel>(),
@@ -238,14 +250,14 @@ function SettingsManagement({
   const document = useSettingsDocument({
     scope,
     level,
-    enabled: allowed,
+    enabled: allowed && (shows("genel") || (shows("plan") && canSubscription)),
     readOnly,
     onLockChange: publishLock,
     onAccessLost: accessLost,
   });
   const rooms = useSettingsRooms({
     scope,
-    enabled: allowed && canCenter && level === "center",
+    enabled: allowed && canCenter && level === "center" && shows("salonlar"),
     readOnly,
     locked,
     onLockChange: publishLock,
@@ -253,7 +265,10 @@ function SettingsManagement({
   });
   const subscription = useSettingsSubscription({
     scope,
-    enabled: level === "organization" && (subscriptionSetup || (allowed && canSubscription)),
+    enabled:
+      shows("plan") &&
+      level === "organization" &&
+      (subscriptionSetup || (allowed && canSubscription)),
     timezone,
     locked,
     onAccessLost: accessLost,
@@ -262,7 +277,7 @@ function SettingsManagement({
     scope,
     level,
     timezone,
-    enabled: allowed,
+    enabled: allowed && shows("gecmis"),
     locked,
     onAccessLost: accessLost,
   });
@@ -270,7 +285,7 @@ function SettingsManagement({
     scope,
     level,
     timezone,
-    enabled: allowed,
+    enabled: allowed && shows("politika"),
     onAccessLost: accessLost,
     writable,
     locked,
@@ -326,7 +341,7 @@ function SettingsManagement({
       ]);
       return { items: global ?? local, centerItems: local };
     },
-    enabled: allowed,
+    enabled: allowed && shows("genel"),
     retry: false,
   });
   useEffect(() => {
@@ -587,7 +602,7 @@ function SettingsManagement({
     <div
       className={
         section === "ekip"
-          ? "settings-team-page flex min-w-0 flex-col gap-4"
+          ? cn("settings-team-page flex min-w-0 flex-col gap-4", page === "team" && "p-0!")
           : "flex flex-col gap-4"
       }
     >
@@ -636,11 +651,12 @@ function SettingsManagement({
         </p>
       )}
       <SettingsView
+        page={page}
         section={section}
         onSection={(next) => {
           if (!locked)
             void navigate({
-              search: { section: next === "genel" ? undefined : next },
+              search: { section: next === own.sections[0] ? undefined : next },
               replace: true,
             });
         }}
@@ -663,7 +679,7 @@ function SettingsManagement({
         data={data}
         locked={locked}
         scope={
-          section === "ekip" || section === "organizasyon"
+          "level" in own || section === "ekip" || section === "organizasyon"
             ? undefined
             : {
                 selected: level,
@@ -735,7 +751,7 @@ function SettingsManagement({
           if (action.kind === "renameCenter" && level === "center") setIdentity("center");
         }}
       />
-      {section === "plan" && organizationPanel}
+      {page === "settings" && section === "plan" && organizationPanel}
       {team.dialog}
       {notifications.dialog}
       {publicSettings && (

@@ -182,6 +182,7 @@ export function WorkspaceLayout({
     starter,
     business,
     (permission) => !!centerId && hasCenterPermission(view, centerId, permission),
+    roles,
   );
   const accountHref = workspacePersonalHref("/account", resolvedOrganizationId, centerId);
   const memberSearchScope =

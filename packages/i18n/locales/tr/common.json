@@ -505,6 +505,7 @@
       "general": "Genel",
       "sales": "Satış",
       "studio": "Stüdyo",
+      "organization": "Organizasyon",
       "work": "Çalışma",
       "personal": "Kişisel"
     },
@@ -527,6 +528,10 @@
       "documents": "1Belgeler",
       "audit": "Denetim",
       "settings": "1Ayarlar",
+      "centerSettings": "Ayarlar",
+      "team": "Ekip",
+      "organization": "Organizasyon",
+      "plan": "Plan ve ödeme",
       "help": "Yardım",
       "account": "Hesabım",
       "today": "Bugün",
@@ -1726,6 +1731,28 @@
   "settings": {
     "title": "Ayarlar",
     "description": "Stüdyonun bilgileri, rezervasyon kuralları, bildirimleri ve ekibi.",
+    "pages": {
+      "settings": {
+        "title": "Ayarlar",
+        "description": "Stüdyonun bilgileri, rezervasyon kuralları, bildirimleri ve ekibi."
+      },
+      "organization": {
+        "title": "Organizasyon",
+        "description": "Bütün merkezler için ortak bilgiler, kurallar ve şablonlar.",
+        "general": "Organizasyon bilgileri",
+        "lifecycle": "Kapatma ve silme"
+      },
+      "plan": {
+        "title": "Plan ve ödeme",
+        "description": "Organizasyonun planı, kullanımı, ödemeleri ve faturaları."
+      },
+      "team": { "title": "Ekip", "description": "Ekip üyeleri, davetler ve izinler." },
+      "center": {
+        "title": "Ayarlar",
+        "description": "Yalnız seçili merkezin bilgileri, kuralları ve bildirimleri.",
+        "general": "Merkez bilgileri"
+      }
+    },
     "sectionsLabel": "Ayar bölümleri",
     "tabs": {
       "genel": "Genel",

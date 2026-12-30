@@ -60,6 +60,7 @@ import {
   type SettingsCardKey,
   type SettingsFieldKey,
 } from "./settings-layout";
+import { settingsPages, type SettingsPageKey } from "./settings-pages";
 
 const icons = {
   genel: BuildingIcon,
@@ -172,6 +173,7 @@ export type SettingsAction =
         | "renameCenter";
     };
 export interface SettingsViewProps {
+  page: SettingsPageKey;
   data: SettingsViewData;
   scope?: {
     selected: "organization" | "center";
@@ -239,6 +241,7 @@ function SettingsTable({ data, label }: { data?: SettingsTableData; label: strin
 }
 
 export function SettingsView({
+  page,
   data,
   section,
   locked = false,
@@ -260,7 +263,14 @@ export function SettingsView({
   const { t } = useTranslation(),
     mobile = useIsMobile(),
     prefix = useId();
-  const [localSection, setLocalSection] = useState<SettingsSection>("genel");
+  const [localSection, setLocalSection] = useState<SettingsSection>(
+    settingsPages[page].sections[0],
+  );
+  const own = settingsPages[page];
+  const { sections } = own;
+  const hidden = (key: SettingsCardKey | SettingsFieldKey) =>
+    "hidden" in own && own.hidden.some((item) => item === key);
+  const panels = settingsLayout.filter(({ key }) => sections.some((own) => own === key));
   const current = section ?? localSection;
   const canAction = (kind: SettingsAction["kind"]) =>
     Boolean(onAction && availableActions.includes(kind));
@@ -378,7 +388,10 @@ export function SettingsView({
     >
       {card.fields
         .filter(
-          (field) => filter(field.key) && (field.kind !== "number" || data.fields?.[field.key]),
+          (field) =>
+            !hidden(field.key) &&
+            filter(field.key) &&
+            (field.kind !== "number" || data.fields?.[field.key]),
         )
         .map((field) => {
           const value = data.fields?.[field.key],
@@ -721,8 +734,12 @@ export function SettingsView({
   return (
     <div className="@container flex min-w-0 flex-col gap-4">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t(($) => $.settings.title)}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t(($) => $.settings.description)}</p>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {t(($) => $.settings.pages[page].title)}
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t(($) => $.settings.pages[page].description)}
+        </p>
         {scope && (
           <Field className="mt-4 max-w-md">
             <FieldLabel htmlFor={`${prefix}-scope`}>{t(($) => $.settings.scopeLabel)}</FieldLabel>
@@ -762,33 +779,37 @@ export function SettingsView({
         }}
         className="min-w-0 gap-6"
       >
-        <TabsList
-          variant="sidebar"
-          aria-label={t(($) => $.settings.sectionsLabel)}
-          className={cn(
-            "settings-section-tabs shrink-0 p-0!",
-            mobile
-              ? "h-auto! min-h-14 w-full max-w-full flex-row! flex-wrap justify-start"
-              : "sticky top-4 w-44 self-start",
-          )}
-        >
-          {settingsLayout.map((panel) => {
-            const Icon = icons[panel.key];
-            return (
-              <TabsTrigger
-                key={panel.key}
-                id={panel.key}
-                isDisabled={locked}
-                className="relative min-h-9 shrink-0 data-selected:before:absolute data-selected:before:inset-y-1 data-selected:before:inset-s-0 data-selected:before:border-s-2 data-selected:before:border-current"
-              >
-                <Icon />
-                {t(($) => $.settings.tabs[panel.key])}
-              </TabsTrigger>
-            );
-          })}
-        </TabsList>
+        {panels.length > 1 && (
+          <TabsList
+            variant="sidebar"
+            aria-label={t(($) => $.settings.sectionsLabel)}
+            className={cn(
+              "settings-section-tabs shrink-0 p-0!",
+              mobile
+                ? "h-auto! min-h-14 w-full max-w-full flex-row! flex-wrap justify-start"
+                : "sticky top-4 w-44 self-start",
+            )}
+          >
+            {panels.map((panel) => {
+              const Icon = icons[panel.key];
+              return (
+                <TabsTrigger
+                  key={panel.key}
+                  id={panel.key}
+                  isDisabled={locked}
+                  className="relative min-h-9 shrink-0 data-selected:before:absolute data-selected:before:inset-y-1 data-selected:before:inset-s-0 data-selected:before:border-s-2 data-selected:before:border-current"
+                >
+                  <Icon />
+                  {page === "organization" && panel.key === "organizasyon"
+                    ? t(($) => $.settings.pages.organization.lifecycle)
+                    : t(($) => $.settings.tabs[panel.key])}
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+        )}
         <div className="min-w-0 flex-1">
-          {settingsLayout.map((panel) => {
+          {panels.map((panel) => {
             if (panel.key === "ekip")
               return (
                 <TabsContent key={panel.key} id={panel.key}>
@@ -798,6 +819,7 @@ export function SettingsView({
             const content = (
               <div className="flex min-w-0 flex-col gap-4">
                 {panel.cards.map((card) => {
+                  if (hidden(card.key)) return null;
                   if (card.key === "plan-billing" && !data.forms?.[card.key]?.read) return null;
                   const form =
                     panel.key !== "gecmis" &&
@@ -808,7 +830,13 @@ export function SettingsView({
                     <Card key={card.key} className="min-w-0 gap-4">
                       <CardHeader className="gap-1">
                         <CardTitle>
-                          <h2 id={heading}>{t(($) => $.settings.cards[card.key].title)}</h2>
+                          <h2 id={heading}>
+                            {card.key !== "ay-genel" || !("level" in own)
+                              ? t(($) => $.settings.cards[card.key].title)
+                              : own.level === "center"
+                                ? t(($) => $.settings.pages.center.general)
+                                : t(($) => $.settings.pages.organization.general)}
+                          </h2>
                         </CardTitle>
                         <CardDescription>
                           {t(($) => $.settings.cards[card.key].description)}
@@ -1049,17 +1077,19 @@ export function SettingsView({
                       <CardDescription>
                         {t(($) => $.settings.disciplineDescription)}
                       </CardDescription>
-                      <CardAction>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          isDisabled={locked || !canAction("discipline")}
-                          onPress={() => action("discipline")}
-                        >
-                          <PlusIcon data-icon="inline-start" />
-                          {t(($) => $.settings.addDiscipline)}
-                        </Button>
-                      </CardAction>
+                      {page !== "center" && (
+                        <CardAction>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            isDisabled={locked || !canAction("discipline")}
+                            onPress={() => action("discipline")}
+                          >
+                            <PlusIcon data-icon="inline-start" />
+                            {t(($) => $.settings.addDiscipline)}
+                          </Button>
+                        </CardAction>
+                      )}
                     </CardHeader>
                     <CardContent className="px-0">
                       <SettingsTable
