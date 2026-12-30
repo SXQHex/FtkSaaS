@@ -352,7 +352,7 @@ test("Studio flow: replacement terms reset approval and unknown publication neve
   await openStudioTab(page, "Anlaşmalar");
   await activate(page.getByRole("button", { name: /Örnek Eğitmen/ }));
   const dialog = page.getByRole("dialog");
-  const amount = dialog.getByLabel("Tutar", { exact: true });
+  const amount = dialog.getByLabel("Seans ücreti", { exact: true });
   await expect(amount).toHaveValue("125,50");
   await amount.fill("250");
   await dialog.locator("#agreement-from").fill("2030-01-01T09:00");
@@ -480,13 +480,9 @@ test.describe("studio uses the account timezone", () => {
     await panel.locator("#agreement-format").selectOption("private");
     await activate(panel.getByRole("radio", { name: "Seans başı", exact: true }), "Space");
     await panel.locator("#agreement-currency").fill("TRY");
-    await panel
-      .locator('select[id^="agreement-general-"][id$="-kind"]')
-      .selectOption("session_fixed");
-    const amount = panel.getByLabel("Tutar", { exact: true });
+    const amount = panel.getByLabel("Seans ücreti", { exact: true });
     await amount.fill("180000");
     await panel.locator("#agreement-room-kind").selectOption("free");
-    await panel.locator("#agreement-room-order").selectOption("before_instructor_share");
     await panel.locator("#agreement-from").fill("2030-01-01T09:00");
     await expect(amount).toHaveValue("180.000,00");
     const until = panel.getByLabel("Yürürlük bitişi", { exact: true });
@@ -525,9 +521,16 @@ test.describe("studio uses the account timezone", () => {
       },
     });
     await activate(page.getByRole("button", { name: /Örnek Eğitmen/ }).last());
-    await expect(page.getByRole("dialog").locator("#agreement-format")).toHaveValue("private");
-    await expect(page.getByRole("dialog").getByLabel("Tutar", { exact: true })).toHaveValue(
-      "180.000,00",
-    );
+    const saved = page.getByRole("dialog");
+    await expect(saved.getByText(/^Güncel: .+ · Özel ders$/)).toBeVisible();
+    await expect(saved.getByLabel("Seans ücreti", { exact: true })).toHaveValue("180.000,00");
+    const other = saved.getByRole("button", { name: "Diğer koşullar", exact: true });
+    await expect(other).toHaveAttribute("aria-expanded", "false");
+    await activate(other);
+    await saved.locator("#agreement-currency").fill("");
+    await activate(other);
+    await activate(saved.getByRole("button", { name: "Yeni sürümü yayınla", exact: true }));
+    await expect(other).toHaveAttribute("aria-expanded", "true");
+    expect(state.writes).toHaveLength(1);
   });
 });
