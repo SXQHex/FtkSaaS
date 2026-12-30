@@ -240,6 +240,28 @@ export function useSettingsDocument({
         ? value
         : undefined;
   }
+  function valueSource(field: (typeof fields)[keyof typeof fields]) {
+    if (source?.document.scope !== "center" || Object.hasOwn(draft, field)) return undefined;
+    if (field === "program_duration_minutes") {
+      const kind = source.document.program_duration_source?.kind;
+      return (
+        kind &&
+        (
+          {
+            system_default: "system",
+            organization_copy: "organizationCopy",
+            center_local: "center",
+          } as const
+        )[kind]
+      );
+    }
+    // The server leaves a stored center reminder out of this list while it is not applied.
+    return Object.values(reminderFields).some((reminder) => reminder === field)
+      ? source.document.overridden_fields.some((overridden) => overridden === field)
+        ? "center"
+        : "organization"
+      : undefined;
+  }
   const fieldData: NonNullable<SettingsViewData["fields"]> = {};
   for (const [presentation, wire] of Object.entries(fields) as [
     keyof typeof fields,
@@ -252,6 +274,7 @@ export function useSettingsDocument({
       fieldData[presentation] = {
         value,
         writable: writable(wire),
+        source: valueSource(wire),
         ...(wire === "program_duration_minutes"
           ? { description: t(($) => $.settings.programDurationHint) }
           : {}),

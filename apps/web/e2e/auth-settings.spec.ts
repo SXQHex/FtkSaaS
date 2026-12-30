@@ -16,10 +16,9 @@ test("settings creates a master and an explicitly selected center relation with 
   // The owner also leads this center, so both settings scopes are open.
   studio.self = selfScope("owner");
   studio.self.self_management_scope!.managed_center_ids = [I.center];
-  const id = "019a7b00-0000-7000-8000-000000000091",
-    relationId = "019a7b00-0000-7000-8000-000000000092";
+  const id = "019a7b00-0000-7000-8000-000000000091";
   const relationFor = (masterId: string) =>
-    masterId === id ? relationId : "019a7b00-0000-7000-8000-000000000094";
+    masterId.slice(0, -1) + String(Number(masterId.at(-1)) + 1);
   const masters = new Map<string, DisciplineView>();
   const relations = new Set<string>();
   let catalogReads = 0;
@@ -214,8 +213,31 @@ test("settings creates a master and an explicitly selected center relation with 
   await expect(page.getByRole("button", { name: "Seans ekle", exact: true })).toBeEnabled();
   await expect.poll(() => catalogReads).toBeGreaterThan(beforeCalendar);
   expect(await page.evaluate("performance.timeOrigin")).toBe(lifetime);
+  // A discipline this center never opened is opened from the page that uses it.
+  const third = "019a7b00-0000-7000-8000-000000000095";
+  masters.set(third, { id: third, name: "Sentetik üçüncü disiplin", state: "active", version: 1 });
   await clickWorkspaceLink(page, "Salonlar ve dersler");
   await activate(page.getByRole("tab", { name: "Dersler ve salonlar", exact: true }));
+  const disciplineRow = page
+    .getByRole("grid", { name: "Disiplinler", exact: true })
+    .getByRole("row")
+    .filter({ hasText: "Sentetik üçüncü disiplin" });
+  await expect(disciplineRow.getByText("Merkez listesinde yok", { exact: true })).toBeVisible();
+  await activate(disciplineRow.getByRole("button"));
+  const centerSheet = page.getByRole("dialog", { name: "Disiplin", exact: true });
+  await activate(centerSheet.getByRole("button", { name: "Değişiklikleri kaydet", exact: true }));
+  const centerReview = page.getByRole("dialog", {
+    name: "Disiplin değişikliğini incele",
+    exact: true,
+  });
+  await activate(centerReview.getByRole("checkbox"), "Space");
+  await activate(
+    centerReview.getByRole("button", { name: "Onaylanan değişiklikleri uygula", exact: true }),
+  );
+  await expectCompletion(page, "Disiplin güncellendi", centerSheet);
+  expect(writes.at(-1)?.operation).toBe("center_discipline_set_v1");
+  await expect(disciplineRow.getByText("Merkez listesinde yok", { exact: true })).toHaveCount(0);
+  await expect(disciplineRow.getByText("Açık", { exact: true })).toHaveCount(2);
   await activate(page.getByRole("button", { name: "Ders türü ekle", exact: true }));
   const choices = page.getByRole("dialog").getByRole("combobox", { name: "Disiplin", exact: true });
   await expect(
@@ -223,6 +245,9 @@ test("settings creates a master and an explicitly selected center relation with 
   ).toHaveCount(1);
   await expect(
     choices.getByRole("option", { name: "Sentetik ikinci disiplin", exact: true }),
+  ).toHaveCount(1);
+  await expect(
+    choices.getByRole("option", { name: "Sentetik üçüncü disiplin", exact: true }),
   ).toHaveCount(1);
   await activate(page.getByRole("dialog").getByRole("button", { name: "Vazgeç", exact: true }));
 });

@@ -107,7 +107,8 @@ export interface SettingsTableData {
 export interface SettingsFieldValue {
   value: string | boolean | null;
   writable: boolean;
-  inherited?: boolean;
+  /** Where a center gets this value; absent when only this scope can hold it. */
+  source?: "organization" | "organizationCopy" | "center" | "system";
   options?: { id: string; label: string }[];
   description?: string;
 }
@@ -403,8 +404,8 @@ export function SettingsView({
             (!field.readonly && (!onField || !value.writable));
           const sourceHint = !value
             ? t(($) => $.settings.unread)
-            : value.inherited
-              ? t(($) => $.settings.inheritedHint)
+            : value.source
+              ? t(($) => $.settings.valueSource[value.source!])
               : value.value === null
                 ? t(($) => $.settings.unsetHint)
                 : undefined;
@@ -558,15 +559,29 @@ export function SettingsView({
           const selected = data.fields?.[toggle],
             time = data.fields?.[timing],
             id = `${prefix}-${toggle}`;
+          // The switch and its timing are saved separately and can come from different scopes.
+          const sources = [toggle, timing].flatMap((key) => {
+            const source = data.fields?.[key]?.source;
+            return source ? [{ key, text: t(($) => $.settings.valueSource[source]) }] : [];
+          });
+          const description =
+            sources.length === 2 && sources[0]!.text === sources[1]!.text
+              ? sources[0]!.text
+              : sources
+                  .map(({ key, text }) => `${t(($) => $.settings.fields[key])}: ${text}`)
+                  .join(" ");
           return (
             <Field key={toggle} orientation="horizontal" className="flex-wrap gap-3">
               <FieldContent className="min-w-[min(100%,12rem)] flex-1">
                 <FieldLabel id={`${id}-label`}>{t(($) => $.settings.fields[toggle])}</FieldLabel>
-                <FieldDescription>{selected?.description}</FieldDescription>
+                {description && (
+                  <FieldDescription id={`${id}-hint`}>{description}</FieldDescription>
+                )}
               </FieldContent>
               <NativeSelect
                 name={timing}
                 aria-label={t(($) => $.settings.fields[timing])}
+                aria-describedby={description ? `${id}-hint` : undefined}
                 className="max-w-full w-36"
                 value={typeof time?.value === "string" ? time.value : ""}
                 disabled={locked || !time?.writable || !onField}
@@ -579,7 +594,13 @@ export function SettingsView({
                   </NativeSelectOption>
                 ))}
               </NativeSelect>
-              {booleanControl(toggle, selected, locked || !selected?.writable || !onField, id)}
+              {booleanControl(
+                toggle,
+                selected,
+                locked || !selected?.writable || !onField,
+                id,
+                description,
+              )}
             </Field>
           );
         })}
@@ -1068,7 +1089,7 @@ export function SettingsView({
                   return content;
                 })}
                 {panel.key === "sablon" && data.preparationManagement}
-                {panel.key === "genel" && (
+                {panel.key === "genel" && page !== "center" && (
                   <Card className="min-w-0">
                     <CardHeader>
                       <CardTitle>
@@ -1077,19 +1098,17 @@ export function SettingsView({
                       <CardDescription>
                         {t(($) => $.settings.disciplineDescription)}
                       </CardDescription>
-                      {page !== "center" && (
-                        <CardAction>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            isDisabled={locked || !canAction("discipline")}
-                            onPress={() => action("discipline")}
-                          >
-                            <PlusIcon data-icon="inline-start" />
-                            {t(($) => $.settings.addDiscipline)}
-                          </Button>
-                        </CardAction>
-                      )}
+                      <CardAction>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          isDisabled={locked || !canAction("discipline")}
+                          onPress={() => action("discipline")}
+                        >
+                          <PlusIcon data-icon="inline-start" />
+                          {t(($) => $.settings.addDiscipline)}
+                        </Button>
+                      </CardAction>
                     </CardHeader>
                     <CardContent className="px-0">
                       <SettingsTable
