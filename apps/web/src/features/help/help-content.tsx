@@ -33,11 +33,10 @@ export function HelpContent({
   const support = t(($) => $.help.contact, { returnObjects: true });
   const answerLinks: Record<string, ReactElement> = {};
   for (const key of helpAnswerLinks) {
-    let href =
+    const href =
       key === "appearance"
         ? `${navigationHrefs.get("account") ?? "/account"}#account-appearance`
         : navigationHrefs.get(key);
-    if (href && key === "studio") href += "?section=resources";
     answerLinks[key] = href ? (
       <Link href={href} className="text-foreground focus-visible:rounded-sm focus-visible:ring-2" />
     ) : (

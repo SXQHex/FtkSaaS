@@ -352,36 +352,19 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 <details>
 <summary><strong>Stüdyo menüsünün yeni dağılımı</strong> · <code>instructors</code> · <code>rooms</code></summary>
 
-30 Aralık 2026 kullanıcı kararı: Stüdyo ve Ayarlar sorumluluğa göre ayrılır, bu dağılım hedef çizimden bilerek farklıdır. Yeni sayfalar eskilerin yanında açılır. Eski sayfalar menüde 1Stüdyo, 1Belgeler ve 1Ayarlar adıyla kalır ve işlev karşılaştırması kabul edilmeden kaldırılmaz.
+30 Aralık 2026 kullanıcı kararı: Stüdyo ve Ayarlar sorumluluğa göre ayrılır, bu dağılım hedef çizimden bilerek farklıdır. Eski Stüdyo sayfası aynı gün kullanıcı onayıyla kaldırıldı, kayıtlı adresleri sekmesine göre yeni sayfaya yönlenir. Belgeler ve Ayarlar menüde 1Belgeler ve 1Ayarlar adıyla kalır ve yeni karşılıkları kabul edilmeden kaldırılmaz.
 
-- [ ] Eğitmenler: liste, uygunluk, izinler, anlaşmalar
-- [ ] Salonlar ve dersler: ders türleri, salonlar, salon uygunluğu, çalışma günleri ve tatiller
 - [ ] Disiplinlerin Salonlar ve dersler sayfasına taşınması (organizasyon ve merkez yetkisi ayrılınca)
 - [ ] Ekip, Organizasyon ve plan ile sadeleşen Ayarlar ([Ayarlar sırası](#ayarlar) gelince)
-- [ ] **İşlev karşılaştırması.** Eski sayfalardaki her okuma, düğme, form ve hata durumunun yeni karşılığını kullanıcıyla doğrula. Eksik yoksa eski sayfaları kaldır, eski adresleri ve sayfa bağlantılarını yenilerine yönlendir. [Yeni sayfa testleri](../e2e/auth-studio-pages.spec.ts)
-
-**30 Aralık karşılaştırması** (kod ve testler üzerinden, kullanıcı doğrulaması açık):
-
-| Eski yer                                                                                        | Yeni yer                             | Sonuç                                                                                                           |
-| ----------------------------------------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| 1Stüdyo · Eğitmenler, eğitmen ekleme, düzenleme ve yetki kaldırma, yarım kalan ekleme bildirimi | Eğitmenler                           | Aynı bileşen                                                                                                    |
-| 1Stüdyo · Uygunluk                                                                              | Eğitmenler ve Salonlar ve dersler    | Aynı bileşen, kişi ve salon seçenekleri ayrıldı                                                                 |
-| 1Stüdyo · Tatil ve İzinler                                                                      | İzinler, Çalışma günleri ve tatiller | Aynı bileşen, kişi izinleri ile merkez ve salon kapanışları ayrıldı                                             |
-| 1Stüdyo · Anlaşmalar                                                                            | Eğitmenler                           | Aynı bileşen                                                                                                    |
-| 1Stüdyo · Ders türleri, salonlar ve kurulum kartı                                               | Salonlar ve dersler                  | Aynı bileşen                                                                                                    |
-| 1Ayarlar · Salonlar listesi ve planlı işlem sayısı                                              | Salonlar ve dersler                  | Var. Fark: yeni sayfada eğitmen, ders veya program okuması başarısızsa salonlar da açılmaz, Tekrar dene gerekir |
-| 1Ayarlar · Merkez çalışma saatleri                                                              | Çalışma günleri ve tatiller          | Var. Merkez bilgisi okunamayınca düğmenin kaybolması düzeltildi                                                 |
-| 1Ayarlar · Disiplinler                                                                          | Yok                                  | Ayarlar'da kalıyor, taşıma satırı açık                                                                          |
-| 1Ayarlar · diğer sekmeler, 1Belgeler                                                            | Yok                                  | Eski sayfalarda kalıyor                                                                                         |
-
-1Stüdyo kaldırılırken yenilenecek bağlantılar: yardım yanıtı, plan sınırı ekranındaki eğitmen, salon ve disiplin bağlantıları ile Ayarlar'daki iki “Stüdyo sayfasında yönetilir” metni.
+- [ ] **İşlev karşılaştırması.** 1Belgeler ve 1Ayarlar'daki her okuma, düğme, form ve hata durumunun yeni karşılığını kullanıcıyla doğrula. Eksik yoksa eski sayfayı kaldır, eski adresleri ve sayfa bağlantılarını yenilerine yönlendir. [Yeni sayfa testleri](../e2e/auth-studio-pages.spec.ts)
+- [ ] **Salon listesinin bağımsızlığı.** 1Ayarlar'daki salon listesi yalnız salon okumasına bağlı. Salonlar ve dersler sayfasında eğitmen, ders veya program okuması başarısızsa salonlar da açılmaz. 1Ayarlar kaldırılmadan bu farkı kullanıcıyla değerlendir.
 
 </details>
 
 <a id="studyo-kabulu"></a>
 
 <details>
-<summary><strong>Stüdyo</strong> · <code>studio</code></summary>
+<summary><strong>Stüdyo</strong> · <code>instructors</code> · <code>rooms</code></summary>
 
 - [ ] Ana görünüm
 - [ ] Eğitmenler

@@ -184,3 +184,20 @@ test("An unread center keeps the work days editor and its own retry reachable", 
   const dialog = page.getByRole("dialog", { name: "Merkez çalışma saatleri", exact: true });
   await expect(dialog.getByRole("alert").getByRole("button")).toBeVisible();
 });
+
+test("A saved address of the earlier single page opens the page that owns its section", async ({
+  page,
+}) => {
+  await mockStudio(page);
+  await openStudio(page);
+  const base = new URL(page.url()).pathname.replace(/instructors$/, "");
+  for (const [section, path] of [
+    ["", "instructors"],
+    ["?section=agreements", "instructors?section=agreements"],
+    ["?section=resources", "rooms?section=resources"],
+    ["?section=closures", "rooms?section=closures"],
+  ] as const) {
+    await page.goto(`${base}studio${section}`);
+    await expect(page).toHaveURL(new RegExp(`${base}${path.replace("?", "\\?")}$`));
+  }
+});

@@ -6,6 +6,7 @@ import { scanAccessibility } from "./accessibility.js";
 import {
   mockStudio,
   openStudio,
+  openStudioTab,
   selectStudioAvailabilityResource,
   studioIds,
 } from "./studio-fixture.js";
@@ -55,7 +56,7 @@ test("Studio resource: a class rename preserves its enabled waitlist without res
   const state = await mockStudio(page);
   state.lessons[0]!.waitlist = true;
   await openStudio(page);
-  await activate(page.getByRole("tab", { name: "Dersler ve salonlar", exact: true }));
+  await openStudioTab(page, "Dersler ve salonlar");
   await activate(page.getByRole("button", { name: "Başlangıç grubu", exact: true }));
   const dialog = page.getByRole("dialog");
   const name = dialog.locator("#class-name");
@@ -94,7 +95,7 @@ test("Studio resource: split availability retries only the unknown step and pres
   };
   state.rules.push(structuredClone(old));
   await openStudio(page);
-  await activate(page.getByRole("tab", { name: "Uygunluk", exact: true }));
+  await openStudioTab(page, "Uygunluk");
   await page.locator("#availability-instructor").selectOption(studioIds.instructor);
   await activate(page.getByRole("button", { name: "Dönem işlemleri", exact: true }));
   await activate(page.getByRole("menuitem", { name: "1 Kas 2026 – Bitiş yok", exact: true }));
@@ -106,10 +107,9 @@ test("Studio resource: split availability retries only the unknown step and pres
   const retry = page.getByRole("button", { name: "Aynı isteği yeniden dene", exact: true });
   await expect(retry).toBeVisible();
   await expect(page.locator("#availability-instructor")).toBeDisabled();
-  await expect(page.getByRole("region", { name: "Stüdyo bölümleri", exact: true })).toHaveAttribute(
-    "tabindex",
-    "0",
-  );
+  await expect(
+    page.getByRole("region", { name: "Eğitmen bölümleri", exact: true }),
+  ).toHaveAttribute("tabindex", "0");
   expect((await scanAccessibility(page, "studio-availability-unknown-step")).violations).toEqual(
     [],
   );
@@ -218,7 +218,7 @@ test("Studio room availability preserves its resource across a lost acknowledgem
   await page.setViewportSize({ width: 320, height: 900 });
   expect(await page.evaluate("document.documentElement.scrollWidth > innerWidth")).toBe(false);
   expect((await scanAccessibility(page, "room-availability-saved-mobile")).violations).toEqual([]);
-  await resource.selectOption(studioIds.instructor);
+  await selectStudioAvailabilityResource(page, studioIds.instructor);
   await activate(page.getByRole("button", { name: "Dönem işlemleri", exact: true }));
   await activate(page.getByRole("menuitem", { name: "1 Kas 2026 – Bitiş yok", exact: true }));
   await expect(page.locator('input[id^="availability-monday-"][id$="-from"]')).toHaveValue("18:00");

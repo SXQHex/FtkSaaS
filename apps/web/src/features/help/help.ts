@@ -5,7 +5,7 @@ export const helpAnswerLinks = [
   "products",
   "documents",
   "schedule",
-  "studio",
+  "rooms",
   "requests",
   "earnings",
   "finance",

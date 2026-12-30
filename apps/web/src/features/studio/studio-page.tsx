@@ -67,7 +67,6 @@ const empty: StudioViewData = {
 const studioPaths = {
   instructors: "/o/$orgId/c/$centerId/instructors",
   rooms: "/o/$orgId/c/$centerId/rooms",
-  studio: "/o/$orgId/c/$centerId/studio",
 } as const satisfies Record<StudioPageKey, string>;
 
 export function StudioRoutePage({ page }: { page: StudioPageKey }) {
@@ -402,9 +401,7 @@ function StudioContent({
   const routes: readonly unknown[] = Object.values(router.routesById);
   const data = {
     ...mapped,
-    closures: mapped.closures.filter(
-      (item) => page === "studio" || item.leave === (page === "instructors"),
-    ),
+    closures: mapped.closures.filter((item) => item.leave === (page === "instructors")),
     weeklyPending: Boolean(week && schedule.isPending),
     weeklyRead: weekly !== undefined,
     setup: mapped.setup.map((item) => ({

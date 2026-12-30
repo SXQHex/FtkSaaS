@@ -1115,20 +1115,32 @@ export async function openStudio(page: Page) {
   await page.goto(`${origin}/account`);
   await expect(page).toHaveURL(`${origin}/account`);
   await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
-  await clickWorkspaceLink(page, "1Stüdyo");
-  await expect(page).toHaveURL(`${origin}/o/${I.org}/c/${I.center}/studio`);
-  await expect(page.getByRole("heading", { name: "Stüdyo", exact: true })).toBeVisible();
+  await clickWorkspaceLink(page, "Eğitmenler");
+  await expect(page).toHaveURL(`${origin}/o/${I.org}/c/${I.center}/instructors`);
+  await expect(
+    page.getByRole("heading", { name: "Eğitmenler", exact: true, level: 1 }),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: /Örnek Eğitmen/ })).toBeVisible();
 }
 
+const roomTabs = ["Dersler ve salonlar", "Salon uygunluğu", "Çalışma günleri ve tatiller"];
+/** Opens a studio tab on the page that owns it, through the menu when the other page is open. */
+export async function openStudioTab(page: Page, name: string) {
+  const owner = roomTabs.includes(name) ? "Salonlar ve dersler" : "Eğitmenler";
+  const heading = page.getByRole("heading", { level: 1, name: owner, exact: true });
+  if (!(await heading.isVisible())) await clickWorkspaceLink(page, owner);
+  await expect(heading).toBeVisible();
+  await activate(page.getByRole("tab", { name, exact: true }));
+}
+
 export async function openStudioClosureForm(page: Page) {
-  await activate(page.getByRole("tab", { name: "Tatiller", exact: true }));
+  await openStudioTab(page, "Çalışma günleri ve tatiller");
   await activate(page.getByRole("button", { name: "Tatil ekle", exact: true }));
   return page.getByRole("dialog");
 }
 
 export async function selectStudioAvailabilityResource(page: Page, resource: string) {
-  await activate(page.getByRole("tab", { name: "Uygunluk", exact: true }));
+  await openStudioTab(page, resource.startsWith("room:") ? "Salon uygunluğu" : "Uygunluk");
   const picker = page.getByLabel("Kaynak", { exact: true });
   await picker.selectOption(resource);
   return picker;
@@ -1143,8 +1155,10 @@ export async function studioScheduleChoice(page: Page, instructorId: string, eli
     panel.locator(`#schedule-create-instructor option[value="${instructorId}"]`),
   ).toHaveCount(eligible ? 1 : 0);
   await activate(panel.getByRole("button", { name: "Vazgeç", exact: true }));
-  await clickWorkspaceLink(page, "1Stüdyo");
-  await expect(page.getByRole("heading", { name: "Stüdyo", exact: true })).toBeVisible();
+  await clickWorkspaceLink(page, "Eğitmenler");
+  await expect(
+    page.getByRole("heading", { name: "Eğitmenler", exact: true, level: 1 }),
+  ).toBeVisible();
 }
 export async function mockStudioCalendar(page: Page) {
   await page.route("**/functions/v1/backend-v1/calendar_get_v1", (route) =>

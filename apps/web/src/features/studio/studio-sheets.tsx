@@ -52,7 +52,7 @@ export type StudioSheetSelection = {
   kind: "instructor" | "class" | "room" | "closure" | "agreement";
   id?: string;
   personId?: string;
-  /** What a new record may be: an instructor's leave, a studio or room closure, or either. */
+  /** What a new record may be: an instructor's leave, or a studio or room closure. */
   leave?: boolean;
 };
 
@@ -404,11 +404,6 @@ function StudioSheetForm({
                     >
                       <ToggleGroupItem id="center">{t(($) => $.studio.title)}</ToggleGroupItem>
                       <ToggleGroupItem id="room">{t(($) => $.studio.room)}</ToggleGroupItem>
-                      {selection.leave === undefined && (
-                        <ToggleGroupItem id="instructor">
-                          {t(($) => $.studio.instructorLeave)}
-                        </ToggleGroupItem>
-                      )}
                     </ToggleGroup>
                   </Field>
                 )}
@@ -489,7 +484,7 @@ function StudioSheetForm({
                         <option>{t(($) => $.studio.maintenance)}</option>
                       </>
                     )}
-                    {selection.leave !== false && (
+                    {selection.leave && (
                       <>
                         <option>{t(($) => $.studio.annualLeave)}</option>
                         <option>{t(($) => $.studio.illness)}</option>

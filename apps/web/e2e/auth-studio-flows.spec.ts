@@ -10,13 +10,14 @@ import {
   mockStudio,
   mockStudioCalendar,
   openStudio,
+  openStudioTab,
   openStudioClosureForm,
   studioIds,
 } from "./studio-fixture.js";
 import common from "../src/locales/tr/common.json" with { type: "json" };
 
 async function newRoom(page: import("@playwright/test").Page) {
-  await activate(page.getByRole("tab", { name: "Dersler ve salonlar", exact: true }));
+  await openStudioTab(page, "Dersler ve salonlar");
   await activate(page.getByRole("button", { name: "Salon ekle", exact: true }));
   return page.getByRole("dialog");
 }
@@ -160,7 +161,7 @@ test("Studio flow: stale room version needs an explicit fresh read and new inten
 }) => {
   const state = await mockStudio(page);
   await openStudio(page);
-  await activate(page.getByRole("tab", { name: "Dersler ve salonlar", exact: true }));
+  await openStudioTab(page, "Dersler ve salonlar");
   await activate(page.getByRole("button", { name: "Ana salon", exact: true }));
   const dialog = page.getByRole("dialog");
   const name = dialog.getByRole("textbox", { name: "Salon adı", exact: true });
@@ -341,14 +342,14 @@ test("Studio flow: replacement terms reset approval and unknown publication neve
       await expect(panel.getByRole("alert")).toHaveCount(0);
     }
     await activate(panel.getByRole("button", { name: "Vazgeç", exact: true }));
-    await clickWorkspaceLink(page, "1Stüdyo");
+    await clickWorkspaceLink(page, "Eğitmenler");
   }
   await openStudio(page);
   const documentTime = await page.evaluate(() => performance.timeOrigin);
   const documentRoot = await page.locator("html").elementHandle();
   await programReview(true);
   expect(state.writes).toHaveLength(0);
-  await activate(page.getByRole("tab", { name: "Anlaşmalar", exact: true }));
+  await openStudioTab(page, "Anlaşmalar");
   await activate(page.getByRole("button", { name: /Örnek Eğitmen/ }));
   const dialog = page.getByRole("dialog");
   const amount = dialog.getByLabel("Tutar", { exact: true });
@@ -411,6 +412,7 @@ test("Studio flow: scoped setup distinguishes ready documents and missing confir
     }
   });
   await openStudio(page);
+  await openStudioTab(page, "Dersler ve salonlar");
   await expect(
     page.getByText("Yürürlükte, dosyası hazır bir belge yayını var.", { exact: true }),
   ).toBeVisible();
@@ -469,7 +471,7 @@ test.describe("studio uses the account timezone", () => {
     state.native.timeZoneName = "America/New_York";
     const original = structuredClone(state.agreements[0]);
     await openStudio(page);
-    await activate(page.getByRole("tab", { name: "Anlaşmalar", exact: true }));
+    await openStudioTab(page, "Anlaşmalar");
     await activate(page.getByRole("button", { name: "Anlaşma hazırla", exact: true }));
     const panel = page.getByRole("dialog", { name: "Anlaşma hazırla", exact: true });
     await expect(panel.locator("#agreement-person")).toBeEnabled();

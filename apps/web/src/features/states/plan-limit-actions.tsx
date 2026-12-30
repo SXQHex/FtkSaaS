@@ -52,9 +52,8 @@ export function PlanLimitActions({
   const resources = {
     label: copy.resources,
     href: router.buildLocation({
-      to: "/o/$orgId/c/$centerId/studio",
+      to: "/o/$orgId/c/$centerId/rooms",
       params,
-      search: { section: "resources" },
     }).href,
   };
   const planHref = router.buildLocation({
@@ -67,9 +66,8 @@ export function PlanLimitActions({
     instructors: {
       label: copy.instructors,
       href: router.buildLocation({
-        to: "/o/$orgId/c/$centerId/studio",
+        to: "/o/$orgId/c/$centerId/instructors",
         params,
-        search: { section: "instructors" },
       }).href,
     },
     centers: {

@@ -101,7 +101,7 @@ test("help answer links point to the verified center and remain reachable by key
     ["paket ya da hak", "Paketler", `${base}/products`],
     ["Satış neden tamamlanmıyor?", "Belgeler", `${base}/documents`],
     ["başka bir güne", "Ders programı", `${base}/schedule`],
-    ["seansın kontenjanını", "Stüdyo", `${base}/studio?section=resources`],
+    ["seansın kontenjanını", "Salonlar ve dersler", `${base}/rooms`],
     ["özel ders talebini", "Talepler", `${base}/requests`],
     ["hakedişi nasıl", "Hakediş", `${base}/earnings`],
     ["işlem referansı", "Finans", `${base}/finance`],
