@@ -221,6 +221,10 @@ test('Cross-center payment, correction, reversal and scope chain',async t=>{
   await fail('settlement_request_submit_v1',{from_center_id:A,to_center_id:B,currency:'TRY',proposal:proposal([line(m,1),line(m,1)],2),reason:'duplicate'},'VALIDATION_FAILED');
   await fail('settlement_request_submit_v1',{from_center_id:A,to_center_id:B,currency:'USD',proposal:proposal([line(m,1)],1),reason:'FX forbidden'},'CURRENCY_MISMATCH');
   await fail('settlement_request_submit_v1',{from_center_id:A,to_center_id:C,currency:'TRY',proposal:proposal([line(m,1)],1),reason:'wrong pair'},'VALIDATION_FAILED');
+  // A device clock may run up to five minutes ahead.
+  const ahead=ms=>({...proposal([line(m,1)],1),occurred_at:new Date(Date.now()+ms).toISOString()});
+  await fail('settlement_request_submit_v1',{from_center_id:A,to_center_id:B,currency:'TRY',proposal:ahead(360000),reason:'future payment'},'VALIDATION_FAILED');
+  const early=await submit(ahead(30000));await decide(await get(early.primary_id),'reject');
  });
  await t.test('DS-SET correction rejects foreign and duplicated allocations; later correction after rights reversal preserves history',async()=>{
   const q=await get(approved.id),rec=q.record,al=rec.allocations[0];

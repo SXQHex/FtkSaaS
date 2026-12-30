@@ -14,7 +14,7 @@ test('email provider acceptance retains frozen payload and key without claiming 
  assert(!JSON.stringify(expected).includes(input.apiKey));assert(!JSON.stringify(expected).includes('recipient@'));
 });
 test('email provider distinguishes rejection, retry and unknown outcome without retaining raw errors',async()=>{
- for(const [status,body,state] of [[422,{},'rejected'],[401,{},'rejected'],[429,{},'retryable'],[503,{},'retryable'],[409,{name:'concurrent_idempotent_requests'},'retryable'],[409,{name:'invalid_idempotency_key'},'rejected'],[200,{},'unknown'],[200,{id:'private-provider-text'},'unknown']]){
+ for(const [status,body,state] of [[422,{},'rejected'],[401,{},'unauthorized'],[403,{},'unauthorized'],[429,{},'retryable'],[503,{},'retryable'],[409,{name:'concurrent_idempotent_requests'},'retryable'],[409,{name:'invalid_idempotency_key'},'rejected'],[200,{},'unknown'],[200,{id:'private-provider-text'},'unknown']]){
   assert.deepEqual(await sendEmail(input,async()=>Response.json({...body,message:'synthetic-private-response'}, {status})),{state});
  }
  assert.deepEqual(await sendEmail(input,async()=>{throw Error('synthetic-private-response');}),{state:'unknown'});

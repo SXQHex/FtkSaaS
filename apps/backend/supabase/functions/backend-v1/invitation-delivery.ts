@@ -47,7 +47,7 @@ async function deliverOne(request_id:string,rpc:(body:unknown,aux:unknown)=>Prom
   if(authorized.authorized!==true){await rpc(command,{invitation_phase:'finish',retryable:false});return {claimed:1,more};}
   const outcome=await sendEmail({apiKey:item.api_key,idempotencyKey:'ftksaas-invitation/'+item.job_id,payload},send);
   if(outcome.state==='accepted')provider_reference=outcome.provider_reference;
-  else{retryable=outcome.state!=='rejected';providerDown=retryable;}
+  else{retryable=outcome.state!=='rejected';providerDown=retryable&&outcome.state!=='unauthorized';}
  }catch{ retryable=true;providerDown=true; /* Unknown provider outcome is retried only within the persisted 23h window. */ }
  await rpc(command,{invitation_phase:'finish',provider_reference,retryable});
  return {claimed:1,accepted:provider_reference!==undefined,providerDown,more};

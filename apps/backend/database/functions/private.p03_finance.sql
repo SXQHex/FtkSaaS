@@ -54,7 +54,7 @@ begin
     if c.currency<>req#>>'{correction,currency}' then perform private.fail('CURRENCY_MISMATCH');end if;
     amount:=(req#>>'{correction,amount_minor}')::bigint;
     direction:=req#>>'{correction,direction}';
-    if amount<=0 or (req#>>'{correction,occurred_at}')::timestamptz>clock_timestamp()
+    if amount<=0 or (req#>>'{correction,occurred_at}')::timestamptz>clock_timestamp()+interval '5 minutes'
      or (direction='decrease' and amount>private.p03_cash_net(org,c.id)) then
      perform private.fail('VALIDATION_FAILED');
     end if;
@@ -66,7 +66,7 @@ begin
     amount:=current_net;
     direction:='decrease';
     if action_name not in ('cancel','change_method') or not isfinite((req->>'occurred_at')::timestamptz)
-     or (req->>'occurred_at')::timestamptz>clock_timestamp()
+     or (req->>'occurred_at')::timestamptz>clock_timestamp()+interval '5 minutes'
      or (action_name='change_method' and (req->'payment' is null or not private.collection_payment_valid(req->'payment')))
      then perform private.fail('VALIDATION_FAILED');end if;
     req:=req||jsonb_build_object('correction',jsonb_build_object(
@@ -184,7 +184,7 @@ begin
     or jsonb_array_length(r->'earning_ids')<>(select count(distinct x::uuid) from jsonb_array_elements_text(r->'earning_ids') x)
     then perform private.fail('VALIDATION_FAILED');end if;
   end if;
-  if (coalesce(r->>'occurred_at',r#>>'{correction,occurred_at}'))::timestamptz>clock_timestamp() then perform private.fail('VALIDATION_FAILED');end if;
+  if (coalesce(r->>'occurred_at',r#>>'{correction,occurred_at}'))::timestamptz>clock_timestamp()+interval '5 minutes' then perform private.fail('VALIDATION_FAILED');end if;
   if not private.collection_payment_valid(r->'payment') then perform private.fail('VALIDATION_FAILED');end if;
   perform private.instructor_balance_lock(org,center,target,coalesce(r->>'currency',p.currency));
   if root is not null then unspent:=private.payment_advance(org,root);end if;

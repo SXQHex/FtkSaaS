@@ -128,4 +128,13 @@ test('W1-BE-19 native self payment period, method evidence, live authority and b
  const revokeImpact=await api('role_revoke_preview_v1',{assignment_id:role.primary_id,expected_version:role.version});
  await api('role_revoke_v1',{assignment_id:role.primary_id,expected_version:role.version,impact_approval:{id:revokeImpact.id,token:revokeImpact.token},reason:'Synthetic live revoke'});
  const revoked=await call(teacher,'instructor_account_get_v1',{org_id:org,center_id:center,...read});assert.equal(revoked.result.ok,false);
+ // A device clock may run up to five minutes ahead.
+ const ahead=ms=>new Date(Date.now()+ms).toISOString();
+ const refused=async(op,b)=>assert.equal((await call(owner,op,{org_id:org,center_id:center,...b},key())).result.error?.code,'VALIDATION_FAILED');
+ const pay=ms=>({...body,amount_minor:'10',occurred_at:ahead(ms)});
+ await refused('instructor_payment_record_v1',pay(360000));
+ const early=await api('instructor_payment_record_v1',pay(30000));
+ const correct=ms=>({payment_id:early.primary_id,expected_version:1,correction:{amount_minor:'5',currency:'TRY',direction:'decrease',occurred_at:ahead(ms)},reason:'Synthetic clock tolerance'});
+ await refused('instructor_payment_correct_v1',correct(360000));
+ await api('instructor_payment_correct_v1',correct(30000));
 });

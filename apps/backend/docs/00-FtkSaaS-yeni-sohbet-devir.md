@@ -1,5 +1,9 @@
 # Güncel kaynak ve kabul
 
+## E-posta yeniden denemesi ve saat payı
+
+`20261230090000_email_retry_budget_and_clock_tolerance` davet ve işlemsel e-postanın deneme sınırını ona çıkarır; sağlayıcının 401/403 cevabı artık işi kapatmaz ([WF20](../../../docs/workflows.md#wf20)). Tahsilat düzeltmesi, eğitmen ödemesi ve merkezler arası ödeme de beş dakikalık saat payını kabul eder. Önceden `failed` olmuş e-posta yeniden gönderilmez. Tablo ve sözleşme alanı değişmez. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
+
 ## Çağrılmayan fonksiyon ve betikler
 
 `20261230020000_drop_unused_functions` hiçbir işlemin, işçinin veya betiğin çağırmadığı yedi SQL fonksiyonunu siler; yalnız bu fonksiyonları deneyen testler ürünün kullandığı fonksiyonlara çevrilir. Çağrılmayan `probe-db.mjs`, `run-sql.mjs` ve `remote-backend-verify.sql` betikleri kaldırılır. `.claude/skills` kopyaları `.agents/skills` klasörüne sembolik bağlantıdır; beceri metni yalnız `.agents/skills` altında değiştirilir. Ürün davranışı ve sözleşme alanı değişmez. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
