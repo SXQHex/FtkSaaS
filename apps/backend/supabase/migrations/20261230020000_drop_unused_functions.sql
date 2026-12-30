@@ -8,5 +8,4 @@ drop function private.work_report_rows(jsonb,jsonb);
 drop function private.notification_email_copy(text,text);
 drop function private.reminder_source_generation(uuid,text,uuid);
 drop function private.subscriber_backfill(uuid);
-drop function private.centers_read_request_valid(jsonb);
 commit;

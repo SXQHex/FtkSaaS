@@ -1120,8 +1120,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "afe61ff268b0f046686ea661d63c6839152461aa1d4866be363bb6f0f6f84830",
-        "reason": "Hiçbir işlemin, işçinin veya betiğin çağırmadığı fonksiyonlar silindi; testler ürünün kullandığı fonksiyonlara çevrildi. Akış davranışı değişmedi."
+        "fingerprint": "799755f677cc381053f4ae0b73c6cbbb2eb5c675ce2c2e024abcf721f55e6b8d",
+        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
       }
     },
     {
@@ -1686,8 +1686,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "9a26901c4a6343cee3a9ff3d12aeaa71d89d398ef3dd508dfebfea780f2bbc56",
-        "reason": "Hiçbir işlemin, işçinin veya betiğin çağırmadığı fonksiyonlar silindi; testler ürünün kullandığı fonksiyonlara çevrildi. Akış davranışı değişmedi."
+        "fingerprint": "c030a45a24d7d668b844efbeb98202e3ab5a8a6061278f281b3078cdad53043a",
+        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
       }
     },
     {
@@ -1942,8 +1942,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "305c2ee5d9539b77cde531d89653b9ecd0297ba7af51560717f2175b2ac340a2",
-        "reason": "Hiçbir işlemin, işçinin veya betiğin çağırmadığı fonksiyonlar silindi; testler ürünün kullandığı fonksiyonlara çevrildi. Akış davranışı değişmedi."
+        "fingerprint": "95c24a2db50f67030a2fe5eecff32df8c4c135fcf2be3ea130d030aac885eac0",
+        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
       }
     },
     {
@@ -2214,8 +2214,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "b37210700e91463521973a11706d4e3439862a74f9531ce9b12bd1d14dbad3d4",
-        "reason": "Hiçbir işlemin, işçinin veya betiğin çağırmadığı fonksiyonlar silindi; testler ürünün kullandığı fonksiyonlara çevrildi. Akış davranışı değişmedi."
+        "fingerprint": "2709ebc3c232432250992fbeb63c4cd28a29f658214cab4895287998387c541d",
+        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
       }
     },
     {
@@ -2512,8 +2512,8 @@
         "platform_plan_sale_set_v1"
       ],
       "review": {
-        "fingerprint": "66faa74c2c637c49cc7db9576984c841ae64b5979f2acf81b1366d2415a21bdb",
-        "reason": "Hiçbir işlemin, işçinin veya betiğin çağırmadığı fonksiyonlar silindi; testler ürünün kullandığı fonksiyonlara çevrildi. Akış davranışı değişmedi."
+        "fingerprint": "3166294cd22ff8e4a994c76ecc2029856f6f085d6d8e75e99661fd9dffcadb9a",
+        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
       }
     },
     {
@@ -2605,8 +2605,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "911959bf7adf9c4b1adb189235290bba27c592dec4c2d216ae8b1721b5b1e73f",
-        "reason": "Hiçbir işlemin, işçinin veya betiğin çağırmadığı fonksiyonlar silindi; testler ürünün kullandığı fonksiyonlara çevrildi. Akış davranışı değişmedi."
+        "fingerprint": "f13d69e967eea78c7160dc4a855e20c96195a562a3cdccd97f0cc0d2ef708916",
+        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
       }
     },
     {
@@ -2818,8 +2818,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "410e4497e00d54ae4b6988bef3c92d31014c7e53bdabafafb78c566dc3b7ea71",
-        "reason": "Hiçbir işlemin, işçinin veya betiğin çağırmadığı fonksiyonlar silindi; testler ürünün kullandığı fonksiyonlara çevrildi. Akış davranışı değişmedi."
+        "fingerprint": "79e0ed31c3f2708dfb93e3f3193f4572b191821c9d1f3cd3faab4ad873f0b16c",
+        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
       }
     }
   ]

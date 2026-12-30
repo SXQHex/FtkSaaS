@@ -2,7 +2,7 @@
 
 ## Çağrılmayan fonksiyon ve betikler
 
-`20261230020000_drop_unused_functions` hiçbir işlemin, işçinin veya betiğin çağırmadığı sekiz SQL fonksiyonunu siler; yalnız bu fonksiyonları deneyen testler ürünün kullandığı fonksiyonlara çevrilir. Çağrılmayan `probe-db.mjs`, `run-sql.mjs` ve `remote-backend-verify.sql` betikleri kaldırılır. `.claude/skills` kopyaları `.agents/skills` klasörüne sembolik bağlantıdır; beceri metni yalnız `.agents/skills` altında değiştirilir. Ürün davranışı ve sözleşme alanı değişmez. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
+`20261230020000_drop_unused_functions` hiçbir işlemin, işçinin veya betiğin çağırmadığı yedi SQL fonksiyonunu siler; yalnız bu fonksiyonları deneyen testler ürünün kullandığı fonksiyonlara çevrilir. Çağrılmayan `probe-db.mjs`, `run-sql.mjs` ve `remote-backend-verify.sql` betikleri kaldırılır. `.claude/skills` kopyaları `.agents/skills` klasörüne sembolik bağlantıdır; beceri metni yalnız `.agents/skills` altında değiştirilir. Ürün davranışı ve sözleşme alanı değişmez. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
 
 ## P05 iş araması, fatura günü ve tekrar eden borç indeksi
 
