@@ -36,6 +36,7 @@ type Notice =
 export function StudioResourceEditor({
   scope,
   selection,
+  description,
   resources,
   onRefresh,
   onClose,
@@ -43,6 +44,7 @@ export function StudioResourceEditor({
 }: {
   scope: StudioScope;
   selection: ResourceSelection;
+  description?: string;
   resources: StudioResources;
   onRefresh: () => Promise<StudioResources>;
   onClose: () => void;
@@ -265,6 +267,7 @@ export function StudioResourceEditor({
     <StudioResourceForm
       key={revision}
       selection={selection}
+      description={description}
       initial={initial}
       disciplines={disciplines}
       busy={busy}

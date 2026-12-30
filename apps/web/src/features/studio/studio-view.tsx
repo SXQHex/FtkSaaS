@@ -40,6 +40,7 @@ export interface StudioRoom {
   capacity: number | null;
   active: boolean;
   classes: string[];
+  weeklySessions: number | null;
   effects?: { count: number };
 }
 export interface StudioClass {

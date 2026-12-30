@@ -20,6 +20,7 @@ export function studioWeek(interval: Interval, entries: ScheduleReadItem[]) {
   const teaching = new Map<string, Set<string>>();
   const teachers = new Map<string, Set<string>>();
   const rooms = new Map<string, Set<string>>();
+  const roomSessions = new Map<string, Set<string>>();
   for (const entry of entries) {
     if (entry.type !== "session") continue;
     const { session, item } = entry;
@@ -27,13 +28,15 @@ export function studioWeek(interval: Interval, entries: ScheduleReadItem[]) {
     if (session.state === "cancelled" || time < start || time >= end) continue;
     hasSession = true;
     const lesson = session.class_id;
+    for (const resource of item.resources ?? []) {
+      if (resource.kind !== "room") continue;
+      addTo(roomSessions, resource.id, session.id);
+      if (lesson) addTo(rooms, resource.id, lesson);
+    }
     if (lesson) {
       const sessions = classes.get(lesson) ?? new Map<string, SessionEntry>();
       sessions.set(session.id, entry);
       classes.set(lesson, sessions);
-      for (const resource of item.resources ?? []) {
-        if (resource.kind === "room") addTo(rooms, resource.id, lesson);
-      }
     }
     for (const assignment of session.assignments) {
       if (assignment.duty !== "instructor") continue;
@@ -44,6 +47,6 @@ export function studioWeek(interval: Interval, entries: ScheduleReadItem[]) {
       }
     }
   }
-  return { hasSession, instructors, classes, teaching, teachers, rooms };
+  return { hasSession, instructors, classes, teaching, teachers, rooms, roomSessions };
 }
 export type StudioWeek = ReturnType<typeof studioWeek>;

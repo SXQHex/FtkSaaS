@@ -3,6 +3,7 @@ import { readClosureImpact } from "./closure";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@ftksaas/ui/components/button";
+import { ClosureImpact } from "./closure-impact";
 import { StudioSheets } from "./studio-sheets";
 import { ResourceLifecycleController } from "./resource-lifecycle-controller";
 import type { LeaveDecision } from "./resource-lifecycle";
@@ -37,14 +38,6 @@ export function ClosureLifecycleDetails({
     enabled: record.state === "active" || record.state === "pending",
     retry: false,
   });
-  const shown = impact.isSuccess
-    ? {
-        ...data,
-        closures: data.closures.map((row) =>
-          row.id === record.id ? { ...row, affectedSessions: impact.data.total } : row,
-        ),
-      }
-    : data;
   if (action)
     return (
       <ResourceLifecycleController
@@ -67,7 +60,12 @@ export function ClosureLifecycleDetails({
   return (
     <StudioSheets
       selection={{ kind: "closure", id: record.id }}
-      data={shown}
+      data={data}
+      closureEffect={
+        (record.state === "active" || record.state === "pending") && (
+          <ClosureImpact impact={impact} timezone={timezone} />
+        )
+      }
       onClose={onClose}
       footerActions={
         canDecideLeave && record.state === "pending" && record.resource.kind === "person" ? (
