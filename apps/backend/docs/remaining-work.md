@@ -47,6 +47,12 @@ Bu dosya **Starter, Pro ve Business’ın tamamı için backend görevlerinin te
 - [ ] **Tek ve son Denetim talebi (XREQ-104).** İşlemler yalnız başlatıldıktan sonra süren işleri verir; seans ve etkinlik bildirimi, hesap ve organizasyon silme, organizasyon verisi ve denetim dışa aktarma bu kümeye girer; denetim satırı gerekçesini, bildirim tercihini, otomasyon çalışmasını ve İşlemler karşılığını taşır ([WF00](../../../docs/workflows.md#xreq-104)). Kabul: aday CI, main, development ve gerçek merkezde kart sayılarının listeye, denetim dosyasının ekrandaki satırlara eşitliği.
 - [ ] **Hesap bağlantısı ve son kullanım tarihi (XREQ-105).** Hesap bağlantısı dizini bağlantının kurulduğu anı ve bu organizasyondaki son kullanım gününü verir ([WF04](../../../docs/workflows.md#xreq-105)). Kabul: aday CI, main, development ve gerçek merkezde tarihlerin okunması.
 
+<a id="xreq-120-121-backend"></a>
+## XREQ-120 ve XREQ-121 — Haftalık grup üyeliği ve tek teklife ait anlaşma
+
+- [ ] **Haftalık grup üyeliği (XREQ-120).** Üye bir programın kalan bütün haftalarına tek onayla eklenir veya çıkarılır; engelli haftalar sonradan kendiliğinden denenir ([WF06](../../../docs/workflows.md#xreq-120)). Kabul: aday CI, main ve development.
+- [ ] **Tek teklife ait anlaşma (XREQ-121).** Anlaşma listesi yalnız bir teklifin seanslarına ait kaydı `session_only` ile bildirir ([WF14](../../../docs/workflows.md#wf14)). Kabul: aday CI, main ve development.
+
 <a id="xreq-118-119-backend"></a>
 ## XREQ-118 ve XREQ-119 — Takvimde seri türü ve seri iptali
 

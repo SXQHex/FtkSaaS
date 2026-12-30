@@ -2,7 +2,7 @@
 
 Üretilmiştir: `packages/api-contracts/schema/contract.json` ve `implemented.json` → `render_catalogs.py`. Elle düzenleme. DTO/enum/izin için makine sözleşmesi tek kaynaktır; çağrı sırası [WF rehberi](../workflows.md), transport [istemci protokolü](../client-integration.md) sahibindedir.
 
-263 sözleşme operasyonu; 263 kaynak envanterinde, 0 contract-only. Kaynakta bulunmak tüm selector/provider/özellik veya hosted kabulünün tamamlandığını göstermez. Backend-only worker işlemleri tarayıcı çağrısı değildir.
+265 sözleşme operasyonu; 265 kaynak envanterinde, 0 contract-only. Kaynakta bulunmak tüm selector/provider/özellik veya hosted kabulünün tamamlandığını göstermez. Backend-only worker işlemleri tarayıcı çağrısı değildir.
 
 | İşlem | Kaynak durumu / tüketici | İzin | Tür / abonelik | İstek | Yanıt |
 |---|---|---|---|---|---|
@@ -58,6 +58,8 @@
 | `session_capacity_set_v1` | runtime / ilgili WF’yi oku | `center.manage` | W / maintenance | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; operation_key: FtkUuid; expected_version: PositiveInt; session_id: FtkUuid; reason: Text; capacity: SessionCapacity | Success_session_capacity_set |
 | `session_cancel_preview_v1` | runtime / ilgili WF’yi oku | `center.manage` | P / maintenance | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; session_id: FtkUuid; reason: Text; notify_members?: boolean; scope?: ChangeScope | Success_session_cancel_preview |
 | `session_cancel_apply_v1` | runtime / ilgili WF’yi oku | `center.manage` | A / maintenance | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; operation_key: FtkUuid; preview: PreviewToken | Success_session_cancel_apply |
+| `series_membership_preview_v1` | runtime / ilgili WF’yi oku | `center.manage` | P / reservation | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; action: add / remove; session_id: FtkUuid; person_id: FtkUuid; booking_category?: BookingCategory; notify_member: boolean; reason?: Text | Success_series_membership_preview |
+| `series_membership_apply_v1` | runtime / ilgili WF’yi oku | `center.manage` | A / reservation | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; operation_key: FtkUuid; preview: PreviewToken | Success_series_membership_apply |
 | `replacement_session_create_v1` | runtime / ilgili WF’yi oku | `schedule.manage` | W / new | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; operation_key: FtkUuid; replaces_id: FtkUuid; interval: Interval; resources: ResourceRef[]; capacity: SessionCapacity; work_calendar_exception?: WorkCalendarExceptionInput | Success_replacement_session_create |
 | `session_assignment_set_v1` | runtime / ilgili WF’yi oku | `schedule.manage` | W / maintenance | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id?: FtkUuid ∣ null; operation_key: FtkUuid; expected_version: PositiveInt; session_id: FtkUuid; person_id: FtkUuid; duty: Duty; agreement_id?: FtkUuid ∣ null; state?: RecordState; work_calendar_exception?: WorkCalendarExceptionInput; offer_terms?: PayTerms | Success_session_assignment_set |
 | `lesson_request_create_v1` | runtime / ilgili WF’yi oku | `request.write` | W / request | client_api_version: 1; request_id: FtkUuid; org_id: FtkUuid; center_id: FtkUuid; operation_key: FtkUuid; person_id: FtkUuid; requested_start: Instant; duration_minutes: PositiveInt; preferred_instructor_id?: FtkUuid ∣ null; discipline_id: FtkUuid; window_exception?: boolean; reason?: Text; student_note?: LessonRequestStudentNote | Success_lesson_request_create |
@@ -328,6 +330,8 @@
 | session_capacity_set_v1 | command | row_version | session_get_v1 | implemented | sessions.capacity_version |
 | session_cancel_preview_v1 | preview | preview_dependencies | session_get_v1 | implemented |  |
 | session_cancel_apply_v1 | apply | preview_dependencies | session_get_v1 | implemented | sessions.cancelled, reservations.cancelled_by_explicit_center_action, seat_offers.withdrawn, waitlist_entries.closed, rights.release_or_linked_return, reserved_deficits.release, in_app_center_intervention_notice |
+| series_membership_preview_v1 | preview | preview_dependencies | session_get_v1 | implemented |  |
+| series_membership_apply_v1 | apply | preview_dependencies | session_get_v1 | implemented | series_memberships.range, reservations.active_or_cancelled, rights.reserve_or_single_cancellation_rule, one_member_notice |
 | replacement_session_create_v1 | command | append_or_current_scope_lock | session_get_v1 | implemented | replacement_session_create.authorized_result |
 | session_assignment_set_v1 | command | row_version | session_get_v1 | implemented | session_assignments.explicit_override, resource_bookings |
 | lesson_request_create_v1 | command | append_or_current_scope_lock | management_state_get_v1 | implemented | lesson_requests.versioned_domain_change |

@@ -1,5 +1,9 @@
 # Güncel kaynak ve kabul
 
+## Haftalık grup üyeliği ve tek teklife ait anlaşma
+
+`20261230100000_series_memberships` haftalık grup üyeliğini ([XREQ-120](../../../docs/workflows.md#xreq-120)) ve anlaşma listesine `session_only` alanını (XREQ-121, [WF14](../../../docs/workflows.md#wf14)) ekler. Yeni `private.series_memberships` tablosu yalnız kişinin programdaki aralığını tutar; yerler `core.reservations` satırlarıdır. Engelli haftaları P01 işçisinin iş keşfi saatte bir yeniden dener; ayrı iş türü veya yeni çalışan yoktur. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
+
 ## Son temas tarihi, bozuk JSON ve başvuru formu kanalı
 
 `20261230120000_crm_completed_contact_time` tamamlanmış görüşme düzeltilince ilk tamamlanma ve son temas zamanını korur ([WF16](../../../docs/workflows.md#wf16)). Daha önce kaymış tarihler düzeltilmez; özgün zaman satırda kalmamıştır. Bozuk JSON gövdesi 503 yerine `VALIDATION_FAILED` döner ([WF00](../../../docs/workflows.md#wf00)). `20261230140000_crm_web_form_channel_only` başvuru formunun tek kanalını web formu yapar; kullanılmayan alım tabloları, kolonları, fonksiyonları ve rolü kalkar. Web formu dışında kayıt varsa geçiş veri silmeden durur. Başvuru kaynağı sözleşmesi yalnız web formu alanlarını taşır ([WF09](../../../docs/workflows.md#wf09)). Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.

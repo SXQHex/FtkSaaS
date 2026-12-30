@@ -407,7 +407,7 @@
     },
     {
       "path": "apps/backend/tests/instructor-earnings.test.mjs",
-      "sha256": "af24e141772c784810f32a890713ab0ec3ab2ed9d307e866c58d54bb4183c51a",
+      "sha256": "550d0a399ecf206224cef16a4699fa66daabfc7016f39199b36dbf5f3a343877",
       "shared": [
         [
           2,
@@ -713,7 +713,7 @@
     },
     {
       "path": "apps/backend/tests/program-session-lifecycle.test.mjs",
-      "sha256": "d2b0e9c68b440616a85d7fc414d3ae8a6eadfd1cd6f5c1b01d2a9415d1054c3e",
+      "sha256": "295d1295e07d094f2a6ce1aaf56e76f2ca1b20c197cac668270230f7eef41442",
       "shared": [
         [
           1,
@@ -743,7 +743,7 @@
           "ranges": [
             [
               709,
-              1023
+              1121
             ]
           ]
         }

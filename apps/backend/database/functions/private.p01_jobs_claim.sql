@@ -11,6 +11,7 @@ begin
  perform 1 from core.organizations where id=p_org for share;
  -- One worker discovers new jobs. Other claimers can lease already committed work.
  if pg_try_advisory_xact_lock(hashtextextended('p01.job.discovery.'||p_org,0)) then
+ perform private.series_memberships_fill(p_org);
  -- Bound discovery; every job has immutable operation and domain target.
  for item in select 'seat_offer_expire_v1' op,o.id target,'offer:'||o.id::text fingerprint from core.seat_offers o join core.sessions s on s.org_id=o.org_id and s.id=o.session_id where o.org_id=p_org and o.state='active' and (o.expires_at<=clock_timestamp() or s.state<>'planned') and not exists(select 1 from core.outbox_jobs j where j.org_id=p_org and j.dedupe_key='offer:'||o.id::text) order by o.expires_at,o.id limit 50 loop
   jid:=private.new_id(p_ids,idx);idx:=idx+1;

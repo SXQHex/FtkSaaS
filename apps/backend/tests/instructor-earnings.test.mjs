@@ -118,7 +118,7 @@ async function earningsFixture(t){
   assert((await mut('instructor_payment_record_v1',prepay,payKey)).replayed);
   const k=key();await mut('instructor_offer_decide_v1',decide,k,instructor.u);
   assert((await mut('instructor_offer_decide_v1',decide,k,instructor.u)).replayed);
-  await fail('instructor_offer_decide_v1',decide,'VERSION_CONFLICT',instructor.u);
+  await fail('instructor_offer_decide_v1',decide,'VERSION_CONFLICT',instructor.u);const offerRecord=(await rows('select agreement_id id from private.instructor_offers where id=$1',[offer.primary_id]))[0].id,paid=(await list()).items;assert(paid.some(x=>x.session_only)&&paid.every(x=>x.session_only===(x.id===offerRecord)),'XREQ-121 only the accepted offer record is limited to its sessions');
   await close(first.primary_id);
   const ledger=async(view)=>must(owner,'instructor_finance_directory_get_v1',scope({view,person_id:instructor.p,page:{limit:1}}));
   const firstLedger=await ledger('earnings');
