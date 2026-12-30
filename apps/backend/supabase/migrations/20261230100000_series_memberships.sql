@@ -345,7 +345,7 @@ language sql stable security invoker set search_path='' as $$
   and at_time>=m.starts_at and (m.ends_at is null or at_time<m.ends_at))
 $$;
 
-insert into private.audit_export_labels(kind,code,label) values('action','series_membership','Haftalık grup üyeliği');
+insert into private.audit_export_labels(kind,code,label) values('action','series_membership','Haftalık üyelik değişikliği');
 insert into private.runtime_operations(name,permission,billing_class,features) values('series_membership_preview_v1','center.manage','reservation',array['F10','F15']::text[]);
 insert into private.runtime_operations(name,permission,billing_class,features) values('series_membership_apply_v1','center.manage','reservation',array['F10','F15']::text[]);
 create function api_v1.series_membership_preview_v1(p_request jsonb,p_actor_auth_id uuid,p_session_id uuid,p_ids uuid[],p_aux jsonb default null)
