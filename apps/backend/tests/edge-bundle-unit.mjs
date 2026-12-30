@@ -23,6 +23,22 @@ test('Generated JavaScript gateway loads and retains typed method rejection',asy
  }finally{if(previous===undefined)delete globalThis.Deno;else globalThis.Deno=previous;}
 });
 
+test('A malformed JSON body is a caller error, not a logged server failure',async()=>{
+ const previous=globalThis.Deno,previousError=console.error;let handler;const logs=[];
+ const env={SUPABASE_URL:'http://stack.invalid',SUPABASE_SERVICE_ROLE_KEY:'synthetic',FTK_INVITATION_TICK_SECRET:'a'.repeat(64)};
+ globalThis.Deno={serve:value=>{handler=value;},env:{get:name=>env[name]}};console.error=line=>logs.push(line);
+ try{
+  await import('../supabase/functions/backend-v1/index.js?malformed-json');
+  const send=(operation,body)=>handler(new Request('http://localhost/functions/v1/backend-v1/'+operation,{method:'POST',body}));
+  for(const body of ['{bad',''])for(const operation of ['account_get_v1','public_application_submit_v1']){
+   const response=await send(operation,body),result=await response.json();
+   assert.equal(response.status,400);assert(validators.failure_envelope(result));assert.equal(result.error.code,'VALIDATION_FAILED');assert.equal(result.error.retryable,false);
+  }
+  for(const operation of ['invitation_delivery_tick','account_erasure_tick'])assert.equal((await send(operation,'{bad')).status,400,operation);
+  assert.deepEqual(logs,[]);
+ }finally{console.error=previousError;if(previous===undefined)delete globalThis.Deno;else globalThis.Deno=previous;}
+});
+
 test('Page reads authenticate once, size one bank per read and contain a result that breaks its contract',async()=>{
  const previous=globalThis.Deno,previousFetch=globalThis.fetch,previousError=console.error;let handler;
  const id=n=>'01a29d63-2928-7161-9d02-'+String(n).padStart(12,'0'),user=id(1),seen=[];

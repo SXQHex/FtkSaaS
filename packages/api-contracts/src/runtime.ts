@@ -120,6 +120,8 @@ export const runtimeOperationNames = [
   "request_expire_v1",
   "session_cancel_preview_v1",
   "session_cancel_apply_v1",
+  "series_membership_preview_v1",
+  "series_membership_apply_v1",
   "replacement_session_create_v1",
   "credit_adjust_v1",
   "entitlement_extend_v1",

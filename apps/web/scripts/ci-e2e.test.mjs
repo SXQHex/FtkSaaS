@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { averageDurations } from "./ci-durations.mjs";
 import {
+  planShards,
   requiresDevelopmentServer,
   reviewedRepeats,
   verifyBrowserSelection,
@@ -192,4 +194,47 @@ test("only shards containing development examples need the development server", 
     examples.suites[0].specs[0].file = file;
     assert.equal(requiresDevelopmentServer(examples, "mobile-webkit"), true);
   }
+});
+
+test("durations average the passed tests of list reporter job logs", () => {
+  const log = (value) =>
+    [
+      `2026-12-30T08:11:27.0044535Z @ftksaas/web:test:e2e:ci:   ✓    1 [auth-webkit] › e2e/auth-a.spec.ts:10:1 › group › saves (draft) (${value})`,
+      "2026-12-30T08:11:28.0044535Z @ftksaas/web:test:e2e:ci:   ✘    2 [webkit] › e2e/b.spec.ts:3:1 › fails (9.0s)",
+      "2026-12-30T08:11:29.0044535Z @ftksaas/web:test:e2e:ci:   107 passed (17.7m)",
+    ].join("\r\n");
+  assert.deepEqual(averageDurations([log("1.5m"), log("30.0s"), log("0ms")]), {
+    "[auth-webkit] › auth-a.spec.ts › group › saves (draft)": 40,
+  });
+});
+
+test("shards balance measured time, weigh new tests by the median and cover every test once", () => {
+  const ids = Array.from({ length: 40 }, (_, index) => `case-${index}`);
+  const all = report(ids);
+  const line = (id) => `[${profile}] › static-build.spec.ts › ${id}`;
+  // The first ten tests are slow and the last one is new.
+  const durations = Object.fromEntries(
+    ids.slice(0, -1).map((id, index) => [line(id), index < 10 ? 60 : 5]),
+  );
+  const plan = planShards(all, durations, profile, "pull_request");
+  assert.deepEqual(
+    plan.map(({ seconds }) => seconds),
+    Array(10).fill(75),
+  );
+  assert.deepEqual(new Set(plan.flatMap(({ lines }) => lines)), new Set(ids.map(line)));
+  assert.equal(plan.flatMap(({ lines }) => lines).length, ids.length);
+  assert.deepEqual(
+    planShards(all, {}, profile, "pull_request").map(({ lines }) => lines.length),
+    Array(10).fill(4),
+  );
+});
+
+test("a test registered by a helper also names the spec that loads it", () => {
+  const all = report(["locked"]);
+  all.suites[0].file = "lock-home.spec.ts";
+  all.suites[0].specs[0].file = "lock.ts";
+  assert.deepEqual(planShards(all, {}, profile, "pull_request")[0].lines, [
+    `[${profile}] › lock.ts › locked`,
+    `[${profile}] › lock-home.spec.ts › (load ${profile}/locked)`,
+  ]);
 });

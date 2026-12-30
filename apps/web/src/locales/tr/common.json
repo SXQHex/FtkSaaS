@@ -6674,6 +6674,10 @@
         "done": "Ders programı oluşturuldu",
         "name": "Ders programı değişikliği"
       },
+      "series_membership": {
+        "done": "Haftalık üyelik güncellendi",
+        "name": "Haftalık üyelik değişikliği"
+      },
       "session_create": {
         "done": "Seans oluşturuldu",
         "name": "Seans oluşturma"

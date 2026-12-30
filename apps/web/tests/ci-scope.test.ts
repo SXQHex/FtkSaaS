@@ -204,7 +204,15 @@ test.each([
       "github.event.changes.base == null && 'metadata' || 'source'",
     );
     expect(config.permissions).toEqual({});
-    for (const job of Object.values(config.jobs) as { permissions: Record<string, string> }[]) {
+    for (const [name, job] of Object.entries(config.jobs) as [
+      string,
+      { permissions: Record<string, string> },
+    ][]) {
+      // Only the frontend build job may read the logs that balance browser shards.
+      if (output === "frontend" && name === "checks") {
+        expect(job.permissions).toEqual({ contents: "read", actions: "read" });
+        continue;
+      }
       expect(job.permissions).toEqual({ contents: "read" });
     }
     const scope = config.jobs.scope;

@@ -207,6 +207,8 @@ test('P05 actual Auth/Storage/documents/inbox/scoped worker acceptance',async t=
   assert.equal((await rows('select count(*)::int n from core.leads where org_id=$1 and person_id=$2',[org,person]))[0].n,0);
   const view=await must(owner,'management_state_get_v1',scope({operation:'crm_activity_save_v1',selector:{operation:'crm_activity_save_v1',key:{person_id:person,activity_id:task.id}}}));
   await mut('crm_activity_save_v1',{person_id:person,activity_id:task.id,expected_version:view.items[0].versions[0].version,kind:'outcome',outcome:'contacted',note:'synthetic followup completed'});
+  await db.query("update core.crm_activities set completed_at='2026-01-02T10:00:00Z' where id=$1",[task.id]);const completedView=await must(owner,'management_state_get_v1',scope({operation:'crm_activity_save_v1',selector:{operation:'crm_activity_save_v1',key:{person_id:person,activity_id:task.id}}}));
+  await mut('crm_activity_save_v1',{person_id:person,activity_id:task.id,expected_version:completedView.items[0].versions[0].version,kind:'outcome',outcome:'contacted',note:'synthetic corrected note'});assert.equal((await rows('select completed_at from core.crm_activities where id=$1',[task.id]))[0].completed_at.toISOString(),'2026-01-02T10:00:00.000Z');
   assert(!(await must(owner,'crm_followup_list_v1',scope({kind:'automation_followup',page:{}}))).items.some(x=>x.id===task.id));
   await drain();assert.equal((await rows('select count(*)::int n from core.automation_runs where org_id=$1 and automation_id=$2',[org,automation]))[0].n,1);
   assert.equal((await rows('select count(*)::int n from private.p05_jobs where org_id=$1 and automation_id=$2 and center_id=$3',[org,automation,secondCenter]))[0].n,0);

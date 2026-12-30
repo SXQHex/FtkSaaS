@@ -145,6 +145,9 @@ begin
   else
    select jsonb_build_object('amount_minor',x.terms->>'fee_minor','currency',x.terms->>'currency','method',null) into amount from core.events x where x.org_id=p_org and x.id=(r->>'event_id')::uuid and x.terms->>'fee_minor' is not null;
   end if;
+ when 'series_membership_preview_v1' then
+  fresh:='{}';extra:=private.audit_new_value('person',private.audit_people(array[(r->>'person_id')::uuid]));
+  if res->'series_membership' is not null then effects:=private.series_membership_effects(res->'series_membership',(r->>'notify_member')::boolean);end if;
  when 'role_revoke_preview_v1' then
   fresh:='{"state":"inactive"}';extra:=private.audit_kept_values(old_row,array['role']);
   effects:=jsonb_build_object('sessions_affected',jsonb_array_length(case when jsonb_typeof(res->'sessions')='array' then res->'sessions' else '[]' end));

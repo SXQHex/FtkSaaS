@@ -65,7 +65,7 @@ const handleRequest=async(req:Request):Promise<Response>=>{
   
   if(!operation||!implemented.has(operation))return failure("NOT_FOUND",404);
   const body=await req.text();if(body.length>2097152)return failure("VALIDATION_FAILED");
-  const request=parseJson(body);
+  let request:unknown;try{request=parseJson(body);}catch{return failure('VALIDATION_FAILED');}
   if(!isRecord(request))return failure('VALIDATION_FAILED');
   if(request.client_api_version!==1)return failure("CLIENT_UPDATE_REQUIRED",426);
   if(!validate('request',operation,request))return failure("VALIDATION_FAILED");

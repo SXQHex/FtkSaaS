@@ -147,6 +147,19 @@ test('migration readback accepts verbatim CLI chunks and MCP file but rejects dr
  assert.throws(()=>migrationPlan(local,[{version:'1',statements:[sql]},{version:'1',statements:[sql]}]),/mismatch/);
 });
 
+test('migration history must match the start of the local sequence without gaps',()=>{
+ const local=['1','3','6'].map(version=>({version,sql:'select '+version+';'}));
+ const history=local.map(({version,sql})=>({version,statements:[sql]}));
+ assert.deepEqual(migrationPlan(local,[]),local);
+ assert.deepEqual(migrationPlan(local,history.slice(0,2)),local.slice(2));
+ assert.deepEqual(migrationPlan(local,history),[]);
+ assert.throws(()=>migrationPlan([local[0],local[0]],[]),/strictly increasing/);
+ assert.throws(()=>migrationPlan([local[1],local[0]],[]),/strictly increasing/);
+ assert.throws(()=>migrationPlan(local,[history[0],history[2]]),/expected 3, found 6/);
+ assert.throws(()=>migrationPlan(local,history.slice(1)),/expected 1, found 3/);
+ assert.throws(()=>migrationPlan(local,[history[1],history[0],history[2]]),/expected 1, found 3/);
+});
+
 test('atomic migration preparation keeps source bytes and rejects missing envelopes or changed history',()=>{
  const sql="-- frozen\nbegin;\nselect 'commit; and \\n';\ncommit;\n";
  assert.equal(migrationBody(sql),"-- frozen\n      \nselect 'commit; and \\n';\n       \n");
