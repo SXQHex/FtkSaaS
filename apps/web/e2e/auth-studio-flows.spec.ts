@@ -238,18 +238,17 @@ test("Studio flow: a closure lists affected sessions and the events it does not 
           next_cursor: null,
           as_of: "2026-11-18T12:00:00Z",
           availability_impact: {
-            sessions: [
-              {
-                ...interval,
-                session_id: "019a7b00-0000-7000-8000-000000000721",
-                reservations: 4,
-                pending_offers: 0,
-                confirmed: true,
-                version: 1,
-              },
-            ],
-            total: 3,
-            reservations: 9,
+            sessions: Array.from({ length: 7 }, (_, index) => ({
+              starts_at: `2030-06-01T1${index}:00:00Z`,
+              ends_at: `2030-06-01T1${index}:45:00Z`,
+              session_id: `019a7b00-0000-7000-8000-00000000073${index}`,
+              reservations: index + 1,
+              pending_offers: 0,
+              confirmed: true,
+              version: 1,
+            })),
+            total: 9,
+            reservations: 40,
             pending_offers: 0,
             events: [
               {
@@ -273,15 +272,19 @@ test("Studio flow: a closure lists affected sessions and the events it does not 
   const save = dialog.getByRole("button", { name: "Tatili kaydet", exact: true });
   await dialog.locator('[name="from"]').fill("2030-06-01");
   await dialog.locator('[name="to"]').fill("2030-06-02");
-  await expect(dialog.getByText("3 seans · 9 rezervasyon", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("9 seans · 40 rezervasyon", { exact: true })).toBeVisible();
   await expect(dialog.getByText("1 etkinlik de etkilenir", { exact: true })).toBeVisible();
   await expect(save).toBeDisabled();
   await dialog.locator('[name="reason"]').selectOption({ label: "Resmi tatil" });
   await activate(save);
-  const confirm = page.getByRole("alertdialog", { name: "3 seans iptal edilsin mi?", exact: true });
+  const confirm = page.getByRole("alertdialog", { name: "9 seans iptal edilsin mi?", exact: true });
+  await expect(confirm.getByText("4 kişi", { exact: true })).toBeHidden();
+  await activate(confirm.getByRole("button", { name: "9 seans · 40 rezervasyon", exact: true }));
   await expect(confirm.getByText("4 kişi", { exact: true })).toBeVisible();
+  await expect(confirm.getByText("6 kişi", { exact: true })).toBeVisible();
   await expect(confirm.getByText("2 seans daha", { exact: true })).toBeVisible();
   await expect(confirm.getByText(common.studio.closureEventsKept, { exact: true })).toBeVisible();
+  await activate(confirm.getByRole("button", { name: "1 etkinlik de etkilenir", exact: true }));
   await expect(confirm.getByText("Yaz milongası", { exact: true })).toBeVisible();
   expect((await scanAccessibility(page, "studio-closure-impact")).violations).toEqual([]);
   await activate(confirm.getByRole("button", { name: "Vazgeç", exact: true }));

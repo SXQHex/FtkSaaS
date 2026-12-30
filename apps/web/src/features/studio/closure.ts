@@ -7,7 +7,6 @@ import { studioBackend, type StudioScope } from "./studio";
 import type { CenterView, Interval, StudioImpact, StudioResource } from "@ftksaas/api-contracts";
 
 /** Rows shown for each kind of affected item; totals cover the rest. */
-export const closureImpactRows = 5;
 
 export interface ClosureDraft {
   kind: "center" | "room" | "person";
@@ -188,7 +187,7 @@ export async function readClosureImpact(
     managementStateRequest(
       scope,
       { operation: "availability_exception_save_v1", key: { resource, impact_interval: interval } },
-      { limit: closureImpactRows },
+      { limit: 200 },
     ),
   );
   if (!page.availability_impact) throw new Error("STUDIO_UNAVAILABLE");

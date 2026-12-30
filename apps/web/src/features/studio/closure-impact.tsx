@@ -3,7 +3,6 @@ import type { StudioImpact } from "@ftksaas/api-contracts";
 import { useTranslation } from "react-i18next";
 import { FactList } from "../../components/fact-list";
 import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
-import { closureImpactRows } from "./closure";
 
 /** Sessions and events a closure or leave touches; events are listed but never cancelled by it. */
 export function ClosureImpact({
@@ -47,50 +46,65 @@ export function ClosureImpact({
     hour: "2-digit",
     minute: "2-digit",
   });
-  const sessions = summary ? [] : data.sessions;
-  const events = summary ? [] : (data.events?.slice(0, closureImpactRows) ?? []);
-  const eventsTotal = data.events_total ?? data.events?.length ?? 0;
-  const moreSessions = data.total - sessions.length;
+  const events = data.events ?? [];
+  const eventsTotal = data.events_total ?? events.length;
+  const unreadSessions = data.total - data.sessions.length;
+  const unreadEvents = eventsTotal - events.length;
   return (
     <div aria-live="polite">
       <FactList
         facts={[
           {
+            id: "sessions",
             label: t(($) => $.studio.closureImpactSummary, {
               sessions: data.total,
               reservations: data.reservations,
             }),
             value: "",
+            hidden: summary
+              ? []
+              : [
+                  ...data.sessions.map((session) => ({
+                    id: session.session_id,
+                    label: time.format(new Date(session.starts_at)),
+                    value: t(($) => $.studio.peopleCount, { count: session.reservations }),
+                  })),
+                  ...(unreadSessions > 0
+                    ? [
+                        {
+                          id: "unread",
+                          label: t(($) => $.studio.moreSessions, { count: unreadSessions }),
+                          value: "",
+                        },
+                      ]
+                    : []),
+                ],
           },
-          ...sessions.map((session) => ({
-            id: session.session_id,
-            label: time.format(new Date(session.starts_at)),
-            value: t(($) => $.studio.peopleCount, { count: session.reservations }),
-            quiet: true,
-          })),
-          ...(sessions.length && moreSessions > 0
-            ? [{ label: t(($) => $.studio.moreSessions, { count: moreSessions }), value: "" }]
-            : []),
           ...(eventsTotal
             ? [
                 {
+                  id: "events",
                   label: t(($) => $.studio.closureEvents, { count: eventsTotal }),
                   value: "",
                   detail: t(($) => $.studio.closureEventsKept),
-                },
-              ]
-            : []),
-          ...events.map((event) => ({
-            id: event.event_id,
-            label: event.name,
-            value: time.format(new Date(event.starts_at)),
-            quiet: true,
-          })),
-          ...(events.length && eventsTotal > events.length
-            ? [
-                {
-                  label: t(($) => $.studio.moreEvents, { count: eventsTotal - events.length }),
-                  value: "",
+                  hidden: summary
+                    ? []
+                    : [
+                        ...events.map((event) => ({
+                          id: event.event_id,
+                          label: event.name,
+                          value: time.format(new Date(event.starts_at)),
+                        })),
+                        ...(unreadEvents > 0
+                          ? [
+                              {
+                                id: "unread",
+                                label: t(($) => $.studio.moreEvents, { count: unreadEvents }),
+                                value: "",
+                              },
+                            ]
+                          : []),
+                      ],
                 },
               ]
             : []),
