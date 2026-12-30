@@ -709,7 +709,7 @@ test("downgrade preserves the selected scope and period, then a stale Pro editor
   await activate(page.getByRole("tab", { name: "Anlaşmalar", exact: true }));
   await activate(page.getByRole("button", { name: /Sentetik personel/ }));
   const staleEditor = page.getByRole("dialog");
-  await staleEditor.getByLabel("Tutar", { exact: true }).fill("250");
+  await staleEditor.getByLabel("Seans ücreti", { exact: true }).fill("250");
   await staleEditor.locator("#agreement-from").fill("2099-01-01T12:00");
   await staleEditor.locator("#agreement-until").fill("2100-01-01T12:00");
   await staleEditor.locator("#agreement-reason").fill("Sentetik eski Pro sekmesi");

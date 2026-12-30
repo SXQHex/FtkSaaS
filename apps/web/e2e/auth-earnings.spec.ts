@@ -232,9 +232,7 @@ test("agreement action reuses the existing native editor for the selected real p
   await activate(page.getByRole("button", { name: "Seans başı · 1 etkin anlaşma", exact: true }));
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("combobox", { name: "Eğitmen", exact: true })).toHaveValue(
-    I.instructor,
-  );
+  await expect(dialog.getByRole("heading", { name: "Örnek Eğitmen", exact: true })).toBeVisible();
   expect(f.studio.reads).toContain("instructor_agreements_list_v1");
   await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
 });
@@ -446,7 +444,7 @@ test("publishing a replacement agreement refreshes the same instructor's rate wi
   await expect(row.getByText("₺125,50 / seans · v1", { exact: true })).toBeVisible();
   await activate(row.getByRole("button", { name: "Seans başı · 1 etkin anlaşma", exact: true }));
   const panel = page.getByRole("dialog");
-  await panel.getByLabel("Tutar", { exact: true }).fill("175");
+  await panel.getByLabel("Seans ücreti", { exact: true }).fill("175");
   await panel.locator("#agreement-from").fill("2026-11-17T11:30");
   await panel.locator("#agreement-until").fill("2027-01-01T09:00");
   await panel.locator("#agreement-reason").fill("Seans ücretini güncelle");

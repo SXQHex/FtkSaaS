@@ -378,7 +378,7 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "80a1d0f0877aab5aae56ae3eee65557899f6aabfd3f4684f5386a368137455fd",
+        "fingerprint": "4c6242bc722bd981f14f3113ef78d555e094e296991f13938a615b8c238a4509",
         "reason": "Haftalık grup üyeliği ve anlaşma listesindeki session_only alanı eklendi; kurallar WF06 ve WF14 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
