@@ -28,13 +28,14 @@ export function LeadPersonPicker({
     [cursors, setCursors] = useState<(string | undefined)[]>([undefined]),
     [index, setIndex] = useState(0);
   useEffect(() => {
+    if (search.trim() === query) return;
     const timer = setTimeout(() => {
       setQuery(search.trim());
       setCursors([undefined]);
       setIndex(0);
     }, 300);
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search, query]);
   const people = useQuery({
     queryKey: [...peopleKeys.picker(scope), query, cursors[index]],
     queryFn: (context) =>

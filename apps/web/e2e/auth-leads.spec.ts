@@ -30,6 +30,33 @@ test("candidate pagination uses icon controls and the native cursor", async ({ p
   await expect(list.getByRole("button", { name: "Aday A", exact: true })).toBeVisible();
 });
 
+test("an unchanged search never sends an early page change back to the first page", async ({
+  page,
+}) => {
+  // Hold the search debounce so that it can only run after the page change.
+  await page.addInitScript(() => {
+    const native = window.setTimeout.bind(window);
+    const held: TimerHandler[] = [];
+    const hold = (run: TimerHandler, ms?: number, ...args: unknown[]) =>
+      ms === 300 ? held.push(run) : native(run, ms, ...args);
+    Object.defineProperty(window, "setTimeout", { get: () => hold, set: () => {} });
+    Object.assign(window, {
+      runHeldTimers: () => held.splice(0).forEach((run) => typeof run === "function" && run()),
+    });
+  });
+  await mockLeads(page, { paged: true });
+  await activate(page.getByRole("tab", { name: "Liste", exact: true }));
+  const list = page.getByRole("tabpanel", { name: "Liste", exact: true });
+  await activate(list.getByRole("button", { name: "Sonraki", exact: true }));
+  const second = list.getByRole("button", { name: "İkinci aday", exact: true });
+  await expect(second).toBeVisible();
+  await page.evaluate(async () => {
+    (window as unknown as { runHeldTimers: () => void }).runHeldTimers();
+    await new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted)));
+  });
+  await expect(second).toBeVisible();
+});
+
 test("a declined application consent is shown as no recorded permission", async ({ page }) => {
   const state = await mockLeads(page);
   const receivedAt = "2026-11-16T11:00:00Z";
