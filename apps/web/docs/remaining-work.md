@@ -362,17 +362,17 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 
 **30 Aralık karşılaştırması** (kod ve testler üzerinden, kullanıcı doğrulaması açık):
 
-| Eski yer | Yeni yer | Sonuç |
-|---|---|---|
-| 1Stüdyo · Eğitmenler, eğitmen ekleme, düzenleme ve yetki kaldırma, yarım kalan ekleme bildirimi | Eğitmenler | Aynı bileşen |
-| 1Stüdyo · Uygunluk | Eğitmenler ve Salonlar ve dersler | Aynı bileşen, kişi ve salon seçenekleri ayrıldı |
-| 1Stüdyo · Tatil ve İzinler | İzinler, Çalışma günleri ve tatiller | Aynı bileşen, kişi izinleri ile merkez ve salon kapanışları ayrıldı |
-| 1Stüdyo · Anlaşmalar | Eğitmenler | Aynı bileşen |
-| 1Stüdyo · Ders türleri, salonlar ve kurulum kartı | Salonlar ve dersler | Aynı bileşen |
-| 1Ayarlar · Salonlar listesi ve planlı işlem sayısı | Salonlar ve dersler | Var. Fark: yeni sayfada eğitmen, ders veya program okuması başarısızsa salonlar da açılmaz, Tekrar dene gerekir |
-| 1Ayarlar · Merkez çalışma saatleri | Çalışma günleri ve tatiller | Var. Merkez bilgisi okunamayınca düğmenin kaybolması düzeltildi |
-| 1Ayarlar · Disiplinler | Yok | Ayarlar'da kalıyor, taşıma satırı açık |
-| 1Ayarlar · diğer sekmeler, 1Belgeler | Yok | Eski sayfalarda kalıyor |
+| Eski yer                                                                                        | Yeni yer                             | Sonuç                                                                                                           |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| 1Stüdyo · Eğitmenler, eğitmen ekleme, düzenleme ve yetki kaldırma, yarım kalan ekleme bildirimi | Eğitmenler                           | Aynı bileşen                                                                                                    |
+| 1Stüdyo · Uygunluk                                                                              | Eğitmenler ve Salonlar ve dersler    | Aynı bileşen, kişi ve salon seçenekleri ayrıldı                                                                 |
+| 1Stüdyo · Tatil ve İzinler                                                                      | İzinler, Çalışma günleri ve tatiller | Aynı bileşen, kişi izinleri ile merkez ve salon kapanışları ayrıldı                                             |
+| 1Stüdyo · Anlaşmalar                                                                            | Eğitmenler                           | Aynı bileşen                                                                                                    |
+| 1Stüdyo · Ders türleri, salonlar ve kurulum kartı                                               | Salonlar ve dersler                  | Aynı bileşen                                                                                                    |
+| 1Ayarlar · Salonlar listesi ve planlı işlem sayısı                                              | Salonlar ve dersler                  | Var. Fark: yeni sayfada eğitmen, ders veya program okuması başarısızsa salonlar da açılmaz, Tekrar dene gerekir |
+| 1Ayarlar · Merkez çalışma saatleri                                                              | Çalışma günleri ve tatiller          | Var. Merkez bilgisi okunamayınca düğmenin kaybolması düzeltildi                                                 |
+| 1Ayarlar · Disiplinler                                                                          | Yok                                  | Ayarlar'da kalıyor, taşıma satırı açık                                                                          |
+| 1Ayarlar · diğer sekmeler, 1Belgeler                                                            | Yok                                  | Eski sayfalarda kalıyor                                                                                         |
 
 1Stüdyo kaldırılırken yenilenecek bağlantılar: yardım yanıtı, plan sınırı ekranındaki eğitmen, salon ve disiplin bağlantıları ile Ayarlar'daki iki “Stüdyo sayfasında yönetilir” metni.
 
