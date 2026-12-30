@@ -69,15 +69,11 @@ export function studioViewData(
         timeStyle: "short",
       })
     : undefined;
-  const agreementDateTime = localTimezone
-    ? createDisplayDateTimeFormat({
-        timeZone: localTimezone,
-        dateStyle: "medium",
-        timeStyle: "short",
-      })
+  const agreementDay = localTimezone
+    ? createDisplayDateTimeFormat({ timeZone: localTimezone, dateStyle: "medium" })
     : undefined;
   const showInstant = (value: string) => dateTime?.format(new Date(value)) ?? "—";
-  const showAgreementInstant = (value: string) => agreementDateTime?.format(new Date(value)) ?? "—";
+  const showAgreementDay = (value: string) => agreementDay?.format(new Date(value)) ?? "—";
   const names = new Map([
     ...resources.rooms.map((item) => [item.id, item.name] as const),
     ...[...people.values()].map((item) => [item.id, item.display_name] as const),
@@ -233,7 +229,7 @@ export function studioViewData(
               : money(component.amount_minor, item.terms.currency),
         )
         .join(" + "),
-      effective: `${showAgreementInstant(item.valid.starts_at)} – ${item.valid.ends_at ? showAgreementInstant(item.valid.ends_at) : t(($) => $.studio.openEnded)}`,
+      effective: `${showAgreementDay(item.valid.starts_at)} – ${item.valid.ends_at ? showAgreementDay(item.valid.ends_at) : t(($) => $.studio.openEnded)}`,
       version: String(item.version),
       documentStatus: item.document_status,
       weeklyEstimate:

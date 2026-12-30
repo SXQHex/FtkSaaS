@@ -312,8 +312,12 @@ test("Studio distinguishes an unread week from an empty calendar", async ({ page
   state.failedReads.add("calendar_get_v1");
   await openStudio(page);
   const teachers = page.getByRole("grid", { name: "Eğitmenler", exact: true });
-  await expect(teachers.getByRole("gridcell", { name: "Okunamadı", exact: true })).toBeVisible();
+  const retry = teachers.getByRole("button", { name: "Yeniden dene", exact: true });
+  await expect(retry).toBeVisible();
   await expect(teachers.getByRole("gridcell", { name: "0", exact: true })).toHaveCount(0);
+  state.failedReads.delete("calendar_get_v1");
+  await activate(retry);
+  await expect(teachers.getByRole("gridcell", { name: "0", exact: true })).toBeVisible();
 });
 
 test("Studio shows active program values and keeps the class form editable only for class fields", async ({

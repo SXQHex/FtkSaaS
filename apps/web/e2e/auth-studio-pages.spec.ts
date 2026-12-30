@@ -56,6 +56,7 @@ test("Each new page offers only its own availability choices and the room's plan
   await activate(page.getByRole("tab", { name: "Uygunluk", exact: true }));
   const choices = page.locator("#availability-instructor option");
   await expect(choices).toHaveText(["Seç", "Örnek Eğitmen"]);
+  await expect(page.locator("#availability-instructor")).toHaveValue("");
   await openStudioRooms(page);
   const rooms = page.getByRole("grid", { name: "Salonlar", exact: true });
   await expect(
@@ -69,6 +70,9 @@ test("Each new page offers only its own availability choices and the room's plan
   await openStudioRooms(page);
   await activate(page.getByRole("tab", { name: "Salon uygunluğu", exact: true }));
   await expect(choices).toHaveText(["Seç", "Ana salon"]);
+  // The first active resource opens by itself.
+  await expect(page.locator("#availability-instructor")).toHaveValue(`room:${studioIds.room}`);
+  await expect(page.getByRole("button", { name: "Dönem işlemleri", exact: true })).toBeVisible();
 });
 
 test("Instructors and rooms pages share their reads and repeat only the unread list", async ({

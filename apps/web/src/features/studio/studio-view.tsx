@@ -159,6 +159,7 @@ export function StudioView({
   onRetry,
   sectionState = state,
   onSectionRetry = onRetry,
+  onWeeklyRetry,
   renderEditor,
   availabilityContent,
   editorControl: { selection, onChange: setSelection },
@@ -178,6 +179,7 @@ export function StudioView({
   /** The open tab reads its own list; without one it follows the page. */
   sectionState?: "loading" | "ready" | "error";
   onSectionRetry?: () => void;
+  onWeeklyRetry: () => void;
   availabilityContent: ReactNode;
   noticeContent?: ReactNode;
   interactionLocked?: boolean;
@@ -188,9 +190,12 @@ export function StudioView({
   renderEditor: (selection: StudioSheetSelection, onClose: () => void) => ReactNode;
 }) {
   const { t } = useTranslation();
-  const weeklyStatus = data.weeklyPending
-    ? t(($) => $.studio.rowStatus.loading)
-    : t(($) => $.studio.rowStatus.unread);
+  const unread = <ReadRetryButton onPress={onRetry} isDisabled={interactionLocked} />;
+  const weeklyStatus = data.weeklyPending ? (
+    t(($) => $.studio.rowStatus.loading)
+  ) : (
+    <ReadRetryButton onPress={onWeeklyRetry} isDisabled={interactionLocked} />
+  );
   const [filter, setFilter] = useState("all");
   const [setupHidden, setSetupHidden] = useState(false);
   const instructors = data.instructors.filter(
@@ -524,7 +529,7 @@ export function StudioView({
                               ))
                             : item.classesRead
                               ? t(($) => $.studio.rowStatus.noAssignment)
-                              : t(($) => $.studio.rowStatus.unread)}
+                              : unread}
                         </div>
                       </TableCell>
                       <TableCell className="text-right tabular-nums">
@@ -598,27 +603,15 @@ export function StudioView({
                           {item.durations
                             .map((count) => t(($) => $.studio.minutes, { count }))
                             .join(", ") ||
-                            t(($) =>
-                              item.hasProgram
-                                ? $.studio.rowStatus.unread
-                                : $.studio.rowStatus.noProgram,
-                            )}
+                            (item.hasProgram ? unread : t(($) => $.studio.rowStatus.noProgram))}
                         </TableCell>
                         <TableCell className="text-right tabular-nums">
                           {item.capacities.join(", ") ||
-                            t(($) =>
-                              item.hasProgram
-                                ? $.studio.rowStatus.unread
-                                : $.studio.rowStatus.noProgram,
-                            )}
+                            (item.hasProgram ? unread : t(($) => $.studio.rowStatus.noProgram))}
                         </TableCell>
                         <TableCell>
                           {item.room ??
-                            t(($) =>
-                              item.hasProgram
-                                ? $.studio.rowStatus.unread
-                                : $.studio.rowStatus.noRoom,
-                            )}
+                            (item.hasProgram ? unread : t(($) => $.studio.rowStatus.noRoom))}
                         </TableCell>
                         <TableCell>
                           {item.instructor ??
@@ -697,7 +690,7 @@ export function StudioView({
                               : weeklyStatus)}
                         </TableCell>
                         <TableCell className="text-right tabular-nums">
-                          {item.effects?.count ?? t(($) => $.studio.rowStatus.unread)}
+                          {item.effects?.count ?? unread}
                         </TableCell>
                         <TableCell className="last:text-left">
                           {status(item.active, true)}

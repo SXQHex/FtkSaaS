@@ -444,6 +444,9 @@ function StudioContent({
         onSectionRetry={() => {
           void sectionRead.refetch();
         }}
+        onWeeklyRetry={() => {
+          void (week ? schedule : query).refetch();
+        }}
         onWorkCalendar={
           page === "rooms" && snapshot && timezone && center?.workCalendar !== false
             ? () => setWorkCalendarOpen(true)
