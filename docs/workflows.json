@@ -381,8 +381,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "0b39c9e0fdd52720af780054535e11d0b0280f333be9afc3ee9c48161835eba6",
-        "reason": "PR #755: eski Stüdyo sayfasının kaldırılmasıyla değişen, kullanıcının onayladığı beş frontend beklentisi floor-exceptions.json içine eklendi. WF00 kuralları ve rehberi incelendi, davranış değişmedi."
+        "fingerprint": "684c06307fcf5f3bfb2216194b57281b6fad0b688a5f23ca45a821f9d3aec2ee",
+        "reason": "PR #757: Stüdyo listelerinde okunamayan hücrenin ikon göstermesiyle değişen, kullanıcının onayladığı bir frontend beklentisi floor-exceptions.json içine eklendi. WF00 kuralları ve rehberi incelendi, davranış değişmedi."
       }
     },
     {
