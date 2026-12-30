@@ -561,7 +561,6 @@
   "studio": {
     "rowStatus": {
       "loading": "Yükleniyor",
-      "unread": "Okunamadı",
       "noAssignment": "Atama yok",
       "noProgram": "Program yok",
       "noRoom": "Salon yok",
@@ -623,7 +622,8 @@
     "undo": "Geri al",
     "save": "Kaydet",
     "weeklyAvailability": "Haftalık uygunluk",
-    "availabilityDescription": "Eğitmen ve salon yalnız bu saatlerde seansa atanabilir.",
+    "availabilityDescription": "Eğitmen yalnız bu saatlerde seansa atanabilir.",
+    "roomAvailabilityDescription": "Salon yalnız bu saatlerde seansa atanabilir.",
     "availabilityResource": "Kaynak",
     "chooseAvailabilityResource": "Bir eğitmen veya salon seç.",
     "chooseInstructor": "Eğitmen seç",

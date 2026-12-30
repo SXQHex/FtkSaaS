@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { useBlocker } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { BackendError } from "../../lib/backend";
@@ -173,6 +173,18 @@ export function StudioAvailabilityReader({
       if (mounted.current && current === generation.current) setBusy(false);
     }
   }
+  const firstActive = [
+    ...instructors.filter((item) => item.active).map((item) => item.id),
+    ...rooms.filter((item) => item.active).map((item) => `room:${item.id}`),
+  ][0];
+  const openFirst = useEffectEvent(() => {
+    if (firstActive) void selectResource(firstActive);
+  });
+  useEffect(() => {
+    if (resourceKey || !firstActive) return;
+    const frame = requestAnimationFrame(() => openFirst());
+    return () => cancelAnimationFrame(frame);
+  }, [resourceKey, firstActive]);
   async function finishRead(discard = false) {
     const current = generation.current;
     const resource = pending.current?.resource ?? base?.resource;

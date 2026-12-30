@@ -15,6 +15,7 @@ import {
   TableCell,
 } from "@ftksaas/ui/components/table";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
+import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { Avatar, AvatarFallback } from "@ftksaas/ui/components/avatar";
 import { Badge } from "@ftksaas/ui/components/badge";
 import { Progress } from "@ftksaas/ui/components/progress";
@@ -65,8 +66,8 @@ export interface StudioClosure {
   affectedSessions: number | null;
   status: string;
   past: boolean;
-  /** An instructor's own leave; the others close the studio or a room. */
-  leave: boolean;
+  /** The instructor on leave; null when the studio or a room is closed. */
+  personId: string | null;
   cancelled?: boolean;
 }
 export interface StudioAgreement {
@@ -133,7 +134,7 @@ function StudioListHeader({
         </div>
         <p className="text-[0.8125rem] leading-normal text-muted-foreground">{description}</p>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {extraAction}
         <Button isDisabled={addDisabled} variant={addVariant} size="sm" onPress={onAdd}>
           <PlusIcon />
@@ -159,6 +160,7 @@ export function StudioView({
   onRetry,
   sectionState = state,
   onSectionRetry = onRetry,
+  onWeeklyRetry,
   renderEditor,
   availabilityContent,
   editorControl: { selection, onChange: setSelection },
@@ -178,6 +180,7 @@ export function StudioView({
   /** The open tab reads its own list; without one it follows the page. */
   sectionState?: "loading" | "ready" | "error";
   onSectionRetry?: () => void;
+  onWeeklyRetry: () => void;
   availabilityContent: ReactNode;
   noticeContent?: ReactNode;
   interactionLocked?: boolean;
@@ -188,10 +191,16 @@ export function StudioView({
   renderEditor: (selection: StudioSheetSelection, onClose: () => void) => ReactNode;
 }) {
   const { t } = useTranslation();
-  const weeklyStatus = data.weeklyPending
-    ? t(($) => $.studio.rowStatus.loading)
-    : t(($) => $.studio.rowStatus.unread);
+  const unread = <ReadRetryButton onPress={onRetry} isDisabled={interactionLocked} />;
+  const weeklyStatus = data.weeklyPending ? (
+    t(($) => $.studio.rowStatus.loading)
+  ) : (
+    <ReadRetryButton onPress={onWeeklyRetry} isDisabled={interactionLocked} />
+  );
+  // A value the program leaves out comes from the week's sessions, so only that read can fill it.
+  const programFallback = data.weeklyRead ? t(($) => $.studio.rowStatus.unspecified) : weeklyStatus;
   const [filter, setFilter] = useState("all");
+  const [personId, setPersonId] = useState("");
   const [setupHidden, setSetupHidden] = useState(false);
   const instructors = data.instructors.filter(
     (item) => filter === "all" || item.active === (filter === "active"),
@@ -213,9 +222,29 @@ export function StudioView({
     },
   }[page];
   const covered = new Set(data.agreements.map((item) => item.instructorId));
+  // Leave and agreements share one choice; a person who left the list no longer filters.
+  const person = data.instructors.some((item) => item.id === personId) ? personId : "";
+  const closures = data.closures.filter((item) => !person || item.personId === person);
+  const personFilter = page === "instructors" && (
+    <NativeSelect
+      className="w-48 max-w-full"
+      aria-label={t(($) => $.studio.instructor)}
+      value={person}
+      disabled={interactionLocked}
+      onChange={(event) => setPersonId(event.target.value)}
+    >
+      <NativeSelectOption value="">{t(($) => $.schedule.allInstructors)}</NativeSelectOption>
+      {data.instructors.map((item) => (
+        <NativeSelectOption key={item.id} value={item.id}>
+          {item.name}
+        </NativeSelectOption>
+      ))}
+    </NativeSelect>
+  );
   const agreementRows = [
     ...data.agreements.map((agreement) => ({
       id: agreement.id,
+      personId: agreement.instructorId,
       instructor: agreement.instructor,
       agreement,
       selection: { kind: "agreement", id: agreement.id } as const,
@@ -225,11 +254,12 @@ export function StudioView({
       .filter((item) => item.active && !covered.has(item.id))
       .map((item) => ({
         id: "new-" + item.id,
+        personId: item.id,
         instructor: item.name,
         agreement: undefined,
         selection: { kind: "agreement", personId: item.id } as const,
       })),
-  ];
+  ].filter((item) => !person || item.personId === person);
   const completed = data.setup.filter((item) => item.complete === true).length;
   const allComplete = data.setup.length > 0 && completed === data.setup.length;
   const unknown = data.setup.filter((item) => item.complete === null).length;
@@ -524,7 +554,7 @@ export function StudioView({
                               ))
                             : item.classesRead
                               ? t(($) => $.studio.rowStatus.noAssignment)
-                              : t(($) => $.studio.rowStatus.unread)}
+                              : unread}
                         </div>
                       </TableCell>
                       <TableCell className="text-right tabular-nums">
@@ -598,27 +628,21 @@ export function StudioView({
                           {item.durations
                             .map((count) => t(($) => $.studio.minutes, { count }))
                             .join(", ") ||
-                            t(($) =>
-                              item.hasProgram
-                                ? $.studio.rowStatus.unread
-                                : $.studio.rowStatus.noProgram,
-                            )}
+                            (item.hasProgram
+                              ? programFallback
+                              : t(($) => $.studio.rowStatus.noProgram))}
                         </TableCell>
                         <TableCell className="text-right tabular-nums">
                           {item.capacities.join(", ") ||
-                            t(($) =>
-                              item.hasProgram
-                                ? $.studio.rowStatus.unread
-                                : $.studio.rowStatus.noProgram,
-                            )}
+                            (item.hasProgram
+                              ? programFallback
+                              : t(($) => $.studio.rowStatus.noProgram))}
                         </TableCell>
                         <TableCell>
                           {item.room ??
-                            t(($) =>
-                              item.hasProgram
-                                ? $.studio.rowStatus.unread
-                                : $.studio.rowStatus.noRoom,
-                            )}
+                            (item.hasProgram
+                              ? programFallback
+                              : t(($) => $.studio.rowStatus.noRoom))}
                         </TableCell>
                         <TableCell>
                           {item.instructor ??
@@ -697,7 +721,7 @@ export function StudioView({
                               : weeklyStatus)}
                         </TableCell>
                         <TableCell className="text-right tabular-nums">
-                          {item.effects?.count ?? t(($) => $.studio.rowStatus.unread)}
+                          {item.effects?.count ?? unread}
                         </TableCell>
                         <TableCell className="last:text-left">
                           {status(item.active, true)}
@@ -723,16 +747,19 @@ export function StudioView({
               addLabel={closureCopy.add}
               addDisabled={addDisabled || listState !== "ready"}
               extraAction={
-                onWorkCalendar && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    isDisabled={addDisabled}
-                    onPress={onWorkCalendar}
-                  >
-                    {t(($) => $.workCalendar.title)}
-                  </Button>
-                )
+                <>
+                  {personFilter}
+                  {onWorkCalendar && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      isDisabled={addDisabled}
+                      onPress={onWorkCalendar}
+                    >
+                      {t(($) => $.workCalendar.title)}
+                    </Button>
+                  )}
+                </>
               }
               onAdd={() => setSelection({ kind: "closure", leave: closureCopy.leave })}
             />
@@ -745,7 +772,7 @@ export function StudioView({
                 <TableHead className="text-right">{t(($) => $.studio.affectedSessions)}</TableHead>
                 <TableHead className="last:text-left">{t(($) => $.studio.status)}</TableHead>
               </TableHeader>
-              <TableBody items={data.closures} renderEmptyState={() => sectionEmpty}>
+              <TableBody items={closures} renderEmptyState={() => sectionEmpty}>
                 {(item) => (
                   <TableRow
                     id={item.id}
@@ -783,8 +810,8 @@ export function StudioView({
                       ($) =>
                         page === "instructors" ? $.studio.leave.count : $.studio.closureCount,
                       {
-                        count: data.closures.filter((item) => !item.past && !item.cancelled).length,
-                        past: data.closures.filter((item) => item.past && !item.cancelled).length,
+                        count: closures.filter((item) => !item.past && !item.cancelled).length,
+                        past: closures.filter((item) => item.past && !item.cancelled).length,
                       },
                     )
                   : sectionEmpty}
@@ -797,11 +824,14 @@ export function StudioView({
           <TabsContent id="agreements">
             <Card className="gap-0">
               <CardHeader>
-                <div className="flex items-center gap-1">
-                  <h2 className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">
-                    {t(($) => $.studio.agreementsTitle)}
-                  </h2>
-                  {sectionRetry}
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                  <div className="flex items-center gap-1">
+                    <h2 className="text-base leading-[1.4] font-semibold tracking-[-0.01em]">
+                      {t(($) => $.studio.agreementsTitle)}
+                    </h2>
+                    {sectionRetry}
+                  </div>
+                  {!data.agreementsPlanBlocked && personFilter}
                 </div>
                 {!data.agreementsPlanBlocked && (
                   <p className="leading-normal text-muted-foreground">

@@ -378,8 +378,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "f961149124f04a5b13335eb7ea1c272ede9b108dcedc65942f8717d46e7b9822",
-        "reason": "Çağrılmayan SQL fonksiyonları silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
+        "fingerprint": "903c86d497c36eca69962d7f8fd2c5d9ca25323a8c400670b18d9e65a97e9d5f",
+        "reason": "PR #757: Stüdyo listelerinde okunamayan hücrenin ikon göstermesiyle değişen, kullanıcının onayladığı bir frontend beklentisi floor-exceptions.json içine eklendi. WF00 kuralları ve rehberi incelendi, davranış değişmedi."
       }
     },
     {

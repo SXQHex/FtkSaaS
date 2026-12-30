@@ -95,7 +95,11 @@ export function AvailabilityPanel({
               {t(($) => $.studio.weeklyAvailability)}
             </h2>
             <p className="text-[0.8125rem] leading-normal text-muted-foreground">
-              {t(($) => $.studio.availabilityDescription)}
+              {t(($) =>
+                rooms.length > 0
+                  ? $.studio.roomAvailabilityDescription
+                  : $.studio.availabilityDescription,
+              )}
             </p>
           </div>
           <Field className="w-48 max-w-full gap-1">
