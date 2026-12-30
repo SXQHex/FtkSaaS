@@ -17,6 +17,7 @@ const selectionPaths = {
   frontend: [
     "apps/web/**",
     "packages/ui/**",
+    "packages/i18n/**",
     ".oxlintrc.json",
     ".oxlintrc.ui.json",
     ".oxfmtrc.json",

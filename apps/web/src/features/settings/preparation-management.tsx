@@ -163,7 +163,7 @@ export function PreparationManagement({
             : [` · ${t(($) => $.schedule.capacityCategories[category])} ${count}`];
         })
         .join("");
-      return `${row.name} · ${days} · ${formatDisplayClock(terms.local_start)} · ${terms.duration_minutes} dk · ${t(($) => $.schedule.capacity)} ${terms.capacity.total}${counts}`;
+      return `${row.name} · ${days} · ${formatDisplayClock(terms.local_start)} · ${t(($) => $.schedule.durationMinutes, { count: terms.duration_minutes })} · ${t(($) => $.schedule.capacity)} ${terms.capacity.total}${counts}`;
     }
     if ("terms" in terms) {
       const value = terms.terms;

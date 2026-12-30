@@ -20,6 +20,7 @@ test("selects production application and shared sources, excluding tests and bac
     "apps/web/public/favicon.svg",
     "apps/web/vite.config.ts",
     "packages/ui/src/components/button.tsx",
+    "packages/i18n/locales/tr/common.json",
     "pnpm-lock.yaml",
   ])
     assert(productionInput(path), path);

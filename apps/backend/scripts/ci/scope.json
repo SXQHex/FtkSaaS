@@ -2,6 +2,7 @@
   "backendPrefixes": [
     "apps/backend/",
     "packages/api-contracts/",
+    "packages/i18n/",
     "packages/typescript-config/",
     ".devcontainer/",
     ".github/workflows/"

@@ -298,6 +298,7 @@ test.each([
   [".oxlintrc.ui.json", true, false],
   [".oxfmtrc.json", true, false],
   ["packages/ui/src/button.tsx", true, false],
+  ["packages/i18n/locales/tr/common.json", true, false],
   ["vercel.json", true, false],
   [".github/workflows/frontend.yml", true, false],
   [".github/workflows/frontend-nightly.yml", true, false],

@@ -1,0 +1,13 @@
+{
+  "headers": {
+    "id": "Kayıt no",
+    "actor": "İşlemi yapan",
+    "subjectType": "Konu türü",
+    "subjectId": "Konu no",
+    "subject": "Konu",
+    "state": "İşlem durumu",
+    "recordCode": "Kayıt kodu",
+    "changes": "Değişiklikler",
+    "error": "Hata"
+  }
+}

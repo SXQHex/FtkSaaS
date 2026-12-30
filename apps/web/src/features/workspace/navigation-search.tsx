@@ -143,7 +143,7 @@ export function NavigationSearch({
           {t(($) => $.workspace.searchShort)}
         </span>
         <span className="hidden rounded border px-1 text-xs text-muted-foreground min-[901px]:inline">
-          Ctrl K
+          {t(($) => $.workspace.searchShortcut)}
         </span>
       </Button>
       <CommandDialog

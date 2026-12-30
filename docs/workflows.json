@@ -363,7 +363,8 @@
         "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql",
         "apps/backend/supabase/migrations/20261229000000_scope_preview_dependencies.sql",
         "apps/backend/supabase/migrations/20261229000200_refund_date_and_lock_errors.sql",
-        "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql"
+        "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql",
+        "apps/backend/supabase/migrations/20261230150000_shared_audit_catalog.sql"
       ],
       "operations": [
         "operation_status_get_v1",
@@ -378,8 +379,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "7b51dcbabae8d06cc1213bf9990a5766aa3beda8244e05e722e1cfb638dc5249",
-        "reason": "Yalnız floor-exceptions.json içine Stüdyo etki onayının onaylanan test beklentisi istisnaları eklendi; WF00 davranışı değişmedi."
+        "fingerprint": "2d46cbabfe57e80f6784fd8588288f7aeb6bbd0e56d475e91524a4b3955fc088",
+        "reason": "Ortak çeviri paketi kapsamı, main kalite istisnaları ve tam SQL fonksiyon gövdeleri kontrol edildi; önceki test beklentileri yeni sözlükte aynen korunur."
       }
     },
     {
@@ -1768,8 +1769,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "bdc129e86913d48178000a9daaa6f766d52f0e666f5780786a0623b90a56736e",
-        "reason": "Birleşik üretim çıktıları incelendi. Bu akışın çağrıları ve izinleri kendi kaynak ve rehberiyle eşleşiyor."
+        "fingerprint": "d4719b2babb5e9a8627c807dee781a69e73daf188bbe73f06aa0c02f833fb941",
+        "reason": "Rapor içeriği doğrulama fonksiyonu tam SQL kaynağına taşındı; içerik katalog API ve belge doğrulaması korunur."
       }
     },
     {
@@ -2799,8 +2800,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "06035d6081a966dd03e1fa425c0252df8880440acedd95a19df21701e8cacc2f",
-        "reason": "Haftalık üyelik yeniden denemesi ve bozuk işçi isteğinin 400 yanıtı işçi kaynak ve testleriyle eşleştirildi."
+        "fingerprint": "617680c70c082841da63f6dd5812a55bf170419349e84a2b844b6614d487136e",
+        "reason": "Ortak i18n içerik yayını ve bildirim kabulü aynen korunur; tam SQL fonksiyon gövdeleri ve API test kaynak hashleri kontrol edildi."
       }
     }
   ]

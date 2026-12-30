@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {newUuidV7} from './uuid.mjs';
+import {auditPublication} from '@ftksaas/i18n/audit';
 // Explicit native operator session, never a service key or a hosted SQL/seed command.
 export async function publishContent({url,key,token,entries,send=fetch}){
  const endpoint=new URL(url);
@@ -12,6 +13,7 @@ export async function publishContent({url,key,token,entries,send=fetch}){
  return {published:entries.length};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const file=process.argv[2];if(!file)throw Error('Usage: node scripts/content-publish.mjs CONTENT.json (FTK_CONTENT_URL / FTK_CONTENT_APIKEY / FTK_CONTENT_TOKEN from environment)');
- console.log(JSON.stringify(await publishContent({url:process.env.FTK_CONTENT_URL,key:process.env.FTK_CONTENT_APIKEY,token:process.env.FTK_CONTENT_TOKEN,entries:JSON.parse(fs.readFileSync(file,'utf8'))})));
+ const file=process.argv[2];if(!file)throw Error('Usage: node scripts/content-publish.mjs CONTENT.json | --audit LANGUAGE VERSION (FTK_CONTENT_URL / FTK_CONTENT_APIKEY / FTK_CONTENT_TOKEN from environment)');
+ const entries=file==='--audit'?[auditPublication(process.argv[3],Number(process.argv[4]))]:JSON.parse(fs.readFileSync(file,'utf8'));
+ console.log(JSON.stringify(await publishContent({url:process.env.FTK_CONTENT_URL,key:process.env.FTK_CONTENT_APIKEY,token:process.env.FTK_CONTENT_TOKEN,entries})));
 }

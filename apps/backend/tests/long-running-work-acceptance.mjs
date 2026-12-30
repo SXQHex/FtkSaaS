@@ -1,4 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {crc32} from 'node:zlib';
+import {auditDictionary,auditPublication} from '@ftksaas/i18n/audit';
 import {authUser,call,must} from './api-client.mjs';import {connect} from '../scripts/db.mjs';import {newUuidV7 as key} from '../scripts/uuid.mjs';
 import {preparationFixture} from './starter-preparation-fixture.mjs';import {auditFile,exportFile,reportWorker} from './report-worker-fixture.mjs';
 
@@ -75,6 +76,10 @@ test('XREQ-104 the Owner takes the organization’s members, finance and calenda
 test('XREQ-104 the audit list and its file tell reasons, notification choices and refused attempts in the words of the screen',async t=>{
  const f=await preparationFixture({studentUser:true,studentMembership:true,roomOnly:true}),{db,rows,org,center,api,owner,student,studentPerson}=f;t.after(()=>db.end());await db.query(business,[f.plan]);
  const worker=await reportWorker(t,await connect(),org),manager=await person(f,'reason-manager','manager');
+ const entry=auditPublication('tr',1);
+ const {rows:[published]}=await db.query('select (private.content_store($1::jsonb,$2)).id id',[{...entry,action:'publish'},key()]);
+ const {rows:[selected]}=await db.query('select private.audit_report_pick($1,$2) id',[org,(await must(manager,'account_get_v1')).id]);assert.equal(selected.id,published.id);
+
  const audit=async(extra={})=>(await must(manager,'audit_list_v1',{org_id:org,center_id:center,...extra,page:{limit:200}})).items;
  const secret=(await rows("select vault.create_secret('synthetic-reason-provider-key') id"))[0].id;
  await db.query('insert into private.invitation_sender_config(org_id,enabled,transactional_enabled,from_email,app_origin,resend_secret_id) values($1,true,true,$2,$3,$4)',[org,'sender@ftksaas.invalid','https://reason.ftksaas.invalid',secret]);
@@ -91,6 +96,7 @@ test('XREQ-104 the audit list and its file tell reasons, notification choices an
  const now=new Date(),interval={starts_at:new Date(now-3600000).toISOString(),ends_at:new Date(+now+3600000).toISOString()};
  for(const filter of [{interval},{interval,module:'M10'},{interval,query:'gerekçe',query_actions:['student_deactivate_v1']},{interval,outcome:'rejected'},{interval,outcome:'all'},{interval:{starts_at:'2020-01-01T00:00:00Z',ends_at:'2020-01-02T00:00:00Z'}}]){
   const expected=(await audit(filter)).map(x=>x.id),file=await auditFile(worker,manager,org,center,filter);assert.deepEqual(file.lines.slice(1).map(x=>x.slice(1,37)),expected,JSON.stringify(filter));
+  const {rows:[pin]}=await db.query("select request->>'audit_template_id' id from private.p06_jobs where job_id=$1",[file.job_id]);assert.equal(pin.id,published.id);
   for(const hidden of [student.email,owner.email,student.id])assert(!file.csv.includes(hidden));
   if(filter.module)assert(file.lines[1].includes('"Bildirimler","Bildirim tercihi değişikliği"')&&file.lines[1].includes('Kanal: E-posta')&&file.lines[1].includes('Amaç: Ders ve etkinlik bildirimi')&&/Açık: Hayır → Evet/.test(file.lines[1]),file.lines[1]);
   if(filter.query)assert(file.lines[1].includes('"Üye pasifleştirme"')&&file.lines[1].includes('"Sentetik ""gerekçe"", ayrıldı"')&&file.lines[1].includes('"Başarılı"'),file.lines[1]);
@@ -104,6 +110,28 @@ test('XREQ-104 the audit list and its file tell reasons, notification choices an
  const broken=(await must(manager,'audit_center_export_v1',{org_id:org,center_id:center,interval,module:'M10'},key())).job_id;for(const table of ['report_jobs','outbox_jobs'])await db.query(`update core.${table} set state='failed' where id=$1`,[broken]);
  const again=await must(manager,'report_export_start_v1',{org_id:org,center_id:center,retry_job_id:broken},key());await worker.drain();
  const restarted=(await must(manager,'tracking_directory_get_v1',{org_id:org,center_id:center,kind:'audit_export',query:again.job_id,page:{}})).items[0];assert.deepEqual([restarted.state,restarted.report_file.exported_rows],['succeeded',2]);
+ const {rows:[retryPin]}=await db.query("select request->>'audit_template_id' id from private.p06_jobs where job_id=$1",[again.job_id]);assert.equal(retryPin.id,published.id);
+ // Only complete published locales win; no second language is shipped with the app.
+ // The test's synthetic locale data and settings are rolled back together.
+ const account=(await must(manager,'account_get_v1')).id;
+ await db.query('begin');
+ try{
+  const synthetic=(language,version)=>({...entry,language,version,action:'publish'});
+  const store=async e=>(await db.query('select (private.content_store($1::jsonb,$2)).id id',[e,key()])).rows[0].id;
+  const choose=async()=>(await db.query('select private.audit_report_pick($1,$2) id',[org,account])).rows[0].id;
+  const userLanguage=async language=>db.query("insert into private.frontend_settings(scope_key,scope,values) values($1,'user',jsonb_build_object('language',$2::text)) on conflict(scope_key) do update set values=private.frontend_settings.values||excluded.values",['user:'+account,language]);
+  const orgLanguage=async language=>db.query("insert into private.frontend_settings(scope_key,scope,values) values($1,'organization',jsonb_build_object('regional_defaults',jsonb_build_object('application_language',$2::text))) on conflict(scope_key) do update set values=private.frontend_settings.values||excluded.values",['organization:'+org,language]);
+  await userLanguage('qaa');await orgLanguage('en');assert.equal(await choose(),published.id);
+  const orgTemplate=await store(synthetic('en',1));assert.equal(await choose(),orgTemplate);
+  const userTemplate=await store(synthetic('qaa',1));assert.equal(await choose(),userTemplate);
+  await userLanguage('auto');assert.equal(await choose(),orgTemplate);
+  await userLanguage('tr');assert.equal(await choose(),published.id);
+  const incomplete=structuredClone(synthetic('qaa',2)),d=JSON.parse(incomplete.content.text);delete d.labels.action.series_membership;incomplete.content.text=JSON.stringify(d);
+  await db.query('savepoint incomplete');
+  await assert.rejects(store(incomplete),/VALIDATION_FAILED/);
+  await db.query('rollback to savepoint incomplete');
+ }finally{await db.query('rollback');}
+
 });
 
 test('XREQ-104 every published reason is understood and the file speaks the screen’s language',async t=>{
@@ -120,20 +148,27 @@ test('XREQ-104 every published reason is understood and the file speaks the scre
   const {rows:[{reason}]}=await db.query('select private.audit_request_reason($1) reason',[request]);assert.equal(reason,'Synthetic reason',operation.name+' '+path);checked++;
  }
  assert(checked>=60,'reasons checked: '+checked);
- // The screen's list is the source of every operation, module and result name.
- const {actions,modules,results,fields}=JSON.parse(fs.readFileSync('../web/src/locales/tr/common.json')).audit;
- const {rows:labels}=await db.query("select kind,code,label from private.audit_export_labels");const own=Object.fromEntries(labels.map(x=>[x.kind+':'+x.code,x.label]));
+ // The canonical shared dictionary is validated against the actual database operation codes and renderer.
+ const dictionary=auditDictionary('tr');
+ const {actions,modules,results,fields}=JSON.parse(fs.readFileSync(new URL('../../../packages/i18n/locales/tr/common.json',import.meta.url),'utf8')).audit;
+ // Exercise the database dictionary renderer for the exact same shared UI names.
+ const {rows:labels}=await db.query("select k.key kind,l.key code,private.audit_dictionary_label($1,k.key,l.key) label from jsonb_each($1::jsonb->'labels') k cross join lateral jsonb_each(k.value) l",[dictionary]);const own=Object.fromEntries(labels.map(x=>[x.kind+':'+x.code,x.label]));
  for(const [code,{name}] of Object.entries(actions))assert.equal(own['action:'+code],name,code);
  for(const [code,label] of Object.entries(modules))assert.equal(own['module:'+code],label,code);
  for(const [code,label] of Object.entries(fields))assert.equal(own['field:'+code],label,code);
  assert.deepEqual([own['result:recorded'],own['result:failed'],own['result:rejected']],[results.recorded,results.failed,results.denied]);
- const {rows:[said]}=await db.query("select private.audit_changes_text($1,'Europe/Istanbul','TRY') text",[JSON.stringify([{field:'role',old_value:'staff',new_value:'center_manager'},{field:'value.before_cutoff',old_value:'release',new_value:'consume'},{field:'required_for',old_value:null,new_value:'sale,attendance'},{field:'weekdays',old_value:'1,3',new_value:'2'}])]);
+ const {rows:[complete]}=await db.query('select private.audit_dictionary_complete($1) valid',[dictionary]);assert.equal(complete.valid,true);
+ const missing=structuredClone(dictionary);delete missing.labels.action.series_membership;
+ assert.equal((await db.query('select private.audit_dictionary_complete($1) valid',[missing])).rows[0].valid,false);
+ const {rows:[label]}=await db.query("select private.audit_dictionary_action($1,'series_membership_apply_v1') label",[dictionary]);
+ assert.equal(label.label,dictionary.labels.action.series_membership);
+ const {rows:[said]}=await db.query("select private.audit_dictionary_changes($2,$1,'Europe/Istanbul','TRY') text",[JSON.stringify([{field:'role',old_value:'staff',new_value:'center_manager'},{field:'value.before_cutoff',old_value:'release',new_value:'consume'},{field:'required_for',old_value:null,new_value:'sale,attendance'},{field:'weekdays',old_value:'1,3',new_value:'2'}]),dictionary]);
  for(const text of ['Personel → Merkez yöneticisi','Hak iade edilir → Hak düşülür','Satış, Yoklama','Pzt, Çar → Sal'])assert(said.text.includes(text),said.text);
  // A name that looks like a time or a code is still a name.
- const {rows:[names]}=await db.query("select private.audit_changes_text($1,'Europe/Istanbul','TRY') text",[JSON.stringify([{field:'display_name',old_value:'2026-12-01 10:00 grubu',new_value:'2026-99-01 10:00Z'},{field:'name',old_value:'consume',new_value:'release'}])]);
+ const {rows:[names]}=await db.query("select private.audit_dictionary_changes($2,$1,'Europe/Istanbul','TRY') text",[JSON.stringify([{field:'display_name',old_value:'2026-12-01 10:00 grubu',new_value:'2026-99-01 10:00Z'},{field:'name',old_value:'consume',new_value:'release'}]),dictionary]);
  for(const text of ['2026-12-01 10:00 grubu → 2026-99-01 10:00Z','consume → release'])assert(names.text.includes(text),names.text);
  assert.doesNotMatch(said.text,/value\.|weekdays|required_for/);
  // An operation the list can show never reaches the file as a code.
- const {rows:shown}=await db.query("select name,private.audit_action_label(name) label from private.runtime_operations where private.audit_operation_visibility(name)='shown'");
+ const {rows:shown}=await db.query("select name,private.audit_dictionary_action($1,name) label from private.runtime_operations where private.audit_operation_visibility(name)='shown'",[dictionary]);
  for(const x of shown.filter(x=>!/_preview_v1$/.test(x.name)))assert(x.label&&!/_/.test(x.label),x.name+' '+x.label);
 });

@@ -92,7 +92,8 @@ export function SettingsTeamRoleRemoval({
       if (submittedPreview) setSubmittedPreview(undefined);
       else void preview.refetch();
     } else if (current) {
-      const intent = confirmedTeamRoleRemoval(scope, current, recipientId);
+      const reason = t(($) => $.settings.teamEditor.removalReason[current.role]);
+      const intent = confirmedTeamRoleRemoval(scope, current, recipientId, reason);
       // The preview is valid for an active assignment. Once submitted, follow the write.
       setSubmittedPreview(current);
       void command.start(intent);
