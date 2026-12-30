@@ -8,6 +8,10 @@ import {
   SidebarMenuItem,
   SidebarMenuBadge,
 } from "@ftksaas/ui/components/sidebar";
+
+/** Keeps the open page's link visible when the menu is taller than the window. */
+const reveal = (item: HTMLElement | null) => item?.scrollIntoView?.({ block: "nearest" });
+
 export function NavMain({
   title,
   items,
@@ -35,7 +39,10 @@ export function NavMain({
       )}
       <SidebarMenu className="group-data-[collapsible=icon]:items-center">
         {items.map((item) => (
-          <SidebarMenuItem key={item.title}>
+          <SidebarMenuItem
+            key={item.title}
+            ref={item.isActive || item.isCurrentSection ? reveal : undefined}
+          >
             <SidebarMenuButton
               className="rounded-[6px] px-2 has-[>svg:first-child]:pl-2 has-[>svg:last-child]:pr-2"
               href={item.url ?? "#"}

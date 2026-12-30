@@ -1,6 +1,7 @@
 import type common from "../../locales/tr/common.json";
 import type { ReactNode } from "react";
 import type { Permission } from "@ftksaas/api-contracts";
+import type { workspaceRoles } from "./workspace";
 import {
   LayoutDashboardIcon,
   CalendarDaysIcon,
@@ -15,6 +16,10 @@ import {
   WalletIcon,
   ChartNoAxesCombinedIcon,
   DoorOpenIcon,
+  Building2Icon,
+  UserCogIcon,
+  ReceiptIcon,
+  Settings2Icon,
   GraduationCapIcon,
   LayoutGridIcon,
   FileTextIcon,
@@ -51,6 +56,7 @@ const sectionPermissions: Partial<Record<NavigationKey, Permission[]>> = {
   businessCenters: ["center.manage"],
   documents: ["document.manage"],
   audit: ["center.manage"],
+  team: ["center.manage"],
   settings: ["center.manage"],
 };
 
@@ -67,6 +73,7 @@ export function workspaceNavigation(
   starter = false,
   business = false,
   allowed: (permission: Permission) => boolean = () => true,
+  roles: ReturnType<typeof workspaceRoles> = [],
 ): NavigationGroup[] {
   const base =
     orgId && centerId
@@ -120,12 +127,39 @@ export function workspaceNavigation(
       items: [
         { key: "instructors", url: scoped("instructors"), icon: <GraduationCapIcon /> },
         { key: "rooms", url: scoped("rooms"), icon: <DoorOpenIcon /> },
+        { key: "team", url: scoped("team"), icon: <UserCogIcon /> },
+        { key: "documents", url: scoped("documents"), icon: <FileTextIcon /> },
+        { key: "audit", url: scoped("audit"), icon: <ShieldIcon /> },
+        ...(roles.includes("center_manager")
+          ? [
+              {
+                key: "centerSettings" as const,
+                url: scoped("center-settings"),
+                icon: <Settings2Icon />,
+              },
+            ]
+          : []),
+        { key: "settings", url: scoped("settings"), icon: <SlidersHorizontalIcon /> },
+      ],
+    },
+    {
+      key: "organization",
+      items: [
+        ...(roles.includes("owner") || roles.includes("org_manager")
+          ? [
+              {
+                key: "organization" as const,
+                url: scoped("organization"),
+                icon: <Building2Icon />,
+              },
+            ]
+          : []),
+        ...(roles.includes("owner")
+          ? [{ key: "plan" as const, url: scoped("plan"), icon: <ReceiptIcon /> }]
+          : []),
         ...(business
           ? [{ key: "businessCenters" as const, url: scoped("centers"), icon: <LayoutGridIcon /> }]
           : []),
-        { key: "documents", url: scoped("documents"), icon: <FileTextIcon /> },
-        { key: "audit", url: scoped("audit"), icon: <ShieldIcon /> },
-        { key: "settings", url: scoped("settings"), icon: <SlidersHorizontalIcon /> },
       ],
     },
   ];

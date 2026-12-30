@@ -353,10 +353,11 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 <details>
 <summary><strong>Stüdyo menüsünün yeni dağılımı</strong> · <code>instructors</code> · <code>rooms</code></summary>
 
-30 Aralık 2026 kullanıcı kararı: Stüdyo ve Ayarlar sorumluluğa göre ayrılır, bu dağılım hedef çizimden bilerek farklıdır. Eski Stüdyo sayfası aynı gün kullanıcı onayıyla kaldırıldı, kayıtlı adresleri sekmesine göre yeni sayfaya yönlenir. Belgeler ve Ayarlar menüde 1Belgeler ve 1Ayarlar adıyla kalır ve yeni karşılıkları kabul edilmeden kaldırılmaz.
+30 Aralık 2026 kullanıcı kararı: Stüdyo ve Ayarlar sorumluluğa göre ayrılır, bu dağılım hedef çizimden bilerek farklıdır. Eski Stüdyo sayfası aynı gün kullanıcı onayıyla kaldırıldı, kayıtlı adresleri sekmesine göre yeni sayfaya yönlenir. Belgeler ve Ayarlar menüde 1Belgeler ve 1Ayarlar adıyla kalır ve yeni karşılıkları kabul edilmeden kaldırılmaz. Organizasyon, Plan ve ödeme ile Merkezler ayrı Organizasyon menü grubundadır. Stüdyo grubunda yalnız seçili merkezin işleri kalır.
 
 - [ ] Disiplinlerin Salonlar ve dersler sayfasına taşınması (organizasyon ve merkez yetkisi ayrılınca)
-- [ ] Ekip, Organizasyon ve plan ile sadeleşen Ayarlar ([Ayarlar sırası](#ayarlar) gelince)
+- [ ] **Merkez ayarında değerin kaynağı.** Tek merkezli stüdyoda da Ayarlar sayfası her değerin organizasyondan geldiğini ya da merkeze özel olduğunu göstersin.
+- [ ] **Yeni ayar sayfalarının açılış okumaları.** Organizasyon, Plan ve ödeme, Ekip ve Ayarlar yalnız kendi bölümlerini okuyor, ancak istekler [G1](#ortak-acilis-isleri) hedefindeki gibi birleşmiyor. [Ayarlar sırası](#ayarlar) gelince kapat. [Sayfa testleri](../e2e/auth-settings-pages.spec.ts)
 - [ ] **İşlev karşılaştırması.** 1Belgeler ve 1Ayarlar'daki her okuma, düğme, form ve hata durumunun yeni karşılığını kullanıcıyla doğrula. Eksik yoksa eski sayfayı kaldır, eski adresleri ve sayfa bağlantılarını yenilerine yönlendir. [Yeni sayfa testleri](../e2e/auth-studio-pages.spec.ts)
 - [ ] **Salon listesinin bağımsızlığı.** 1Ayarlar'daki salon listesi yalnız salon okumasına bağlı. Salonlar ve dersler sayfasında eğitmen, ders veya program okuması başarısızsa salonlar da açılmaz. 1Ayarlar kaldırılmadan bu farkı kullanıcıyla değerlendir.
 

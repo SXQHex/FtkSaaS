@@ -79,7 +79,7 @@ function page() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   const element = () => (
     <QueryClientProvider client={client}>
-      <SettingsRoutePage />
+      <SettingsRoutePage page="settings" />
     </QueryClientProvider>
   );
   const view = render(element());
