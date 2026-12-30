@@ -23,7 +23,7 @@ test("new rooms and capacities replace cached calendar choices without a documen
   const rooms = page.getByRole("combobox", { name: "Salon", exact: true });
   await expect(page.getByRole("button", { name: "Seans ekle", exact: true })).toBeEnabled();
   await expect(rooms.locator("option")).toHaveCount(2);
-  await clickWorkspaceLink(page, "Stüdyo");
+  await clickWorkspaceLink(page, "1Stüdyo");
   await activate(page.getByRole("tab", { name: "Dersler ve salonlar", exact: true }));
   for (const [name, capacity] of [
     ["Yeni küçük salon", 0],

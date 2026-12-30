@@ -194,6 +194,7 @@ export function studioViewData(
     }),
     closures: snapshot.closures.map((item) => ({
       id: item.id,
+      leave: item.resource.kind === "person",
       period: `${showInstant(item.interval.starts_at)} – ${showInstant(item.interval.ends_at)}`,
       scope:
         item.resource.kind === "center"

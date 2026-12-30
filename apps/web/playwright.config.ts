@@ -41,13 +41,13 @@ export default defineConfig({
   webServer: [
     {
       command:
-        "pnpm exec vite preview --host 127.0.0.1 --port 4175 --strictPort --mode e2e --outDir .tmp/e2e-build/auth",
+        "pnpm exec vite preview --bypass-lock --host 127.0.0.1 --port 4175 --strictPort --mode e2e --outDir .tmp/e2e-build/auth",
       url: "http://127.0.0.1:4175",
       reuseExistingServer: false,
     },
     {
       command:
-        "pnpm exec vite preview --host 127.0.0.1 --port 4173 --strictPort --mode e2e --outDir .tmp/e2e-build/public",
+        "pnpm exec vite preview --bypass-lock --host 127.0.0.1 --port 4173 --strictPort --mode e2e --outDir .tmp/e2e-build/public",
       url: baseURL,
       reuseExistingServer: false,
     },

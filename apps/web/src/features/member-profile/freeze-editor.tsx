@@ -54,6 +54,7 @@ export function FreezeEditor({
     })),
     [review, setReview] = useState<FreezeReview>(),
     [preparing, setPreparing] = useState(false),
+    [startsLater, setStartsLater] = useState(false),
     [accepted, setAccepted] = useState(false),
     [error, setError] = useState<string | PlanLimitRejection>(),
     [errors, setErrors] = useState<Partial<Record<keyof MemberDraft, string>>>({});
@@ -86,6 +87,11 @@ export function FreezeEditor({
       const next = await previewFreeze(scope, personId, saleId, action, draft, freezeId);
       if (mounted.current) {
         setReview(next);
+        setStartsLater(
+          "dates" in next.request &&
+            next.request.dates.start_date >
+              new Intl.DateTimeFormat("sv-SE", { timeZone: timezone }).format(new Date()),
+        );
         setAccepted(false);
       }
     } catch (failure) {
@@ -114,11 +120,6 @@ export function FreezeEditor({
       if (mounted.current) setPreparing(false);
     }
   }
-  const startsLater =
-    !!review &&
-    "dates" in review.request &&
-    review.request.dates.start_date >
-      new Intl.DateTimeFormat("sv-SE", { timeZone: timezone }).format(new Date());
   useCompletion(
     command.state === "saved"
       ? action === "cancelFreeze"

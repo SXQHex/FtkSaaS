@@ -156,7 +156,7 @@ test("settings creates a master and an explicitly selected center relation with 
   const lifetime = await page.evaluate("window.__disciplineLifetime = performance.timeOrigin");
   await clickWorkspaceLink(page, "Ders programı");
   await expect(page.getByRole("button", { name: "Seans ekle", exact: true })).toBeEnabled();
-  await clickWorkspaceLink(page, "Ayarlar");
+  await clickWorkspaceLink(page, "1Ayarlar");
   const scope = page.getByLabel("Ayar kapsamı", { exact: true });
   await expect(scope).toBeEnabled();
   for (const [index, name] of ["Sentetik yeni disiplin", "Sentetik ikinci disiplin"].entries()) {
@@ -214,7 +214,7 @@ test("settings creates a master and an explicitly selected center relation with 
   await expect(page.getByRole("button", { name: "Seans ekle", exact: true })).toBeEnabled();
   await expect.poll(() => catalogReads).toBeGreaterThan(beforeCalendar);
   expect(await page.evaluate("performance.timeOrigin")).toBe(lifetime);
-  await clickWorkspaceLink(page, "Stüdyo");
+  await clickWorkspaceLink(page, "1Stüdyo");
   await activate(page.getByRole("tab", { name: "Dersler ve salonlar", exact: true }));
   await activate(page.getByRole("button", { name: "Ders türü ekle", exact: true }));
   const choices = page.getByRole("dialog").getByRole("combobox", { name: "Disiplin", exact: true });

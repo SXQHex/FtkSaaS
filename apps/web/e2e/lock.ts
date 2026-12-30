@@ -55,28 +55,14 @@ const tokenValues = (page: Page, names: string[]) =>
     return values;
   })(${JSON.stringify(names)})`);
 
-// Locator.evaluate dizge ifadeyi çağırmaz; DOM tipi olmadığı için yapısal en küçük tip kullanılır.
-interface BrowserElement {
-  getBoundingClientRect(): { x: number; y: number; width: number; height: number };
-  ownerDocument: {
-    defaultView: {
-      scrollX: number;
-      scrollY: number;
-      getComputedStyle(element: BrowserElement): {
-        color: string;
-        backgroundColor: string;
-        borderTopColor: string;
-      };
-    };
-  };
-}
-const readBox = (element: BrowserElement) => {
+// Locator.evaluate dizge ifadeyi çağırmaz.
+const readBox = (element: HTMLElement | SVGElement) => {
   const r = element.getBoundingClientRect();
-  const view = element.ownerDocument.defaultView;
+  const view = element.ownerDocument.defaultView!;
   return [r.x + view.scrollX, r.y + view.scrollY, r.width, r.height];
 };
-const readStyle = (element: BrowserElement) => {
-  const s = element.ownerDocument.defaultView.getComputedStyle(element);
+const readStyle = (element: HTMLElement | SVGElement) => {
+  const s = element.ownerDocument.defaultView!.getComputedStyle(element);
   return { fg: s.color, bg: s.backgroundColor, bd: s.borderTopColor };
 };
 

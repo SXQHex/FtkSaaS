@@ -5,9 +5,9 @@ import {
   closuresOf,
   readStudioAgreements,
   readStudioCenterAvailability,
-  readStudioCenterClosures,
   readStudioCenterPrograms,
   readStudioInstructors,
+  type ClosureRecord,
   type InstructorRecord,
 } from "./studio-reads";
 import { readStudioSetup } from "./setup";
@@ -37,23 +37,12 @@ export async function readStudioSnapshot(
     readStudioCenterAvailability(scope, readContext),
     repeats,
   );
-  const agreementRead = Promise.all([setupRead, instructorsRead]).then(([{ center }, people]) => {
-    const value = center.state === "known" ? center.value : undefined;
-    const weekStart = value ? localDay(value.week.starts_at, value.timezone) : undefined;
-    return readStudioAgreements(scope, peopleOf(people), readContext, undefined, weekStart);
-  });
-  const [resources, instructors, agreements, programRows, centerClosures, setup] =
-    await Promise.all([
-      resourcesRead,
-      instructorsRead,
-      agreementRead.catch((error: unknown) => {
-        if (error instanceof BackendError && error.code === "PLAN_FEATURE_UNAVAILABLE") return null;
-        throw error;
-      }),
-      readStudioCenterPrograms(scope, readContext),
-      readStudioCenterClosures(scope, readContext),
-      setupRead,
-    ]);
+  const [resources, instructors, programRows, setup] = await Promise.all([
+    resourcesRead,
+    instructorsRead,
+    readStudioCenterPrograms(scope, readContext),
+    setupRead,
+  ]);
   const personIds = peopleOf(instructors);
   const closureResources: StudioResource[] = [
     { kind: "center", id: scope.centerId },
@@ -78,17 +67,44 @@ export async function readStudioSnapshot(
         current?.operation === "program_preview_v1" && current.values.class_id === classId,
     ),
   }));
-  const agreementsPlanBlocked =
-    agreements === null || (setup.plan.state === "known" && setup.plan.value?.plan === "starter");
+  return { resources, instructors, setup, programs, closureResources };
+}
+
+/** `null` when the plan does not include agreements. */
+export async function readStudioCenterAgreements(
+  scope: StudioScope,
+  { setup, instructors }: Pick<StudioBase, "setup" | "instructors">,
+  readContext?: AccountReadContext,
+) {
+  if (setup.plan.state === "known" && setup.plan.value?.plan === "starter") return null;
+  const center = setup.center.state === "known" ? setup.center.value : undefined;
+  const weekStart = center && localDay(center.week.starts_at, center.timezone);
+  try {
+    return await readStudioAgreements(
+      scope,
+      peopleOf(instructors),
+      readContext,
+      undefined,
+      weekStart,
+    );
+  } catch (error) {
+    if (error instanceof BackendError && error.code === "PLAN_FEATURE_UNAVAILABLE") return null;
+    throw error;
+  }
+}
+
+/** The page's base with the lists of the tabs opened so far. */
+export function studioSnapshot(
+  base: StudioBase,
+  closures: ClosureRecord[] = [],
+  agreements: Awaited<ReturnType<typeof readStudioCenterAgreements>> = [],
+) {
   return {
-    resources,
-    instructors,
-    setup,
-    agreementsPlanBlocked,
-    agreements: agreementsPlanBlocked ? [] : agreements,
-    programs,
-    closureResources,
-    closures: closuresOf(closureResources, centerClosures),
+    ...base,
+    closures: closuresOf(base.closureResources, closures),
+    agreementsPlanBlocked: agreements === null,
+    agreements: agreements ?? [],
   };
 }
-export type StudioSnapshot = Awaited<ReturnType<typeof readStudioSnapshot>>;
+export type StudioBase = Awaited<ReturnType<typeof readStudioSnapshot>>;
+export type StudioSnapshot = ReturnType<typeof studioSnapshot>;

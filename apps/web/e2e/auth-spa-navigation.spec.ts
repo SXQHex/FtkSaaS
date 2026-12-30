@@ -61,7 +61,7 @@ test("sidebar navigation preserves the document, panel and cached studio reads",
   await expectMobileMenuClosed();
   recordPhase("members");
   expect(reads.centers_list_v1 ?? 0).toBe(before.centers_list_v1 ?? 0);
-  await clickWorkspaceLink(page, "Stüdyo");
+  await clickWorkspaceLink(page, "1Stüdyo");
   await expect(page.getByRole("button", { name: /Örnek Eğitmen/ })).toBeVisible();
   await expectSameToolbar();
   await expectMobileMenuClosed();

@@ -159,9 +159,7 @@ describe("AutomationView otomasyonlar sekmesi", () => {
 
   it("[otomasyon-B04] yükleme, boş, hata, yetki ve plan durumları satır yerine kendi görünümünü çizer", async () => {
     const retry = vi.fn();
-    const { onRetryRead: _unused, ...rest } = model();
-    void _unused;
-    view({ automations: { ...rest, rows: null, state: "error", onRetryRead: retry } });
+    view({ automations: { ...model(), rows: null, state: "error", onRetryRead: retry } });
     expect(
       screen.getByText("Otomasyon kaynağı okunamadı. Güncel yetkili kaynağı yeniden oku."),
     ).toBeVisible();

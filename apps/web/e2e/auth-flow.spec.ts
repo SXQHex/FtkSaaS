@@ -1107,7 +1107,7 @@ test("signup validates policy, stops existing accounts and requests native confi
   await activate(page.getByRole("button", { name: "Menüyü aç veya kapat", exact: true }));
   const studioLink = page
     .getByRole("navigation", { name: "Ana menü", exact: true })
-    .getByRole("link", { name: "Stüdyo", exact: true });
+    .getByRole("link", { name: "1Stüdyo", exact: true });
   await expect(studioLink).toHaveAttribute(
     "href",
     `/o/${studioIds.org}/c/${studioIds.center}/studio`,

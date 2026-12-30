@@ -183,6 +183,9 @@ test("Starter student keeps their own cancellable reservation after role plan de
   expect(state.writes).toHaveLength(1);
   await expect(page.getByRole("button", { name: /^İptal et —/ })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Stüdyo", exact: true })).toHaveCount(0);
+  await expect(
+    page.locator("nav a[href$='/studio'], nav a[href$='/instructors'], nav a[href$='/rooms']"),
+  ).toHaveCount(0);
 });
 test("student cancellation unknown outcome reads receipt without a second writer", async ({
   page,

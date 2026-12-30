@@ -5,7 +5,10 @@ import { test, expect } from "./test.js";
 import { mockStudio, openStudio, selfScope, studioIds as I } from "./studio-fixture.js";
 import type { CenterWorkCalendar } from "@ftksaas/api-contracts";
 import { scanAccessibility } from "./accessibility.js";
-async function fixture(page: import("@playwright/test").Page) {
+async function fixture(
+  page: import("@playwright/test").Page,
+  entry: "settings" | "rooms" = "settings",
+) {
   const studio = await mockStudio(page);
   studio.self = selfScope("center_manager");
   studio.roles[0]!.accountAccessGranted = true;
@@ -160,8 +163,13 @@ async function fixture(page: import("@playwright/test").Page) {
     return route.fallback();
   });
   await openStudio(page);
-  await clickWorkspaceLink(page, "Ayarlar");
-  await activate(page.getByRole("tab", { name: "Salonlar", exact: true }));
+  await clickWorkspaceLink(page, entry === "rooms" ? "Salonlar ve dersler" : "1Ayarlar");
+  await activate(
+    page.getByRole("tab", {
+      name: entry === "rooms" ? "Çalışma günleri ve tatiller" : "Salonlar",
+      exact: true,
+    }),
+  );
   await activate(page.getByRole("button", { name: "Merkez çalışma saatleri", exact: true }));
   const sheet = page.getByRole("dialog", { name: "Merkez çalışma saatleri", exact: true });
   await expect(
@@ -297,3 +305,15 @@ for (const lost of [true, false])
     expect(f.state.writes).toHaveLength(lost ? 2 : 1);
     if (lost) expect(f.state.writes[0]?.operation_key).toBe(f.state.writes[1]?.operation_key);
   });
+
+test("work calendar opened from the rooms page saves after its review", async ({ page }) => {
+  const f = await fixture(page, "rooms");
+  await draft(page);
+  const dialog = await review(page);
+  await activate(
+    dialog.getByRole("button", { name: "Onaylanan değişiklikleri uygula", exact: true }),
+  );
+  await expectCompletion(page, "Değişiklikler kaydedildi", dialog);
+  expect(f.state.writes).toHaveLength(1);
+  expect(f.state.calendar?.rules[0]).toMatchObject({ weekdays: [1], local_start: "09:00:00" });
+});

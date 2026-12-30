@@ -1,6 +1,5 @@
 import { scheduleRangeQuery } from "../schedule/schedule-query";
 import { studioWeek } from "./studio-week";
-import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,6 +11,7 @@ import {
 } from "../../lib/cache-invalidation";
 import { useTranslation } from "react-i18next";
 import { useAccountProjection } from "../auth/use-account-projection";
+import { invalidateWorkspace, useWorkspaceQuery } from "../workspace/workspace-query";
 import { hasWorkspaceManagementScope, workspaceRoles } from "../workspace/workspace";
 import { WorkspaceLayout, type WorkspaceSelection } from "../workspace/workspace-layout";
 import { settledAccountTimeZone } from "../account/appearance";
@@ -27,9 +27,18 @@ import type { InstructorEditState } from "./instructor-edit";
 import { StudioAgreementEditor } from "./agreement-editor";
 import { ClosureLifecycleDetails } from "./closure-lifecycle-details";
 import { StudioClosureEditor } from "./closure-editor";
+import { WorkCalendarEditor } from "../settings/work-calendar-editor";
+import { studioPageSections, type StudioPageKey } from "./studio-section";
 import { StudioResourceEditor } from "./resource-editor";
 import { StudioAvailabilityReader } from "./availability-reader";
-import { readStudioSnapshot, type StudioSnapshot } from "./management-snapshot";
+import {
+  readStudioCenterAgreements,
+  readStudioSnapshot,
+  studioSnapshot,
+  type StudioBase,
+  type StudioSnapshot,
+} from "./management-snapshot";
+import { readStudioCenterClosures } from "./studio-reads";
 import { refreshStudioRooms, studioRoomsQuery } from "./studio-rooms-query";
 import { studioViewData } from "./studio-data";
 import { scheduleCacheKeys } from "../schedule/schedule-cache";
@@ -55,11 +64,18 @@ const empty: StudioViewData = {
   setup: [],
 };
 
-export function StudioRoutePage() {
+const studioPaths = {
+  instructors: "/o/$orgId/c/$centerId/instructors",
+  rooms: "/o/$orgId/c/$centerId/rooms",
+  studio: "/o/$orgId/c/$centerId/studio",
+} as const satisfies Record<StudioPageKey, string>;
+
+export function StudioRoutePage({ page }: { page: StudioPageKey }) {
   const account = useAccountProjection();
-  const { orgId, centerId } = useParams({ from: "/o/$orgId/c/$centerId/studio" });
+  const { orgId, centerId } = useParams({ from: studioPaths[page] });
   return (
     <StudioPage
+      page={page}
       key={`${account.id}:${orgId}:${centerId}`}
       account={account}
       orgId={orgId}
@@ -69,10 +85,12 @@ export function StudioRoutePage() {
 }
 
 export function StudioPage({
+  page,
   account,
   orgId,
   centerId,
 }: {
+  page: StudioPageKey;
   account: AccountView;
   orgId: string;
   centerId: string;
@@ -92,12 +110,12 @@ export function StudioPage({
       if (!selection.organizationId || !selection.centerId || locked) return;
       if (selection.organizationId !== orgId || selection.centerId !== centerId)
         void navigate({
-          to: "/o/$orgId/c/$centerId/studio",
+          to: studioPaths[page],
           params: { orgId: selection.organizationId, centerId: selection.centerId },
           replace: true,
         });
     },
-    [orgId, centerId, locked, navigate],
+    [orgId, centerId, locked, navigate, page],
   );
   async function signOut() {
     if (pending || locked) return;
@@ -121,7 +139,7 @@ export function StudioPage({
       onSignOut={() => {
         void signOut();
       }}
-      pageTitle={t(($) => $.studio.title)}
+      pageTitle={t(($) => $.studio.pages[page].title)}
       scopeControl={{
         organizationId,
         centerId: selectedCenterId,
@@ -143,6 +161,7 @@ export function StudioPage({
           )}
           {selection.organizationId && selection.centerId ? (
             <StudioContent
+              page={page}
               key={`${account.id}:${selection.organizationId}:${selection.centerId}`}
               scope={{
                 accountId: account.id,
@@ -154,7 +173,7 @@ export function StudioPage({
             />
           ) : (
             <div>
-              <h1 className="text-2xl font-semibold">{t(($) => $.studio.title)}</h1>
+              <h1 className="text-2xl font-semibold">{t(($) => $.studio.pages[page].title)}</h1>
               <p className="mt-3 text-muted-foreground">{t(($) => $.studio.chooseScope)}</p>
             </div>
           )}
@@ -165,10 +184,12 @@ export function StudioPage({
 }
 
 function StudioContent({
+  page,
   scope,
   localTimezone,
   onLockChange,
 }: {
+  page: StudioPageKey;
   scope: StudioScope;
   localTimezone?: string;
   onLockChange: (value: boolean) => void;
@@ -176,7 +197,8 @@ function StudioContent({
   const { t } = useTranslation();
   const router = useRouter();
   const navigate = useNavigate();
-  const { section } = useSearch({ from: "/o/$orgId/c/$centerId/studio" });
+  const { section = studioPageSections[page][0] } = useSearch({ from: studioPaths[page] });
+  const [workCalendarOpen, setWorkCalendarOpen] = useState(false);
   const queries = useQueryClient();
   const [editor, setEditor] = useState<{
     selection: StudioSheetSelection;
@@ -223,12 +245,31 @@ function StudioContent({
     },
     [onLockChange],
   );
+  const accessLost = useCallback(
+    (cause: unknown) => {
+      const code =
+        cause instanceof BackendError
+          ? cause.code
+          : cause instanceof Error
+            ? cause.message
+            : undefined;
+      if (code === "FORBIDDEN") void invalidateWorkspace(queries, scope.accountId);
+      else if (code && ["AUTH_REQUIRED", "SESSION_REVOKED", "ACCOUNT_CHANGED"].includes(code)) {
+        queries.clear();
+        void router.invalidate();
+      } else return false;
+      setWorkCalendarOpen(false);
+      return true;
+    },
+    [queries, router, scope.accountId],
+  );
   const workspace = useWorkspaceQuery(scope.accountId, scope.orgId, false);
   const canReadPlan =
     !workspace.isError &&
     workspace.data?.selected?.id === scope.orgId &&
     workspaceRoles(workspace.data, scope.centerId).includes("owner");
-  const queryKey = ["studio", scope.accountId, scope.orgId, scope.centerId, canReadPlan] as const;
+  const studioKey = ["studio", scope.accountId, scope.orgId, scope.centerId] as const;
+  const queryKey = [...studioKey, canReadPlan] as const;
   const query = useQuery({
     queryKey,
     // The snapshot repeats a temporary failure itself, so the reads inside it must not.
@@ -246,10 +287,37 @@ function StudioContent({
       ),
     ...temporaryReadRetry,
   });
+  // Failed live reads do not render cached private lists as current authority.
+  const base = query.isError ? undefined : query.data;
+  // A tab's own list is read when that tab opens.
+  const closuresKey = [...studioKey, "closures"] as const;
+  const closures = useQuery({
+    queryKey: closuresKey,
+    queryFn: (readContext) => readStudioCenterClosures(scope, readContext),
+    enabled: section === "closures",
+    ...temporaryReadRetry,
+  });
+  const agreementsKey = (source?: StudioBase) =>
+    [
+      ...studioKey,
+      "agreements",
+      source?.setup.plan,
+      source?.setup.center.state === "known" ? source.setup.center.value.week : undefined,
+      source?.instructors.map((item) => item.person.id),
+    ] as const;
+  const agreements = useQuery({
+    queryKey: agreementsKey(base),
+    queryFn: (readContext) => readStudioCenterAgreements(scope, base!, readContext),
+    enabled: section === "agreements" && Boolean(base),
+    ...temporaryReadRetry,
+  });
+  const sectionRead =
+    section === "closures" ? closures : section === "agreements" ? agreements : query;
+  const sectionError = sectionRead.error;
   async function refreshStudio() {
     const assertCurrent = capturePrivateReadback(queries);
     await invalidateCachedFamilies(queries, [
-      ["studio", scope.accountId, scope.orgId, scope.centerId],
+      studioKey,
       ["schedule-sources", scope.accountId, scope.orgId, scope.centerId],
       scheduleCacheKeys.availability(scope),
     ]);
@@ -268,7 +336,27 @@ function StudioContent({
       staleTime: 0,
       retry: false,
     });
-    return { data };
+    // The open tab's list is part of the result its editors confirm.
+    const strict = { staleTime: 0, retry: false } as const;
+    return {
+      data: studioSnapshot(
+        data,
+        section === "closures"
+          ? await queries.fetchQuery({
+              queryKey: closuresKey,
+              queryFn: () => readStudioCenterClosures(scope),
+              ...strict,
+            })
+          : undefined,
+        section === "agreements"
+          ? await queries.fetchQuery({
+              queryKey: agreementsKey(data),
+              queryFn: () => readStudioCenterAgreements(scope, data),
+              ...strict,
+            })
+          : undefined,
+      ),
+    };
   }
   async function refreshRoom() {
     const assertCurrent = capturePrivateReadback(queries);
@@ -276,7 +364,7 @@ function StudioContent({
     const source = queries.getQueryCache().find(filters);
     const rooms = await refreshStudioRooms(queries, scope);
     assertCurrent();
-    const current = source?.state.data as StudioSnapshot | undefined;
+    const current = source?.state.data as StudioBase | undefined;
     if (!current || queries.getQueryCache().find(filters) !== source)
       throw new Error("STUDIO_UNAVAILABLE");
     const resources = { ...current.resources, rooms };
@@ -286,16 +374,21 @@ function StudioContent({
     return resources;
   }
   useEffect(() => {
-    const error = query.error;
+    const error = query.error ?? sectionError;
     if (
       (error instanceof BackendError &&
         ["AUTH_REQUIRED", "SESSION_REVOKED"].includes(error.code)) ||
       (error instanceof Error && ["AUTH_REQUIRED", "ACCOUNT_CHANGED"].includes(error.message))
     )
       void router.invalidate();
-  }, [query.error, router]);
-  // Failed live reads do not render cached private lists as current authority.
-  const snapshot = query.isError ? undefined : query.data;
+  }, [query.error, sectionError, router]);
+  const snapshot =
+    base &&
+    studioSnapshot(
+      base,
+      closures.isError ? undefined : closures.data,
+      agreements.isError ? undefined : agreements.data,
+    );
   const week =
     snapshot?.setup.center.state === "known" ? snapshot.setup.center.value.week : undefined;
   const schedule = useQuery({
@@ -309,6 +402,9 @@ function StudioContent({
   const routes: readonly unknown[] = Object.values(router.routesById);
   const data = {
     ...mapped,
+    closures: mapped.closures.filter(
+      (item) => page === "studio" || item.leave === (page === "instructors"),
+    ),
     weeklyPending: Boolean(week && schedule.isPending),
     weeklyRead: weekly !== undefined,
     setup: mapped.setup.map((item) => ({
@@ -325,258 +421,278 @@ function StudioContent({
           )),
     })),
   };
-  const base = `/o/${encodeURIComponent(scope.orgId)}/c/${encodeURIComponent(scope.centerId)}`;
+  const center = snapshot?.setup.center.state === "known" ? snapshot.setup.center.value : undefined;
+  const path = `/o/${encodeURIComponent(scope.orgId)}/c/${encodeURIComponent(scope.centerId)}`;
   return (
-    <StudioView
-      data={data}
-      section={section ?? "instructors"}
-      onSectionChange={(next) => {
-        void navigate({
-          to: "/o/$orgId/c/$centerId/studio",
-          params: { orgId: scope.orgId, centerId: scope.centerId },
-          search: { section: next },
-          replace: true,
-        });
-      }}
-      interactionLocked={interactionLocked}
-      state={query.isError ? "error" : query.isPending ? "loading" : "ready"}
-      settingsHref={`${base}/settings`}
-      earningsHref={`${base}/earnings`}
-      onRetry={() => {
-        void query.refetch();
-      }}
-      noticeContent={
-        pendingInstructor && (
-          <Alert role="status">
-            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-              {t(($) => $.studio.resumeInstructorSetup)}
-              <Button
-                variant="outline"
-                isDisabled={!snapshot}
-                onPress={() => {
-                  if (snapshot)
-                    setEditor({
-                      selection: { kind: "instructor" },
-                      snapshot,
-                      enrollment: "resume",
-                    });
-                }}
-              >
-                {t(($) => $.studio.continueEnrollment)}
-              </Button>
-            </AlertDescription>
-          </Alert>
-        )
-      }
-      editorControl={{
-        selection: editor?.selection,
-        onChange: (selection) => {
-          if (!selection) {
-            setEditor(undefined);
-            return;
-          }
-          if (snapshot) setEditor({ selection, snapshot });
-        },
-      }}
-      availabilityContent={
-        <StudioAvailabilityReader
-          scope={scope}
-          instructors={data.instructors}
-          rooms={data.rooms}
-          today={
-            snapshot?.setup.center.state === "known" ? snapshot.setup.center.value.today : undefined
-          }
-          timezone={
-            snapshot?.setup.center.state === "known"
-              ? snapshot.setup.center.value.timezone
-              : undefined
-          }
-          onLockChange={publishLock}
-          onRefresh={async () => {
-            await refreshStudio();
-          }}
-        />
-      }
-      renderEditor={(selection, onClose) => {
-        if (!editor) return null;
-        const capturedData = studioViewData(editor.snapshot, t, localTimezone);
-        if (selection.kind === "room" || selection.kind === "class") {
-          return (
-            <StudioResourceEditor
-              key={`${scope.accountId}:${scope.orgId}:${scope.centerId}:${selection.kind}:${selection.id ?? "new"}`}
-              scope={scope}
-              selection={{ kind: selection.kind, id: selection.id }}
-              resources={editor.snapshot.resources}
-              onLockChange={publishLock}
-              onRefresh={async () => {
-                if (selection.kind === "room") return refreshRoom();
-                const result = await refreshStudio();
-                if (!result.data) throw new Error("STUDIO_UNAVAILABLE");
-                return result.data.resources;
-              }}
-              onClose={onClose}
-            />
-          );
+    <>
+      <StudioView
+        page={page}
+        data={data}
+        section={section}
+        onSectionChange={(next) => {
+          void navigate({
+            to: studioPaths[page],
+            params: { orgId: scope.orgId, centerId: scope.centerId },
+            search: { section: next },
+            replace: true,
+          });
+        }}
+        interactionLocked={interactionLocked}
+        state={query.isError ? "error" : query.isPending ? "loading" : "ready"}
+        sectionState={sectionRead.isError ? "error" : sectionRead.isPending ? "loading" : "ready"}
+        onSectionRetry={() => {
+          void sectionRead.refetch();
+        }}
+        onWorkCalendar={
+          page === "rooms" && center?.workCalendar ? () => setWorkCalendarOpen(true) : undefined
         }
-        if (selection.kind === "instructor" && !selection.id) {
-          if (!pendingInstructor || !editor.enrollment)
+        instructorsHref={`${path}/instructors`}
+        settingsHref={`${path}/settings`}
+        earningsHref={`${path}/earnings`}
+        onRetry={() => {
+          void query.refetch();
+        }}
+        noticeContent={
+          page !== "rooms" &&
+          pendingInstructor && (
+            <Alert role="status">
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                {t(($) => $.studio.resumeInstructorSetup)}
+                <Button
+                  variant="outline"
+                  isDisabled={!snapshot}
+                  onPress={() => {
+                    if (snapshot)
+                      setEditor({
+                        selection: { kind: "instructor" },
+                        snapshot,
+                        enrollment: "resume",
+                      });
+                  }}
+                >
+                  {t(($) => $.studio.continueEnrollment)}
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )
+        }
+        editorControl={{
+          selection: editor?.selection,
+          onChange: (selection) => {
+            if (!selection) {
+              setEditor(undefined);
+              return;
+            }
+            if (snapshot) setEditor({ selection, snapshot });
+          },
+        }}
+        availabilityContent={
+          <StudioAvailabilityReader
+            scope={scope}
+            instructors={page === "rooms" ? [] : data.instructors}
+            rooms={page === "instructors" ? [] : data.rooms}
+            today={center?.today}
+            timezone={center?.timezone}
+            onLockChange={publishLock}
+            onRefresh={async () => {
+              await refreshStudio();
+            }}
+          />
+        }
+        renderEditor={(selection, onClose) => {
+          if (!editor) return null;
+          const capturedData = studioViewData(editor.snapshot, t, localTimezone);
+          if (selection.kind === "room" || selection.kind === "class") {
             return (
-              <NewInstructorPerson
+              <StudioResourceEditor
+                key={`${scope.accountId}:${scope.orgId}:${scope.centerId}:${selection.kind}:${selection.id ?? "new"}`}
                 scope={scope}
-                lessons={capturedData.classes
-                  .filter((lesson) => lesson.active)
-                  .map((lesson) => ({
-                    ...lesson,
-                    room:
-                      lesson.room ??
-                      (capturedData.rooms
-                        .filter((room) => weekly?.rooms.get(room.id)?.has(lesson.id))
-                        .map((room) => room.name)
-                        .join(", ") ||
-                        null),
-                  }))}
-                onSelected={selectEnrollmentPerson}
-                onClose={onClose}
+                selection={{ kind: selection.kind, id: selection.id }}
+                resources={editor.snapshot.resources}
                 onLockChange={publishLock}
+                onRefresh={async () => {
+                  if (selection.kind === "room") return refreshRoom();
+                  const result = await refreshStudio();
+                  if (!result.data) throw new Error("STUDIO_UNAVAILABLE");
+                  return result.data.resources;
+                }}
+                onClose={onClose}
               />
             );
-          return (
-            <InstructorEnrollmentSheet
-              key={`${scope.accountId}:${scope.orgId}:${scope.centerId}:${pendingInstructor.personId}`}
-              scope={scope}
-              personId={pendingInstructor.personId}
-              initialJob={pendingInstructor.job}
-              sendOnOpen={editor.enrollment === "invite"}
-              classIds={
-                proposals.find((item) => item.personId === pendingInstructor.personId)?.classIds
-              }
-              onJob={(job) => {
-                updateProposal(pendingInstructor.personId);
-                recordEnrollmentJob(pendingInstructor.personId, job);
-              }}
-              onChooseAnother={() => setPendingInstructor(undefined)}
-              onClose={onClose}
-              onLockChange={publishLock}
-              onReady={async (personId, isCurrent) => {
-                const result = await refreshStudio();
-                if (!result.data) throw new Error("STUDIO_UNAVAILABLE");
-                if (!isCurrent()) return false;
-                if (!proposals.some((draft) => draft.personId === personId))
-                  setPendingInstructor(proposals[0]);
-                setEditor({
-                  selection: { kind: "instructor", id: personId },
-                  snapshot: result.data,
-                });
-                return true;
-              }}
-            />
-          );
-        }
-        if (selection.kind === "instructor" && selection.id)
-          return (
-            <StudioInstructorEditor
-              key={`${scope.accountId}:${scope.orgId}:${scope.centerId}:${selection.id}`}
-              scope={scope}
-              personId={selection.id}
-              timezone={
-                editor.snapshot.setup.center.state === "known"
-                  ? editor.snapshot.setup.center.value.timezone
-                  : undefined
-              }
-              previewData={capturedData}
-              weeklySessions={
-                mapped.instructors.find((item) => item.id === selection.id)?.weeklySessions
-              }
-              classIds={proposals.find((draft) => draft.personId === selection.id)?.classIds}
-              onSaved={(personId) => {
-                updateProposal(personId);
-                setPendingInstructor((current) =>
-                  current?.personId === personId
-                    ? proposals.find((draft) => draft.personId !== personId)
-                    : current,
-                );
-              }}
-              onObserved={observeInstructor}
-              onLockChange={publishLock}
-              onClose={onClose}
-              onRefresh={async () => {
-                const result = await refreshStudio();
-                if (!result.data) throw new Error("STUDIO_UNAVAILABLE");
-                return result.data;
-              }}
-            />
-          );
-        if (selection.kind === "closure" && !selection.id)
-          return (
-            <StudioClosureEditor
-              scope={scope}
-              data={{
-                ...capturedData,
-                rooms: capturedData.rooms.filter((room) => room.active),
-                instructors: capturedData.instructors.filter((person) =>
-                  editor.snapshot.instructors.some(
-                    (item) =>
-                      item.person.id === person.id &&
-                      item.person.relationships.some(
-                        (relation) =>
-                          relation.center_id === scope.centerId && relation.state === "active",
-                      ),
-                  ),
-                ),
-              }}
-              onClose={onClose}
-              onLockChange={publishLock}
-              onRefresh={async () => (await refreshStudio()).data}
-            />
-          );
-        if (selection.kind === "closure" && selection.id) {
-          const record = editor.snapshot.closures.find((item) => item.id === selection.id);
-          if (record)
+          }
+          if (selection.kind === "instructor" && !selection.id) {
+            if (!pendingInstructor || !editor.enrollment)
+              return (
+                <NewInstructorPerson
+                  scope={scope}
+                  lessons={capturedData.classes
+                    .filter((lesson) => lesson.active)
+                    .map((lesson) => ({
+                      ...lesson,
+                      room:
+                        lesson.room ??
+                        (capturedData.rooms
+                          .filter((room) => weekly?.rooms.get(room.id)?.has(lesson.id))
+                          .map((room) => room.name)
+                          .join(", ") ||
+                          null),
+                    }))}
+                  onSelected={selectEnrollmentPerson}
+                  onClose={onClose}
+                  onLockChange={publishLock}
+                />
+              );
             return (
-              <ClosureLifecycleDetails
-                key={`${scope.accountId}:${record.id}`}
+              <InstructorEnrollmentSheet
+                key={`${scope.accountId}:${scope.orgId}:${scope.centerId}:${pendingInstructor.personId}`}
                 scope={scope}
-                record={record}
-                data={capturedData}
-                canDecideLeave={
-                  !workspace.isError && hasWorkspaceManagementScope(workspace.data, scope.centerId)
+                personId={pendingInstructor.personId}
+                initialJob={pendingInstructor.job}
+                sendOnOpen={editor.enrollment === "invite"}
+                classIds={
+                  proposals.find((item) => item.personId === pendingInstructor.personId)?.classIds
                 }
+                onJob={(job) => {
+                  updateProposal(pendingInstructor.personId);
+                  recordEnrollmentJob(pendingInstructor.personId, job);
+                }}
+                onChooseAnother={() => setPendingInstructor(undefined)}
+                onClose={onClose}
+                onLockChange={publishLock}
+                onReady={async (personId, isCurrent) => {
+                  const result = await refreshStudio();
+                  if (!result.data) throw new Error("STUDIO_UNAVAILABLE");
+                  if (!isCurrent()) return false;
+                  if (!proposals.some((draft) => draft.personId === personId))
+                    setPendingInstructor(proposals[0]);
+                  setEditor({
+                    selection: { kind: "instructor", id: personId },
+                    snapshot: result.data,
+                  });
+                  return true;
+                }}
+              />
+            );
+          }
+          if (selection.kind === "instructor" && selection.id)
+            return (
+              <StudioInstructorEditor
+                key={`${scope.accountId}:${scope.orgId}:${scope.centerId}:${selection.id}`}
+                scope={scope}
+                personId={selection.id}
                 timezone={
                   editor.snapshot.setup.center.state === "known"
                     ? editor.snapshot.setup.center.value.timezone
                     : undefined
                 }
+                previewData={capturedData}
+                weeklySessions={
+                  mapped.instructors.find((item) => item.id === selection.id)?.weeklySessions
+                }
+                classIds={proposals.find((draft) => draft.personId === selection.id)?.classIds}
+                onSaved={(personId) => {
+                  updateProposal(personId);
+                  setPendingInstructor((current) =>
+                    current?.personId === personId
+                      ? proposals.find((draft) => draft.personId !== personId)
+                      : current,
+                  );
+                }}
+                onObserved={observeInstructor}
+                onLockChange={publishLock}
+                onClose={onClose}
+                onRefresh={async () => {
+                  const result = await refreshStudio();
+                  if (!result.data) throw new Error("STUDIO_UNAVAILABLE");
+                  return result.data;
+                }}
+              />
+            );
+          if (selection.kind === "closure" && !selection.id)
+            return (
+              <StudioClosureEditor
+                leave={selection.leave}
+                scope={scope}
+                data={{
+                  ...capturedData,
+                  rooms: capturedData.rooms.filter((room) => room.active),
+                  instructors: capturedData.instructors.filter((person) =>
+                    editor.snapshot.instructors.some(
+                      (item) =>
+                        item.person.id === person.id &&
+                        item.person.relationships.some(
+                          (relation) =>
+                            relation.center_id === scope.centerId && relation.state === "active",
+                        ),
+                    ),
+                  ),
+                }}
+                onClose={onClose}
+                onLockChange={publishLock}
+                onRefresh={async () => (await refreshStudio()).data}
+              />
+            );
+          if (selection.kind === "closure" && selection.id) {
+            const record = editor.snapshot.closures.find((item) => item.id === selection.id);
+            if (record)
+              return (
+                <ClosureLifecycleDetails
+                  key={`${scope.accountId}:${record.id}`}
+                  scope={scope}
+                  record={record}
+                  data={capturedData}
+                  canDecideLeave={
+                    !workspace.isError &&
+                    hasWorkspaceManagementScope(workspace.data, scope.centerId)
+                  }
+                  timezone={
+                    editor.snapshot.setup.center.state === "known"
+                      ? editor.snapshot.setup.center.value.timezone
+                      : undefined
+                  }
+                  onClose={onClose}
+                  onLockChange={publishLock}
+                  onRefresh={async () => {
+                    await refreshStudio();
+                  }}
+                />
+              );
+          }
+          if (selection.kind === "agreement")
+            return (
+              <StudioAgreementEditor
+                key={`${scope.accountId}:${scope.orgId}:${scope.centerId}:${selection.id ?? "new"}`}
+                scope={scope}
+                timezone={localTimezone}
+                selectedId={selection.id}
+                personId={
+                  selection.id
+                    ? editor.snapshot.agreements.find((item) => item.id === selection.id)?.person_id
+                    : selection.personId
+                }
+                data={capturedData}
                 onClose={onClose}
                 onLockChange={publishLock}
                 onRefresh={async () => {
+                  await invalidateEarningsViews(queries, scope);
                   await refreshStudio();
                 }}
               />
             );
-        }
-        if (selection.kind === "agreement")
-          return (
-            <StudioAgreementEditor
-              key={`${scope.accountId}:${scope.orgId}:${scope.centerId}:${selection.id ?? "new"}`}
-              scope={scope}
-              timezone={localTimezone}
-              selectedId={selection.id}
-              personId={
-                selection.id
-                  ? editor.snapshot.agreements.find((item) => item.id === selection.id)?.person_id
-                  : selection.personId
-              }
-              data={capturedData}
-              onClose={onClose}
-              onLockChange={publishLock}
-              onRefresh={async () => {
-                await invalidateEarningsViews(queries, scope);
-                await refreshStudio();
-              }}
-            />
-          );
-        return <StudioSheets selection={selection} data={capturedData} onClose={onClose} />;
-      }}
-    />
+          return <StudioSheets selection={selection} data={capturedData} onClose={onClose} />;
+        }}
+      />
+      {workCalendarOpen && center && (
+        <WorkCalendarEditor
+          scope={scope}
+          timezone={center.timezone}
+          onClose={() => {
+            if (!interactionLocked) setWorkCalendarOpen(false);
+          }}
+          onLockChange={publishLock}
+          onAccessLost={accessLost}
+        />
+      )}
+    </>
   );
 }

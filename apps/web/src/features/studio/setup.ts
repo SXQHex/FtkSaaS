@@ -111,6 +111,7 @@ export async function readStudioSetup(
         timezone: selected.timezone,
         address: settings.values.address ?? null,
         addressWritable: catalog.fields.some((field) => field.key === "address" && field.writable),
+        workCalendar: catalog.fields.some((field) => field.key === "work_calendar"),
         today,
         week: interval,
       };

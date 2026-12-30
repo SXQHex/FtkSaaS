@@ -381,8 +381,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "cfd0f7ba3c0cc0965d78b2db23c069ed801beeeded8ceedbe29b4e93e48176ab",
-        "reason": "main ile birleştirildi: P05 iş araması, fatura günü ve seri iptali değişiklikleri birlikte incelendi."
+        "fingerprint": "b46037d0063f5b1baf870637a211f41336f77534dee8898c53271ae9d1ded1d8",
+        "reason": "PR 753 test tarihi düzeltmesi incelendi: api-acceptance ve starter-attendance-protection satış bitişini sabit 2027-01-01 yerine bugünden hesaplar; api-suites.json yalnız iki kaynak özetini günceller. Assertion, API sözleşmesi ve WF00 davranışı değişmedi."
       }
     },
     {
@@ -653,8 +653,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "48691b19a02d7f4ce772bf4be2898e0df8a5fac0ece97eb8f17bbe2db34284fb",
-        "reason": "Takvime isteğe bağlı seri türü, seans iptaline seri kapsamı eklendi; kural WF03 içindedir, bu akışın sırası ve kuralları değişmedi."
+        "fingerprint": "962519ce21c871a1add523184a04a6e4669ad165a828b1998df55496c37f2adb",
+        "reason": "PR 753 test tarihi düzeltmesi incelendi: satış bitişi sabit 2027-01-01 yerine bugünden hesaplanır. Assertion, API sözleşmesi ve akış davranışı değişmedi."
       }
     },
     {
@@ -802,8 +802,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "90edf3526b03ed28ac574777f0c611567691509dab365a6d02f3b04149a8bef3",
-        "reason": "Takvim satırı include_series ile seri türünü taşır (XREQ-118); seans iptali this_and_future kapsamını tek önizleme ve onayla uygular (XREQ-119)."
+        "fingerprint": "680764d1bc7663c781858848a6fa6328d007a65d4fb0033527c676807b1c29a7",
+        "reason": "PR 753 test tarihi düzeltmesi incelendi: satış bitişi sabit 2027-01-01 yerine bugünden hesaplanır. Assertion, API sözleşmesi ve akış davranışı değişmedi."
       }
     },
     {
@@ -964,8 +964,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "191971060a4e70acb3d318975e96e0dc33d7b588eb952f105b13d97649ed36c7",
-        "reason": "Bağlı Stüdyo kabul testine yalnız ileri tarihli platform faturası reddi eklendi; akış davranışı ve anlatımı değişmedi."
+        "fingerprint": "54894037ebc45ac9f213ace49bec2940105fd2ccc1472c0a930f7fe52bcc4888",
+        "reason": "PR 753 test tarihi düzeltmesi incelendi: satış bitişi sabit 2027-01-01 yerine bugünden hesaplanır. Assertion, API sözleşmesi ve akış davranışı değişmedi."
       }
     },
     {
@@ -1122,8 +1122,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "44cc4025ddec652ccc4df66cff4124d4e7129d719d48fbf29dd60db029a15a47",
-        "reason": "Takvime isteğe bağlı seri türü, seans iptaline seri kapsamı eklendi; kural WF03 içindedir, bu akışın sırası ve kuralları değişmedi."
+        "fingerprint": "c8aeedbff8628b007245ec91ad509bff6c2393b14ae501c25c31152bec0e6344",
+        "reason": "PR 753 test tarihi düzeltmesi incelendi: satış bitişi sabit 2027-01-01 yerine bugünden hesaplanır. Assertion, API sözleşmesi ve akış davranışı değişmedi."
       }
     },
     {
@@ -1268,8 +1268,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "1ceeea823bec8a4b9558fcaffc6e2c1c0be379ec19da6ab23f70404c1929ce34",
-        "reason": "Takvime isteğe bağlı seri türü, seans iptaline seri kapsamı eklendi; kural WF03 içindedir, bu akışın sırası ve kuralları değişmedi."
+        "fingerprint": "095ffac6a49e97d4f7345599250644d2900e196cf105071fb32f5a11663424f0",
+        "reason": "PR 753 test tarihi düzeltmesi incelendi: satış bitişi sabit 2027-01-01 yerine bugünden hesaplanır. Assertion, API sözleşmesi ve akış davranışı değişmedi."
       }
     },
     {
@@ -1357,8 +1357,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "19509a9f963a2d95c1df5ed077e51539a4c31a5130c38534c2517eda83ee8be8",
-        "reason": "event_save_v1 artık salon kapanışını da denetler; bu akışın kuralları ve sırası değişmedi."
+        "fingerprint": "b2826fecb4d71f727489439638936f87d31fe196585148e504968071e1d372d6",
+        "reason": "PR 753 test tarihi düzeltmesi incelendi: satış bitişi sabit 2027-01-01 yerine bugünden hesaplanır. Assertion, API sözleşmesi ve akış davranışı değişmedi."
       }
     },
     {
@@ -1455,8 +1455,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "688b5a82f4f2b3121204bfe82fecf046c6dfd814f42853e9dc1aed689d1e85f2",
-        "reason": "Bağlı Stüdyo kabul testine yalnız ileri tarihli platform faturası reddi eklendi; akış davranışı ve anlatımı değişmedi."
+        "fingerprint": "2a56342603ceb6e3361976106654d0498718892ca3bacc1697015d88851f8bc2",
+        "reason": "PR 753 test tarihi düzeltmesi incelendi: satış bitişi sabit 2027-01-01 yerine bugünden hesaplanır. Assertion, API sözleşmesi ve akış davranışı değişmedi."
       }
     },
     {
@@ -2213,8 +2213,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "e51b274f37fde9c12e0221950b88b6857c8eef94a3f137864506a05b553ad125",
-        "reason": "Kapatılmış salona etkinlik kaydı RESOURCE_CONFLICT ile reddedilir; aynı salon ve saatteki mevcut etkinlik düzenlenebilir."
+        "fingerprint": "bbcd663fa0cbaf34e745d1fab70e1162f6601439a8e48201b325d391b37d3b24",
+        "reason": "PR 753 test tarihi düzeltmesi incelendi: satış bitişi sabit 2027-01-01 yerine bugünden hesaplanır. Assertion, API sözleşmesi ve akış davranışı değişmedi."
       }
     },
     {
@@ -2510,8 +2510,8 @@
         "platform_plan_sale_set_v1"
       ],
       "review": {
-        "fingerprint": "230e62c45d73903dd2ce55de551f0196d4271f3ee5ce7120ebf44d7076a97249",
-        "reason": "Yeni fatura günü fonksiyonlarına ödeme yolunun kullandığı servis yetkisi eklendi; rehber metniyle karşılaştırıldı."
+        "fingerprint": "68ece1d8776aa90808975716e56eba3092d0204aec4b0d5c66b5f0aad9b26b04",
+        "reason": "PR 753 test tarihi düzeltmesi incelendi: satış bitişi sabit 2027-01-01 yerine bugünden hesaplanır. Assertion, API sözleşmesi ve akış davranışı değişmedi."
       }
     },
     {
