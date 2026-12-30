@@ -184,5 +184,15 @@ for (const decision of ["approve", "reject"] as const) {
       }),
     ).toBeVisible();
     expect(state.closures[0]?.interval).toEqual(interval);
+    if (decision === "approve") {
+      const cancel = { name: common.studio.leave.cancel, exact: true };
+      await activate(grid.getByRole("row").nth(1).getByRole("button"));
+      await activate(page.getByRole("dialog").getByRole("button", cancel));
+      await expect(dialog).toContainText(common.studio.leave.cancelDescription);
+      await dialog.getByLabel("İşlem gerekçesi", { exact: false }).fill("İzin geri alındı");
+      await activate(dialog.getByRole("button", cancel));
+      await expectCompletion(page, common.studio.completed.leaveCancelled, dialog);
+      expect(state.closures[0]?.state).toBe("cancelled");
+    }
   });
 }

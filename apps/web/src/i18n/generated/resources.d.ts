@@ -8086,6 +8086,7 @@ export default interface Resources {
         "invitationQueued": "Davet gönderim sırasına alındı",
         "leave": "İzin eklendi",
         "leaveApproved": "İzin onaylandı",
+        "leaveCancelled": "İzin kaldırıldı",
         "leaveRejected": "İzin reddedildi",
         "roomCreated": "Salon eklendi",
         "roomUpdated": "Salon güncellendi",
@@ -8203,6 +8204,8 @@ export default interface Resources {
       "keepSessionsDescription": "Seansları tek tek yönet.",
       "leave": {
         "add": "İzin ekle",
+        "cancel": "İzni iptal et",
+        "cancelDescription": "Yalnız seçili izin kaydı iptal edilecek. Diğer izinler ve mevcut seanslar değişmez. Eski kayıt ve işlem geçmişi korunur.",
         "count": "{{count}} güncel izin, {{past}} geçmiş" | "{{count}} güncel izin, {{past}} geçmiş",
         "details": "İzin ayrıntısı",
         "save": "İzni kaydet",

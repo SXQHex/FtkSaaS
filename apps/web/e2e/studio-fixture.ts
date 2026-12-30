@@ -1,5 +1,5 @@
 import { activate } from "./device-input.js";
-import type { CalendarItem, ResourceRef } from "@ftksaas/api-contracts";
+import type { CalendarItem, ResourceRef, RoomDeactivationEffects } from "@ftksaas/api-contracts";
 import { expect, type Page, type Route } from "@playwright/test";
 import type {
   OrganizationView,
@@ -259,6 +259,8 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
     effects: [] as string[],
     nextWrite: "normal" as "normal" | "unknown" | "conflict",
     failedReads: new Set<string>(),
+    /** Planned work each room reports; unread unless a test sets it. */
+    roomEffects: undefined as RoomDeactivationEffects | undefined,
     reads: [] as string[],
     classReads: [] as { operation: string; key: Record<string, unknown> }[],
   };
@@ -550,6 +552,7 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
                     name: room.name,
                     capacity: room.capacity,
                     state: room.active ? "active" : "inactive",
+                    ...(state.roomEffects ? { deactivation_effects: state.roomEffects } : {}),
                   },
                 }),
               ),

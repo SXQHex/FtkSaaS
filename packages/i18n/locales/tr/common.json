@@ -1026,6 +1026,7 @@
       "closure": "Tatil eklendi",
       "closureCancelled": "Tatil kaldırıldı",
       "leaveApproved": "İzin onaylandı",
+      "leaveCancelled": "İzin kaldırıldı",
       "leaveRejected": "İzin reddedildi",
       "ruleRetired": "Uygunluk kuralı kapatıldı",
       "availability": "Uygunluk kaydedildi",
@@ -1049,6 +1050,8 @@
       "add": "İzin ekle",
       "save": "İzni kaydet",
       "details": "İzin ayrıntısı",
+      "cancel": "İzni iptal et",
+      "cancelDescription": "Yalnız seçili izin kaydı iptal edilecek. Diğer izinler ve mevcut seanslar değişmez. Eski kayıt ve işlem geçmişi korunur.",
       "count_one": "{{count}} güncel izin, {{past}} geçmiş",
       "count_other": "{{count}} güncel izin, {{past}} geçmiş"
     },

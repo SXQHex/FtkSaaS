@@ -54,6 +54,7 @@ export function ResourceLifecycleController({
   const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
   const decision = selection.kind === "closure" ? selection.decision : undefined;
+  const leave = selection.kind === "closure" && selection.resource.kind === "person";
   const router = useRouter();
   const queries = useQueryClient();
   const [base, setBase] = useState<ResourceLifecycleBase>();
@@ -202,7 +203,9 @@ export function ResourceLifecycleController({
           if (decision === "reject") return $.studio.completed.leaveRejected;
           return selection.kind === "rule"
             ? $.studio.completed.ruleRetired
-            : $.studio.completed.closureCancelled;
+            : leave
+              ? $.studio.completed.leaveCancelled
+              : $.studio.completed.closureCancelled;
         })
       : undefined,
     onClose,
@@ -260,6 +263,7 @@ export function ResourceLifecycleController({
   return (
     <ResourceLifecycleDialog
       kind={selection.kind}
+      leave={leave}
       decision={decision}
       facts={facts}
       reason={reason}
