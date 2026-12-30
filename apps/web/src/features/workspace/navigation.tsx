@@ -1,4 +1,4 @@
-import type common from "../../locales/tr/common.json";
+import type common from "../../i18n/common.ts";
 import type { ReactNode } from "react";
 import type { Permission } from "@ftksaas/api-contracts";
 import type { workspaceRoles } from "./workspace";

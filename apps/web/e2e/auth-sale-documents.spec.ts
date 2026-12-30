@@ -4,7 +4,7 @@ import { test, expect } from "./test.js";
 import { mockMemberLifecycle, lifecycleIds as R } from "./member-lifecycle-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
 import type { RequestSalePreview, RequestSaleApply, SalePreview } from "@ftksaas/api-contracts";
-import common from "../src/locales/tr/common.json" with { type: "json" };
+import common from "../src/i18n/common.ts";
 const id = (n: number) => `019ab7b0-0000-7000-8000-${String(n).padStart(12, "0")}`;
 async function setup(page: import("@playwright/test").Page) {
   const f = await mockMemberLifecycle(page, { studentActive: true });

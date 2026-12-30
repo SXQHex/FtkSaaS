@@ -8,7 +8,7 @@ import {
   studioIds as I,
 } from "./studio-fixture.js";
 import { clickWorkspaceLink, openWorkspaceNavigation, origin } from "./auth-fixture.js";
-import common from "../src/locales/tr/common.json" with { type: "json" };
+import common from "../src/i18n/common.ts";
 
 test("staff person.manage permits creation only while the native grant is active, including an already open form", async ({
   page,

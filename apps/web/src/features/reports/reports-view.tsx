@@ -206,7 +206,7 @@ export function ReportsView({
 }) {
   const { t } = useTranslation();
   const column = (
-    key: keyof (typeof import("../../locales/tr/common.json"))["reports"]["columns"],
+    key: keyof (typeof import("../../i18n/common.ts").default)["reports"]["columns"],
   ) => t(($) => $.reports.columns[key]);
   return (
     <div className="flex min-w-0 flex-col gap-4 text-sm leading-normal [&_[data-slot=card]]:rounded-[0.75rem] [&_[data-slot=card-description]]:leading-normal [&_h2]:text-base [&_h2]:leading-[1.4] [&_h2]:tracking-[-0.01em]">

@@ -10,7 +10,7 @@ import {
 } from "./auth-fixture.js";
 import { selfScope, studioIds as I } from "./studio-fixture.js";
 import { assertLayoutFit, readLayoutFit } from "./layout.js";
-import common from "../src/locales/tr/common.json" with { type: "json" };
+import common from "../src/i18n/common.ts";
 
 const B = {
   org: "019a7b00-0000-7000-8000-000000000901",

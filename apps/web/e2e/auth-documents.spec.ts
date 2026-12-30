@@ -3,7 +3,7 @@ import { test, expect } from "./test.js";
 import type { Locator, Page } from "@playwright/test";
 import { mockStudio, openStudio, studioIds as I } from "./studio-fixture.js";
 import { origin } from "./auth-fixture.js";
-import common from "../src/locales/tr/common.json" with { type: "json" };
+import common from "../src/i18n/common.ts";
 import type { ContentTemplateView, DigitalDocumentContent } from "@ftksaas/api-contracts";
 const fileId = "019ab7b0-0000-7000-8000-000000000090",
   documentId = "019ab7b0-0000-7000-8000-000000000091",

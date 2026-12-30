@@ -1,4 +1,4 @@
-import common from "../src/locales/tr/common.json" with { type: "json" };
+import common from "../src/i18n/common.ts";
 import { scanAccessibility } from "./accessibility.js";
 import { clickWorkspaceLink, openWorkspaceNavigation, origin } from "./auth-fixture.js";
 import { activate } from "./device-input.js";

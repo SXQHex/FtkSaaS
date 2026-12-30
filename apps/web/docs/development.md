@@ -1,6 +1,6 @@
 # Web geliştirme
 
-`apps/web` ürün Vite SPA'sıdır. Dosya tabanlı TanStack Router, TanStack Query, native Supabase Auth ve Edge istemcisi kullanır. Türkçe çeviri kaynağı [ortak i18n paketinde](../../../packages/i18n/locales/tr/common.json), selector tipleri `src/i18n` altındadır. Eski locale dosyası yolundan erişim aynı kaynağa yönlenir. Yeni çeviri için `pnpm --filter @ftksaas/web i18n:extract` ve `pnpm --filter @ftksaas/web i18n:types`; `i18n:check` anahtar kapsamını ve placeholder tutarlılığını doğrular. `audit-export` yalnız backend yayıncısına aittir. Türkçe dışındaki diller etkinleştirilmemiştir.
+`apps/web` ürün Vite SPA'sıdır. Dosya tabanlı TanStack Router, TanStack Query, native Supabase Auth ve Edge istemcisi kullanır. Frontend’e özgü Türkçe çeviriler [yerel katalogda](../src/locales/tr/common.json), backend raporuyla paylaşılan etiketler [ortak i18n paketinde](../../../packages/i18n/locales/tr/common.json) tutulur. `src/i18n/common.ts` iki kaynağı mevcut `common` namespace’inde birleştirir; çakışan anahtarlar reddedilir. Yeni çeviri için `pnpm --filter @ftksaas/web i18n:extract` ve `pnpm --filter @ftksaas/web i18n:types`; `i18n:check` anahtar kapsamını ve placeholder tutarlılığını doğrular. i18next CLI geçici birleşik katalogla çalışır, extraction yalnız yerel kataloğu günceller. Ortak etiketi değiştirmek her iki tüketiciyi etkiler; frontend kataloğundaki değişiklik backend DB testlerini seçmez. `audit-export` yalnız backend yayıncısına aittir. Türkçe dışındaki diller etkinleştirilmemiştir.
 
 ## Hedef çizimler
 

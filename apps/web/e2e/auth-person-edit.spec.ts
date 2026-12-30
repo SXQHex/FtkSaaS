@@ -4,7 +4,7 @@ import type { RequestPersonUpdate } from "@ftksaas/api-contracts";
 import { test, expect } from "./test.js";
 import { mockMemberLifecycle } from "./member-lifecycle-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
-import common from "../src/locales/tr/common.json" with { type: "json" };
+import common from "../src/i18n/common.ts";
 const text = common.personEdit;
 async function setup(
   page: import("@playwright/test").Page,

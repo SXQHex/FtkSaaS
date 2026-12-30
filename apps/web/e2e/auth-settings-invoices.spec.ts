@@ -4,7 +4,7 @@ import { test, expect } from "./test.js";
 import { mockSettingsCompletion } from "./settings-native-fixture.js";
 import { at, uid } from "./pro-completion-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
-import common from "../src/locales/tr/common.json" with { type: "json" };
+import common from "../src/i18n/common.ts";
 
 test("owner updates and clears the tax profile and downloads unchanged original invoices", async ({
   page,
