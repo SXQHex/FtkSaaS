@@ -119,6 +119,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-120 | Frontend · Ders Programı | Backend | [Sabit gruba her hafta için üye ekleme](#xreq-120) · [WF03](workflows.md#wf03) · [WF06](workflows.md#wf06) · `reservation_create_v1` | Yönetici üyeyi bir kez ekler ve üyeye haftalık serinin sonraki seanslarında da yer ayrılır | Backend adayı hazır · frontend kabulü açık | [İhtiyaç ve kabul](#xreq-120) · [Backend değerlendirmesi](#backend-xreq-120) |
 | XREQ-121 | Frontend · Stüdyo | Backend | [Tek teklife ait anlaşmayı listede ayırt etme](#xreq-121) · [WF14](workflows.md#wf14) · `instructor_agreements_list_v1` | Yönetici, yeni sürümü yayımlanabilen anlaşmayı yalnız bir teklifin seansları için oluşan ücret kaydından ayırt eder | Backend adayı hazır · frontend [PR 769](https://github.com/SXQHex/FtkSaaS/pull/769) ile main'de | [İhtiyaç ve kabul](#xreq-121) · [Backend değerlendirmesi](#backend-xreq-121) |
 | XREQ-122 | Backend · Hesap tercihleri | Frontend | [Yalnız etkin arayüz dillerini seçebilme](#xreq-122) · [Ayarlar](settings.md) · `settings_get_v1`, `settings_update_v1` | Hesabım’da yalnız Otomatik ve Türkçe seçilebilir. Etkin olmayan diller kaydedilemez, mevcut tercihler kendiliğinden değişmez. | Açık | [Kapsam ve kabul](#xreq-122) |
+| XREQ-123 | Frontend · Belgeler | Backend | [Belge yöneticisinin yayındaki dosyayı açması](#xreq-123) · [WF11](workflows.md#wf11) · `document_directory_get_v1`, `document_requirements_get_v1` | Belgeyi yöneten kişi güncel ve eski sürümün dosyasını, bir üyenin işlemine bağlı olmadan okur | Açık | [İhtiyaç ve kabul](#xreq-123) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -2381,3 +2382,21 @@ Talep kabul edildi. `instructor_agreements_list_v1` satırındaki `session_only`
 - Hesabım’da yalnız Otomatik ve Türkçe seçilebilir. Etkin olmayan bir dil için `settings_update_v1` isteği gönderilmez. Türkçe ve Otomatik seçimleri kaydedilip yeniden okunduğunda korunur.
 - Tarayıcı dili İngilizce ve tercih otomatikken arayüz Türkçe kalır. Önceden kaydedilmiş `en` veya desteklenmeyen başka bir kod okunursa arayüz Türkçe açılır. Kayıtlı tercih kullanıcı değiştirmedikçe korunur. Sayfa açılışı ve başka bir ayarın kaydı dil tercihini değiştirmez.
 - Seçenekler ve kayıt kontrolü aynı etkin dil listesini kullanır. Mevcut İngilizce seçimini başarılı sayan testin yerine bu davranışlar ve yeni bir dil etkinleştiğinde seçilebilir olması doğrulanır.
+
+<a id="xreq-123"></a>
+
+## XREQ-123
+
+**Kullanıcı bulgusu, 31 Aralık 2026.** Belgeler sayfasında belgenin kendisi görülemiyor.
+
+**İhtiyaç.** Dijital belgenin güncel ve eski metinleri `content_catalog_get_v1` ile okunur ve ekranda gösterilir. PDF veya düz metin olarak yüklenen belgede aynı bilgi yoktur. Dosyanın içeriğini yalnız `document_requirements_get_v1` verir ve bir kişinin satış, rezervasyon veya katılım bağlamını ister. `document_directory_get_v1` içerik döndürmez. Yönetici, üyelerin kabul ettiği dosyayı kendi yetkisiyle açamaz ve başka bir üyenin işlemini bunun için kullanmak doğru değildir.
+
+**Beklenen davranış.** `document.manage` yetkisi olan kişi, sürüm geçmişindeki bir sürümü seçince o sürümün dosyasını okur. Alanın adını, yöntemi ve boyut sınırını backend belirler.
+
+**Kabul.**
+
+- Güncel ve eski sürümün dosyası, sürüm kimliğiyle okunur. Türü ve yayınlanan dosyayla aynılığı doğrulanır.
+- Okuma kabul kaydı oluşturmaz, belge gereksinimini ve sayıları değiştirmez.
+- Başka organizasyonun, başka merkezin veya yetki dışındaki belgenin dosyası verilmez. Herkese açık bağlantı oluşmaz.
+- Merkez yöneticisinin yalnız gereksinim olarak gördüğü organizasyon belgesini okuyup okuyamayacağı açıkça belirlenir.
+- Yayınlanmaya hazır taslağın dosyasını yükleyen kişi yayından önce açabilir.

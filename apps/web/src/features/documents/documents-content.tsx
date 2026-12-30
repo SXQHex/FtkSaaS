@@ -104,6 +104,8 @@ export function DocumentsContent({
     target?: DocumentSource;
     contents?: ContentTemplateView[];
     text?: string;
+    /** Yayındaki belge önce okunur; yeni sürüm formu ayrı düğmeyle açılır. */
+    view?: boolean;
   }>();
   const [entry, setEntry] = useState<CatalogEntry>();
   const [locked, setLocked] = useState(false);
@@ -383,9 +385,29 @@ export function DocumentsContent({
       row.kind === "document" && isWritable(row)
         ? await queries.fetchQuery(contentOptions(row)).catch(() => undefined)
         : undefined;
-    setEditor({ target: row, contents: known });
+    setEditor({ target: row, contents: known, view: row.kind === "document" });
   }
   const digital = target && editor.contents && catalogSource(target, editor.contents)?.content;
+  const digitalDocument = digital && "name" in digital ? digital : undefined;
+  // Katalog belgenin eski sürümlerinin metnini de verir; güncel metin panelin başındadır.
+  const olderTexts = new Map(
+    editor?.view
+      ? editor.contents
+          ?.filter(
+            (row) => row.id === row.source_version && row.id !== target?.latest_version?.version_id,
+          )
+          .map((row) => [row.id, row.content.text] as const)
+      : undefined,
+  );
+  const historyList = target?.kind === "document" && timezone && (
+    <DocumentHistory
+      rows={history.data ?? null}
+      error={history.isError}
+      timezone={timezone}
+      texts={olderTexts}
+      onRetry={() => void history.refetch()}
+    />
+  );
 
   return (
     <>
@@ -459,34 +481,35 @@ export function DocumentsContent({
           )
         }
       />
-      {target && !editing && active && !denied && timezone && (
+      {target && (!editing || editor.view) && active && !denied && timezone && (
         <DocumentDirectorySheet
           document={target}
           timezone={timezone}
+          content={
+            editing
+              ? {
+                  text: editor.contents && (digitalDocument?.text ?? null),
+                  history: historyList,
+                  onRetry: () => void openDocument(target.key),
+                  onNewVersion: () => setEditor({ ...editor, view: false }),
+                }
+              : undefined
+          }
           onClose={() => setEditor(undefined)}
         />
       )}
-      {editing && active && !denied && timezone && (
+      {editing && !editor.view && active && !denied && timezone && (
         <DocumentEditor
           key={target?.key ?? "new"}
           scope={scope}
           target={target}
-          digital={digital && "name" in digital ? digital : undefined}
+          digital={digitalDocument}
           initialText={editor.text}
           formatKnown={!!editor.contents}
           scopeChoice={multiCenter}
           totalMembers={summary?.total_members}
           versionLabels={history.data?.map((row) => row.version_label)}
-          history={
-            target?.kind === "document" && (
-              <DocumentHistory
-                rows={history.data ?? null}
-                error={history.isError}
-                timezone={timezone}
-                onRetry={() => void history.refetch()}
-              />
-            )
-          }
+          history={historyList}
           onLockChange={lock}
           onAccessLost={accessLost}
           onRefresh={refresh}

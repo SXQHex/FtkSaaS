@@ -231,7 +231,8 @@ export async function mockDocumentsTarget(page: Page, options: { digital?: boole
     if (op === "content_catalog_get_v1") {
       const document = documents.find(({ id }) => r.code === `document.${id}`);
       const text = document && texts.get(document.id);
-      const latest = document && versionRows(document).at(-1)!;
+      const versions = document ? versionRows(document) : [];
+      const latest = versions.at(-1);
       const content: DigitalDocumentContent | undefined =
         document && text
           ? {
@@ -242,28 +243,30 @@ export async function mockDocumentsTarget(page: Page, options: { digital?: boole
               template_version: "1",
             }
           : undefined;
+      const code = r.code;
       const rows: ContentTemplateView[] =
-        content && latest && r.code
-          ? [
-              {
-                id: latest.version_id,
-                org_id: I.org,
-                center_id: I.center,
-                scope_key: `center:${I.org}:${I.center}`,
-                code: r.code,
-                channel: "document",
-                language: "tr",
-                version: 1,
-                revision: 1,
-                source_version: latest.version_id,
-                state: "published",
-                retired: false,
-                invalidated: false,
-                created_at: latest.published_at,
-                published_at: latest.published_at,
-                content,
-              },
-            ]
+        content && code
+          ? versions.map((version) => ({
+              id: version.version_id,
+              org_id: I.org,
+              center_id: I.center,
+              scope_key: `center:${I.org}:${I.center}`,
+              code,
+              channel: "document" as const,
+              language: "tr",
+              version: 1,
+              revision: 1,
+              source_version: version.version_id,
+              state: "published" as const,
+              retired: false,
+              invalidated: false,
+              created_at: version.published_at,
+              published_at: version.published_at,
+              content:
+                version === latest
+                  ? content
+                  : { ...content, text: `Sentetik eski metin ${version.version_label}` },
+            }))
           : [];
       await send({ items: rows, as_of: documentsNow });
     }

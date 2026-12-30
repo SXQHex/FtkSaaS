@@ -421,6 +421,7 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 
 **Ek kabul koşulları** · [Hedef](../design-reference/index.html#belgeler)
 
+- [ ] **Dosya belgesini açma.** Satıra basınca belge görünümü açılır. Dijital belgenin güncel ve eski metinleri okunur, dosya belgesinde içeriğin görüntülenemediği yazılır. [XREQ-123](../../../docs/requests.md#xreq-123) gelince güncel ve eski sürümün dosyasını bu görünümde aç. [Belge testi](../e2e/auth-belgeler.spec.ts)
 - [ ] **Belge dizini.** [XREQ-101](../../../docs/requests.md#xreq-101) kapsamında belge başına ayrı istekleri kaldır. Kabul durumu belge sayısından bağımsız istek sayısıyla açılmalı, sayfalar arasında kişi ve belge çifti tekrarlanmamalı. Katalog sayfasını tek okumayla getir. WF00 dışında kalan dizin ve katalog çağrılarını `page_reads_get_v1` içine koyma. Sürüm, biçim ve taslak seçimlerini kaynaktan doğrula. Yayın önizlemesindeki üye sayısı yayın sonrası `pending_members` ile eşleşmeli. [WF11](../../../docs/workflows.md#wf11) · [Dizin testi](../e2e/auth-documents-directory.spec.ts) · [Yayın testi](../e2e/auth-belgeler.spec.ts)
 
 </details>

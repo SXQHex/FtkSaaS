@@ -93,6 +93,7 @@ test("yayındaki belgenin yeni sürümü yayınlanınca çekmece kapanır, bildi
   await expect(row(page, "Gizlilik bildirimi")).toContainText(/v2.*1 Eki.*10 \/ 10/);
   await activate(row(page, "Gizlilik bildirimi"));
   const sheet = page.getByRole("dialog");
+  await activate(sheet.getByRole("button", { name: "Yeni sürüm hazırla", exact: true }));
   const revised = `${digitalDocument.text} Sentetik ek madde.`;
   await sheet.getByLabel("Metin", { exact: true }).fill(revised);
   await activate(sheet.getByRole("button", { name: "Etkiyi göster", exact: true }));
@@ -120,6 +121,7 @@ test("yayındaki belgenin yeni sürümü yayınlanınca çekmece kapanır, bildi
   await expect(row(page, "Gizlilik bildirimi")).toContainText(/v3.*4 Kas.*0 \/ 10.*Yayında/);
   await expect(notice).toHaveCount(0);
   await activate(row(page, "Gizlilik bildirimi"));
+  await activate(sheet.getByRole("button", { name: "Yeni sürüm hazırla", exact: true }));
   await expect(sheet.getByLabel("Metin", { exact: true })).toHaveValue(revised);
   await activate(sheet.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(sheet).toHaveCount(0);
@@ -130,6 +132,31 @@ test("yayındaki belgenin yeni sürümü yayınlanınca çekmece kapanır, bildi
     version_label: "v3",
     digital_content: { text: revised },
   });
+});
+
+test("yayındaki belge önce okunur, dosyanın görüntülenemediği ve okuma hatası ayrı yazılır", async ({
+  page,
+}) => {
+  await mockDocumentsTarget(page, { digital: true });
+  const sheet = page.getByRole("dialog");
+  const content = sheet.getByRole("region", { name: "Belge içeriği", exact: true });
+  await activate(row(page, "Gizlilik bildirimi"));
+  await expect(content).toContainText(digitalDocument.text!);
+  await expect(sheet.getByRole("textbox")).toHaveCount(0);
+  await expect(sheet.getByRole("list", { name: "Sürüm geçmişi" })).toContainText(/v2.*v1/);
+  // Eski sürümün metni kendi satırında açılır, güncel metin yinelenmez.
+  const older = sheet.getByRole("button", { name: "Bu sürümün metni", exact: true });
+  await expect(older).toHaveCount(1);
+  await activate(older);
+  await expect(sheet.getByText("Sentetik eski metin v1", { exact: true })).toBeVisible();
+  await closeWithDevice(sheet.getByRole("button", { name: "Kapat", exact: true }).last());
+  await expect(sheet).toHaveCount(0);
+
+  await activate(row(page, "Kayıt ve katılım şartları"));
+  await expect(content).toContainText("Dosyanın içeriği burada henüz görüntülenemiyor.");
+  await expect(sheet).toContainText(/Satış.*Rezervasyon/);
+  await closeWithDevice(sheet.getByRole("button", { name: "Kapat", exact: true }).last());
+  await expect(sheet).toHaveCount(0);
 });
 
 async function openList(page: Page) {
@@ -188,6 +215,9 @@ lockShots("belgeler-surum-cekmecesi", {
   open: async (page) => {
     await openList(page);
     await activate(row(page, "Kayıt ve katılım şartları"));
+    await activate(
+      page.getByRole("dialog").getByRole("button", { name: "Yeni sürüm hazırla", exact: true }),
+    );
     await expect(
       page.getByRole("dialog").getByRole("list", { name: "Sürüm geçmişi" }),
     ).toContainText(/v3.*v2.*v1/);

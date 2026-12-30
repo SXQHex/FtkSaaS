@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Badge } from "@ftksaas/ui/components/badge";
 import { Button } from "@ftksaas/ui/components/button";
 import {
   Sheet,
@@ -7,20 +9,30 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@ftksaas/ui/components/sheet";
-import type { DocumentSource } from "./document-directory";
+import { currentVersion, type DocumentSource } from "./document-directory";
 import { DocumentHistory } from "./document-history";
 
-/** Bu kullanıcının sürüm yayınlayamadığı belge ve devam edilemeyen yükleme. */
+/** Yayındaki belgenin okunması; sürüm yayınlanamayan belge ve devam edilemeyen yükleme. */
 export function DocumentDirectorySheet({
   document,
   timezone,
+  content,
   onClose,
 }: {
   document: DocumentSource;
   timezone: string;
+  /** Yalnız bu kullanıcının sürüm yayınlayabildiği belgede verilir. */
+  content?: {
+    /** `undefined`: içerik okunamadı, `null`: belge dosyadır. */
+    text: string | null | undefined;
+    history: ReactNode;
+    onRetry: () => void;
+    onNewVersion: () => void;
+  };
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const gates = [...new Set(document.latest_version?.requirements?.map((item) => item.gate))];
   const reason =
     document.kind === "document"
       ? document.read_only
@@ -44,11 +56,58 @@ export function DocumentDirectorySheet({
           {document.name}
         </SheetTitle>
         <SheetDescription className="leading-normal">
-          {t(($) => $.documents.readOnlyDescriptions[reason])}
+          {content
+            ? t(($) => $.documents.viewDescription, {
+                version: currentVersion(document)?.toString() ?? "",
+              })
+            : t(($) => $.documents.readOnlyDescriptions[reason])}
         </SheetDescription>
       </SheetHeader>
       <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-5 py-4 leading-normal">
-        {document.latest_version && (
+        {content && (
+          <>
+            <section aria-label={t(($) => $.documents.content)}>
+              <h3 className="text-[0.8125rem] font-medium">{t(($) => $.documents.content)}</h3>
+              {content.text ? (
+                <p className="mt-2 rounded-[0.625rem] border px-3 py-2.5 wrap-anywhere whitespace-pre-wrap">
+                  {content.text}
+                </p>
+              ) : content.text === null ? (
+                <p className="mt-2 text-muted-foreground">
+                  {t(($) => $.documents.fileUnavailable)}
+                </p>
+              ) : (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <p role="alert">{t(($) => $.documents.contentUnread)}</p>
+                  <Button
+                    variant="outline-subtle"
+                    size="sm"
+                    className="rounded-md"
+                    onPress={content.onRetry}
+                  >
+                    {t(($) => $.finance.retry)}
+                  </Button>
+                </div>
+              )}
+            </section>
+            {gates.length > 0 && (
+              <div>
+                <h3 className="text-[0.8125rem] font-medium">
+                  {t(($) => $.documents.columns.gates)}
+                </h3>
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {gates.map((gate) => (
+                    <Badge key={gate} variant="secondary">
+                      {t(($) => $.documents.gates[gate])}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+            {content.history}
+          </>
+        )}
+        {!content && document.latest_version && (
           <DocumentHistory
             rows={[document.latest_version]}
             partial={document.version_count !== 1}
@@ -61,6 +120,11 @@ export function DocumentDirectorySheet({
         <Button variant="outline-subtle" className="rounded-md px-4" onPress={onClose}>
           {t(($) => $.documents.close)}
         </Button>
+        {content && (
+          <Button className="rounded-md px-4" onPress={content.onNewVersion}>
+            {t(($) => $.documents.contentCatalog.newVersion)}
+          </Button>
+        )}
       </SheetFooter>
     </Sheet>
   );

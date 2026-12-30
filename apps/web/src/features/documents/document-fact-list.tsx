@@ -5,6 +5,7 @@ export interface DocumentFact {
   title: ReactNode;
   value: ReactNode;
   hint?: string;
+  detail?: ReactNode;
 }
 
 /** Çekmecedeki çerçeveli liste: sürüm geçmişinde başlık, yayın etkisinde değer kalın yazılır. */
@@ -45,6 +46,7 @@ export function DocumentFactList({
               {row.hint}
             </span>
           )}
+          {row.detail}
         </li>
       ))}
     </ul>
