@@ -169,6 +169,41 @@ test("Leaves and studio closures are listed and added on their own pages", async
   await expect(closures.getByRole("row")).toHaveCount(2);
 });
 
+test("Leave and agreements lists share one instructor filter", async ({ page }) => {
+  const state = await mockStudio(page);
+  const other = "019a7b00-0000-7000-8000-000000000052";
+  state.people.push({
+    ...structuredClone(state.people[0]!),
+    id: other,
+    display_name: "İkinci Eğitmen",
+  });
+  state.roles.push({ ...structuredClone(state.roles[0]!), id: other, personId: other });
+  state.closures.push(
+    ...[studioIds.instructor, other].map((id, index) => ({
+      id: `019a7b00-0000-7000-8000-00000000006${index}`,
+      state: "active" as const,
+      resource: { kind: "person" as const, id },
+      interval: { starts_at: "2030-07-01T00:00:00Z", ends_at: "2030-07-02T00:00:00Z" },
+    })),
+  );
+  await openStudio(page);
+  await activate(page.getByRole("tab", { name: "İzinler", exact: true }));
+  const leaves = page.getByRole("grid", { name: "İzinler", exact: true });
+  await expect(leaves.getByRole("row")).toHaveCount(3);
+  const filter = page.getByRole("combobox", { name: "Eğitmen", exact: true });
+  await filter.selectOption({ label: "İkinci Eğitmen" });
+  await expect(leaves.getByRole("row")).toHaveCount(2);
+  await expect(leaves.getByText("İkinci Eğitmen", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 güncel izin, 0 geçmiş", { exact: true })).toBeVisible();
+  await activate(page.getByRole("tab", { name: "Anlaşmalar", exact: true }));
+  await expect(filter).toHaveValue(other);
+  const agreements = page.getByRole("grid", { name: "Eğitmen anlaşmaları", exact: true });
+  await expect(agreements.getByRole("row")).toHaveCount(2);
+  await expect(agreements.getByText("Anlaşma yok", { exact: true })).toBeVisible();
+  await filter.selectOption({ label: "Tüm eğitmenler" });
+  await expect(agreements.getByRole("row")).toHaveCount(3);
+});
+
 test("An unread center keeps the work days editor and its own retry reachable", async ({
   page,
 }) => {

@@ -415,3 +415,22 @@ test("Studio reads closures and agreements when their tabs open and repeats only
   await openStudioTab(page, "Dersler ve salonlar");
   await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "50");
 });
+
+test("Studio rereads the week for a value the program leaves out", async ({ page }) => {
+  const state = await mockStudio(page);
+  state.programs = [{ classId: studioIds.lesson, active: true }];
+  state.failedReads.add("calendar_get_v1");
+  await openStudio(page);
+  await openStudioTab(page, "Dersler ve salonlar");
+  const capacity = page
+    .getByRole("grid", { name: "Ders türleri", exact: true })
+    .getByRole("row")
+    .nth(1)
+    .getByRole("gridcell")
+    .nth(1);
+  const retry = capacity.getByRole("button", { name: "Yeniden dene", exact: true });
+  await expect(retry).toBeVisible();
+  state.failedReads.delete("calendar_get_v1");
+  await activate(retry);
+  await expect(capacity).toHaveText("Belirtilmemiş");
+});

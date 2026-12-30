@@ -401,7 +401,9 @@ function StudioContent({
   const routes: readonly unknown[] = Object.values(router.routesById);
   const data = {
     ...mapped,
-    closures: mapped.closures.filter((item) => item.leave === (page === "instructors")),
+    closures: mapped.closures.filter(
+      (item) => (item.personId !== null) === (page === "instructors"),
+    ),
     weeklyPending: Boolean(week && schedule.isPending),
     weeklyRead: weekly !== undefined,
     setup: mapped.setup.map((item) => ({

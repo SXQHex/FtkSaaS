@@ -200,7 +200,7 @@ function StudioSheetForm({
     class: lesson ? t(($) => $.studio.editClass) : t(($) => $.studio.addClass),
     room: room ? t(($) => $.studio.editRoom) : t(($) => $.studio.addRoom),
     closure: closure
-      ? closure.leave
+      ? closure.personId !== null
         ? t(($) => $.studio.leave.details)
         : t(($) => $.studio.closureDetails)
       : addClosure,
