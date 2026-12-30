@@ -2444,29 +2444,6 @@ export type PackageScopeKind = ("center_discipline" | "center_all_disciplines" |
 export type CrmApplicationSource = (CrmIntakeSource | CrmLegacyImportSource)
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "CrmIntakeSource".
- */
-export type CrmIntakeSource = {
-channel: ("web_form" | "meta" | "google_ads")
-form_key: string
-source_url: string
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-form_id: string
-external_form_id?: string
-external_page_id?: (string | null)
-external_lead_id?: string
-submitted_at?: (Instant | null)
-is_test?: (boolean | null)
-attribution?: CrmProviderAttribution
-/**
- * @maxItems 20
- */
-public_consents?: []|[PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]
-}
-/**
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "CrmContactIntakeView".
  */
 export type CrmContactIntakeView = (CrmContactIntakeView1 & {
@@ -4213,22 +4190,6 @@ template_key: Text
 }
 }
 })
-/**
- * Server-only normalized provider delivery; native receiver scope is mandatory. No human operation or HTTP acknowledgement.
- *
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "CrmProviderDelivery".
- */
-export type CrmProviderDelivery = {
-provider: ("meta" | "google_ads")
-external_form_id: string
-external_page_id: (string | null)
-external_lead_id: string
-submitted_at: (Instant | null)
-is_test: (boolean | null)
-attribution: CrmProviderAttribution
-intake: CrmIntake
-}
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "Request_content_catalog_get".
@@ -6031,13 +5992,6 @@ CrmIntakeConsentEvidence?: CrmIntakeConsentEvidence
 CrmIntakeView?: CrmIntakeView
 CrmApplicationRouting?: CrmApplicationRouting
 CrmPhoneMatch?: CrmPhoneMatch
-CrmProviderAttribution?: CrmProviderAttribution
-CrmProviderDelivery?: CrmProviderDelivery
-CrmProviderReceipt?: CrmProviderReceipt
-CrmMetaNotification?: CrmMetaNotification
-CrmMetaQueueReceipt?: CrmMetaQueueReceipt
-CrmMetaQueueClaim?: CrmMetaQueueClaim
-CrmMetaQueueStatus?: CrmMetaQueueStatus
 CrmLegacyImportSource?: CrmLegacyImportSource
 CrmApplicationSource?: CrmApplicationSource
 CrmImportRowPreview?: CrmImportRowPreview
@@ -20426,25 +20380,26 @@ source_snapshot?: (CrmApplicationSource | {
 })
 intake?: (CrmIntakeView | CrmContactIntakeView | null)
 routing_history?: CrmApplicationRouting[]
-provider_payload_hash?: (string | null)
-provider_lead_id?: (string | null)
 import_row_id?: (string | null)
 intake_format?: ("phone" | "contact")
 form_rules_snapshot?: (CrmFormRulesSnapshot | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "CrmProviderAttribution".
+ * via the `definition` "CrmIntakeSource".
  */
-export interface CrmProviderAttribution {
-ad_id?: string
-adset_id?: string
-campaign_id?: string
-adgroup_id?: string
-creative_id?: string
-asset_group_id?: string
-gcl_id?: string
-platform?: string
+export interface CrmIntakeSource {
+channel: "web_form"
+form_key: string
+source_url: string
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+form_id: string
+/**
+ * @maxItems 20
+ */
+public_consents?: []|[PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]|[PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence, PublicFormConsentEvidence]
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -33571,70 +33526,6 @@ data: Mutation
  * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 trace_id: string
-}
-/**
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "CrmProviderReceipt".
- */
-export interface CrmProviderReceipt {
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-application_id: string
-replayed: boolean
-}
-/**
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "CrmMetaNotification".
- */
-export interface CrmMetaNotification {
-provider: "meta"
-external_page_id: string
-external_form_id: string
-external_lead_id: string
-notification_sent_at: (string | null)
-lead_created_at: (string | null)
-attribution: {
-ad_id?: string
-adgroup_id?: string
-}
-}
-/**
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "CrmMetaQueueReceipt".
- */
-export interface CrmMetaQueueReceipt {
-accepted: number
-}
-/**
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "CrmMetaQueueClaim".
- */
-export interface CrmMetaQueueClaim {
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-id: string
-/**
- * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
- */
-lease_token: string
-notification: CrmMetaNotification
-}
-/**
- * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
- * via the `definition` "CrmMetaQueueStatus".
- */
-export interface CrmMetaQueueStatus {
-admission_open: boolean
-pending: number
-ready: number
-leased: number
-expired: number
-completed: number
-blocked_snapshot: number
-oldest_pending_seconds: number
-max_attempts: number
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema

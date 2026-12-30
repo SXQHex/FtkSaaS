@@ -405,7 +405,7 @@ Mevcut ortak başvuru API'si üzerinden contact/kayit sunucu adaptörü hazırla
 
 ### Frontend kapsam değerlendirmesi — 7 Kasım 2026
 
-Kullanıcı gerçek Meta/Google form bağlantıları ve dış site adaptörlerinin tamamlanmasını bu sürüm için iptal etti. XREQ-018 contact/kayit site adaptörlerinin canlı handler/config/widget ve gerçek form kabulü bu sürümün frontend/Pro teslim koşulu olmaktan çıkarıldı. Mevcut backend kaynak teslimi veya tarihsel kanıt silinmez; iptal, yapılmış entegrasyon ya da başarılı kabul değildir. Gelecek sürüme otomatik taahhüt verilmez. Manuel aday, ortak CRM kutusu ve uygulamanın kendi public başvuru akışları kapsamda kalır.
+Kullanıcı dış site adaptörlerinin tamamlanmasını bu sürüm için iptal etti. XREQ-018 contact/kayit site adaptörlerinin canlı handler/config/widget ve gerçek form kabulü bu sürümün frontend/Pro teslim koşulu olmaktan çıkarıldı. Mevcut backend kaynak teslimi veya tarihsel kanıt silinmez; iptal, yapılmış entegrasyon ya da başarılı kabul değildir. Gelecek sürüme otomatik taahhüt verilmez. Manuel aday, ortak CRM kutusu ve uygulamanın kendi public başvuru akışları kapsamda kalır.
 
 Frontend plan/kabul sahibi güncellendi. Backend/site sahipleri kendi yaşayan kapsam ve teslim koşullarını bu açık kullanıcı kararına göre uzlaştırmalıdır; frontend karşı alanın belgelerini veya ortak ürün sözleşmesini kendi adına değiştirmedi.
 

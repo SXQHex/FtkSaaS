@@ -378,8 +378,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "ca344eeff4ed8729e569d4823cac7285001fa171adc4cb0a2b949f3b13f852c0",
-        "reason": "Bozuk ve boş JSON gövdesinin 400 VALIDATION_FAILED cevabı kaynak, paket testi ve hata bölümüyle karşılaştırıldı."
+        "fingerprint": "b38fbcc82dbaff7d07342bcde8752457b38928dd5f0ee3b36354489702614b31",
+        "reason": "Başvuru kaynağı sözleşmesinin yalnız web formu alanlarına inmesi ve bozuk JSON gövdesinin 400 cevabı kaynak, paket testleri ve hata bölümüyle karşılaştırıldı; ortak zarf anlatımı değişmedi."
       }
     },
     {
@@ -650,8 +650,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "962519ce21c871a1add523184a04a6e4669ad165a828b1998df55496c37f2adb",
-        "reason": "PR 753 test tarihi düzeltmesi incelendi: satış bitişi sabit 2027-01-01 yerine bugünden hesaplanır. Assertion, API sözleşmesi ve akış davranışı değişmedi."
+        "fingerprint": "0662dd261c7fbae66f033422681c0a01e8c87a3eb513eeadea2d02dd9593b4fd",
+        "reason": "Test kökünden beş alım testinin importu kalktı; kuruluş, merkez, rol ve izin testleri aynı kaldı. Kurulum ve yetki sırası anlatımı değişmedi."
       }
     },
     {
@@ -961,8 +961,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "5f9c6ece1de30c26379f3c84abcf117d07a7ce752275043de686cec6f8ff6797",
-        "reason": "Davet testine on deneme ve düzeltilen anahtar senaryosu eklendi; davet durumları ve anlatımı değişmedi."
+        "fingerprint": "bac46ffb843a5e1c350b5c1bb369d01c9fa4af8e1cbecf0150efa8cee8d1d20c",
+        "reason": "Test kökünden beş alım testinin importu kalktı; kişi, öğrencilik ve davet testleri aynı kaldı. Kişi okuma ve öğrencilik anlatımı değişmedi."
       }
     },
     {
@@ -1473,21 +1473,6 @@
         "apps/backend/tests/crm-application-contract-unit.mjs",
         "apps/backend/tests/crm-ingress-unit.mjs",
         "apps/backend/tests/crm-web-form-unit.mjs",
-        "apps/backend/tests/crm-meta-lead-unit.mjs",
-        "apps/backend/tests/crm-google-lead-unit.mjs",
-        "apps/backend/tests/crm-meta-graph-unit.mjs",
-        "apps/backend/tests/crm-provider-intake-unit.mjs",
-        "apps/backend/tests/crm-provider-intake-acceptance.mjs",
-        "apps/backend/tests/crm-provider-fixture.mjs",
-        "apps/backend/tests/crm-provider-mapping-unit.mjs",
-        "apps/backend/tests/crm-provider-webhook-unit.mjs",
-        "apps/backend/tests/crm-provider-webhook-acceptance.mjs",
-        "apps/backend/tests/crm-meta-queue-unit.mjs",
-        "apps/backend/tests/crm-meta-queue-acceptance.mjs",
-        "apps/backend/tests/crm-meta-queue-authority-acceptance.mjs",
-        "apps/backend/tests/crm-provider-host-unit.mjs",
-        "apps/backend/tests/crm-provider-host-db-unit.mjs",
-        "apps/backend/tests/crm-provider-host-acceptance.mjs",
         "apps/backend/tests/hosted-calendar-runner-unit.mjs",
         "apps/backend/tests/discipline-presentation-acceptance.mjs",
         "apps/backend/tests/s14-public-runner-unit.mjs",
@@ -1517,25 +1502,10 @@
         "apps/backend/supabase/migrations/20261104131917_crm_application_intake.sql",
         "apps/backend/scripts/crm-intake-form-config.mjs",
         "apps/backend/transports/crm-web-form-gateway.mjs",
-        "apps/backend/transports/crm-meta-lead.mjs",
-        "apps/backend/transports/crm-google-lead.mjs",
-        "apps/backend/transports/crm-meta-graph.mjs",
-        "apps/backend/database/crm-provider-intake.sql",
         "apps/backend/supabase/migrations/20261105012400_crm_provider_intake.sql",
-        "apps/backend/scripts/crm-provider-intake.mjs",
-        "apps/backend/scripts/crm-provider-form-config.mjs",
-        "apps/backend/database/crm-provider-route.sql",
         "apps/backend/supabase/migrations/20261105024500_crm_provider_route.sql",
-        "apps/backend/transports/crm-provider-mapping.mjs",
-        "apps/backend/transports/crm-provider-webhook.mjs",
-        "apps/backend/database/crm-meta-queue.sql",
         "apps/backend/supabase/migrations/20261105041500_crm_meta_queue.sql",
-        "apps/backend/scripts/crm-meta-queue.mjs",
-        "apps/backend/database/crm-provider-health.sql",
         "apps/backend/supabase/migrations/20261105055000_crm_provider_health.sql",
-        "apps/backend/transports/crm-provider-host.mjs",
-        "apps/backend/transports/crm-provider-host-db.mjs",
-        "apps/backend/config/crm-provider-host.service",
         "apps/backend/transports/calendar-gateway.mjs",
         "apps/backend/supabase/functions/personal-calendar/handler.ts",
         "apps/backend/supabase/functions/personal-calendar/index.ts",
@@ -1568,7 +1538,8 @@
         "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
         "apps/backend/supabase/migrations/20261205133407_public_calendar_page_profiles.sql",
         "apps/backend/supabase/migrations/20261205144033_closed_public_page_profiles.sql",
-        "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql"
+        "apps/backend/supabase/migrations/20261229010000_scope_closure_policy_and_lock_errors.sql",
+        "apps/backend/supabase/migrations/20261230140000_crm_web_form_channel_only.sql"
       ],
       "operations": [
         "publication_set_v1",
@@ -1582,8 +1553,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "b3ef2bc1e12967f801dd495d3299e1df63a1977a2910ed8e2946f74cfa491b3e",
-        "reason": "Yapılandırılmamış Meta formunun günlüğe yazılıp atlanması ve kayıt yokken 503 kalması kaynak, host testi ve sağlayıcı anlatımıyla karşılaştırıldı."
+        "fingerprint": "614790407562253894fb9fc76b319d3a7da5e6bda3b8989e7512936ef531e191",
+        "reason": "Başvuru formunun tek kanalının web formu olması, kaldırılan tablo ve kolonlar yeni geçiş, form kaydı aracı ve ortak CRM form anlatımıyla karşılaştırıldı."
       }
     },
     {
@@ -1687,8 +1658,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "951fdd3be994fb6f8b9f3ce175bcc9e5c0fe96702e8aca9665453f4054b1f38f",
-        "reason": "Finans izleme testine saat payı senaryosu eklendi; rapor ve içe aktarma davranışı ve anlatımı değişmedi."
+        "fingerprint": "8af7399fbf04e2478eaa0dfb9f7c6d76447d6d90b1f2e2c2b906dd84ca247a03",
+        "reason": "CRM aktarım fikstürü kurulumunu kendi içinde yapar; önizleme, satır seçimi ve uygulama adımları ile sınanan davranış aynıdır. Anlatım değişmedi."
       }
     },
     {
@@ -1943,8 +1914,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "95c24a2db50f67030a2fe5eecff32df8c4c135fcf2be3ea130d030aac885eac0",
-        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
+        "fingerprint": "377883da7d49350d042ced68f31f1b6ded8642c2869d77f1fe2a09ea45b502b3",
+        "reason": "Form keşfi testi dört web formuyla kapsam, sayfalama ve gizli alan sınırını sınar; ayar rehberindeki form keşfi cümlesi yalnız web formunu anlatır."
       }
     },
     {
