@@ -63,7 +63,7 @@ test('revocation between claim and send prevents provider invocation',async()=>{
  const f=await fixture({authorized:false});assert.equal((await f.run()).status,200);assert.equal(f.sent.length,0);assert.equal(f.rpc.at(-1).p_aux.retryable,false);
 });
 test('provider rejection distinguishes permanent errors from bounded retryable or unknown outcomes',async()=>{
- for(const [status,body,retryable] of [[422,{},false],[401,{},false],[429,{},true],[503,{},true],[409,{name:'concurrent_idempotent_requests'},true],[409,{name:'invalid_idempotency_key'},false],[200,{},true]]){
+ for(const [status,body,retryable] of [[422,{},false],[401,{},true],[403,{},true],[429,{},true],[503,{},true],[409,{name:'concurrent_idempotent_requests'},true],[409,{name:'invalid_idempotency_key'},false],[200,{},true]]){
   const f=await fixture({provider:()=>Response.json(body,{status})});assert.equal((await f.run()).status,200);assert.equal(f.rpc.at(-1).p_aux.retryable,retryable);assert.equal(f.rpc.at(-1).p_aux.provider_reference,undefined);
  }
  const f=await fixture({provider:()=>{throw new DOMException('synthetic timeout','TimeoutError');}});await f.run();assert.equal(f.rpc.at(-1).p_aux.retryable,true);
@@ -90,6 +90,8 @@ test('one tick empties the due queue, passes over skipped jobs and stops on prov
  };
  assert.deepEqual(await run(['one',null,'two','three']),{status:200,body:{claimed:3,accepted:true},claims:4,sent:['one','two','three']});
  assert.deepEqual(await run(['one','two'],429),{status:200,body:{claimed:1,accepted:false},claims:1,sent:['one']});
+ // Sender keys belong to one organization, so a refused key must not hold back the others.
+ for(const status of [401,403])assert.deepEqual(await run(['one','two'],status),{status:200,body:{claimed:2,accepted:false},claims:2,sent:['one','two']});
  assert.deepEqual(await run(['one','two'],422),{status:200,body:{claimed:2,accepted:false},claims:2,sent:['one','two']});
 });
 test('a tick stops taking work after its time budget',async t=>{

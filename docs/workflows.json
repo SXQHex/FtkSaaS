@@ -378,8 +378,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "903c86d497c36eca69962d7f8fd2c5d9ca25323a8c400670b18d9e65a97e9d5f",
-        "reason": "PR #757: Stüdyo listelerinde okunamayan hücrenin ikon göstermesiyle değişen, kullanıcının onayladığı bir frontend beklentisi floor-exceptions.json içine eklendi. WF00 kuralları ve rehberi incelendi, davranış değişmedi."
+        "fingerprint": "b354b749e6e34f5a501b65b57522b50360556147e516ccbd28605d53789caa17",
+        "reason": "Davet testine e-posta deneme sınırı, finans testine saat payı eklendi; rehberdeki üç denemelik iş sınırı rapor ve içe aktarma işine aittir ve değişmedi."
       }
     },
     {
@@ -961,8 +961,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "50e785f50cff46d4d10661a911aa4000f382d6cc4009b26edd5e9a295a9def5a",
-        "reason": "Hiçbir işlemin, işçinin veya betiğin çağırmadığı fonksiyonlar silindi; testler ürünün kullandığı fonksiyonlara çevrildi. Akış davranışı değişmedi."
+        "fingerprint": "5f9c6ece1de30c26379f3c84abcf117d07a7ce752275043de686cec6f8ff6797",
+        "reason": "Davet testine on deneme ve düzeltilen anahtar senaryosu eklendi; davet durumları ve anlatımı değişmedi."
       }
     },
     {
@@ -1266,8 +1266,8 @@
         "reservation_capacity_override_v1"
       ],
       "review": {
-        "fingerprint": "095ffac6a49e97d4f7345599250644d2900e196cf105071fb32f5a11663424f0",
-        "reason": "PR 753 test tarihi düzeltmesi incelendi: satış bitişi sabit 2027-01-01 yerine bugünden hesaplanır. Assertion, API sözleşmesi ve akış davranışı değişmedi."
+        "fingerprint": "f4c68b79dfc736d2d1744152a31eb382c8b31b9bfcd7f594fa218c20213571a8",
+        "reason": "Hesaplaşma testine saat payı senaryosu eklendi; rezervasyon davranışı ve anlatımı değişmedi."
       }
     },
     {
@@ -1439,7 +1439,8 @@
         "apps/backend/supabase/migrations/20261224092000_collection_staff_debt_read.sql",
         "apps/backend/supabase/migrations/20261229000000_scope_preview_dependencies.sql",
         "apps/backend/supabase/migrations/20261229000100_collection_allocation.sql",
-        "apps/backend/supabase/migrations/20261229000200_refund_date_and_lock_errors.sql"
+        "apps/backend/supabase/migrations/20261229000200_refund_date_and_lock_errors.sql",
+        "apps/backend/supabase/migrations/20261230090000_email_retry_budget_and_clock_tolerance.sql"
       ],
       "operations": [
         "finance_get_v1",
@@ -1453,8 +1454,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "7d4213015e65fa3befeb3748045fca66bcd1cefb77ac8fad4bc5c6a087c4f670",
-        "reason": "Hiçbir işlemin, işçinin veya betiğin çağırmadığı fonksiyonlar silindi; testler ürünün kullandığı fonksiyonlara çevrildi. Akış davranışı değişmedi."
+        "fingerprint": "1f25f64bb2c1464851498f1eca2574d1bcb5c4c1b8324ef477d47ab9a93128ea",
+        "reason": "Tahsilat düzeltmesi, iptali ve yöntem değişikliğindeki beş dakikalık saat payı kaynak, test ve rehberle karşılaştırıldı."
       }
     },
     {
@@ -1686,8 +1687,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "c030a45a24d7d668b844efbeb98202e3ab5a8a6061278f281b3078cdad53043a",
-        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
+        "fingerprint": "951fdd3be994fb6f8b9f3ce175bcc9e5c0fe96702e8aca9665453f4054b1f38f",
+        "reason": "Finans izleme testine saat payı senaryosu eklendi; rapor ve içe aktarma davranışı ve anlatımı değişmedi."
       }
     },
     {
@@ -1792,8 +1793,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "6a89290c3eb834bb3c693c0b5825f322d390167f551e3b008fc7a5347fe97213",
-        "reason": "Hiçbir işlemin, işçinin veya betiğin çağırmadığı fonksiyonlar silindi; testler ürünün kullandığı fonksiyonlara çevrildi. Akış davranışı değişmedi."
+        "fingerprint": "e1a94df5e2521fb685713f312e336ae80426218d2021f3dc77c73ea2fb050d8e",
+        "reason": "İşlemsel e-posta testine on deneme senaryosu eklendi; inbox ve e-posta tercihi anlatımı değişmedi."
       }
     },
     {
@@ -2097,7 +2098,8 @@
         "apps/backend/supabase/migrations/20261201115152_route_domain_operations.sql",
         "apps/backend/supabase/migrations/20261220011735_instructor_finance_and_offers.sql",
         "apps/backend/supabase/migrations/20261226174802_weekly_agreement_signal.sql",
-        "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql"
+        "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql",
+        "apps/backend/supabase/migrations/20261230090000_email_retry_budget_and_clock_tolerance.sql"
       ],
       "operations": [
         "instructor_agreement_publish_v1",
@@ -2115,8 +2117,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "163b6db3846d5e20cfe17a35edb1cc11b05147f67b08e7131efaabc100e9909d",
-        "reason": "Takvime isteğe bağlı seri türü, seans iptaline seri kapsamı eklendi; kural WF03 içindedir, bu akışın sırası ve kuralları değişmedi."
+        "fingerprint": "f1e312e0c20f00127f357aef98b149ec059212ed3c4278ef0dd07d37ee2483a5",
+        "reason": "Eğitmen ödemesi ve düzeltmesindeki beş dakikalık saat payı kaynak, test ve rehberle karşılaştırıldı."
       }
     },
     {
@@ -2534,7 +2536,8 @@
         "apps/backend/supabase/migrations/20261106174559_upper_plan_subscriber_projections.sql",
         "apps/backend/supabase/migrations/20261130102554_attendance_correction_dependencies.sql",
         "apps/backend/supabase/migrations/20261130214813_scope_attendance_closure_revision_facts.sql",
-        "apps/backend/supabase/migrations/20261130220108_batch_earning_chains_and_settlement_lookups.sql"
+        "apps/backend/supabase/migrations/20261130220108_batch_earning_chains_and_settlement_lookups.sql",
+        "apps/backend/supabase/migrations/20261230090000_email_retry_budget_and_clock_tolerance.sql"
       ],
       "operations": [
         "settlement_movements_list_v1",
@@ -2548,8 +2551,8 @@
         "settlement_authority_set_v1"
       ],
       "review": {
-        "fingerprint": "30d3879945f57206d4967eced370711e92ab83dec671f2d7348753fa1441b898",
-        "reason": "Planların satış durumu eklendi: yeni okuma görünümü, platform komutu ve kapalı planın kuruluş ile geçişlerde reddi. Rehber metni, migration ve kabul testi birlikte incelendi; mevcut akışların API sırası değişmedi."
+        "fingerprint": "8e8d3f0befde8a8743319f4c4acb5b71c8a1a809c6bf4b928a963835e50aaf6d",
+        "reason": "Merkezler arası ödeme teklifindeki beş dakikalık saat payı kaynak, test ve rehberle karşılaştırıldı."
       }
     },
     {
@@ -2803,7 +2806,8 @@
         "apps/backend/scripts/sql-functions.mjs",
         "apps/backend/supabase/migrations/20261229210000_email_backlog_expired_copies_late_payment.sql",
         "apps/backend/supabase/migrations/20261230010000_worker_discovery_and_billing_day.sql",
-        "apps/backend/supabase/migrations/20261230020000_drop_unused_functions.sql"
+        "apps/backend/supabase/migrations/20261230020000_drop_unused_functions.sql",
+        "apps/backend/supabase/migrations/20261230090000_email_retry_budget_and_clock_tolerance.sql"
       ],
       "operations": [
         "seat_offer_issue_v1",
@@ -2818,8 +2822,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "79e0ed31c3f2708dfb93e3f3193f4572b191821c9d1f3cd3faab4ad873f0b16c",
-        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
+        "fingerprint": "69a5ddc71a8a8cc80a0a603c8a355c6171487c8213d11b7c87f51a886caa07d9",
+        "reason": "Davet ve işlemsel e-postanın on denemesi, artan beklemesi ve 401/403 davranışı kaynak, test ve rehberle karşılaştırıldı."
       }
     }
   ]

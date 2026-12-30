@@ -38,7 +38,7 @@ begin
    return jsonb_build_object('_internal_invitation',null);
   end if;
   -- Resend retains idempotency keys for 24h. Never resend an ambiguous old job.
-  if q.attempts>=3 or s.first_attempt_at<clock_timestamp()-interval '23 hours' then
+  if q.attempts>=10 or s.first_attempt_at<clock_timestamp()-interval '23 hours' then
    update core.outbox_jobs set state='failed',lease_until=null,version=version+1 where id=q.id;
    update private.invitation_delivery_state set safe_error_code='TEMPORARY_FAILURE' where job_id=q.id;
    return jsonb_build_object('_internal_invitation',null);
@@ -81,7 +81,7 @@ begin
  if phase='authorize' then return jsonb_build_object('authorized',coalesce(ok,false));end if;
  if aux->>'provider_reference' is not null and aux->>'provider_reference' !~ '^[a-f0-9-]{36}$' then perform private.fail('VALIDATION_FAILED');end if;
  update core.outbox_jobs set state=case when aux->>'provider_reference' is not null then 'succeeded' when not coalesce(ok,false) then 'cancelled'
-  when aux->>'retryable'='true' and attempts<3 then 'retry_wait' else 'failed' end,
+  when aux->>'retryable'='true' and attempts<10 then 'retry_wait' else 'failed' end,
   provider_reference=coalesce(aux->>'provider_reference',provider_reference),lease_until=null,
   next_attempt_at=clock_timestamp()+make_interval(secs=>30*(2^greatest(attempts-1,0))::int),version=version+1 where id=q.id returning * into q;
  update private.invitation_delivery_state set safe_error_code=case when q.state='succeeded' then null when q.state='cancelled' then 'INVITATION_UNAVAILABLE' else 'TEMPORARY_FAILURE' end where job_id=q.id;
