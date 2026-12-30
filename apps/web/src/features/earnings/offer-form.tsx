@@ -151,6 +151,7 @@ export function OfferForm({
     ? []
     : (agreements.data?.filter(
         (row) =>
+          !row.session_only &&
           row.discipline_id === session.discipline_id &&
           row.format === session.format &&
           row.published_at &&
