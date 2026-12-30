@@ -1,6 +1,6 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `3f8df7015fc96ce047166ef441fad2340747a1c8945f0c25799e07d6e976c941`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `1a66de611ca056dfafd30fef1a994f62480d0fd083487aa3a8a9ba517a189bff`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
@@ -450,6 +450,6 @@ Sıralı migration: 445. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261230010000_worker_discovery_and_billing_day.sql](../apps/backend/supabase/migrations/20261230010000_worker_discovery_and_billing_day.sql) | `d970248c78b70d160cc2918d256f03c0d61bd31d73e2f4aa9c58e7cb3a37d2b8` |
 | [20261230020000_drop_unused_functions.sql](../apps/backend/supabase/migrations/20261230020000_drop_unused_functions.sql) | `3c4e98ade4f8194b551d54b2f23e3cd87f87347e337317ca64fae8d2c3246081` |
 | [20261230090000_email_retry_budget_and_clock_tolerance.sql](../apps/backend/supabase/migrations/20261230090000_email_retry_budget_and_clock_tolerance.sql) | `454d540ed5a3d8c02940c70d255832106f20c0642c4a59a65af03a957a48e1a1` |
-| [20261230100000_series_memberships.sql](../apps/backend/supabase/migrations/20261230100000_series_memberships.sql) | `2c265c1697ade7e2c3e966bf5d0bf8dd1e7a15bfc94771c2a1a93d2ad3dd49c6` |
+| [20261230100000_series_memberships.sql](../apps/backend/supabase/migrations/20261230100000_series_memberships.sql) | `9c3d09b181fce7d5c606f4207d9de4929c30259b66f41b0ef8dbb394ac95abe8` |
 | [20261230120000_crm_completed_contact_time.sql](../apps/backend/supabase/migrations/20261230120000_crm_completed_contact_time.sql) | `230c80c4454db56c083d79f43803f55013210f8011caf2a96a078e401ecdaf97` |
 | [20261230140000_crm_web_form_channel_only.sql](../apps/backend/supabase/migrations/20261230140000_crm_web_form_channel_only.sql) | `e1f622690b18049a5c8d3f240b92ea3559959da155c578ab5b6881cbf3618ca6` |

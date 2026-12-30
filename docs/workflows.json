@@ -800,8 +800,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "dcd8f541a3229cbc93878f7c1b7836e499b1c4630d6a47164825ac69c0b411cd",
-        "reason": "Sabit grup listesinde haftalık üyelik ayrımı ve seri davranışı sözleşme ve seans testleriyle eşleştirildi."
+        "fingerprint": "71d1f8a0b2abc0f8d259d3bdb75c45a2722b87b191655f249ba1518d5deca0c3",
+        "reason": "Haftalık üyelik denetim etiketi ekran kataloğuyla eşleştirildi; program ve seans davranışı değişmedi."
       }
     },
     {
@@ -1270,8 +1270,8 @@
         "series_membership_apply_v1"
       ],
       "review": {
-        "fingerprint": "db397861016f5f87ddba21e6da5b8e72d95a76a196e9766cb845cb1e47616de1",
-        "reason": "Haftalık üyelik önizleme, uygulama ve tekrar deneme kuralları birleşik SQL ve kabul kapsamıyla eşleştirildi."
+        "fingerprint": "9bdb2aa102838590b96d0026adf08fe8c59bb4f7cc5e51493ac9aa1cea7834a8",
+        "reason": "Denetim etiketi düzeltildi; rezervasyon, haftalık üyelik ve tekrar deneme kuralları değişmedi."
       }
     },
     {
@@ -2093,8 +2093,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "7154625d8fb9a906b0ab106247eb14f68badc6e473d1db3653fbaa8217349488",
-        "reason": "Tek teklife ait anlaşma işareti, aktif liste ve anlaşma kabul testleriyle eşleştirildi."
+        "fingerprint": "8f8f796d4d102b143e4173192c1349b7c6bfaf9fd7b01f5ea76ff1276d4a4cef",
+        "reason": "Denetim etiketi düzeltildi; anlaşma, hakediş ve eğitmen ödeme kuralları değişmedi."
       }
     },
     {
