@@ -3487,7 +3487,7 @@ export default interface Resources {
               "question": "Kaydederken üyelere bildirim gider mi?"
             },
             "q4": {
-              "answer": "Seans düzenleme işlemini açıp yeni kontenjanı seç. Kaynak sınırları, mevcut rezervasyonlar ve diğer engeller önizlemede doğrulanır; gösterilen etkiyi onayla. Salon sınırlarını <studio>Stüdyo</studio> sayfasındaki Dersler ve salonlar bölümünde görebilirsin.",
+              "answer": "Seans düzenleme işlemini açıp yeni kontenjanı seç. Kaynak sınırları, mevcut rezervasyonlar ve diğer engeller önizlemede doğrulanır; gösterilen etkiyi onayla. Salon sınırlarını <rooms>Salonlar ve dersler</rooms> sayfasındaki Dersler ve salonlar bölümünde görebilirsin.",
               "question": "Seansın kontenjanını nasıl değiştiririm?"
             }
           },
@@ -6985,7 +6985,7 @@ export default interface Resources {
           "title": "E-posta bildirimleri"
         },
         "ekip-0": {
-          "description": "Rol ve izinler kişiye bağlıdır. Eğitmenler Stüdyo sayfasında yönetilir.",
+          "description": "Rol ve izinler kişiye bağlıdır. Eğitmen bilgileri Eğitmenler sayfasında yönetilir.",
           "title": "Ekip üyeleri"
         },
         "gecmis-0": {
@@ -7589,7 +7589,7 @@ export default interface Resources {
         "staffPreviewError": "Personel rolü kaldırma önizlemesi okunamadı.",
         "verifiedAccountRequired": "Rolü atamak için kişinin doğrulanmış hesabını organizasyona bağlaması gerekir."
       },
-      "teamHint": "Eğitmenler Stüdyo sayfasında yönetilir. Roller ve izinler ayrı işlemlerdir.",
+      "teamHint": "Eğitmen bilgileri Eğitmenler sayfasında yönetilir. Roller ve izinler ayrı işlemlerdir.",
       "teamNative": {
         "affected": "Etkilenen dersler",
         "assignSelf": "Merkez yöneticisi rolünü üstlen",
@@ -8054,7 +8054,6 @@ export default interface Resources {
       "closureStartOffset": "Başlangıç saati",
       "closures": "Tatiller",
       "closuresDescription": "Seanslar bu aralıkta açılamaz.",
-      "closuresTitle": "Tatil ve İzinler",
       "complete": "Tamamlandı",
       "completed": {
         "agreement": "{{name}} anlaşması v{{version}} yayınlandı, {{date}} tarihinde başlar",
@@ -8152,7 +8151,6 @@ export default interface Resources {
       "instructorEmailPlaceholder": "ad@ornek.test",
       "instructorEmailReadOnly": "Bu ekranda değiştirilemez",
       "instructorImpactRequired": "Sınıf görevlendirmesi etkisini onayla.",
-      "instructorLeave": "Eğitmen izni",
       "instructorRejected": "Bir işlem tamamlanamadı. Önceki başarılı adımlar korunur. Güncel bilgileri yüklemek taslağını değiştirir; ardından erişimini ve kalan değişiklikleri kontrol et.",
       "instructorRoleAccessDescription": "Bu rol, bağlı hesaba merkezde eğitmen yetkisi verir.",
       "instructorRoleStep": "Eğitmen rolü",
@@ -8263,11 +8261,6 @@ export default interface Resources {
           "description": "Ders türleri, salonlar, çalışma günleri ve tatiller. Stüdyo bilgileri",
           "sections": "Salon ve ders bölümleri",
           "title": "Salonlar ve dersler"
-        },
-        "studio": {
-          "description": "Eğitmenler, ders türleri, salonlar ve tatiller. Stüdyo bilgileri",
-          "sections": "Stüdyo bölümleri",
-          "title": "Stüdyo"
         }
       },
       "past": "Geçmiş",
@@ -8537,7 +8530,6 @@ export default interface Resources {
         "rooms": "Salonlar ve dersler",
         "schedule": "Ders programı",
         "settings": "1Ayarlar",
-        "studio": "1Stüdyo",
         "today": "Bugün"
       },
       "navigation": "Ana menü",

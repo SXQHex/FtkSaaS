@@ -2,21 +2,37 @@ import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { reviewStudioAccessibility } from "./studio-accessibility-review.js";
 import { backendReads } from "./opening-reads.js";
-import { mockStudio, openStudio, openStudioClosureForm, studioIds } from "./studio-fixture.js";
+import {
+  mockStudio,
+  openStudio,
+  openStudioTab,
+  openStudioClosureForm,
+  studioIds,
+} from "./studio-fixture.js";
 import { writeFile } from "node:fs/promises";
 
-const tabs = ["Eğitmenler", "Dersler ve salonlar", "Uygunluk", "Tatiller", "Anlaşmalar"];
+const tabs = [
+  "Eğitmenler",
+  "Uygunluk",
+  "İzinler",
+  "Anlaşmalar",
+  "Dersler ve salonlar",
+  "Salon uygunluğu",
+  "Çalışma günleri ve tatiller",
+];
 
-test("Studio drawing: complete tabs and live form composition, responsive AA", async ({ page }) => {
-  test.setTimeout(120_000);
+async function openDrawing(page: import("@playwright/test").Page, part: string) {
   const state = await mockStudio(page);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openStudio(page);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Stüdyo", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Eğitmenler", exact: true, level: 1 }),
+  ).toBeVisible();
   await expect(page.locator("main")).toHaveCount(1);
+  await openStudioTab(page, "Dersler ve salonlar");
   await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "50");
   await expect(page.getByRole("progressbar")).toHaveAttribute(
     "aria-valuetext",
@@ -26,7 +42,7 @@ test("Studio drawing: complete tabs and live form composition, responsive AA", a
   async function scanAccessibility(page: import("@playwright/test").Page, name: string) {
     const review = await reviewStudioAccessibility(page, name);
     reviews.push(review);
-    await writeFile(".tmp/e12-manual-review.json", JSON.stringify(reviews, null, 2));
+    await writeFile(`.tmp/e12-manual-review-${part}.json`, JSON.stringify(reviews, null, 2));
     return review;
   }
   const layout: { width: number; theme: string; state: string; overflow: boolean }[] = [];
@@ -37,12 +53,27 @@ test("Studio drawing: complete tabs and live form composition, responsive AA", a
     layout.push({ width, theme, state, overflow });
     expect(overflow, `${state} at ${width}/${theme}`).toBe(false);
   };
-  for (const width of [1440, 768, 390, 320]) {
+  const finish = async () => {
+    expect(state.writes).toHaveLength(0);
+    expect(errors).toEqual([]);
+    await writeFile(
+      `.tmp/e12-final-source-layout-${part}.json`,
+      JSON.stringify({ layout, pageErrors: errors, writes: state.writes.length }, null, 2),
+    );
+  };
+  return { scanAccessibility, measure, finish };
+}
+
+// One page per width: resizing an open page swaps the sidebar while the test is using its menu.
+for (const width of [1440, 768, 390, 320]) {
+  test(`Studio drawing: complete tabs at ${width}px, responsive AA`, async ({ page }) => {
+    test.setTimeout(120_000);
     await page.setViewportSize({ width, height: 1000 });
+    const { scanAccessibility, measure, finish } = await openDrawing(page, `tabs-${width}`);
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
       for (const tab of tabs) {
-        await activate(page.getByRole("tab", { name: tab, exact: true }));
+        await openStudioTab(page, tab);
         await expect(page.getByRole("tab", { name: tab, exact: true })).toHaveAttribute(
           "aria-selected",
           "true",
@@ -58,7 +89,7 @@ test("Studio drawing: complete tabs and live form composition, responsive AA", a
         }
       }
       if (width === 1440 && colorScheme === "light") {
-        await activate(page.getByRole("tab", { name: "Eğitmenler", exact: true }));
+        await openStudioTab(page, "Eğitmenler");
         await expect(page.getByRole("tab", { name: "Eğitmenler", exact: true })).toHaveAttribute(
           "aria-selected",
           "true",
@@ -70,7 +101,13 @@ test("Studio drawing: complete tabs and live form composition, responsive AA", a
         });
       }
     }
-  }
+    await finish();
+  });
+}
+
+test("Studio drawing: live form composition, responsive AA", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { scanAccessibility, measure, finish } = await openDrawing(page, "forms");
   for (const [width, colorScheme] of [
     [1440, "light"],
     [320, "dark"],
@@ -78,13 +115,14 @@ test("Studio drawing: complete tabs and live form composition, responsive AA", a
     await page.setViewportSize({ width, height: 1000 });
     await page.emulateMedia({ colorScheme });
     for (const form of ["new-instructor", "instructor", "class", "room", "closure", "agreement"]) {
-      if (form === "new-instructor")
+      if (form === "new-instructor") {
+        await openStudioTab(page, "Eğitmenler");
         await activate(page.getByRole("button", { name: "Eğitmen ekle", exact: true }));
-      else if (form === "instructor") {
-        await activate(page.getByRole("tab", { name: "Eğitmenler", exact: true }));
+      } else if (form === "instructor") {
+        await openStudioTab(page, "Eğitmenler");
         await activate(page.getByRole("button", { name: /Örnek Eğitmen/ }));
       } else if (form === "class" || form === "room") {
-        await activate(page.getByRole("tab", { name: "Dersler ve salonlar", exact: true }));
+        await openStudioTab(page, "Dersler ve salonlar");
         await activate(
           page.getByRole("button", {
             name: form === "room" ? "Salon ekle" : "Ders türü ekle",
@@ -94,7 +132,7 @@ test("Studio drawing: complete tabs and live form composition, responsive AA", a
       } else if (form === "closure") {
         await openStudioClosureForm(page);
       } else {
-        await activate(page.getByRole("tab", { name: "Anlaşmalar", exact: true }));
+        await openStudioTab(page, "Anlaşmalar");
         await activate(page.getByRole("button", { name: /Örnek Eğitmen/ }));
       }
       const dialog = page.getByRole("dialog");
@@ -134,12 +172,7 @@ test("Studio drawing: complete tabs and live form composition, responsive AA", a
       await expect(dialog).toHaveCount(0);
     }
   }
-  expect(state.writes).toHaveLength(0);
-  expect(errors).toEqual([]);
-  await writeFile(
-    ".tmp/e12-final-source-layout.json",
-    JSON.stringify({ layout, pageErrors: errors, writes: state.writes.length }, null, 2),
-  );
+  await finish();
 });
 
 test("an agreement plan denial preserves Starter studio resources and disables agreement preparation", async ({
@@ -159,10 +192,10 @@ test("an agreement plan denial preserves Starter studio resources and disables a
     }),
   );
   await openStudio(page);
-  await activate(page.getByRole("tab", { name: "Dersler ve salonlar", exact: true }));
+  await openStudioTab(page, "Dersler ve salonlar");
   await expect(page.getByRole("button", { name: "Salon ekle", exact: true })).toBeEnabled();
   await expect(page.getByRole("button", { name: "Ana salon", exact: true })).toBeVisible();
-  await activate(page.getByRole("tab", { name: "Anlaşmalar", exact: true }));
+  await openStudioTab(page, "Anlaşmalar");
   await expect(page.getByRole("alert")).toContainText(
     "Bu planda eğitmen ücret anlaşmaları kullanılamaz.",
   );
@@ -237,7 +270,7 @@ test("Studio shows this center week's lessons and opens editors from the entire 
   await expect(teachers.getByText("1", { exact: true })).toBeVisible();
   await activate(page.getByRole("radio", { name: "Pasif", exact: true }));
   await expect(page.getByText("0 eğitmen gösteriliyor, 1 aktif", { exact: true })).toBeVisible();
-  await activate(page.getByRole("tab", { name: "Dersler ve salonlar", exact: true }));
+  await openStudioTab(page, "Dersler ve salonlar");
   const classes = grid("Ders türleri");
   const lessonRow = classes.getByRole("row").filter({ hasText: "Başlangıç grubu" });
   await expect(lessonRow.getByText("Tango", { exact: true })).toBeVisible();
@@ -265,7 +298,7 @@ test("Studio prepares the first agreement from the active instructor's row witho
   const state = await mockStudio(page);
   state.agreements = [];
   await openStudio(page);
-  await activate(page.getByRole("tab", { name: "Anlaşmalar", exact: true }));
+  await openStudioTab(page, "Anlaşmalar");
   await activate(page.getByText("Anlaşma yok", { exact: true }));
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator("#agreement-person")).toHaveValue(studioIds.instructor);
@@ -315,7 +348,7 @@ test("Studio shows active program values and keeps the class form editable only 
     { classId: studioIds.lesson, active: true },
   ];
   await openStudio(page);
-  await activate(page.getByRole("tab", { name: "Dersler ve salonlar", exact: true }));
+  await openStudioTab(page, "Dersler ve salonlar");
   const row = page
     .getByRole("grid", { name: "Ders türleri", exact: true })
     .getByRole("row", { name: /Başlangıç grubu/ });
@@ -350,23 +383,23 @@ test("Studio reads closures and agreements when their tabs open and repeats only
   const count = (operation: string) => reads.filter((name) => name === operation).length;
   await openStudio(page);
   await expect(page.getByRole("grid", { name: "Eğitmenler", exact: true })).toBeVisible();
+  await openStudioTab(page, "Dersler ve salonlar");
   await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "50");
   expect(count("role_assign_v1")).toBe(1);
   expect(count("availability_exception_save_v1")).toBe(0);
   expect(count("instructor_agreements_list_v1")).toBe(0);
 
-  await activate(page.getByRole("tab", { name: "Tatiller", exact: true }));
+  await openStudioTab(page, "Çalışma günleri ve tatiller");
   await expect.poll(() => count("availability_exception_save_v1")).toBe(1);
   expect(count("instructor_agreements_list_v1")).toBe(0);
 
   state.failedReads.add("instructor_agreements_list_v1");
-  await activate(page.getByRole("tab", { name: "Anlaşmalar", exact: true }));
+  await openStudioTab(page, "Anlaşmalar");
   const agreements = page.getByRole("tabpanel");
   const retry = agreements.getByRole("button", { name: "Yeniden dene", exact: true });
   await expect(retry).toBeVisible();
   await expect(agreements).not.toContainText("Anlaşma yok");
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "50");
   state.failedReads.delete("instructor_agreements_list_v1");
   const failed = count("instructor_agreements_list_v1");
   await activate(retry);
@@ -375,4 +408,6 @@ test("Studio reads closures and agreements when their tabs open and repeats only
   expect(count("instructor_agreements_list_v1")).toBe(failed + 1);
   expect(count("availability_exception_save_v1")).toBe(1);
   expect(count("role_assign_v1")).toBe(1);
+  await openStudioTab(page, "Dersler ve salonlar");
+  await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "50");
 });

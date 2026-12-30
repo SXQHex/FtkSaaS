@@ -214,7 +214,7 @@ test("settings creates a master and an explicitly selected center relation with 
   await expect(page.getByRole("button", { name: "Seans ekle", exact: true })).toBeEnabled();
   await expect.poll(() => catalogReads).toBeGreaterThan(beforeCalendar);
   expect(await page.evaluate("performance.timeOrigin")).toBe(lifetime);
-  await clickWorkspaceLink(page, "1Stüdyo");
+  await clickWorkspaceLink(page, "Salonlar ve dersler");
   await activate(page.getByRole("tab", { name: "Dersler ve salonlar", exact: true }));
   await activate(page.getByRole("button", { name: "Ders türü ekle", exact: true }));
   const choices = page.getByRole("dialog").getByRole("combobox", { name: "Disiplin", exact: true });

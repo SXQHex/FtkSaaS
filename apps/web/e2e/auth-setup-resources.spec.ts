@@ -1,7 +1,7 @@
 import { activate } from "./device-input.js";
 import { clickWorkspaceLink } from "./auth-fixture.js";
 import { test, expect } from "./test.js";
-import { mockStudio, openStudio, studioIds as I } from "./studio-fixture.js";
+import { mockStudio, openStudio, openStudioTab, studioIds as I } from "./studio-fixture.js";
 
 test("new rooms and capacities replace cached calendar choices without a document reload", async ({
   page,
@@ -23,8 +23,7 @@ test("new rooms and capacities replace cached calendar choices without a documen
   const rooms = page.getByRole("combobox", { name: "Salon", exact: true });
   await expect(page.getByRole("button", { name: "Seans ekle", exact: true })).toBeEnabled();
   await expect(rooms.locator("option")).toHaveCount(2);
-  await clickWorkspaceLink(page, "1Stüdyo");
-  await activate(page.getByRole("tab", { name: "Dersler ve salonlar", exact: true }));
+  await openStudioTab(page, "Dersler ve salonlar");
   for (const [name, capacity] of [
     ["Yeni küçük salon", 0],
     ["Yeni büyük salon", 24],

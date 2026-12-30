@@ -705,7 +705,7 @@ test("downgrade preserves the selected scope and period, then a stale Pro editor
   expect(f.state.pending).toBe(true);
   const base = `${origin}/o/${I.org}/c/${I.center}`;
   await expect(page.getByText("Pro", { exact: true }).first()).toBeVisible();
-  await page.goto(`${base}/studio`);
+  await page.goto(`${base}/instructors`);
   await activate(page.getByRole("tab", { name: "Anlaşmalar", exact: true }));
   await activate(page.getByRole("button", { name: /Sentetik personel/ }));
   const staleEditor = page.getByRole("dialog");

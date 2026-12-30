@@ -378,8 +378,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "c738f649b037b71a604280ba4d92610d829ccc789c4d56644f13642d2a71f3d9",
-        "reason": "Hiçbir işlemin, işçinin veya betiğin çağırmadığı fonksiyonlar silindi; testler ürünün kullandığı fonksiyonlara çevrildi. Akış davranışı değişmedi."
+        "fingerprint": "f961149124f04a5b13335eb7ea1c272ede9b108dcedc65942f8717d46e7b9822",
+        "reason": "Çağrılmayan SQL fonksiyonları silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
       }
     },
     {

@@ -210,7 +210,7 @@ test("states a typed limit offers scoped recovery and an informational upgrade d
   key = "instructors";
   await page.reload();
   const instructors = main.getByRole("link", { name: "Eğitmenlere git", exact: true });
-  await expect(instructors).toHaveAttribute("href", `${scope}/studio?section=instructors`);
+  await expect(instructors).toHaveAttribute("href", `${scope}/instructors`);
   await activate(instructors);
   await expect(main.getByRole("tab", { name: "Eğitmenler", exact: true })).toHaveAttribute(
     "aria-selected",
@@ -220,7 +220,7 @@ test("states a typed limit offers scoped recovery and an informational upgrade d
   key = "rooms";
   await page.goto(`${origin}${scope}/people`);
   const resources = main.getByRole("link", { name: "Ders ve salonlara git", exact: true });
-  await expect(resources).toHaveAttribute("href", `${scope}/studio?section=resources`);
+  await expect(resources).toHaveAttribute("href", `${scope}/rooms`);
   await activate(resources);
   await expect(main.getByRole("tab", { name: "Dersler ve salonlar", exact: true })).toHaveAttribute(
     "aria-selected",

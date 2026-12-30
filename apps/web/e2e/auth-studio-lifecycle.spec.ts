@@ -6,6 +6,7 @@ import { assertLayoutFit, readLayoutFit } from "./layout.js";
 import {
   mockStudio,
   openStudio,
+  openStudioTab,
   selectStudioAvailabilityResource,
   studioIds as I,
 } from "./studio-fixture.js";
@@ -102,9 +103,9 @@ test("Studio lifecycle: explicit last-rule retirement, same-key recovery, versio
   await expect(page.getByRole("button", { name: "Kalıcı kuralı kapat", exact: true })).toHaveCount(
     0,
   );
-  await activate(page.getByRole("tab", { name: "Tatiller", exact: true }));
+  await openStudioTab(page, "Çalışma günleri ve tatiller");
   const row = page
-    .getByRole("grid", { name: "Tatil ve İzinler", exact: true })
+    .getByRole("grid", { name: "Tatiller", exact: true })
     .getByRole("row")
     .filter({ hasText: /20 Kas 2026/ });
   await activate(row.getByRole("button"));
@@ -131,7 +132,7 @@ test("Studio lifecycle: explicit last-rule retirement, same-key recovery, versio
   expect(state.closures[0]?.interval).toEqual(originalClosure);
   await expect(
     page
-      .getByRole("grid", { name: "Tatil ve İzinler", exact: true })
+      .getByRole("grid", { name: "Tatiller", exact: true })
       .getByText("İptal edildi", { exact: true }),
   ).toBeVisible();
   expect(state.effects.filter((operation) => operation === "session_cancel_apply_v1")).toHaveLength(
@@ -149,8 +150,8 @@ for (const decision of ["approve", "reject"] as const) {
     const interval = { starts_at: "2030-06-01T10:00:00Z", ends_at: "2030-06-01T14:00:00Z" };
     state.closures.push({ id, state: "pending", resource, interval });
     await openStudio(page);
-    await activate(page.getByRole("tab", { name: "Tatiller", exact: true }));
-    const grid = page.getByRole("grid", { name: "Tatil ve İzinler", exact: true });
+    await openStudioTab(page, "İzinler");
+    const grid = page.getByRole("grid", { name: "İzinler", exact: true });
     const pending = grid.getByRole("row").filter({ hasText: common.studio.pending });
     await activate(pending.getByRole("button"));
     const action =

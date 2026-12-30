@@ -14,7 +14,6 @@ import {
   CreditCardIcon,
   WalletIcon,
   ChartNoAxesCombinedIcon,
-  Building2Icon,
   DoorOpenIcon,
   GraduationCapIcon,
   LayoutGridIcon,
@@ -49,7 +48,6 @@ const sectionPermissions: Partial<Record<NavigationKey, Permission[]>> = {
   reports: ["report.read"],
   instructors: ["center.manage"],
   rooms: ["center.manage"],
-  studio: ["center.manage"],
   businessCenters: ["center.manage"],
   documents: ["document.manage"],
   audit: ["center.manage"],
@@ -122,7 +120,6 @@ export function workspaceNavigation(
       items: [
         { key: "instructors", url: scoped("instructors"), icon: <GraduationCapIcon /> },
         { key: "rooms", url: scoped("rooms"), icon: <DoorOpenIcon /> },
-        { key: "studio", url: scoped("studio"), icon: <Building2Icon /> },
         ...(business
           ? [{ key: "businessCenters" as const, url: scoped("centers"), icon: <LayoutGridIcon /> }]
           : []),
