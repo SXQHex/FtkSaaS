@@ -115,48 +115,7 @@ test('Abone No allocation, backfill, alias merge and scoped discovery through re
    assert.equal((await ledger()).find(x=>x.number===tombstone).person_id,null);
    const next=await person('After erased number');await mut('student_activate_v1',{person_id:next});assert(BigInt(await number(next))>BigInt(tombstone));assert.deepEqual((await find(tombstone)).items,[]);
   });
-  await t.test('legacy backfill orders active and inactive canonical students by first relationship time and UUID',async()=>{
-   const legacyOrg=(await must(platform,'organization_create_v1',{verified_account_id:account.id,name:'Legacy subscriber order',initial_plan_id:plan},key())).primary_id;
-   const legacyCenter=(await must(owner,'center_create_v1',{org_id:legacyOrg,name:'Legacy',timezone:'UTC'},key())).primary_id;
-   const people=[key(),key(),key()].sort();
-   await db.query('begin');
-   try{
-    // Transactional DDL holds the fixture lock; no other session can observe a disabled trigger.
-    await db.query('alter table core.center_relationships disable trigger subscriber_student');
-    for(const id of people)await db.query("insert into core.people(id,org_id,display_name,state) values($1,$2,'Legacy synthetic student','active')",[id,legacyOrg]);
-    for(const [index,created,state] of [[1,'2020-01-02','inactive'],[0,'2020-01-02','active'],[2,'2020-01-03','inactive']])await db.query("insert into core.center_relationships(id,org_id,center_id,person_id,kind,state,created_at,started_at) values($1,$2,$3,$4,'student',$5,$6,$6)",[key(),legacyOrg,legacyCenter,people[index],state,created]);
-    const alias=key();await db.query("insert into core.people(id,org_id,display_name,state,merged_into_id) values($1,$2,'Legacy alias','merged',$3)",[alias,legacyOrg,people[2]]);
-    await db.query("insert into core.center_relationships(id,org_id,center_id,person_id,kind,state,created_at,started_at) values($1,$2,$3,$4,'student','inactive','2019-01-01','2019-01-01')",[key(),legacyOrg,legacyCenter,alias]);
-    await db.query('select private.subscriber_backfill($1)',[legacyOrg]);
-    await db.query('set constraints all immediate');await db.query('alter table core.center_relationships enable trigger subscriber_student');await db.query('commit');
-   }catch(error){await db.query('rollback');throw error;}
-   const read=async()=>(await db.query('select person_id,number::text from private.subscriber_numbers where org_id=$1 order by number',[legacyOrg])).rows;
-   assert.deepEqual(await read(),[{person_id:people[2],number:'1001'},{person_id:people[0],number:'1002'},{person_id:people[1],number:'1003'}]);
-   const concurrent=await connect();
-   try{
-    await db.query('begin');await db.query('select id from core.organizations where id=$1 for update',[legacyOrg]);
-    const pending=concurrent.query('select private.subscriber_backfill($1)',[legacyOrg]);
-    const fresh=key();await db.query("insert into core.people(id,org_id,display_name,state) values($1,$2,'Concurrent new student','active')",[fresh,legacyOrg]);
-    await db.query("insert into core.center_relationships(id,org_id,center_id,person_id,kind,state,started_at) values($1,$2,$3,$4,'student','active',now())",[key(),legacyOrg,legacyCenter,fresh]);
-    await db.query('commit');await pending;assert.equal((await read()).find(x=>x.person_id===fresh).number,'1004');
-   }finally{await db.query('rollback');await concurrent.end();}
-   const missing=key(),newStudent=key();await db.query('begin');
-   try{
-    await db.query('alter table core.center_relationships disable trigger subscriber_student');
-    for(const id of [missing,newStudent])await db.query("insert into core.people(id,org_id,display_name,state) values($1,$2,'Backfill race fixture','active')",[id,legacyOrg]);
-    await db.query("insert into core.center_relationships(id,org_id,center_id,person_id,kind,state,created_at,started_at) values($1,$2,$3,$4,'student','inactive','2018-01-01','2018-01-01')",[key(),legacyOrg,legacyCenter,missing]);
-    await db.query('set constraints all immediate');await db.query('alter table core.center_relationships enable trigger subscriber_student');await db.query('commit');
-   }catch(error){await db.query('rollback');throw error;}
-   const backfill=await connect();let enrolling;
-   try{
-    await backfill.query('begin');await backfill.query('select private.subscriber_backfill($1)',[legacyOrg]);
-    enrolling=db.query("insert into core.center_relationships(id,org_id,center_id,person_id,kind,state,started_at) values($1,$2,$3,$4,'student','active',now())",[key(),legacyOrg,legacyCenter,newStudent]);
-    await backfill.query('commit');await enrolling;
-    const assigned=await read();assert.equal(assigned.find(x=>x.person_id===missing).number,'1005');assert.equal(assigned.find(x=>x.person_id===newStudent).number,'1006');
-   }finally{await backfill.query('rollback');if(enrolling)await enrolling;await backfill.end();}
-  });
-  await t.test('backfill is repeatable; numbers and assignment timestamps are immutable',async()=>{
-   const before=await ledger(),seq=await counter();await db.query('select private.subscriber_backfill($1)',[org]);await db.query('select private.subscriber_backfill($1)',[org]);assert.deepEqual(await ledger(),before);assert.equal(await counter(),seq);
+  await t.test('numbers and assignment timestamps are immutable',async()=>{
    await assert.rejects(db.query('update private.subscriber_numbers set number=number+10000 where org_id=$1 and number=1001',[org]),/INVALID_STATE_TRANSITION/);
    const beforeNo=await number(first);await assert.rejects(db.query('update core.people set display_name=$2,version=version+1 where id=$1',[first,'Renamed subscriber']),/FORBIDDEN/);assert.equal(await number(first),beforeNo);
    const unlinked=await get(second),beforeUnlinked=await number(second);await mut('person_update_v1',{person_id:second,expected_version:unlinked.version,patch:{display_name:'Renamed unlinked subscriber'}});assert.equal(await number(second),beforeUnlinked);

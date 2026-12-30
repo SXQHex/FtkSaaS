@@ -186,15 +186,16 @@ begin
  insert into core.sales(id,org_id,center_id,person_id,product_version_id,net_minor,currency,valid_from,valid_until,state,terms_hash,start_date,end_date,timezone,paid_days) values(w[6],u[5],u[7],u[10],w[5],100,'TRY',clock_timestamp()-interval '10 days',clock_timestamp()+interval '1 day','active','synthetic',current_date-10,current_date+3,'UTC',13);
  if private.p07_automation_allowed(u[5],u[7],'{"kind":"entitlement_expiring","offset_days":2}',w[6]) then raise exception 'MISSED_ENTITLEMENT_REPLAYED';end if;
  insert into core.policy_versions(id,org_id,key,effective_at,mandatory,value) values(w[7],u[5],'entitlement_reminder_days',clock_timestamp(),false,'{"kind":"integer","value":2}');
- if private.p07_reminder_allowed(u[5],u[7],'entitlement',w[6]) then raise exception 'MISSED_ENTITLEMENT_REMINDER_REPLAYED';end if;
+ insert into private.frontend_settings(scope_key,scope,values) values('organization:'||u[5],'organization','{"package_reminder_days":2}') on conflict(scope_key) do update set values=private.frontend_settings.values||excluded.values;
+ if private.reminder_context(u[5],u[7],u[10],'entitlement',w[6]) is not null then raise exception 'MISSED_ENTITLEMENT_REMINDER_REPLAYED';end if;
  -- Sales are immutable: a different future sale proves the positive path.
  insert into core.sales(id,org_id,center_id,person_id,product_version_id,net_minor,currency,valid_from,valid_until,state,terms_hash,start_date,end_date,timezone,paid_days) values(w[8],u[5],u[7],u[10],w[5],100,'TRY',clock_timestamp()-interval '10 days',clock_timestamp()+interval '3 days','active','synthetic',current_date-10,current_date+3,'UTC',13);
- if not private.p07_automation_allowed(u[5],u[7],'{"kind":"entitlement_expiring","offset_days":2}',w[8]) or not private.p07_reminder_allowed(u[5],u[7],'entitlement',w[8]) then raise exception 'FUTURE_ENTITLEMENT_SUPPRESSED';end if;
+ if not private.p07_automation_allowed(u[5],u[7],'{"kind":"entitlement_expiring","offset_days":2}',w[8]) or private.reminder_context(u[5],u[7],u[10],'entitlement',w[8]) is null then raise exception 'FUTURE_ENTITLEMENT_SUPPRESSED';end if;
  insert into core.disciplines(id,org_id,name,state) values(w[9],u[5],'Synthetic reminder','active');
  insert into core.center_disciplines(id,org_id,center_id,discipline_id,state) values(w[10],u[5],u[7],w[9],'active');
  insert into core.sessions(id,org_id,center_id,discipline_id,format,starts_at,ends_at,nominal,maximum,state,attendance_state) values(w[11],u[5],u[7],w[9],'group',clock_timestamp()+interval '12 hours',clock_timestamp()+interval '13 hours',10,10,'planned','open'),(w[12],u[5],u[7],w[9],'group',clock_timestamp()+interval '30 hours',clock_timestamp()+interval '31 hours',10,10,'planned','open');
  insert into core.reservations(id,org_id,center_id,session_id,person_id,mode,state,policy_version_id) values(w[13],u[5],u[7],w[11],u[10],'flexible','active',w[7]),(w[14],u[5],u[7],w[12],u[10],'flexible','active',w[7]);
- if private.p07_reminder_allowed(u[5],u[7],'lesson',w[13]) or not private.p07_reminder_allowed(u[5],u[7],'lesson',w[14]) then raise exception 'LESSON_REOPEN_WINDOW_WRONG';end if;
+ if private.reminder_context(u[5],u[7],u[10],'lesson',w[13]) is not null or private.reminder_context(u[5],u[7],u[10],'lesson',w[14]) is null then raise exception 'LESSON_REOPEN_WINDOW_WRONG';end if;
  -- A non-owner account deletion is global and preserves tenant business history.
  preview:=pg_temp.invoke('account_delete_preview_v1','{}',u[31],w[61]);
  if jsonb_array_length(preview->'blockers')<>0 then raise exception 'NON_OWNER_DELETE_BLOCKED';end if;

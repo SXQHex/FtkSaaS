@@ -1,5 +1,9 @@
 # Güncel kaynak ve kabul
 
+## Çağrılmayan fonksiyon ve betikler
+
+`20261230020000_drop_unused_functions` hiçbir işlemin, işçinin veya betiğin çağırmadığı sekiz SQL fonksiyonunu siler; yalnız bu fonksiyonları deneyen testler ürünün kullandığı fonksiyonlara çevrilir. Çağrılmayan `probe-db.mjs`, `run-sql.mjs` ve `remote-backend-verify.sql` betikleri kaldırılır. `.claude/skills` kopyaları `.agents/skills` klasörüne sembolik bağlantıdır; beceri metni yalnız `.agents/skills` altında değiştirilir. Ürün davranışı ve sözleşme alanı değişmez. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
+
 ## P05 iş araması, fatura günü ve tekrar eden borç indeksi
 
 `20261230010000_worker_discovery_and_billing_day` P05 işçisinin yeni iş aramasını hazır işler bitince yapar ([WF20](../../../docs/workflows.md#wf20)) ve aboneliğin ilk fatura gününü `private.p07_subscription_scope.anchor_day` alanında korur ([WF13](../../../docs/workflows.md#wf13)). `core.ix_149_debts` aynı sütunlu kısmi indeks bulunduğu için kaldırılır; diğer örtüşen indeksler için [mevcut ölçüm kararı](physical-invariants.md#ortusen-indeksler) geçerlidir. Sözleşme alanı değişmez. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
