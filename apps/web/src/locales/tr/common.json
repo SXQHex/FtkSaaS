@@ -589,6 +589,8 @@
     "setupDocuments": "Belgeler",
     "setupSessionKnown": "Programda seans var",
     "agreementMissing": "Anlaşma yok",
+    "agreementSessionOnly": "Yalnız teklif seansları",
+    "agreementSessionOnlyHint": "Bu kayıt yalnız kabul edilen özel ücretli teklifin seansları için geçerli ve yeni sürümü yayımlanamaz. Genel ücreti belirlemek için eğitmenin anlaşmasını kullan veya “Anlaşma hazırla” ile yeni anlaşma aç.",
     "setupDoneDescription": "Stüdyo üyelere açılmaya hazır.",
     "setupDescription": "Üyeleri almadan önce eksikleri tamamla.",
     "hide": "Gizle",

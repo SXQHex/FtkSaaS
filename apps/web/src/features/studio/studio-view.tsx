@@ -81,6 +81,8 @@ export interface StudioAgreement {
   version: string;
   weeklyEstimate: string | null;
   documentStatus?: "accepted" | "pending" | "invalidated";
+  /** Pays only the sessions of one accepted offer; the instructor still needs an agreement. */
+  sessionOnly?: boolean;
 }
 export interface StudioViewData {
   instructors: StudioInstructor[];
@@ -222,7 +224,9 @@ export function StudioView({
       leave: false,
     },
   }[page];
-  const covered = new Set(data.agreements.map((item) => item.instructorId));
+  const covered = new Set(
+    data.agreements.filter((item) => !item.sessionOnly).map((item) => item.instructorId),
+  );
   // Leave and agreements share one choice; a person who left the list no longer filters.
   const person = data.instructors.some((item) => item.id === personId) ? personId : "";
   const closures = data.closures.filter((item) => !person || item.personId === person);
@@ -901,6 +905,11 @@ export function StudioView({
                         <TableCell>{item.agreement?.effective ?? "—"}</TableCell>
                         <TableCell>
                           {item.agreement ? "v" + item.agreement.version : "—"}
+                          {item.agreement?.sessionOnly && (
+                            <span className="block text-xs text-muted-foreground">
+                              {t(($) => $.studio.agreementSessionOnly)}
+                            </span>
+                          )}
                           {item.agreement?.documentStatus && (
                             <span className="block text-xs text-muted-foreground">
                               {t(

@@ -207,6 +207,40 @@ test("Leave and agreements lists share one instructor filter", async ({ page }) 
   await expect(agreements.getByRole("row")).toHaveCount(3);
 });
 
+test("A record made for one accepted offer is told apart and cannot take a new version", async ({
+  page,
+}) => {
+  const state = await mockStudio(page);
+  const original = state.agreements[0]!;
+  state.agreements.push({
+    ...structuredClone(original),
+    id: "019a7b00-0000-7000-8000-000000000071",
+    session_only: true,
+  });
+  await openStudio(page);
+  await activate(page.getByRole("tab", { name: "Anlaşmalar", exact: true }));
+  const agreements = page.getByRole("grid", { name: "Eğitmen anlaşmaları", exact: true });
+  const offerRow = agreements.getByRole("row").filter({ hasText: "Yalnız teklif seansları" });
+  await expect(offerRow).toHaveCount(1);
+  await expect(agreements).not.toContainText("Anlaşma yok");
+  await activate(offerRow.getByRole("button"));
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText(/yeni sürümü yayımlanamaz/)).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Yeni sürümü yayınla", exact: true }),
+  ).toBeDisabled();
+  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
+  await activate(page.getByRole("button", { name: "Anlaşma hazırla", exact: true }));
+  await dialog.locator("#agreement-person").selectOption(studioIds.instructor);
+  // Only the new chain choice and the real agreement remain.
+  await expect(dialog.locator("#agreement-predecessor option")).toHaveCount(2);
+  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
+  state.agreements.splice(state.agreements.indexOf(original), 1);
+  await page.reload();
+  await expect(agreements.getByText("Anlaşma yok", { exact: true })).toBeVisible();
+  await expect(offerRow).toHaveCount(1);
+});
+
 test("An unread center keeps the work days editor and its own retry reachable", async ({
   page,
 }) => {

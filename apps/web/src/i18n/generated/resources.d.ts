@@ -7986,6 +7986,8 @@ export default interface Resources {
       "agreementPublishImpact": "Onaylanmış görevlerin ücreti ve kapanmış hakedişler değişmez. Mevcut bir göreve yeni ücret uygulamak için eğitmene yeni teklif gönder.",
       "agreementRejected": "Yayın reddedildi. Güncel kaynak ve yetkiyle tekrar hazırla; seçtiğin para birimi ve ücret koşulları da sunucuda doğrulanır.",
       "agreementSavedUnread": "Yeni anlaşma sürümü kabul edildi; son okuma tamamlanamadı. Yeniden yayımlama; yalnız güncel sürümleri tekrar oku.",
+      "agreementSessionOnly": "Yalnız teklif seansları",
+      "agreementSessionOnlyHint": "Bu kayıt yalnız kabul edilen özel ücretli teklifin seansları için geçerli ve yeni sürümü yayımlanamaz. Genel ücreti belirlemek için eğitmenin anlaşmasını kullan veya “Anlaşma hazırla” ile yeni anlaşma aç.",
       "agreementSheetDescription": "Yeni sürüm geçmiş hakedişleri değiştirmez.",
       "agreementStartAfterPrevious": "Başlangıç, önceki sürümün başlangıcından sonra olmalı.",
       "agreementSuperseded": "Bu sürümün yerine yeni sürüm yayımlanmış. Şartları geçmiş kaydı olarak görüntülüyorsun; yeni yayın için “Yerine geçilecek sürüm” alanından son sürümü seç.",

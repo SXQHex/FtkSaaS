@@ -100,7 +100,8 @@ export function StudioAgreementEditor({
   const summary = useRef<HTMLDivElement>(null);
   const preventClose = mutating || notice === "unknown" || notice === "saved-unread";
   const superseded = Boolean(base && history.some((item) => item.supersedes_id === base.id));
-  const editable = !busy && !superseded && ["ready", "invalid"].includes(notice);
+  const sessionOnly = Boolean(base?.session_only);
+  const editable = !busy && !superseded && !sessionOnly && ["ready", "invalid"].includes(notice);
   const { accountId, orgId, centerId } = scope;
   useLayoutEffect(() => {
     mounted.current = true;
@@ -370,16 +371,24 @@ export function StudioAgreementEditor({
                   ? t(($) => $.studio.agreementSavedUnread)
                   : superseded
                     ? t(($) => $.studio.agreementSuperseded)
-                    : undefined;
+                    : sessionOnly
+                      ? t(($) => $.studio.agreementSessionOnlyHint)
+                      : undefined;
+  // A record made for one accepted offer cannot start a new version.
+  const versions = history.filter((item) => !item.session_only);
   const choosesPredecessor =
-    history.length > 0 &&
+    versions.length > 0 &&
+    !sessionOnly &&
     draft?.personId === historyPerson &&
     (!selectedId || superseded || base?.id !== selectedId);
-  const chain = base
-    ? history
-        .filter((item) => item.discipline_id === base.discipline_id && item.format === base.format)
-        .sort((left, right) => right.version - left.version)
-    : [];
+  const chain =
+    base && !sessionOnly
+      ? versions
+          .filter(
+            (item) => item.discipline_id === base.discipline_id && item.format === base.format,
+          )
+          .sort((left, right) => right.version - left.version)
+      : [];
   const showDay = (instant: string) =>
     displayDateTime({ dateStyle: "medium", timeZone: timezone }).format(new Date(instant));
   const formatName = (format: string) =>
@@ -530,7 +539,7 @@ export function StudioAgreementEditor({
                     }}
                   >
                     <option value="">{t(($) => $.studio.newAgreementChain)}</option>
-                    {history.map((item) => (
+                    {versions.map((item) => (
                       <option
                         key={item.id}
                         value={item.id}
@@ -653,7 +662,7 @@ export function StudioAgreementEditor({
                     onChange={(event) => change({ reason: event.target.value })}
                   />
                 </Field>
-                {base && !superseded && (
+                {base && !superseded && !sessionOnly && (
                   <section aria-labelledby="agreement-impact">
                     <h3 id="agreement-impact" className="mb-2 text-xs font-medium">
                       {t(($) => $.studio.impact)}

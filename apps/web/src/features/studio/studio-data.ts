@@ -238,6 +238,7 @@ export function studioViewData(
       effective: `${showAgreementDay(item.valid.starts_at)} – ${item.valid.ends_at ? showAgreementDay(item.valid.ends_at) : t(($) => $.studio.openEnded)}`,
       version: String(item.version),
       documentStatus: item.document_status,
+      sessionOnly: item.session_only,
       weeklyEstimate:
         item.weekly_estimate?.total_minor == null
           ? null
