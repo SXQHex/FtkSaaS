@@ -378,8 +378,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "903c86d497c36eca69962d7f8fd2c5d9ca25323a8c400670b18d9e65a97e9d5f",
-        "reason": "PR #757: Stüdyo listelerinde okunamayan hücrenin ikon göstermesiyle değişen, kullanıcının onayladığı bir frontend beklentisi floor-exceptions.json içine eklendi. WF00 kuralları ve rehberi incelendi, davranış değişmedi."
+        "fingerprint": "20656a033b061c02955537286766697b552f7627428ba6d8a87f54bec8e0961f",
+        "reason": "PR #759: Sadeleşen anlaşma formuyla değişen, kullanıcının onayladığı üç frontend beklentisi floor-exceptions.json içine eklendi. WF00 kuralları ve rehberi incelendi, davranış değişmedi."
       }
     },
     {
