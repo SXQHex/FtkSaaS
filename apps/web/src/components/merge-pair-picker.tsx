@@ -111,13 +111,14 @@ function PersonPicker({
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const [page, setPage] = useState(0);
   useEffect(() => {
+    if (search.trim() === query) return;
     const timer = setTimeout(() => {
       setQuery(search.trim());
       setCursors([undefined]);
       setPage(0);
     }, 300);
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search, query]);
   const people = useQuery({
     queryKey: [...peopleKeys.picker(scope), query, cursors[page]],
     queryFn: (context) =>
