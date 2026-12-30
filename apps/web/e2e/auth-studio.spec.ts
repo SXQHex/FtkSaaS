@@ -21,7 +21,7 @@ const tabs = [
   "Çalışma günleri ve tatiller",
 ];
 
-async function openDrawing(page: import("@playwright/test").Page, part: "tabs" | "forms") {
+async function openDrawing(page: import("@playwright/test").Page, part: string) {
   const state = await mockStudio(page);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -64,11 +64,12 @@ async function openDrawing(page: import("@playwright/test").Page, part: "tabs" |
   return { scanAccessibility, measure, finish };
 }
 
-test("Studio drawing: complete tabs, responsive AA", async ({ page }) => {
-  test.setTimeout(120_000);
-  const { scanAccessibility, measure, finish } = await openDrawing(page, "tabs");
-  for (const width of [1440, 768, 390, 320]) {
+// One page per width: resizing an open page swaps the sidebar while the test is using its menu.
+for (const width of [1440, 768, 390, 320]) {
+  test(`Studio drawing: complete tabs at ${width}px, responsive AA`, async ({ page }) => {
+    test.setTimeout(120_000);
     await page.setViewportSize({ width, height: 1000 });
+    const { scanAccessibility, measure, finish } = await openDrawing(page, `tabs-${width}`);
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
       for (const tab of tabs) {
@@ -100,9 +101,9 @@ test("Studio drawing: complete tabs, responsive AA", async ({ page }) => {
         });
       }
     }
-  }
-  await finish();
-});
+    await finish();
+  });
+}
 
 test("Studio drawing: live form composition, responsive AA", async ({ page }) => {
   test.setTimeout(120_000);
