@@ -1,5 +1,6 @@
 import { isoWeekdays } from "../../lib/iso-weekdays";
 import { useEffect, useState, type ReactNode } from "react";
+import { lateAppearance } from "../../lib/late-appearance";
 import { useTranslation } from "react-i18next";
 import { PendingButton } from "../../components/completion-notice";
 import { PlusIcon, XIcon } from "lucide-react";
@@ -31,6 +32,7 @@ export function AvailabilityPanel({
   baseline,
   readOnly = false,
   loading = false,
+  reading = false,
   pending = false,
   onSelectResource,
   notice,
@@ -47,6 +49,8 @@ export function AvailabilityPanel({
   baseline?: AvailabilityDraft;
   readOnly?: boolean;
   loading?: boolean;
+  /** The hours themselves are being read; a save keeps its own wording. */
+  reading?: boolean;
   pending?: boolean;
   onSelectResource: (key: string) => void;
   notice?: string;
@@ -325,7 +329,15 @@ export function AvailabilityPanel({
         </CardContent>
         <CardFooter className="pt-2.5! flex-wrap justify-between gap-3">
           <span className="text-[0.8125rem] leading-normal text-muted-foreground">
-            {dirty ? t(($) => $.studio.unsaved) : t(($) => $.studio.unchanged)}
+            {reading ? (
+              <span role="status" className={lateAppearance}>
+                {t(($) => $.studio.loading)}
+              </span>
+            ) : dirty ? (
+              t(($) => $.studio.unsaved)
+            ) : (
+              t(($) => $.studio.unchanged)
+            )}
           </span>
           {footerContent}
           <div className="flex flex-wrap gap-2">

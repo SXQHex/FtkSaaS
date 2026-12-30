@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "re
 import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
+import { lateAppearance } from "../../lib/late-appearance";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { XIcon } from "lucide-react";
@@ -554,6 +555,7 @@ export function InstructorEnrollmentSheet({
           <Alert
             role="status"
             variant={notice === "loading" || notice === "saved-unread" ? "default" : "destructive"}
+            className={notice === "loading" ? lateAppearance : undefined}
           >
             <AlertDescription className="flex flex-col items-start gap-3">
               {notice === "rejected" && planLimit ? (

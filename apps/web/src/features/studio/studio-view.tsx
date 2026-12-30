@@ -2,6 +2,7 @@ import { personInitials } from "../../lib/person-initials";
 import { StudioList, StudioListEmpty } from "../../components/studio-list";
 import { Link as AriaLink } from "react-aria-components";
 import { useState, type ReactNode } from "react";
+import { lateAppearance } from "../../lib/late-appearance";
 import { useTranslation } from "react-i18next";
 import { CheckIcon, PlusIcon, UserPlusIcon } from "lucide-react";
 import { Button, LinkButton } from "@ftksaas/ui/components/button";
@@ -277,11 +278,13 @@ export function StudioView({
   const allComplete = data.setup.length > 0 && completed === data.setup.length;
   const unknown = data.setup.filter((item) => item.complete === null).length;
   const emptyText = (read: typeof state) =>
-    read === "loading"
-      ? t(($) => $.studio.loading)
-      : read === "error"
-        ? t(($) => $.studio.readError)
-        : t(($) => $.studio.empty);
+    read === "loading" ? (
+      <span className={lateAppearance}>{t(($) => $.studio.loading)}</span>
+    ) : read === "error" ? (
+      t(($) => $.studio.readError)
+    ) : (
+      t(($) => $.studio.empty)
+    );
   const empty = emptyText(state);
   const listState = state === "ready" ? sectionState : state;
   const sectionEmpty = emptyText(listState);

@@ -54,7 +54,11 @@ export function StudioResourceEditor({
   const { t } = useTranslation();
   const queries = useQueryClient();
   const [base, setBase] = useState<ResourceRecord>();
-  const [initial, setInitial] = useState(() => resourceDraft());
+  // The row's own values stand in, locked, until the exact read arrives.
+  const listed = (selection.kind === "room" ? resources.rooms : resources.classes).find(
+    (item) => item.id === selection.id,
+  );
+  const [initial, setInitial] = useState(() => resourceDraft(listed));
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState<Notice>(selection.id ? "loading" : "ready");
   const [busy, setBusy] = useState(false);
@@ -217,10 +221,11 @@ export function StudioResourceEditor({
     name,
     disabled: false,
   }));
-  if (base?.kind === "class" && !disciplines.some((item) => item.id === base.disciplineId)) {
-    const current = resources.disciplines.find((item) => item.id === base.disciplineId);
+  const shown = base ?? listed;
+  if (shown?.kind === "class" && !disciplines.some((item) => item.id === shown.disciplineId)) {
+    const current = resources.disciplines.find((item) => item.id === shown.disciplineId);
     disciplines.push({
-      id: base.disciplineId,
+      id: shown.disciplineId,
       name: current?.name ?? t(($) => $.studio.unavailableDiscipline),
       disabled: true,
     });
@@ -285,7 +290,7 @@ export function StudioResourceEditor({
           message
         )
       }
-      messageTone={notice === "loading" || notice === "saved-unread" ? "info" : "error"}
+      messageTone={notice === "loading" ? "loading" : notice === "saved-unread" ? "info" : "error"}
       recovery={recovery}
       effects={base?.effects?.count}
       onSubmit={write}
