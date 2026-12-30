@@ -209,11 +209,9 @@ test("custom per-person offer retains the confirmed minimum in the returned term
   await activate(sheet.getByRole("radio", { name: "Kişi başı", exact: true }));
   await sheet.getByLabel(/^Seans başına asgari hakediş/).fill("125,00");
   await sheet.locator("#agreement-currency").fill("TRY");
-  await sheet.locator('select[id^="agreement-general-"][id$="-kind"]').selectOption("per_person");
   await sheet.locator('input[id^="agreement-general-"][id$="-amount"]').fill("30,00");
   await sheet.locator('select[id^="agreement-general-"][id$="-entitlement"]').selectOption("all");
   await sheet.locator("#agreement-room-kind").selectOption("free");
-  await sheet.locator("#agreement-room-order").selectOption("after_instructor_share");
   expect((await scanAccessibility(page, "offer-custom")).violations).toEqual([]);
   await activate(sheet.getByRole("button", { name: "Teklif gönder" }));
   await expect(sheet.getByText("Asgari · ₺125", { exact: true })).toBeVisible();

@@ -20,6 +20,7 @@ import {
 } from "./agreement";
 import { readStudioAgreements } from "./studio-reads";
 import { AgreementTermsFields } from "./agreement-terms-fields";
+import { agreementFee } from "./studio-data";
 import {
   Sheet,
   SheetHeader,
@@ -85,6 +86,8 @@ export function StudioAgreementEditor({
   const [base, setBase] = useState<AgreementVersionView>();
   const [history, setHistory] = useState<AgreementVersionView[]>([]);
   const [historyPerson, setHistoryPerson] = useState("");
+  const [historyError, setHistoryError] = useState(false);
+  const latestPerson = useRef("");
   const [products, setProducts] = useState<ProductView[]>([]);
   const [productsBusy, setProductsBusy] = useState(false);
   const [productsError, setProductsError] = useState(false);
@@ -189,7 +192,23 @@ export function StudioAgreementEditor({
       if (mounted.current) setBusy(false);
     }
   }
-  async function loadHistory(reset = false) {
+  async function selectPerson(id: string) {
+    change({ personId: id });
+    latestPerson.current = id;
+    setHistory([]);
+    setHistoryPerson("");
+    setHistoryError(false);
+    if (!id) return;
+    try {
+      const versions = await readStudioAgreements(scope, id);
+      if (!mounted.current || latestPerson.current !== id) return;
+      setHistory(versions);
+      setHistoryPerson(id);
+    } catch {
+      if (mounted.current && latestPerson.current === id) setHistoryError(true);
+    }
+  }
+  async function loadHistory() {
     if (lock.current || preventClose) return;
     const target = draft?.personId || personId;
     lock.current = true;
@@ -203,16 +222,15 @@ export function StudioAgreementEditor({
           ? versions.find((item) => item.id === selectedId)
           : undefined;
       if ((base || (!draft && selectedId)) && !currentBase) throw new Error("STUDIO_UNAVAILABLE");
-      const next = reset || !draft ? await agreementDraft(timezone, currentBase) : undefined;
+      const next = await agreementDraft(timezone, currentBase);
       await onRefresh();
       if (!mounted.current) return;
       setHistory(versions);
       setHistoryPerson(target ?? "");
       setBase(currentBase);
-      if (next) {
-        setDateErrors({});
-        setDraft({ ...next, personId: currentBase?.person_id ?? target ?? "" });
-      }
+      setHistoryError(false);
+      setDateErrors({});
+      setDraft({ ...next, personId: currentBase?.person_id ?? target ?? "" });
       setNotice("ready");
     } catch {
       if (mounted.current) setNotice("read-error");
@@ -335,7 +353,7 @@ export function StudioAgreementEditor({
   }
   async function retryRead() {
     if (!acknowledged.current) {
-      await loadHistory(true);
+      await loadHistory();
       return;
     }
     if (lock.current) return;
@@ -369,8 +387,23 @@ export function StudioAgreementEditor({
                     ? t(($) => $.studio.agreementSavedUnread)
                     : superseded
                       ? t(($) => $.studio.agreementSuperseded)
-                      : t(($) => $.studio.agreementSourceReady);
-  const knownHistory = Boolean(draft?.personId) && draft?.personId === historyPerson;
+                      : undefined;
+  const choosesPredecessor =
+    history.length > 0 &&
+    draft?.personId === historyPerson &&
+    (!selectedId || superseded || base?.id !== selectedId);
+  const chain = base
+    ? history
+        .filter((item) => item.discipline_id === base.discipline_id && item.format === base.format)
+        .sort((left, right) => right.version - left.version)
+    : [];
+  const showDay = (instant: string) =>
+    displayDateTime({ dateStyle: "medium", timeZone: timezone }).format(new Date(instant));
+  const formatName = (format: string) =>
+    format === "group" ? t(($) => $.studio.groupLesson) : t(($) => $.studio.privateLesson);
+  const disciplineName = (id: string) =>
+    data.disciplines.find((item) => item.id === id)?.name ??
+    t(($) => $.studio.unavailableDiscipline);
   return (
     <Sheet
       isOpen
@@ -388,7 +421,13 @@ export function StudioAgreementEditor({
             t(($) => $.studio.prepareAgreement)}
         </SheetTitle>
         <SheetDescription className="leading-normal">
-          {t(($) => $.studio.agreementSheetDescription)}
+          {base
+            ? `${t(($) => $.studio.agreementCurrent, {
+                model: t(($) => $.studio.payModels[base.terms.model]),
+                fee: agreementFee(base.terms),
+                version: base.version,
+              })} · ${disciplineName(base.discipline_id)} · ${formatName(base.format)}`
+            : t(($) => $.studio.agreementSheetDescription)}
         </SheetDescription>
         <SheetClose
           className="absolute top-4 right-5"
@@ -412,95 +451,94 @@ export function StudioAgreementEditor({
         }}
       >
         <FieldGroup className="gap-4">
-          <Alert
-            ref={summary}
-            tabIndex={-1}
-            role="status"
-            variant={
-              [
-                "invalid",
-                "approval-required",
-                "unknown",
-                "conflict",
-                "rejected",
-                "read-error",
-              ].includes(notice)
-                ? "destructive"
-                : "default"
-            }
-          >
-            <AlertDescription className="flex flex-col items-start gap-3">
-              {message}
-              {notice === "unknown" ? (
-                <Button
-                  variant="outline"
-                  isDisabled={busy}
-                  onPress={() => {
-                    void write();
-                  }}
-                >
-                  {t(($) => $.studio.retrySameRequest)}
-                </Button>
-              ) : (
-                ["read-error", "conflict", "rejected", "saved-unread"].includes(notice) && (
+          {message && (
+            <Alert
+              ref={summary}
+              tabIndex={-1}
+              role="status"
+              variant={
+                [
+                  "invalid",
+                  "approval-required",
+                  "unknown",
+                  "conflict",
+                  "rejected",
+                  "read-error",
+                ].includes(notice)
+                  ? "destructive"
+                  : "default"
+              }
+            >
+              <AlertDescription className="flex flex-col items-start gap-3">
+                {message}
+                {notice === "unknown" ? (
                   <Button
                     variant="outline"
                     isDisabled={busy}
                     onPress={() => {
-                      void retryRead();
+                      void write();
                     }}
                   >
-                    {notice === "conflict" || notice === "rejected"
-                      ? t(($) => $.studio.loadLatest)
-                      : t(($) => $.studio.retryRead)}
+                    {t(($) => $.studio.retrySameRequest)}
                   </Button>
-                )
-              )}
-            </AlertDescription>
-          </Alert>
+                ) : (
+                  ["read-error", "conflict", "rejected", "saved-unread"].includes(notice) && (
+                    <Button
+                      variant="outline"
+                      isDisabled={busy}
+                      onPress={() => {
+                        void retryRead();
+                      }}
+                    >
+                      {notice === "conflict" || notice === "rejected"
+                        ? t(($) => $.studio.loadLatest)
+                        : t(($) => $.studio.retryRead)}
+                    </Button>
+                  )
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
           {!draft && notice === "loading" && <Skeleton className="h-44 w-full" />}
           {draft && (
             <>
-              <p className="text-xs text-muted-foreground">
-                {t(($) => $.studio.agreementRequiredFields)}
-              </p>
-              <Field className="gap-1">
-                <FieldLabel htmlFor="agreement-person">{t(($) => $.studio.instructor)}</FieldLabel>
-                <NativeSelect
-                  id="agreement-person"
-                  name="personId"
-                  className="w-full"
-                  value={draft.personId}
-                  disabled={!editable || Boolean(base)}
-                  required
-                  onChange={(event) => change({ personId: event.target.value })}
+              {!base && (
+                <Field className="gap-1">
+                  <FieldLabel htmlFor="agreement-person">
+                    {t(($) => $.studio.instructor)}
+                  </FieldLabel>
+                  <NativeSelect
+                    id="agreement-person"
+                    name="personId"
+                    className="w-full"
+                    value={draft.personId}
+                    disabled={!editable}
+                    required
+                    onChange={(event) => {
+                      void selectPerson(event.target.value);
+                    }}
+                  >
+                    <option value="">{t(($) => $.studio.chooseInstructor)}</option>
+                    {data.instructors.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </Field>
+              )}
+              {historyError && (
+                <Button
+                  variant="outline"
+                  isDisabled={!editable}
+                  onPress={() => {
+                    void selectPerson(draft.personId);
+                  }}
                 >
-                  <option value="">{t(($) => $.studio.chooseInstructor)}</option>
-                  {base && !data.instructors.some((item) => item.id === base.person_id) && (
-                    <option value={base.person_id}>{t(($) => $.studio.unavailableResource)}</option>
-                  )}
-                  {data.instructors.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </Field>
-              <Button
-                variant="outline"
-                isDisabled={
-                  busy ||
-                  preventClose ||
-                  !draft.personId ||
-                  !["ready", "invalid", "approval-required"].includes(notice)
-                }
-                onPress={() => {
-                  void loadHistory();
-                }}
-              >
-                {t(($) => $.studio.loadAgreementVersions)}
-              </Button>
-              {knownHistory && (
+                  {t(($) => $.studio.loadAgreementVersions)}
+                </Button>
+              )}
+              {choosesPredecessor && (
                 <Field className="gap-1">
                   <FieldLabel htmlFor="agreement-predecessor">
                     {t(($) => $.studio.agreementPredecessor)}
@@ -528,14 +566,8 @@ export function StudioAgreementEditor({
                       >
                         {t(($) => $.studio.agreementVersionChoice, {
                           version: item.version,
-                          discipline:
-                            data.disciplines.find(
-                              (discipline) => discipline.id === item.discipline_id,
-                            )?.name ?? t(($) => $.studio.unavailableDiscipline),
-                          format:
-                            item.format === "group"
-                              ? t(($) => $.studio.groupLesson)
-                              : t(($) => $.studio.privateLesson),
+                          discipline: disciplineName(item.discipline_id),
+                          format: formatName(item.format),
                         })}
                       </option>
                     ))}
@@ -547,50 +579,47 @@ export function StudioAgreementEditor({
               )}
               <FieldSet disabled={!editable} className="gap-4">
                 <FieldLegend className="sr-only">{t(($) => $.studio.agreementTerms)}</FieldLegend>
-                <Field className="gap-1">
-                  <FieldLabel htmlFor="agreement-discipline">
-                    {t(($) => $.studio.discipline)}
-                  </FieldLabel>
-                  <NativeSelect
-                    id="agreement-discipline"
-                    name="disciplineId"
-                    className="w-full"
-                    required
-                    value={draft.disciplineId}
-                    disabled={Boolean(base)}
-                    onChange={(event) => change({ disciplineId: event.target.value })}
-                  >
-                    <option value="">{t(($) => $.studio.chooseDiscipline)}</option>
-                    {base && !data.disciplines.some((item) => item.id === base.discipline_id) && (
-                      <option value={base.discipline_id}>
-                        {t(($) => $.studio.unavailableDiscipline)}
-                      </option>
-                    )}
-                    {data.disciplines.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </Field>
-                <Field className="gap-1">
-                  <FieldLabel htmlFor="agreement-format">
-                    {t(($) => $.studio.lessonFormat)}
-                  </FieldLabel>
-                  <NativeSelect
-                    id="agreement-format"
-                    name="format"
-                    className="w-full"
-                    required
-                    disabled={Boolean(base)}
-                    value={draft.format}
-                    onChange={(event) => change({ format: event.target.value })}
-                  >
-                    <option value="">{t(($) => $.studio.choose)}</option>
-                    <option value="group">{t(($) => $.studio.groupLesson)}</option>
-                    <option value="private">{t(($) => $.studio.privateLesson)}</option>
-                  </NativeSelect>
-                </Field>
+                {!base && (
+                  <>
+                    <Field className="gap-1">
+                      <FieldLabel htmlFor="agreement-discipline">
+                        {t(($) => $.studio.discipline)}
+                      </FieldLabel>
+                      <NativeSelect
+                        id="agreement-discipline"
+                        name="disciplineId"
+                        className="w-full"
+                        required
+                        value={draft.disciplineId}
+                        onChange={(event) => change({ disciplineId: event.target.value })}
+                      >
+                        <option value="">{t(($) => $.studio.chooseDiscipline)}</option>
+                        {data.disciplines.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </NativeSelect>
+                    </Field>
+                    <Field className="gap-1">
+                      <FieldLabel htmlFor="agreement-format">
+                        {t(($) => $.studio.lessonFormat)}
+                      </FieldLabel>
+                      <NativeSelect
+                        id="agreement-format"
+                        name="format"
+                        className="w-full"
+                        required
+                        value={draft.format}
+                        onChange={(event) => change({ format: event.target.value })}
+                      >
+                        <option value="">{t(($) => $.studio.choose)}</option>
+                        <option value="group">{t(($) => $.studio.groupLesson)}</option>
+                        <option value="private">{t(($) => $.studio.privateLesson)}</option>
+                      </NativeSelect>
+                    </Field>
+                  </>
+                )}
                 <AgreementTermsFields
                   value={draft.terms}
                   onChange={(terms) => change({ terms })}
@@ -652,6 +681,22 @@ export function StudioAgreementEditor({
                     onChange={(event) => change({ reason: event.target.value })}
                   />
                 </Field>
+                {base && !superseded && (
+                  <section aria-labelledby="agreement-impact">
+                    <h3 id="agreement-impact" className="mb-2 text-xs font-medium">
+                      {t(($) => $.studio.impact)}
+                    </h3>
+                    <div className="rounded-lg border px-3 py-2.5 text-sm">
+                      <div className="flex justify-between gap-3">
+                        <span>{t(($) => $.studio.agreementNextVersion)}</span>
+                        <strong>v{base.version + 1}</strong>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {t(($) => $.studio.agreementNextVersionHint)}
+                      </p>
+                    </div>
+                  </section>
+                )}
                 <Field orientation="horizontal" data-invalid={notice === "approval-required"}>
                   <Checkbox
                     id="agreement-approval"
@@ -676,6 +721,27 @@ export function StudioAgreementEditor({
                   </div>
                 </Field>
               </FieldSet>
+              {chain.length > 0 && (
+                <section aria-labelledby="agreement-versions">
+                  <h3 id="agreement-versions" className="mb-2 text-xs font-medium">
+                    {t(($) => $.studio.versions)}
+                  </h3>
+                  <ul className="divide-y rounded-lg border text-sm">
+                    {chain.map((item) => (
+                      <li key={item.id} className="flex justify-between gap-3 px-3 py-2.5">
+                        <span>
+                          <strong>v{item.version}</strong> ·{" "}
+                          {t(($) => $.studio.payModels[item.terms.model])},{" "}
+                          {agreementFee(item.terms)}
+                        </span>
+                        <span className="shrink-0 text-muted-foreground">
+                          {showDay(item.valid.starts_at)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
             </>
           )}
         </FieldGroup>
