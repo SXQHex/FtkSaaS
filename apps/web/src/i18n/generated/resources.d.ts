@@ -7224,7 +7224,6 @@ export default interface Resources {
         "invalid": "Geçerli ve değişmiş bir ad gir.",
         "review": "Değişikliği incele"
       },
-      "inheritedHint": "Bu değer üst kapsamdan devralındı.",
       "invite": "Kişi davet et",
       "invoices": {
         "cleared": "Alan temizlenecek",
@@ -7758,7 +7757,13 @@ export default interface Resources {
       "upgradeQuotePrepare": "Teklif hazırla",
       "upgradeQuoteTitle": "Plan yükseltme teklifi",
       "upload": "Logo yükle",
-      "usage": "Plan ve kullanım"
+      "usage": "Plan ve kullanım",
+      "valueSource": {
+        "center": "Bu merkeze özel.",
+        "organization": "Organizasyondan geliyor.",
+        "organizationCopy": "Merkez açılırken organizasyondan alındı.",
+        "system": "Sistem varsayılanı."
+      }
     },
     "states": {
       "backToHelp": "Yardım’a dön",
@@ -8057,6 +8062,10 @@ export default interface Resources {
       "capacity": "Kontenjan",
       "capacityInvalid": "Kapasite için sıfır veya daha büyük bir tam sayı gir.",
       "centerClosureHint": "Stüdyonun çalışma günleri Ayarlar sayfasında yönetilir.",
+      "centerDisciplines": {
+        "description": "Ders türleri yalnız bu merkezde açık olan disiplinlere bağlanır.",
+        "organizationLink": "Disiplin tanımlarını düzenle"
+      },
       "checkAccountLink": "Hesap bağını kontrol et",
       "checkInvitationJob": "Gönderim durumunu kontrol et",
       "choose": "Seç",

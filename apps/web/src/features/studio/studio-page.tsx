@@ -27,6 +27,8 @@ import type { InstructorEditState } from "./instructor-edit";
 import { StudioAgreementEditor } from "./agreement-editor";
 import { ClosureLifecycleDetails } from "./closure-lifecycle-details";
 import { StudioClosureEditor } from "./closure-editor";
+import { DisciplineEditor } from "../settings/discipline-editor";
+import { readDisciplineCatalog } from "../settings/discipline-reader";
 import { WorkCalendarEditor } from "../settings/work-calendar-editor";
 import { studioPageSections, type StudioPageKey } from "./studio-section";
 import { StudioResourceEditor } from "./resource-editor";
@@ -61,6 +63,7 @@ const empty: StudioViewData = {
   closures: [],
   agreements: [],
   disciplines: [],
+  centerDisciplines: [],
   setup: [],
 };
 
@@ -198,6 +201,7 @@ function StudioContent({
   const navigate = useNavigate();
   const { section = studioPageSections[page][0] } = useSearch({ from: studioPaths[page] });
   const [workCalendarOpen, setWorkCalendarOpen] = useState(false);
+  const [disciplineId, setDisciplineId] = useState<string>();
   const queries = useQueryClient();
   const [editor, setEditor] = useState<{
     selection: StudioSheetSelection;
@@ -258,6 +262,7 @@ function StudioContent({
         void router.invalidate();
       } else return false;
       setWorkCalendarOpen(false);
+      setDisciplineId(undefined);
       return true;
     },
     [queries, router, scope.accountId],
@@ -310,6 +315,20 @@ function StudioContent({
     queryKey: agreementsKey(base),
     queryFn: (readContext) => readStudioCenterAgreements(scope, base!, readContext),
     enabled: section === "agreements" && Boolean(base),
+    ...temporaryReadRetry,
+  });
+  const roles =
+    keepsReadContent(workspace) && workspace.data?.selected?.id === scope.orgId
+      ? workspaceRoles(workspace.data, scope.centerId)
+      : [];
+  // The center's own list leaves out what it never opened; only these roles can read the rest.
+  const canReadOrganization =
+    workspace.data?.selected?.access_mode !== "bootstrap" &&
+    (roles.includes("owner") || roles.includes("org_manager"));
+  const organizationDisciplines = useQuery({
+    queryKey: [...studioKey, "organization-disciplines"],
+    queryFn: (readContext) => readDisciplineCatalog(scope, "organization", readContext),
+    enabled: section === "resources" && canReadOrganization,
     ...temporaryReadRetry,
   });
   const sectionRead =
@@ -404,9 +423,23 @@ function StudioContent({
     ? studioViewData(snapshot, t, localTimezone, observedInstructors, weekly)
     : empty;
   const keptFailures = [query, schedule].filter((read) => read.isError && keepsReadContent(read));
+  const openedDisciplines = snapshot?.resources.disciplines ?? [];
+  const centerDisciplines = [
+    ...openedDisciplines,
+    ...(
+      (keepsReadContent(organizationDisciplines) && snapshot && organizationDisciplines.data) ||
+      []
+    ).filter((item) => !openedDisciplines.some((opened) => opened.id === item.id)),
+  ].map((item) => ({
+    id: item.id,
+    name: item.name,
+    organizationActive: item.state === "active",
+    centerActive: item.presentation?.center ? item.presentation.center.state === "active" : null,
+  }));
   const routes: readonly unknown[] = Object.values(router.routesById);
   const data = {
     ...mapped,
+    centerDisciplines,
     closures: mapped.closures.filter(
       (item) => (item.personId !== null) === (page === "instructors"),
     ),
@@ -485,6 +518,15 @@ function StudioContent({
         onWorkCalendar={
           page === "rooms" && snapshot && timezone && center?.workCalendar !== false
             ? () => setWorkCalendarOpen(true)
+            : undefined
+        }
+        onDiscipline={roles.includes("center_manager") ? setDisciplineId : undefined}
+        organizationHref={canReadOrganization ? `${path}/organization` : undefined}
+        onDisciplineRetry={
+          organizationDisciplines.isError
+            ? () => {
+                void organizationDisciplines.refetch();
+              }
             : undefined
         }
         instructorsHref={`${path}/instructors`}
@@ -730,6 +772,30 @@ function StudioContent({
           );
         }}
       />
+      {disciplineId && (
+        <DisciplineEditor
+          key={disciplineId}
+          scope={scope}
+          level="center"
+          id={disciplineId}
+          scopeLabel={
+            workspace.data?.centers.find((item) => item.id === scope.centerId)?.name ?? ""
+          }
+          onClose={() => {
+            if (!interactionLocked) setDisciplineId(undefined);
+          }}
+          onRefresh={async () => {
+            await queries.invalidateQueries({
+              queryKey: ["settings-disciplines", scope.accountId, scope.orgId],
+              refetchType: "none",
+            });
+            await refreshStudio();
+          }}
+          onLockChange={publishLock}
+          onAccessLost={accessLost}
+          canWrite={roles.includes("center_manager") && !query.isError}
+        />
+      )}
       {workCalendarOpen && timezone && (
         <WorkCalendarEditor
           scope={scope}

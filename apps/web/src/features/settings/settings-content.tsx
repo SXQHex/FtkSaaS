@@ -341,7 +341,8 @@ function SettingsManagement({
       ]);
       return { items: global ?? local, centerItems: local };
     },
-    enabled: allowed && shows("genel"),
+    // The center's own part is on the rooms and lessons page.
+    enabled: allowed && shows("genel") && page !== "center",
     retry: false,
   });
   useEffect(() => {
