@@ -42,6 +42,8 @@ export const auditOperations = [
   "class_save_v1",
   "program_preview_v1",
   "program_apply_v1",
+  "series_membership_preview_v1",
+  "series_membership_apply_v1",
   "session_create_v1",
   "session_change_preview_v1",
   "session_change_apply_v1",
