@@ -44,6 +44,7 @@ test("Organization and center settings open on their own pages and save only the
   await expect(page.getByRole("heading", { name: "Marka", exact: true })).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "Stüdyo adı", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Disiplin ekle", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Disiplinler", exact: true })).toHaveCount(0);
   await page.getByRole("textbox", { name: "Adres", exact: true }).fill("Merkez adresi");
   await activate(page.getByRole("button", { name: common.settings.save, exact: true }));
   const review = page.getByRole("dialog");
@@ -53,6 +54,40 @@ test("Organization and center settings open on their own pages and save only the
   );
   await expect.poll(() => f.writes.length).toBe(1);
   expect(f.writes[0]!.r).toMatchObject({ scope: "center", center_id: I.center });
+});
+
+test("Center settings say which values come from the organization", async ({ page }) => {
+  const f = await mockSettingsCompletion(page, { startUrl: null });
+  Object.assign(f.state.values.center, {
+    lesson_reminders_enabled: true,
+    lesson_reminder_hours: 24,
+    package_reminders_enabled: false,
+    package_reminder_days: 7,
+  });
+  f.state.overridden = ["package_reminders_enabled"];
+  f.state.durationSource = { kind: "organization_copy", organization_version: 1 };
+  const { fields, valueSource } = common.settings;
+  const duration = page.getByRole("spinbutton", { name: fields["ay-program-sure"], exact: true });
+  const reminder = (key: "ay-h-ders" | "ay-h-paket") =>
+    page.getByRole("switch", { name: fields[key], exact: true });
+
+  await page.goto(`${base}/center-settings`);
+  await expect(duration).toHaveAccessibleDescription(new RegExp(valueSource.organizationCopy));
+  await page.goto(`${base}/center-settings?section=bildirim`);
+  await expect(reminder("ay-h-ders")).toHaveAccessibleDescription(valueSource.organization);
+  await expect(reminder("ay-h-paket")).toHaveAccessibleDescription(
+    `${fields["ay-h-paket"]}: ${valueSource.center} ${fields["ay-h-paket-n"]}: ${valueSource.organization}`,
+  );
+
+  await page.goto(`${base}/organization`);
+  await expect(duration).toBeVisible();
+  await expect(page.getByText(valueSource.organizationCopy)).toHaveCount(0);
+
+  // An unsaved value has no saved source yet.
+  await page.goto(`${base}/center-settings`);
+  await expect(page.getByText(valueSource.organizationCopy)).toBeVisible();
+  await duration.fill("75");
+  await expect(duration).not.toHaveAccessibleDescription(new RegExp(valueSource.organizationCopy));
 });
 
 test("Plan and team pages read only what they show", async ({ page }) => {
@@ -106,6 +141,26 @@ test("Each role sees only the settings it can change", async ({ page }) => {
   await expect(link(common.workspace.links.team)).toBeVisible();
   await expect(link(common.workspace.links.organization)).toHaveCount(0);
   await expect(link(common.workspace.links.plan)).toHaveCount(0);
+
+  // Without an organization role the rooms page lists only what this center has opened.
+  const organizationReads: unknown[] = [];
+  page.on("request", (request) => {
+    organizationReads.push(
+      ...backendReads(request).filter(
+        (read) =>
+          read.operation === "disciplines_list_v1" &&
+          !(read.request as { center_id?: string }).center_id,
+      ),
+    );
+  });
+  await clickWorkspaceLink(page, common.workspace.links.rooms);
+  const disciplines = page.getByRole("grid", { name: "Disiplinler", exact: true });
+  await expect(disciplines.getByRole("button")).toHaveCount(1);
+  await expect(
+    page.getByRole("link", { name: common.studio.centerDisciplines.organizationLink }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Ders türü ekle", exact: true })).toBeEnabled();
+  expect(organizationReads).toEqual([]);
 
   await page.goto(`${base}/organization`);
   await expect(page.getByText(common.settings.disciplineStatus.unavailable)).toBeVisible();

@@ -36,6 +36,8 @@ export async function mockSettingsCompletion(
   const state = {
     version: { organization: 1, center: 1 },
     inherited: {} as Record<string, { kind: string; organization_version: number }>,
+    overridden: [] as string[],
+    durationSource: undefined as { kind: string; organization_version?: number } | undefined,
     values: {
       organization: {
         address: "Sentetik adres",
@@ -455,10 +457,15 @@ export async function mockSettingsCompletion(
         scope: r.scope,
         version: state.version[r.scope as "organization" | "center"],
         values: state.values[r.scope],
-        overridden_fields: [],
+        overridden_fields: r.scope === "center" ? state.overridden : [],
         as_of: at,
         ...(r.scope === "organization" ? { logo: null } : {}),
-        ...(r.scope === "center" ? { inherited_fields: state.inherited } : {}),
+        ...(r.scope === "center"
+          ? {
+              inherited_fields: state.inherited,
+              ...(state.durationSource ? { program_duration_source: state.durationSource } : {}),
+            }
+          : {}),
       });
     if (op === "settings_update_v1") {
       writes.push({ op, r });

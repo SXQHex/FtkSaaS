@@ -95,6 +95,13 @@ export interface StudioViewData {
   agreements: StudioAgreement[];
   agreementsPlanBlocked?: boolean;
   disciplines: { id: string; name: string }[];
+  /** Every discipline this center can open; `centerActive` is null while it was never opened here. */
+  centerDisciplines: {
+    id: string;
+    name: string;
+    organizationActive: boolean;
+    centerActive: boolean | null;
+  }[];
   weeklyPending?: boolean;
   weeklyRead?: boolean;
   setup: {
@@ -124,10 +131,10 @@ function StudioListHeader({
   titleAction?: ReactNode;
   extraAction?: ReactNode;
   description: ReactNode;
-  addLabel: string;
-  addDisabled: boolean;
+  addLabel?: string;
+  addDisabled?: boolean;
   addVariant?: "outline";
-  onAdd: () => void;
+  onAdd?: () => void;
 }) {
   return (
     <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
@@ -140,10 +147,12 @@ function StudioListHeader({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {extraAction}
-        <Button isDisabled={addDisabled} variant={addVariant} size="sm" onPress={onAdd}>
-          <PlusIcon />
-          {addLabel}
-        </Button>
+        {onAdd && (
+          <Button isDisabled={addDisabled} variant={addVariant} size="sm" onPress={onAdd}>
+            <PlusIcon />
+            {addLabel}
+          </Button>
+        )}
       </div>
     </CardHeader>
   );
@@ -160,6 +169,9 @@ export function StudioView({
   settingsHref,
   instructorsHref,
   onWorkCalendar,
+  onDiscipline,
+  organizationHref,
+  onDisciplineRetry,
   earningsHref,
   onRetry,
   sectionState = state,
@@ -177,6 +189,12 @@ export function StudioView({
   page: StudioPageKey;
   data: StudioViewData;
   onWorkCalendar?: () => void;
+  /** Present when this account may open or close a discipline in the center. */
+  onDiscipline?: (id: string) => void;
+  /** Present when this account may also edit the organization's disciplines. */
+  organizationHref?: string;
+  /** Present while the disciplines this center has not opened yet are unread. */
+  onDisciplineRetry?: () => void;
   section: StudioSection;
   onSectionChange: (section: StudioSection) => void;
   state: "loading" | "ready" | "error";
@@ -769,6 +787,90 @@ export function StudioView({
                 <CardFooter className="pt-2.5! text-[0.8125rem] leading-normal text-muted-foreground">
                   {t(($) => $.settings.roomHint)}
                 </CardFooter>
+              </Card>
+              <Card className="gap-0 py-0">
+                <StudioListHeader
+                  title={t(($) => $.settings.disciplines)}
+                  titleAction={
+                    onDisciplineRetry ? (
+                      <ReadRetryButton onPress={onDisciplineRetry} isDisabled={interactionLocked} />
+                    ) : (
+                      refreshRetry
+                    )
+                  }
+                  description={
+                    <>
+                      {t(($) => $.studio.centerDisciplines.description)}
+                      {organizationHref && (
+                        <>
+                          {" "}
+                          <AriaLink
+                            className="underline underline-offset-2"
+                            href={organizationHref}
+                          >
+                            {t(($) => $.studio.centerDisciplines.organizationLink)}
+                          </AriaLink>
+                        </>
+                      )}
+                    </>
+                  }
+                />
+                <StudioList label={t(($) => $.settings.disciplines)}>
+                  <TableHeader>
+                    <TableHead isRowHeader>{t(($) => $.settings.columns.name)}</TableHead>
+                    <TableHead>{t(($) => $.settings.columns.centerState)}</TableHead>
+                    <TableHead className="last:text-left">
+                      {t(($) => $.settings.columns.organizationState)}
+                    </TableHead>
+                  </TableHeader>
+                  <TableBody
+                    items={data.centerDisciplines}
+                    renderEmptyState={() => <StudioListEmpty>{empty}</StudioListEmpty>}
+                  >
+                    {(item) => {
+                      const open =
+                        onDiscipline && item.organizationActive && !addDisabled
+                          ? () => onDiscipline(item.id)
+                          : undefined;
+                      return (
+                        <TableRow id={item.id} onAction={open}>
+                          <TableCell>
+                            {open ? (
+                              <Button
+                                variant="ghost"
+                                size="xs"
+                                className="h-auto min-h-0 justify-start border-0 p-0 text-left text-sm leading-normal font-normal whitespace-normal hover:bg-transparent"
+                                onPress={open}
+                              >
+                                {item.name}
+                              </Button>
+                            ) : (
+                              item.name
+                            )}
+                            {onDiscipline && !item.organizationActive && (
+                              <span className="block text-xs text-muted-foreground">
+                                {t(($) => $.settings.disciplineStatus.masterInactive)}
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {item.centerActive === null
+                              ? t(($) => $.settings.disciplineStatus.notInCenterList)
+                              : status(item.centerActive, true)}
+                          </TableCell>
+                          <TableCell className="last:text-left">
+                            {status(item.organizationActive, true)}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    }}
+                  </TableBody>
+                </StudioList>
+                {onDiscipline && (
+                  <CardFooter className="pt-2.5! text-[0.8125rem] leading-normal text-muted-foreground">
+                    {t(($) => $.studio.editHint)}
+                  </CardFooter>
+                )}
               </Card>
             </div>
           </TabsContent>

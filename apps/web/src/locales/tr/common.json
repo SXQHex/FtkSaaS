@@ -545,6 +545,10 @@
     "searchButtonLabel": "Ara… Ctrl K"
   },
   "studio": {
+    "centerDisciplines": {
+      "description": "Ders türleri yalnız bu merkezde açık olan disiplinlere bağlanır.",
+      "organizationLink": "Disiplin tanımlarını düzenle"
+    },
     "rowStatus": {
       "loading": "Yükleniyor",
       "noAssignment": "Atama yok",
@@ -1968,7 +1972,12 @@
     "on": "Açık",
     "off": "Kapalı",
     "unsetHint": "Değer tanımlı değil.",
-    "inheritedHint": "Bu değer üst kapsamdan devralındı.",
+    "valueSource": {
+      "organization": "Organizasyondan geliyor.",
+      "organizationCopy": "Merkez açılırken organizasyondan alındı.",
+      "center": "Bu merkeze özel.",
+      "system": "Sistem varsayılanı."
+    },
     "templateEditor": {
       "subject": "Konu",
       "body": "Metin",

@@ -247,6 +247,7 @@ export function studioViewData(
     disciplines: resources.disciplines
       .filter((item) => item.state === "active" && item.presentation?.center?.state === "active")
       .map(({ id, name }) => ({ id, name })),
+    centerDisciplines: [],
     setup: [
       {
         key: "details",
