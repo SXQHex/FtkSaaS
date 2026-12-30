@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from "react";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
+import { lateAppearance } from "../../lib/late-appearance";
 import { useTranslation } from "react-i18next";
 import { PendingButton } from "../../components/completion-notice";
 import { XIcon } from "lucide-react";
@@ -52,7 +53,7 @@ export function StudioResourceForm({
   locked?: boolean;
   preventClose?: boolean;
   message?: ReactNode;
-  messageTone?: "info" | "error";
+  messageTone?: "loading" | "info" | "error";
   recovery?: { label: string; onPress: () => void };
   effects?: number;
   onSubmit?: (value: ResourceDraft) => Promise<void>;
@@ -326,7 +327,11 @@ export function StudioResourceForm({
             </>
           )}
           {message && (
-            <Alert role="status" variant={messageTone === "error" ? "destructive" : "default"}>
+            <Alert
+              role="status"
+              variant={messageTone === "error" ? "destructive" : "default"}
+              className={messageTone === "loading" ? lateAppearance : undefined}
+            >
               <AlertDescription className="flex flex-col items-start gap-3">
                 {message}
                 {recovery && (

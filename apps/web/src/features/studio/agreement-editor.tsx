@@ -2,6 +2,7 @@ import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
+import { lateAppearance } from "../../lib/late-appearance";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { XIcon } from "lucide-react";
@@ -448,7 +449,12 @@ export function StudioAgreementEditor({
         }}
       >
         <FieldGroup className="gap-4">
-          {message && (
+          {notice === "loading" && (
+            <p role="status" className="sr-only">
+              {message}
+            </p>
+          )}
+          {message && notice !== "loading" && (
             <Alert
               ref={summary}
               tabIndex={-1}
@@ -489,7 +495,11 @@ export function StudioAgreementEditor({
               </AlertDescription>
             </Alert>
           )}
-          {!draft && notice === "loading" && <Skeleton className="h-44 w-full" />}
+          {!draft && notice === "loading" && (
+            <div className={lateAppearance}>
+              <Skeleton className="h-44 w-full" />
+            </div>
+          )}
           {draft && (
             <>
               {!base && (

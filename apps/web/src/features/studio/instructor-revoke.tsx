@@ -2,6 +2,8 @@ import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect, useRef, useState } from "react";
 import { useBlocker } from "@tanstack/react-router";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
+import { lateAppearance } from "../../lib/late-appearance";
+import { cn } from "@ftksaas/ui/lib/utils";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { BackendError } from "../../lib/backend";
@@ -209,19 +211,17 @@ export function InstructorRevoke({
   }
 
   const message =
-    notice === "loading"
-      ? t(($) => $.studio.loading)
-      : notice === "read-error"
-        ? t(($) => $.studio.revokeReadError)
-        : notice === "stale"
-          ? t(($) => $.studio.revokeStale)
-          : notice === "unknown"
-            ? t(($) => $.studio.resourceUnknown)
-            : notice === "saved-unread"
-              ? t(($) => $.studio.revokeSavedUnread)
-              : notice === "rejected"
-                ? t(($) => $.studio.resourceRejected)
-                : undefined;
+    notice === "read-error"
+      ? t(($) => $.studio.revokeReadError)
+      : notice === "stale"
+        ? t(($) => $.studio.revokeStale)
+        : notice === "unknown"
+          ? t(($) => $.studio.resourceUnknown)
+          : notice === "saved-unread"
+            ? t(($) => $.studio.revokeSavedUnread)
+            : notice === "rejected"
+              ? t(($) => $.studio.resourceRejected)
+              : undefined;
   const disabled = busy || notice !== "ready" || !preview;
   return (
     <>
@@ -250,12 +250,16 @@ export function InstructorRevoke({
             {t(($) => $.studio.revokeDescription, { name: target.person.display_name })}
           </DialogDescription>
         </DialogHeader>
-        {preview && (
+        {(preview || notice === "loading") && (
           <section aria-labelledby="instructor-revoke-impact">
             <h3 id="instructor-revoke-impact" className="mb-2 font-semibold">
               {t(($) => $.studio.affectedSessions)}
             </h3>
-            {preview.sessions.length ? (
+            {!preview ? (
+              <p role="status" className={cn("text-muted-foreground", lateAppearance)}>
+                {t(($) => $.studio.loading)}
+              </p>
+            ) : preview.sessions.length ? (
               <ItemGroup className="max-h-52 overflow-y-auto">
                 {preview.sessions.map((session) => (
                   <Item key={session.session_id} role="listitem" variant="outline" size="xs">
@@ -327,10 +331,7 @@ export function InstructorRevoke({
           </FieldGroup>
         </form>
         {message && (
-          <Alert
-            role="status"
-            variant={notice === "loading" || notice === "saved-unread" ? "default" : "destructive"}
-          >
+          <Alert role="status" variant={notice === "saved-unread" ? "default" : "destructive"}>
             <AlertDescription>{message}</AlertDescription>
           </Alert>
         )}
