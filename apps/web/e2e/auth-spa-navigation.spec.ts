@@ -61,7 +61,7 @@ test("sidebar navigation preserves the document, panel and cached studio reads",
   await expectMobileMenuClosed();
   recordPhase("members");
   expect(reads.centers_list_v1 ?? 0).toBe(before.centers_list_v1 ?? 0);
-  await clickWorkspaceLink(page, "1Stüdyo");
+  await clickWorkspaceLink(page, "Eğitmenler");
   await expect(page.getByRole("button", { name: /Örnek Eğitmen/ })).toBeVisible();
   await expectSameToolbar();
   await expectMobileMenuClosed();
@@ -94,7 +94,9 @@ test("sidebar navigation preserves the document, panel and cached studio reads",
   await expectSameToolbar();
   recordPhase("back-to-members");
   await page.goForward();
-  await expect(page.getByRole("heading", { name: "Stüdyo", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Eğitmenler", exact: true, level: 1 }),
+  ).toBeVisible();
   await expectSameToolbar();
   recordPhase("forward-to-studio");
   await info.attach("navigation-read-counts", {
@@ -204,7 +206,7 @@ test("cold sidebar navigation keeps the panel while code loads and limits waitin
     await expect.poll(() => componentRequested).toBe(true);
     // Keep the module unresolved past the router's pending threshold.
     await page.clock.runFor(1_200);
-    const previousHeading = page.locator("main h1").filter({ hasText: /^Stüdyo$/ });
+    const previousHeading = page.locator("main h1").filter({ hasText: /^Eğitmenler$/ });
     await expect(previousHeading).toBeVisible();
     expect(await previousHeading.evaluate((node) => !!node.closest("[inert]"))).toBe(true);
     await expectSamePanel();

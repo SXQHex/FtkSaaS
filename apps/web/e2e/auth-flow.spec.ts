@@ -1107,10 +1107,10 @@ test("signup validates policy, stops existing accounts and requests native confi
   await activate(page.getByRole("button", { name: "Menüyü aç veya kapat", exact: true }));
   const studioLink = page
     .getByRole("navigation", { name: "Ana menü", exact: true })
-    .getByRole("link", { name: "1Stüdyo", exact: true });
+    .getByRole("link", { name: "Eğitmenler", exact: true });
   await expect(studioLink).toHaveAttribute(
     "href",
-    `/o/${studioIds.org}/c/${studioIds.center}/studio`,
+    `/o/${studioIds.org}/c/${studioIds.center}/instructors`,
   );
   await closeWithDevice(page.getByRole("button", { name: "Menüyü kapat", exact: true }));
   expect(scopeReads.some((row) => row.operation === "account_get_v1")).toBe(true);

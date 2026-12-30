@@ -1,17 +1,22 @@
-import { workspacePanel, PanelError, panelLoading } from "../features/workspace/panel-routes";
-import { createFileRoute } from "@tanstack/react-router";
-import { requireAccountSession, loadScopedAccount } from "../features/auth/account-guard";
-import { StudioRoutePage } from "../features/studio/studio-page";
-import { studioPageSection, type StudioSection } from "../features/studio/studio-section";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { studioPageSection, studioSection } from "../features/studio/studio-section";
 
+/** The earlier single page: a saved address opens the page that now owns its section. */
 export const Route = createFileRoute("/o/$orgId/c/$centerId/studio")({
-  staticData: workspacePanel,
-  ...panelLoading,
-  validateSearch: (search): { section?: StudioSection } => ({
-    section: studioPageSection("studio", search.section),
-  }),
-  beforeLoad: requireAccountSession,
-  loader: ({ context, params }) => loadScopedAccount(context, params.orgId),
-  component: () => <StudioRoutePage page="studio" />,
-  errorComponent: PanelError,
+  beforeLoad: ({ params, search }) => {
+    const section = studioSection.safeParse((search as { section?: unknown }).section).data;
+    if (section === "resources" || section === "closures")
+      throw redirect({
+        to: "/o/$orgId/c/$centerId/rooms",
+        params,
+        search: { section },
+        replace: true,
+      });
+    throw redirect({
+      to: "/o/$orgId/c/$centerId/instructors",
+      params,
+      search: { section: studioPageSection("instructors", section) },
+      replace: true,
+    });
+  },
 });

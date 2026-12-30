@@ -164,3 +164,40 @@ test("Leaves and studio closures are listed and added on their own pages", async
   await expect(closures.getByText("Ana salon", { exact: true })).toBeVisible();
   await expect(closures.getByRole("row")).toHaveCount(2);
 });
+
+test("An unread center keeps the work days editor and its own retry reachable", async ({
+  page,
+}) => {
+  await mockStudio(page);
+  await page.route("**/functions/v1/backend-v1/settings_get_v1", (route) =>
+    route.fulfill({
+      json: {
+        ok: false,
+        error: { code: "TEMPORARY_FAILURE", retryable: true, trace_id: studioIds.role },
+      },
+    }),
+  );
+  await openStudio(page);
+  await openStudioRooms(page);
+  await activate(page.getByRole("tab", { name: "Çalışma günleri ve tatiller", exact: true }));
+  await activate(page.getByRole("button", { name: "Merkez çalışma saatleri", exact: true }));
+  const dialog = page.getByRole("dialog", { name: "Merkez çalışma saatleri", exact: true });
+  await expect(dialog.getByRole("alert").getByRole("button")).toBeVisible();
+});
+
+test("A saved address of the earlier single page opens the page that owns its section", async ({
+  page,
+}) => {
+  await mockStudio(page);
+  await openStudio(page);
+  const base = new URL(page.url()).pathname.replace(/instructors$/, "");
+  for (const [section, path] of [
+    ["", "instructors"],
+    ["?section=agreements", "instructors?section=agreements"],
+    ["?section=resources", "rooms?section=resources"],
+    ["?section=closures", "rooms?section=closures"],
+  ] as const) {
+    await page.goto(`${base}studio${section}`);
+    await expect(page).toHaveURL(new RegExp(`${base}${path.replace("?", "\\?")}$`));
+  }
+});

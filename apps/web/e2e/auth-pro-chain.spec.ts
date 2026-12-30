@@ -45,7 +45,7 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
   }
   if (starter)
     await test.step("Starter slot stays usable when a second room is rejected", async () => {
-      await page.goto(`${base}/studio`);
+      await page.goto(`${base}/rooms`);
       await activate(page.getByRole("tab", { name: "Dersler ve salonlar", exact: true }));
       await expect(page.getByText("1 / 1 salon kullanılıyor (plan sınırı).")).toBeVisible();
       await activate(page.getByRole("button", { name: "Salon ekle", exact: true }));
@@ -67,7 +67,7 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
     });
   if (!starter)
     await test.step("publish the actual instructor agreement in the same center", async () => {
-      await page.goto(`${base}/studio`);
+      await page.goto(`${base}/instructors`);
       await activate(page.getByRole("tab", { name: "Anlaşmalar", exact: true }));
       await activate(page.getByRole("button", { name: /Örnek Eğitmen/ }));
       const panel = page.getByRole("dialog");

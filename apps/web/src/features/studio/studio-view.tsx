@@ -211,12 +211,6 @@ export function StudioView({
       add: t(($) => $.studio.addClosure),
       leave: false,
     },
-    studio: {
-      tab: t(($) => $.studio.closures),
-      title: t(($) => $.studio.closuresTitle),
-      add: t(($) => $.studio.addClosure),
-      leave: undefined,
-    },
   }[page];
   const covered = new Set(data.agreements.map((item) => item.instructorId));
   const agreementRows = [
@@ -369,7 +363,7 @@ export function StudioView({
                       </span>
                     )}
                   </span>
-                  {item.complete !== true && page === "rooms" && item.tab === "availability" && (
+                  {item.complete !== true && item.tab === "availability" && (
                     <LinkButton
                       href={`${instructorsHref}?section=availability`}
                       variant="outline"
@@ -379,28 +373,23 @@ export function StudioView({
                       {t(($) => $.studio.finishSetup)}
                     </LinkButton>
                   )}
-                  {item.complete !== true &&
-                    item.tab &&
-                    !(page === "rooms" && item.tab === "availability") && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        isDisabled={interactionLocked}
-                        onPress={() => {
-                          const tab = item.tab!;
-                          onSectionChange(tab);
-                          requestAnimationFrame(() =>
-                            document
-                              .querySelector<HTMLElement>(`[data-studio-tab="${tab}"]`)
-                              ?.focus(),
-                          );
-                        }}
-                      >
-                        {item.tab === "resources"
-                          ? t(($) => $.studio.setupAdd)
-                          : t(($) => $.studio.finishSetup)}
-                      </Button>
-                    )}
+                  {item.complete !== true && item.tab === "resources" && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      isDisabled={interactionLocked}
+                      onPress={() => {
+                        onSectionChange("resources");
+                        requestAnimationFrame(() =>
+                          document
+                            .querySelector<HTMLElement>('[data-studio-tab="resources"]')
+                            ?.focus(),
+                        );
+                      }}
+                    >
+                      {t(($) => $.studio.setupAdd)}
+                    </Button>
+                  )}
                   {item.complete !== true && item.href && (
                     <LinkButton
                       href={item.href}
@@ -453,7 +442,7 @@ export function StudioView({
                 {t(($) => $.studio.resources)}
               </TabsTrigger>
             )}
-            <TabsTrigger id="availability" data-studio-tab="availability">
+            <TabsTrigger id="availability">
               {page === "rooms"
                 ? t(($) => $.studio.roomAvailability)
                 : t(($) => $.studio.availability)}
@@ -677,11 +666,9 @@ export function StudioView({
                     <TableHead isRowHeader>{t(($) => $.studio.room)}</TableHead>
                     <TableHead className="text-right">{t(($) => $.studio.capacity)}</TableHead>
                     <TableHead>{t(($) => $.studio.classes)}</TableHead>
-                    {page === "rooms" && (
-                      <TableHead className="text-right">
-                        {t(($) => $.studio.plannedOperations)}
-                      </TableHead>
-                    )}
+                    <TableHead className="text-right">
+                      {t(($) => $.studio.plannedOperations)}
+                    </TableHead>
                     <TableHead className="last:text-left">{t(($) => $.studio.status)}</TableHead>
                   </TableHeader>
                   <TableBody items={data.rooms} renderEmptyState={() => empty}>
@@ -709,11 +696,9 @@ export function StudioView({
                               ? t(($) => $.studio.rowStatus.noLesson)
                               : weeklyStatus)}
                         </TableCell>
-                        {page === "rooms" && (
-                          <TableCell className="text-right tabular-nums">
-                            {item.effects?.count ?? t(($) => $.studio.rowStatus.unread)}
-                          </TableCell>
-                        )}
+                        <TableCell className="text-right tabular-nums">
+                          {item.effects?.count ?? t(($) => $.studio.rowStatus.unread)}
+                        </TableCell>
                         <TableCell className="last:text-left">
                           {status(item.active, true)}
                         </TableCell>
@@ -721,11 +706,9 @@ export function StudioView({
                     )}
                   </TableBody>
                 </StudioList>
-                {page === "rooms" && (
-                  <CardFooter className="pt-2.5! text-[0.8125rem] leading-normal text-muted-foreground">
-                    {t(($) => $.settings.roomHint)}
-                  </CardFooter>
-                )}
+                <CardFooter className="pt-2.5! text-[0.8125rem] leading-normal text-muted-foreground">
+                  {t(($) => $.settings.roomHint)}
+                </CardFooter>
               </Card>
             </div>
           </TabsContent>

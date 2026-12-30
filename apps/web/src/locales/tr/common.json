@@ -523,7 +523,6 @@
       "reports": "Raporlar",
       "instructors": "Eğitmenler",
       "rooms": "Salonlar ve dersler",
-      "studio": "1Stüdyo",
       "businessCenters": "Merkezler",
       "documents": "1Belgeler",
       "audit": "Denetim",
@@ -640,7 +639,6 @@
     "closureImpactSummary": "{{sessions}} seans · {{reservations}} rezervasyon",
     "closureImpactUnavailable": "Seansları iptal etmek için önce etkiyi hesapla.",
     "closureImpactStale": "Etkilenen seanslar değişti. Güncel etkiyi inceleyip tekrar kaydet.",
-    "closuresTitle": "Tatil ve İzinler",
     "closuresDescription": "Seanslar bu aralıkta açılamaz.",
     "addClosure": "Tatil ekle",
     "closureDetails": "Tatil ayrıntısı",
@@ -678,7 +676,6 @@
     "privateLesson": "Özel ders",
     "open": "Açık",
     "roomActiveDescription": "Kapalı salonda yeni seans açılamaz.",
-    "instructorLeave": "Eğitmen izni",
     "choose": "Seç",
     "endInclusive": "Bitiş (dahil)",
     "chooseReason": "Neden seç",
@@ -1037,11 +1034,6 @@
         "title": "Salonlar ve dersler",
         "description": "Ders türleri, salonlar, çalışma günleri ve tatiller. Stüdyo bilgileri",
         "sections": "Salon ve ders bölümleri"
-      },
-      "studio": {
-        "title": "Stüdyo",
-        "description": "Eğitmenler, ders türleri, salonlar ve tatiller. Stüdyo bilgileri",
-        "sections": "Stüdyo bölümleri"
       }
     },
     "leave": {
@@ -1776,7 +1768,7 @@
       },
       "ekip-0": {
         "title": "Ekip üyeleri",
-        "description": "Rol ve izinler kişiye bağlıdır. Eğitmenler Stüdyo sayfasında yönetilir."
+        "description": "Rol ve izinler kişiye bağlıdır. Eğitmen bilgileri Eğitmenler sayfasında yönetilir."
       },
       "ay-izin": {
         "title": "İzin matrisi",
@@ -1904,7 +1896,7 @@
     "reminderPreview": "Gönderim önizlemesi",
     "systemNotifications": "Zorunlu işlem bildirimlerinin teslim kuralları kaynak sözleşmesine bağlıdır.",
     "roomHint": "Oda sınırı, seans kontenjanının aşamayacağı üst değerdir.",
-    "teamHint": "Eğitmenler Stüdyo sayfasında yönetilir. Roller ve izinler ayrı işlemlerdir.",
+    "teamHint": "Eğitmen bilgileri Eğitmenler sayfasında yönetilir. Roller ve izinler ayrı işlemlerdir.",
     "disciplines": "Disiplinler",
     "disciplineDescription": "Organizasyon disiplinleri ve bu merkezdeki etkinlikleri. Yeni ders ve program seçimlerine kaynak olur.",
     "addDiscipline": "Disiplin ekle",
@@ -8021,7 +8013,7 @@
           },
           "q4": {
             "question": "Seansın kontenjanını nasıl değiştiririm?",
-            "answer": "Seans düzenleme işlemini açıp yeni kontenjanı seç. Kaynak sınırları, mevcut rezervasyonlar ve diğer engeller önizlemede doğrulanır; gösterilen etkiyi onayla. Salon sınırlarını <studio>Stüdyo</studio> sayfasındaki Dersler ve salonlar bölümünde görebilirsin."
+            "answer": "Seans düzenleme işlemini açıp yeni kontenjanı seç. Kaynak sınırları, mevcut rezervasyonlar ve diğer engeller önizlemede doğrulanır; gösterilen etkiyi onayla. Salon sınırlarını <rooms>Salonlar ve dersler</rooms> sayfasındaki Dersler ve salonlar bölümünde görebilirsin."
           }
         }
       },

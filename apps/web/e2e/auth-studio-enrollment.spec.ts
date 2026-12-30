@@ -3,6 +3,7 @@ import { test, expect } from "./test.js";
 import {
   mockStudio,
   openStudio,
+  openStudioTab,
   studioIds,
   studioScheduleChoice,
   mockStudioCalendar,
@@ -187,7 +188,7 @@ test("Studio enrollment: a new instructor is available all day without a saved r
     "account_access_send_v1",
   ]);
   expect(state.rules.filter((rule) => rule.personId === person.id)).toEqual([]);
-  await activate(page.getByRole("tab", { name: "Uygunluk", exact: true }));
+  await openStudioTab(page, "Uygunluk");
   await page.locator("#availability-instructor").selectOption(person.id);
   await expect(page.getByRole("switch", { checked: true })).toHaveCount(7);
   await expect(page.getByRole("heading", { name: "Programa etkisi", exact: true })).toHaveCount(0);

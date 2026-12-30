@@ -280,7 +280,7 @@ test("Starter self management opens the native owner navigation and removes it a
   await page.goto(`${origin}/account`);
   await expect(page).toHaveURL(`${origin}/account`);
   await openWorkspaceNavigation(page);
-  const studio = page.locator("nav a[href$='/studio']");
+  const studio = page.locator("nav a[href$='/instructors']");
   await expect(studio).toBeVisible();
   await expect(page.getByRole("button", { name: /Stüdyo sahibi/ })).toBeVisible();
   await expect(

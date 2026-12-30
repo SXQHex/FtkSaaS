@@ -381,8 +381,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "b46037d0063f5b1baf870637a211f41336f77534dee8898c53271ae9d1ded1d8",
-        "reason": "PR 753 test tarihi düzeltmesi incelendi: api-acceptance ve starter-attendance-protection satış bitişini sabit 2027-01-01 yerine bugünden hesaplar; api-suites.json yalnız iki kaynak özetini günceller. Assertion, API sözleşmesi ve WF00 davranışı değişmedi."
+        "fingerprint": "0b39c9e0fdd52720af780054535e11d0b0280f333be9afc3ee9c48161835eba6",
+        "reason": "PR #755: eski Stüdyo sayfasının kaldırılmasıyla değişen, kullanıcının onayladığı beş frontend beklentisi floor-exceptions.json içine eklendi. WF00 kuralları ve rehberi incelendi, davranış değişmedi."
       }
     },
     {
