@@ -378,8 +378,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "631cc8085cbcdfee91469293974a52209fddac256222f18e2603faa9abbda503",
-        "reason": "PR #759: Sadeleşen anlaşma formuyla değişen, kullanıcının onayladığı üç frontend beklentisi floor-exceptions.json içine eklendi. WF00 kuralları ve rehberi incelendi, davranış değişmedi."
+        "fingerprint": "14ccd9749057584eba651dd67183d461d613d55dcfeff2ba2c0679ba1620b877",
+        "reason": "Yalnız floor-exceptions.json içine Stüdyo etki onayının onaylanan test beklentisi istisnaları eklendi; WF00 davranışı değişmedi."
       }
     },
     {
