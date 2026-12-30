@@ -1406,6 +1406,62 @@
       "limits": []
     },
     {
+      "name": "series_membership_preview_v1",
+      "status": "operational_development_limited",
+      "external_path": "/functions/v1/backend-v1/series_membership_preview_v1",
+      "permission": "center.manage",
+      "features": [
+        "F10",
+        "F15"
+      ],
+      "required_features": [
+        "F10",
+        "F15"
+      ],
+      "runtime_required_features": [
+        "F10",
+        "F15"
+      ],
+      "decision_delivery": {
+        "accepted_contract": "DS-2026-10-17",
+        "runtime_conformance": "series_membership_runtime_pending_acceptance",
+        "open_dependencies": [],
+        "target_request": {
+          "$ref": "#/$defs/Request_series_membership_preview"
+        }
+      },
+      "billing_class": "reservation",
+      "limits": []
+    },
+    {
+      "name": "series_membership_apply_v1",
+      "status": "operational_development_limited",
+      "external_path": "/functions/v1/backend-v1/series_membership_apply_v1",
+      "permission": "center.manage",
+      "features": [
+        "F10",
+        "F15"
+      ],
+      "required_features": [
+        "F10",
+        "F15"
+      ],
+      "runtime_required_features": [
+        "F10",
+        "F15"
+      ],
+      "decision_delivery": {
+        "accepted_contract": "DS-2026-10-17",
+        "runtime_conformance": "series_membership_runtime_pending_acceptance",
+        "open_dependencies": [],
+        "target_request": {
+          "$ref": "#/$defs/Request_series_membership_apply"
+        }
+      },
+      "billing_class": "reservation",
+      "limits": []
+    },
+    {
       "name": "replacement_session_create_v1",
       "status": "operational_development_limited",
       "external_path": "/functions/v1/backend-v1/replacement_session_create_v1",

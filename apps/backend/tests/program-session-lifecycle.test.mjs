@@ -904,6 +904,92 @@ test('Session capacity revision: total, categories, explicit override and physic
   await mut('session_cancel_apply_v1',{preview:token(await ask(other[0],{...future,notify_members:false}))});
   assert.deepEqual(await states(other),{[other[0]]:'cancelled',[other[1]]:'cancelled'});assert.equal(await told(other),0);
  });
+ await t.test('XREQ-120 a weekly member keeps a place in every week that can be booked',async()=>{
+  const day=n=>new Date(+at+n*86400000).toISOString().slice(0,10),token=p=>({id:p.id,token:p.token});
+  const rights=async(person,credits,price='0')=>{
+   const terms={name:'Weekly rights '+credits+price,kind:'credits',booking_mode:'flexible',credits,price_minor:price,currency:'TRY',freeze:{enabled:false,extends_validity:false},refund:{method:'none'},scopes:[{scope_kind:'organization_all',center_id:null,discipline_id:null,usage_targets:['lesson']}]};
+   const pack=(await mut('product_publish_v1',{terms})).primary_id,p=await must(owner,'sale_preview_v1',scope({person_id:person.p,product_version_id:pack,start_date:day(-6),end_date:day(25)}));
+   await mut('sale_apply_v1',{preview:token(p)});
+  };
+  await publish('debt_booking',{kind:'boolean',value:true});
+  const member=await student('weekly-member',false),debtor=await student('weekly-debtor',false);await rights(member,3);await rights(debtor,9,'100');
+  const cl=(await mut('class_save_v1',{name:'Weekly couples',discipline_id:discipline,external_open:true})).primary_id;
+  const program=await must(owner,'program_preview_v1',scope({class_id:cl,schedule:{weekdays:[1,2,3,4,5,6,7],local_start:'18:00:00',duration_minutes:60,starts_on:day(15),ends_on:day(22),assignments:[],capacity:{total:4,categories:{leader:2,follower:2}}}}));
+  await mut('program_apply_v1',{preview:token(program)});
+  const [before,first,gone,full,held,last,after]=program.sessions.map(x=>x.session_id);
+  const book=async(session_id,person_id,mode='priority')=>(await mut('reservation_create_v1',{session_id,person_id,mode,booking_category:'leader'})).primary_id;
+  await mut('session_cancel_apply_v1',{preview:token(await must(owner,'session_cancel_preview_v1',scope({session_id:gone,reason:'No lesson'})))});
+  const taken=[await book(full,people[5].p,'flexible'),await book(full,people[6].p,'flexible')],single=await book(before,member.p),adopted=await book(held,member.p);
+  const ask=(extra={})=>({action:'add',session_id:first,person_id:member.p,booking_category:'leader',notify_member:true,...extra}),look=extra=>must(owner,'series_membership_preview_v1',scope(ask(extra)));
+  const places=async(person=member.p)=>Object.fromEntries((await rows("select session_id,id from core.reservations where org_id=$1 and person_id=$2 and state='active'",[org,person])).map(x=>[x.session_id,x.id]));
+  const outcome=p=>p.series_membership.sessions.map(x=>[x.session_id,x.reason??x.status]);
+  await fail('series_membership_preview_v1',ask({booking_category:undefined}),'VALIDATION_FAILED');
+  await fail('series_membership_preview_v1',ask({session_id:sid}),'POLICY_NOT_CONFIGURED');
+  await fail('series_membership_preview_v1',ask({session_id:gone}),'INVALID_STATE_TRANSITION');
+  await fail('series_membership_preview_v1',ask(),'FORBIDDEN',member.u);
+  await fail('series_membership_preview_v1',{...ask({action:'remove',booking_category:undefined}),reason:'Not a member'},'NOT_FOUND');
+  // One right is left after the two single places, so the second free week has none.
+  const stale=await look(),impact=stale.series_membership;
+  assert.deepEqual(outcome(stale),[[first,'reserve'],[full,'CAPACITY_FULL'],[held,'kept'],[last,'ENTITLEMENT_UNAVAILABLE'],[after,'ENTITLEMENT_UNAVAILABLE']]);
+  assert.deepEqual(impact.skipped_sessions.map(x=>[x.session_id,x.reason]),[[gone,'cancelled']]);
+  assert.deepEqual([impact.reserved,impact.blocked,impact.credits],[1,3,1]);
+  assert.deepEqual([impact.sessions[1].capacity,impact.sessions[1].occupied],[4,2]);
+  assert.deepEqual(stale.effects,[{entity:{type:'sessions',id:first},action:'reserve',quantity:1}]);
+  assert.deepEqual(await places(),{[before]:single,[held]:adopted});
+  assert.equal((await rows('select count(*)::int n from private.series_memberships where org_id=$1',[org]))[0].n,0);
+  const debt=(await look({person_id:debtor.p})).series_membership;assert.deepEqual([...new Set(debt.sessions.map(x=>x.reason))].sort(),['CAPACITY_FULL','DEBT_BOOKING_BLOCKED']);
+  // Another member takes the last right-free place meanwhile: the approved plan no longer holds.
+  const rival=[await book(first,people[5].p,'flexible'),await book(first,people[6].p,'flexible')];
+  await fail('series_membership_apply_v1',{preview:token(stale)},'PREVIEW_STALE');assert.deepEqual(await places(),{[before]:single,[held]:adopted});
+  for(const reservation_id of rival)await mut('reservation_cancel_v1',{reservation_id,expected_version:1,reason:'Frees the place'});
+  await rights(member,1);
+  const p=await look(),k=key();assert.deepEqual(outcome(p).map(x=>x[1]),['reserve','CAPACITY_FULL','kept','reserve','ENTITLEMENT_UNAVAILABLE']);
+  fault='weekly_'+key().replaceAll('-','');
+  await db.query('create function private.'+fault+"() returns trigger language plpgsql set search_path='' as $$begin raise exception using errcode='P0001',message='INTEGRITY_VIOLATION';end$$");
+  await db.query('create trigger '+fault+" before insert on core.reservations for each row when(new.session_id='"+last+"'::uuid) execute function private."+fault+'()');
+  await fail('series_membership_apply_v1',{preview:token(p)},'INTEGRITY_VIOLATION',owner,k);
+  await db.query('drop trigger '+fault+' on core.reservations');await db.query('drop function private.'+fault+'()');fault=null;
+  assert.deepEqual(await places(),{[before]:single,[held]:adopted});
+  const done=await mut('series_membership_apply_v1',{preview:token(p)},k),booked=await places();
+  assert.deepEqual(Object.keys(booked).sort(),[before,first,held,last].sort());assert.deepEqual(done.related,[first,last].map(x=>({type:'reservations',id:booked[x]})));
+  assert.equal((await mut('series_membership_apply_v1',{preview:token(p)},k)).replayed,true);
+  assert.deepEqual((await rows('select distinct mode,booking_category,source_sale_id is not null paid from core.reservations where id=any($1)',[[booked[first],booked[last]]])),[{mode:'priority',booking_category:'leader',paid:true}]);
+  const told=async kind=>(await rows('select count(*)::int n from core.notifications where org_id=$1 and recipient_person_id=$2 and kind=$3',[org,member.p,kind]))[0].n;
+  assert.equal(await told('series_membership_added'),1);
+  const effects=async operation=>(await rows("select diff#>'{facts,effects}' e from core.audit_events where org_id=$1 and operation_id=$2 and action='series_membership_apply_v1'",[org,operation]))[0].e;
+  assert.deepEqual(await effects(done.operation_id),{reservations_created:2,members_notified:1});
+  await fail('series_membership_preview_v1',ask({booking_category:'follower'}),'INVALID_STATE_TRANSITION');
+  // The group list separates weekly places from single ones and keeps a member without any place.
+  const list=async(status='active')=>(await must(owner,'management_state_get_v1',scope({operation:'reservation_cancel_v1',selector:{operation:'reservation_cancel_v1',key:{directory:'class',class_id:cl,status,interval:{starts_at:day(14)+'T00:00:00Z',ends_at:day(24)+'T00:00:00Z'}}},page:{}}))).items.map(x=>x.group_student);
+  const weekly=async()=>Object.fromEntries((await list()).find(x=>x.person_id===member.p).reservations.map(x=>[x.session_id,x.weekly]));
+  assert.deepEqual(await weekly(),{[before]:false,[first]:true,[held]:true,[last]:true});
+  await mut('series_membership_apply_v1',{preview:token(await look({person_id:debtor.p,booking_category:'follower'}))});
+  const waiting=(await list()).find(x=>x.person_id===debtor.p);assert.deepEqual([waiting.reservations,waiting.weekly_memberships.map(x=>[x.starts_at!==null,x.ends_at,x.booking_category])],[[],[[true,null,'follower']]]);
+  // A renewed package and a freed place book the blocked weeks later; a week cancelled on its own stays free.
+  const fill=async()=>{await db.query("update private.series_memberships set next_check_at=now()-interval '1 minute' where org_id=$1 and ends_at is null",[org]);await db.query('select private.series_memberships_fill($1)',[org]);};
+  await fill();assert.deepEqual(await places(),booked);assert.deepEqual(await places(debtor.p),{});
+  await mut('reservation_cancel_v1',{reservation_id:booked[last],expected_version:1,reason:'Away this week'});
+  await mut('reservation_cancel_v1',{reservation_id:taken[0],expected_version:1,reason:'Frees the place'});await rights(member,2);
+  await fill();const filled=await places();assert.deepEqual(Object.keys(filled).sort(),[before,first,full,held,after].sort());assert.equal(await told('series_membership_added'),2);
+  assert.equal((await rows("select next_check_at from private.series_memberships where org_id=$1 and person_id=$2",[org,member.p]))[0].next_check_at,null);
+  // Leaving returns the later weekly places with the single cancellation rule and keeps the rest.
+  const own=await book(last,member.p,'flexible');
+  const leave=await look({action:'remove',session_id:full,booking_category:undefined,reason:'Leaves the group',notify_member:false});
+  assert.deepEqual(outcome(leave),[[full,'cancel'],[held,'cancel'],[last,'kept'],[after,'cancel']]);assert.deepEqual([leave.series_membership.cancelled,leave.series_membership.credits],[3,3]);
+  const left=await mut('series_membership_apply_v1',{preview:token(leave)});
+  assert.deepEqual(await places(),{[before]:single,[first]:booked[first],[last]:own});assert.deepEqual(await effects(left.operation_id),{reservations_cancelled:3,credits_returned:3,members_notified:0});
+  assert.deepEqual((await rows('select distinct r.cancellation_reason,a.state from core.reservations r join core.entitlement_allocations a on a.reservation_id=r.id where r.id=any($1)',[[filled[full],adopted,filled[after]]])),[{cancellation_reason:'Leaves the group',state:'released'}]);
+  assert.deepEqual(await weekly(),{[before]:false,[first]:true});assert.equal(await told('series_membership_ended'),0);
+  await fill();assert.deepEqual(await places(),{[before]:single,[first]:booked[first],[last]:own});
+  // A missing document names every week it blocks.
+  const [file,doc,version]=[key(),key(),key()];
+  await db.query("insert into core.files(id,org_id,purpose,object_key,mime,size_bytes,state) values($1,$2,'document',$3,'application/pdf',1,'ready')",[file,org,'synthetic/'+file]);
+  await db.query("insert into core.documents(id,org_id,name,state) values($1,$2,'Synthetic requirement','active')",[doc,org]);
+  await db.query("insert into core.document_versions(id,org_id,document_id,file_id,version_label,content_hash,effective_at) values($1,$2,$3,$4,'1','synthetic',now()-interval '1 minute')",[version,org,doc,file]);
+  await db.query("insert into core.document_requirements(id,org_id,document_version_id,scope,operation,renewed_acceptance) values($1,$2,$3,$4,'reservation',true)",[key(),org,version,{center_ids:[center]}]);
+  assert.deepEqual(outcome(await look({session_id:held})).map(x=>x[1]),['DOCUMENT_REQUIRED','kept','DOCUMENT_REQUIRED']);
+  await db.query("update core.documents set state='inactive' where id=$1",[doc]);
+ });
  await t.test('single total/category DTO and physical room validation',async()=>{
   const view=await must(owner,'session_get_v1',scope({session_id:sid}));assert.equal(view.capacity.total,2);assert.deepEqual(view.capacity.categories,input.capacity.categories);assert.equal(view.capacity.remaining,2);assert.equal(view.capacity.room_capacity,3);assert(!('nominal' in view));assert(!('maximum' in view));
   await fail('session_capacity_set_v1',{session_id:sid,expected_version:1,capacity:{total:4},reason:'Exceeds physical room'},'CAPACITY_FULL');

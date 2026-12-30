@@ -378,8 +378,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "b354b749e6e34f5a501b65b57522b50360556147e516ccbd28605d53789caa17",
-        "reason": "Davet testine e-posta deneme sınırı, finans testine saat payı eklendi; rehberdeki üç denemelik iş sınırı rapor ve içe aktarma işine aittir ve değişmedi."
+        "fingerprint": "70f2edd5254e331b08a9db2661e5b707c95b429dd745163a615a260afa7d5f37",
+        "reason": "Haftalık grup üyeliği ve anlaşma listesindeki session_only alanı eklendi; kurallar WF06 ve WF14 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
     {
@@ -480,8 +480,8 @@
         "account_signup_check_v1"
       ],
       "review": {
-        "fingerprint": "5320ec2fc667179a1b45974bbf60f9fa0c7d8522e4dd0196a08850f988ac1baf",
-        "reason": "Hiçbir işlemin, işçinin veya betiğin çağırmadığı fonksiyonlar silindi; testler ürünün kullandığı fonksiyonlara çevrildi. Akış davranışı değişmedi."
+        "fingerprint": "c546543d875d20ffc860510bfc303a263c6ffa7cdb976cf664a5959fbd082da8",
+        "reason": "Haftalık grup üyeliği ve anlaşma listesindeki session_only alanı eklendi; kurallar WF06 ve WF14 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
     {
@@ -650,8 +650,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "962519ce21c871a1add523184a04a6e4669ad165a828b1998df55496c37f2adb",
-        "reason": "PR 753 test tarihi düzeltmesi incelendi: satış bitişi sabit 2027-01-01 yerine bugünden hesaplanır. Assertion, API sözleşmesi ve akış davranışı değişmedi."
+        "fingerprint": "11b35b160a41b9dcd6395e012132bf7d88a67efd6e52411f5357f32a26e6072f",
+        "reason": "Haftalık grup üyeliği ve anlaşma listesindeki session_only alanı eklendi; kurallar WF06 ve WF14 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
     {
@@ -776,7 +776,8 @@
         "apps/backend/supabase/migrations/20261226124703_invitation_class_defaults.sql",
         "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql",
         "apps/backend/supabase/migrations/20261229000000_scope_preview_dependencies.sql",
-        "apps/backend/supabase/migrations/20261229160000_session_series_calendar_and_cancel.sql"
+        "apps/backend/supabase/migrations/20261229160000_session_series_calendar_and_cancel.sql",
+        "apps/backend/supabase/migrations/20261230100000_series_memberships.sql"
       ],
       "operations": [
         "availability_save_v1",
@@ -799,8 +800,8 @@
         "class_assignment_set_v1"
       ],
       "review": {
-        "fingerprint": "680764d1bc7663c781858848a6fa6328d007a65d4fb0033527c676807b1c29a7",
-        "reason": "PR 753 test tarihi düzeltmesi incelendi: satış bitişi sabit 2027-01-01 yerine bugünden hesaplanır. Assertion, API sözleşmesi ve akış davranışı değişmedi."
+        "fingerprint": "01fb1e843ab19deaebeaea1fdc0a8aa0c63f41f83d09ef7543630ed426da2818",
+        "reason": "Sabit grup listesi haftalık üyeliği ayırt eder; seri iptali haftalık üyeliğe de uygulanır (XREQ-120)."
       }
     },
     {
@@ -961,8 +962,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "5f9c6ece1de30c26379f3c84abcf117d07a7ce752275043de686cec6f8ff6797",
-        "reason": "Davet testine on deneme ve düzeltilen anahtar senaryosu eklendi; davet durumları ve anlatımı değişmedi."
+        "fingerprint": "da3c5d2333659838d38fc42a802c60cd65e4a70e45f8bd4783b55974432dddc3",
+        "reason": "Haftalık grup üyeliği ve anlaşma listesindeki session_only alanı eklendi; kurallar WF06 ve WF14 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
     {
@@ -1120,8 +1121,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "799755f677cc381053f4ae0b73c6cbbb2eb5c675ce2c2e024abcf721f55e6b8d",
-        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
+        "fingerprint": "89e00a5f710378abbd4bd6694e848d629818b637321acdb5f21dad71aa263925",
+        "reason": "Haftalık grup üyeliği ve anlaşma listesindeki session_only alanı eklendi; kurallar WF06 ve WF14 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
     {
@@ -1251,7 +1252,8 @@
         "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
         "apps/backend/supabase/migrations/20261224093000_staff_schedule_event_management.sql",
         "apps/backend/supabase/migrations/20261226123558_studio_session_defaults.sql",
-        "apps/backend/supabase/migrations/20261226124343_studio_availability.sql"
+        "apps/backend/supabase/migrations/20261226124343_studio_availability.sql",
+        "apps/backend/supabase/migrations/20261230100000_series_memberships.sql"
       ],
       "operations": [
         "lesson_request_create_v1",
@@ -1263,11 +1265,13 @@
         "reservation_create_v1",
         "reservation_cancel_v1",
         "reservation_list_v1",
-        "reservation_capacity_override_v1"
+        "reservation_capacity_override_v1",
+        "series_membership_preview_v1",
+        "series_membership_apply_v1"
       ],
       "review": {
-        "fingerprint": "f4c68b79dfc736d2d1744152a31eb382c8b31b9bfcd7f594fa218c20213571a8",
-        "reason": "Hesaplaşma testine saat payı senaryosu eklendi; rezervasyon davranışı ve anlatımı değişmedi."
+        "fingerprint": "4210b6f2ed633225319d3ecd64e501c320b33afd2889abd54ed1ca2ea5b4b56b",
+        "reason": "Haftalık grup üyeliği önizlemesi, onayı, otomatik yeniden denemesi ve çıkarması eklendi (XREQ-120)."
       }
     },
     {
@@ -1355,8 +1359,8 @@
         "attendance_correction_request_v1"
       ],
       "review": {
-        "fingerprint": "b2826fecb4d71f727489439638936f87d31fe196585148e504968071e1d372d6",
-        "reason": "PR 753 test tarihi düzeltmesi incelendi: satış bitişi sabit 2027-01-01 yerine bugünden hesaplanır. Assertion, API sözleşmesi ve akış davranışı değişmedi."
+        "fingerprint": "8139d8212a6c60029d871c68c8c7afdc5124c4911ec0ccacfc1d54f74fd1c45b",
+        "reason": "Haftalık grup üyeliği ve anlaşma listesindeki session_only alanı eklendi; kurallar WF06 ve WF14 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
     {
@@ -1454,8 +1458,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "1f25f64bb2c1464851498f1eca2574d1bcb5c4c1b8324ef477d47ab9a93128ea",
-        "reason": "Tahsilat düzeltmesi, iptali ve yöntem değişikliğindeki beş dakikalık saat payı kaynak, test ve rehberle karşılaştırıldı."
+        "fingerprint": "2ef941f945a2a0a8e99430656f000e581302bd2bb8bea4ebb45ecd4d23922823",
+        "reason": "Haftalık grup üyeliği ve anlaşma listesindeki session_only alanı eklendi; kurallar WF06 ve WF14 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
     {
@@ -1582,8 +1586,8 @@
         "calendar_feed_get_v1"
       ],
       "review": {
-        "fingerprint": "48dbcc5e94330d1f1481ad3cf12d9a3790bddd45201ec80cabd21a1c6b2bbfc6",
-        "reason": "Public başvuru ve takvim geçitleri gövde sınırını ortak yardımcıdan okur; sınırlar, imza ve hata yanıtları aynı kaldı."
+        "fingerprint": "3fe86dbc1424dccf44cd6b9b280a8f3767cb0999fa4e1fce8c1e394227c559d8",
+        "reason": "Haftalık grup üyeliği ve anlaşma listesindeki session_only alanı eklendi; kurallar WF06 ve WF14 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
     {
@@ -1687,8 +1691,8 @@
         "import_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "951fdd3be994fb6f8b9f3ce175bcc9e5c0fe96702e8aca9665453f4054b1f38f",
-        "reason": "Finans izleme testine saat payı senaryosu eklendi; rapor ve içe aktarma davranışı ve anlatımı değişmedi."
+        "fingerprint": "608d493aba52d5af2d388582fcdaeb272605a7c3443ac60ca20e307f10f7f851",
+        "reason": "Haftalık grup üyeliği ve anlaşma listesindeki session_only alanı eklendi; kurallar WF06 ve WF14 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
     {
@@ -1793,8 +1797,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "e1a94df5e2521fb685713f312e336ae80426218d2021f3dc77c73ea2fb050d8e",
-        "reason": "İşlemsel e-posta testine on deneme senaryosu eklendi; inbox ve e-posta tercihi anlatımı değişmedi."
+        "fingerprint": "5276cdc1c6c1117ac267e5a233be53fc596b2c8158010256621c9243daed5171",
+        "reason": "Haftalık grup üyeliği ve anlaşma listesindeki session_only alanı eklendi; kurallar WF06 ve WF14 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
     {
@@ -1943,8 +1947,8 @@
         "settings_preparation_resolve_v1"
       ],
       "review": {
-        "fingerprint": "95c24a2db50f67030a2fe5eecff32df8c4c135fcf2be3ea130d030aac885eac0",
-        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
+        "fingerprint": "f3fc5b85b3f1d75ef1a1368a9e727f7dcb4bc2c0937395c83eea6a13d6eafc0b",
+        "reason": "Haftalık grup üyeliği ve anlaşma listesindeki session_only alanı eklendi; kurallar WF06 ve WF14 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
     {
@@ -2032,8 +2036,8 @@
         "subscription_period_change_request_v1"
       ],
       "review": {
-        "fingerprint": "4bc02e24e52a4f199b95540789adf75368d1718e083567e5f269239fee1cdcdb",
-        "reason": "Hiçbir işlemin, işçinin veya betiğin çağırmadığı fonksiyonlar silindi; testler ürünün kullandığı fonksiyonlara çevrildi. Akış davranışı değişmedi."
+        "fingerprint": "cd23957c9aef00c05f522f56e5488cbf08d956e6a6c7f82828197da433de4390",
+        "reason": "Haftalık grup üyeliği ve anlaşma listesindeki session_only alanı eklendi; kurallar WF06 ve WF14 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
     {
@@ -2099,7 +2103,8 @@
         "apps/backend/supabase/migrations/20261220011735_instructor_finance_and_offers.sql",
         "apps/backend/supabase/migrations/20261226174802_weekly_agreement_signal.sql",
         "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql",
-        "apps/backend/supabase/migrations/20261230090000_email_retry_budget_and_clock_tolerance.sql"
+        "apps/backend/supabase/migrations/20261230090000_email_retry_budget_and_clock_tolerance.sql",
+        "apps/backend/supabase/migrations/20261230100000_series_memberships.sql"
       ],
       "operations": [
         "instructor_agreement_publish_v1",
@@ -2117,8 +2122,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "f1e312e0c20f00127f357aef98b149ec059212ed3c4278ef0dd07d37ee2483a5",
-        "reason": "Eğitmen ödemesi ve düzeltmesindeki beş dakikalık saat payı kaynak, test ve rehberle karşılaştırıldı."
+        "fingerprint": "d9db64054d308118d507b287c24867294bb19737165fec029e6c2a7d62ddbf03",
+        "reason": "Anlaşma listesi satırı session_only ile tek teklife ait kaydı bildirir (XREQ-121)."
       }
     },
     {
@@ -2216,8 +2221,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "2709ebc3c232432250992fbeb63c4cd28a29f658214cab4895287998387c541d",
-        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
+        "fingerprint": "1cc152128500a1cc456c55e22b96722446e21979e4eddd639eb2cd1f14164e4f",
+        "reason": "Haftalık grup üyeliği ve anlaşma listesindeki session_only alanı eklendi; kurallar WF06 ve WF14 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
     {
@@ -2312,8 +2317,8 @@
         "management_work_list_v1"
       ],
       "review": {
-        "fingerprint": "0080c64f4145f5c4f61c8bea34e711dd510af9fe3e1c784a6014282760dee391",
-        "reason": "Bağlı kabul testlerine belge yayın kapsamı ve ileri tarihli fatura senaryoları eklendi; segment, otomasyon ve başvuru davranışı değişmedi."
+        "fingerprint": "d2d7d158e62351790a61e72972fc2dbf9c70678d5405f6b01b0818e8465286d0",
+        "reason": "Haftalık grup üyeliği ve anlaşma listesindeki session_only alanı eklendi; kurallar WF06 ve WF14 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
     {
@@ -2514,8 +2519,8 @@
         "platform_plan_sale_set_v1"
       ],
       "review": {
-        "fingerprint": "3166294cd22ff8e4a994c76ecc2029856f6f085d6d8e75e99661fd9dffcadb9a",
-        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
+        "fingerprint": "15cd2a9153f4e65b48278075f4c0f621c6c873cd6177093fccd8980d0bce1c3e",
+        "reason": "Haftalık grup üyeliği ve anlaşma listesindeki session_only alanı eklendi; kurallar WF06 ve WF14 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
     {
@@ -2551,8 +2556,8 @@
         "settlement_authority_set_v1"
       ],
       "review": {
-        "fingerprint": "8e8d3f0befde8a8743319f4c4acb5b71c8a1a809c6bf4b928a963835e50aaf6d",
-        "reason": "Merkezler arası ödeme teklifindeki beş dakikalık saat payı kaynak, test ve rehberle karşılaştırıldı."
+        "fingerprint": "a3ca109b667b85c0c4b646425ed2bdde88033a1c02da686829a3ce6fbf413674",
+        "reason": "Haftalık grup üyeliği ve anlaşma listesindeki session_only alanı eklendi; kurallar WF06 ve WF14 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
     {
@@ -2608,8 +2613,8 @@
         "seat_offer_reject_v1"
       ],
       "review": {
-        "fingerprint": "f13d69e967eea78c7160dc4a855e20c96195a562a3cdccd97f0cc0d2ef708916",
-        "reason": "Çağrılmayan yedi SQL fonksiyonu silindi, testler ürünün kullandığı fonksiyonlara çevrildi ve kullanıcının onayladığı dokuz test istisnası eklendi. Akış davranışı değişmedi."
+        "fingerprint": "0cf694f48360a643bda7b0224dccc4529c5ba08ac7465ce674e29fdbc21b6ff4",
+        "reason": "Haftalık grup üyeliği ve anlaşma listesindeki session_only alanı eklendi; kurallar WF06 ve WF14 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     },
     {
@@ -2822,8 +2827,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "69a5ddc71a8a8cc80a0a603c8a355c6171487c8213d11b7c87f51a886caa07d9",
-        "reason": "Davet ve işlemsel e-postanın on denemesi, artan beklemesi ve 401/403 davranışı kaynak, test ve rehberle karşılaştırıldı."
+        "fingerprint": "2923654e60f2425ec1f3cd29e5f4de4d412691cf4930ff831e217a5b9fc2c3dc",
+        "reason": "Haftalık grup üyeliği ve anlaşma listesindeki session_only alanı eklendi; kurallar WF06 ve WF14 içindedir, bu akışın sırası ve kuralları değişmedi."
       }
     }
   ]

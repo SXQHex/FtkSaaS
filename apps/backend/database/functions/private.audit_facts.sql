@@ -40,6 +40,7 @@ begin
    select case when count(*)>0 then jsonb_build_array(jsonb_build_object('field','offered_instructor','old_value',null,'new_value',private.audit_people(array_agg(distinct (x->>'person_id')::uuid)))) else '[]' end into extra
    from jsonb_array_elements(coalesce(source->'assignments','[]')) x where x->>'duty'='instructor';
   end if;
+ when 'series_membership_apply_v1' then extra:=private.audit_new_value('person',private.audit_people(array[(source->>'person_id')::uuid]));
  when 'saas_payment_verify_v1' then extra:=jsonb_build_array(jsonb_build_object('field','accepted','old_value',null,'new_value',source->'accepted'));
  when 'public_application_review_v1' then extra:=jsonb_build_array(jsonb_build_object('field','decision','old_value',null,'new_value',source->'action'));
  when 'settlement_delegation_set_v1','settlement_authority_set_v1' then
@@ -95,6 +96,7 @@ begin
  elsif op='reservation_impact_apply_v1' and jsonb_typeof(p_diff->'protected_obligations')='array' then
   effects:=effects||jsonb_build_object('reservations_kept',jsonb_array_length(p_diff->'protected_obligations'));
  end if;
+ effects:=effects||coalesce(p_diff->'membership_effects','{}');
  if jsonb_typeof(p_diff->'cancelled_session_ids')='array' then
   effects:=effects||jsonb_build_object('sessions_cancelled',jsonb_array_length(p_diff->'cancelled_session_ids'));
  end if;

@@ -1,5 +1,9 @@
 # Güncel kaynak ve kabul
 
+## Haftalık grup üyeliği ve tek teklife ait anlaşma
+
+`20261230100000_series_memberships` haftalık grup üyeliğini ([XREQ-120](../../../docs/workflows.md#xreq-120)) ve anlaşma listesine `session_only` alanını (XREQ-121, [WF14](../../../docs/workflows.md#wf14)) ekler. Yeni `private.series_memberships` tablosu yalnız kişinin programdaki aralığını tutar; yerler `core.reservations` satırlarıdır. Engelli haftaları P01 işçisinin iş keşfi saatte bir yeniden dener; ayrı iş türü veya yeni çalışan yoktur. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.
+
 ## E-posta yeniden denemesi ve saat payı
 
 `20261230090000_email_retry_budget_and_clock_tolerance` davet ve işlemsel e-postanın deneme sınırını ona çıkarır; sağlayıcının 401/403 cevabı artık işi kapatmaz ([WF20](../../../docs/workflows.md#wf20)). Tahsilat düzeltmesi, eğitmen ödemesi ve merkezler arası ödeme de beş dakikalık saat payını kabul eder. Önceden `failed` olmuş e-posta yeniden gönderilmez. Tablo ve sözleşme alanı değişmez. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.

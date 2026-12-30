@@ -294,6 +294,10 @@ begin
   out:=private.p01_wait_command(p_operation,r,org,center,p_actor_auth_id,p_session_id,operation_id,p_ids,person,cm);
   record_id:=(out->>'primary_id')::uuid;subject:=case when p_operation like 'seat_offer_%' then 'seat_offers' else 'waitlist_entries' end;
 
+ when 'series_membership_preview_v1','series_membership_apply_v1' then
+  terms:=private.series_membership_dispatch(p_operation,r,org,center,actor_account,operation_id,p_ids,p_aux);
+  out:=terms->'data';record_id:=(terms->>'primary_id')::uuid;subject:=terms->>'subject';version_n:=(terms->>'version')::bigint;audit_delta:=terms->'audit';
+  if terms->>'reason' is not null then r:=r||jsonb_build_object('reason',terms->>'reason');end if;
  when 'session_cancel_preview_v1','session_cancel_apply_v1','replacement_session_create_v1' then
   if p_operation='replacement_session_create_v1' and not private.is_manager(org,person,center) then perform private.staff_session_capacity(p_operation,r,org,center);end if;
   terms:=private.p02_session_dispatch(p_operation,r,org,center,actor_account,person,operation_id,p_ids,p_aux);

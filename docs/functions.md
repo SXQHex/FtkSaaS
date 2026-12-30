@@ -1,6 +1,6 @@
 # API ve iş akışı haritası
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `86d14a1df3d6d570c8c2aeb5f0d62bebae9548767eed17ec02e4aae35e5b5358`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `9540cf70fc8c81df04ecf7e898a829a9ecfa437aa5c1db0b7839f9c17af12926`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 DTO/izin/hata/yan etkiler [üretilmiş API kataloğu](contracts/05-FtkSaaS-O4-API-katalogu.md) ve [makine sözleşmesinden](../packages/api-contracts/schema/contract.json) gelir. Edge kodu [backend-v1](../apps/backend/supabase/functions/backend-v1/index.js) altındadır; SQL domain davranışını Edge dosyasından tek başına çıkarma. `implemented.json` içindeki varlık tüm selector/provider/ürün kabulünün tamamlandığı anlamına gelmez. Backend-only satırları tarayıcı endpoint önerisi değildir.
 
@@ -58,6 +58,8 @@ DTO/izin/hata/yan etkiler [üretilmiş API kataloğu](contracts/05-FtkSaaS-O4-AP
 | `session_capacity_set_v1` | runtime (sınırları oku) | command | center.manage | [WF03](workflows.md#wf03) / starter |
 | `session_cancel_preview_v1` | runtime (sınırları oku) | preview | center.manage | [WF03](workflows.md#wf03) / starter |
 | `session_cancel_apply_v1` | runtime (sınırları oku) | apply | center.manage | [WF03](workflows.md#wf03) / starter |
+| `series_membership_preview_v1` | runtime (sınırları oku) | preview | center.manage | [WF06](workflows.md#wf06) / starter |
+| `series_membership_apply_v1` | runtime (sınırları oku) | apply | center.manage | [WF06](workflows.md#wf06) / starter |
 | `replacement_session_create_v1` | runtime (sınırları oku) | command | schedule.manage | [WF03](workflows.md#wf03) / starter |
 | `session_assignment_set_v1` | runtime (sınırları oku) | command | schedule.manage | [WF03](workflows.md#wf03) / starter |
 | `lesson_request_create_v1` | runtime (sınırları oku) | command | request.write | [WF06](workflows.md#wf06) / starter |

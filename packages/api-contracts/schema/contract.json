@@ -761,6 +761,8 @@
         "session_capacity_set_v1",
         "session_cancel_preview_v1",
         "session_cancel_apply_v1",
+        "series_membership_preview_v1",
+        "series_membership_apply_v1",
         "replacement_session_create_v1",
         "session_assignment_set_v1",
         "lesson_request_create_v1",
@@ -3744,6 +3746,9 @@
         },
         "session_cancellation": {
           "$ref": "#/$defs/SessionCancellationImpact"
+        },
+        "series_membership": {
+          "$ref": "#/$defs/SeriesMembershipImpact"
         }
       },
       "required": [
@@ -6979,6 +6984,9 @@
           "$ref": "#/$defs/Count"
         },
         "rows_exported": {
+          "$ref": "#/$defs/Count"
+        },
+        "reservations_created": {
           "$ref": "#/$defs/Count"
         }
       },
@@ -30204,6 +30212,10 @@
             "total_minor"
           ],
           "additionalProperties": false
+        },
+        "session_only": {
+          "type": "boolean",
+          "description": "Returned by instructor_agreements_list_v1. true: the record only pays the sessions of one accepted special pay offer; it cannot be superseded by a new version."
         }
       },
       "required": [
@@ -32474,6 +32486,64 @@
                 "properties": {
                   "operation": {
                     "const": "session_cancel_apply_v1"
+                  }
+                }
+              },
+              "org_id": {
+                "$ref": "#/$defs/FtkUuid"
+              }
+            },
+            "required": [
+              "org_id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "series_membership_preview_v1"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "selector": {
+                "properties": {
+                  "operation": {
+                    "const": "series_membership_preview_v1"
+                  }
+                }
+              },
+              "org_id": {
+                "$ref": "#/$defs/FtkUuid"
+              }
+            },
+            "required": [
+              "org_id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "series_membership_apply_v1"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "selector": {
+                "properties": {
+                  "operation": {
+                    "const": "series_membership_apply_v1"
                   }
                 }
               },
@@ -37896,6 +37966,51 @@
       ],
       "additionalProperties": false
     },
+    "ManagementProjection_series_membership_preview_v1": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "series_membership_preview_v1"
+        },
+        "values": {
+          "type": "object",
+          "properties": {
+            "session_id": {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            "person_id": {
+              "$ref": "#/$defs/FtkUuid"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "operation",
+        "values"
+      ],
+      "additionalProperties": false
+    },
+    "ManagementProjection_series_membership_apply_v1": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "series_membership_apply_v1"
+        },
+        "values": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "operation",
+        "values"
+      ],
+      "additionalProperties": false
+    },
     "ManagementProjection_replacement_session_create_v1": {
       "type": "object",
       "properties": {
@@ -41171,6 +41286,12 @@
           "$ref": "#/$defs/ManagementProjection_session_cancel_apply_v1"
         },
         {
+          "$ref": "#/$defs/ManagementProjection_series_membership_preview_v1"
+        },
+        {
+          "$ref": "#/$defs/ManagementProjection_series_membership_apply_v1"
+        },
+        {
           "$ref": "#/$defs/ManagementProjection_replacement_session_create_v1"
         },
         {
@@ -41598,6 +41719,8 @@
         "session_capacity_set_v1",
         "session_cancel_preview_v1",
         "session_cancel_apply_v1",
+        "series_membership_preview_v1",
+        "series_membership_apply_v1",
         "replacement_session_create_v1",
         "session_assignment_set_v1",
         "lesson_request_create_v1",
@@ -43068,6 +43191,60 @@
       "properties": {
         "operation": {
           "const": "session_cancel_apply_v1"
+        },
+        "key": {
+          "type": "object",
+          "properties": {
+            "preview_id": {
+              "$ref": "#/$defs/FtkUuid"
+            }
+          },
+          "required": [
+            "preview_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "operation",
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "ManagementSelector_series_membership_preview_v1": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "series_membership_preview_v1"
+        },
+        "key": {
+          "type": "object",
+          "properties": {
+            "session_id": {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            "person_id": {
+              "$ref": "#/$defs/FtkUuid"
+            }
+          },
+          "required": [
+            "session_id",
+            "person_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "operation",
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "ManagementSelector_series_membership_apply_v1": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "series_membership_apply_v1"
         },
         "key": {
           "type": "object",
@@ -46847,6 +47024,12 @@
         },
         {
           "$ref": "#/$defs/ManagementSelector_session_cancel_apply_v1"
+        },
+        {
+          "$ref": "#/$defs/ManagementSelector_series_membership_preview_v1"
+        },
+        {
+          "$ref": "#/$defs/ManagementSelector_series_membership_apply_v1"
         },
         {
           "$ref": "#/$defs/ManagementSelector_replacement_session_create_v1"
@@ -65615,6 +65798,10 @@
         },
         "state": {
           "$ref": "#/$defs/ReservationState"
+        },
+        "weekly": {
+          "type": "boolean",
+          "description": "true: the session lies in the range of a weekly series membership of this person; false: a single priority place."
         }
       },
       "required": [
@@ -65642,6 +65829,12 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/GroupStudentReservation"
+          }
+        },
+        "weekly_memberships": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WeeklyMembershipView"
           }
         }
       },
@@ -77014,6 +77207,360 @@
         "version"
       ],
       "additionalProperties": false
+    },
+    "WeeklyMembershipView": {
+      "type": "object",
+      "description": "Weekly place of one person in one program. Covers sessions that start in [starts_at, ends_at); null keeps every later session of the program.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "program_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "starts_at": {
+          "$ref": "#/$defs/Instant"
+        },
+        "ends_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "booking_category": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BookingCategory"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "program_id",
+        "starts_at",
+        "ends_at",
+        "booking_category"
+      ],
+      "additionalProperties": false
+    },
+    "SeriesMembershipSession": {
+      "type": "object",
+      "properties": {
+        "session_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "interval": {
+          "$ref": "#/$defs/Interval"
+        },
+        "status": {
+          "enum": [
+            "reserve",
+            "cancel",
+            "kept",
+            "blocked"
+          ],
+          "description": "reserve: a place is booked; cancel: the weekly place is cancelled; kept: an existing reservation stays as it is; blocked: no place this week, see reason."
+        },
+        "reason": {
+          "enum": [
+            "ENTITLEMENT_UNAVAILABLE",
+            "QUOTA_EXCEEDED",
+            "DEBT_BOOKING_BLOCKED",
+            "DOCUMENT_REQUIRED",
+            "CAPACITY_FULL",
+            "CLASS_ACCESS_DENIED",
+            "RESOURCE_CONFLICT",
+            "ASSISTANT_PARTICIPANT_CONFLICT"
+          ]
+        },
+        "capacity": {
+          "$ref": "#/$defs/Count"
+        },
+        "occupied": {
+          "$ref": "#/$defs/Count",
+          "description": "Places held before this command."
+        },
+        "credits": {
+          "$ref": "#/$defs/Count",
+          "description": "Rights reserved by a new place or returned by a cancelled one."
+        },
+        "sale_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "reservation_id": {
+          "$ref": "#/$defs/FtkUuid"
+        }
+      },
+      "required": [
+        "session_id",
+        "interval",
+        "status",
+        "capacity",
+        "occupied",
+        "credits"
+      ],
+      "additionalProperties": false
+    },
+    "SeriesMembershipImpact": {
+      "type": "object",
+      "description": "Every session of the program from the chosen one on. Blocked weeks do not stop the command; the server tries them again while the membership is open.",
+      "properties": {
+        "action": {
+          "enum": [
+            "add",
+            "remove"
+          ]
+        },
+        "person_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "program_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "class_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "booking_category": {
+          "$ref": "#/$defs/BookingCategory"
+        },
+        "notify_member": {
+          "type": "boolean"
+        },
+        "sessions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SeriesMembershipSession"
+          }
+        },
+        "skipped_sessions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "session_id": {
+                "$ref": "#/$defs/FtkUuid"
+              },
+              "interval": {
+                "$ref": "#/$defs/Interval"
+              },
+              "reason": {
+                "enum": [
+                  "cancelled",
+                  "attendance_closed",
+                  "started"
+                ]
+              }
+            },
+            "required": [
+              "session_id",
+              "interval",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "reserved": {
+          "$ref": "#/$defs/Count"
+        },
+        "cancelled": {
+          "$ref": "#/$defs/Count"
+        },
+        "blocked": {
+          "$ref": "#/$defs/Count"
+        },
+        "credits": {
+          "$ref": "#/$defs/Count"
+        }
+      },
+      "required": [
+        "action",
+        "person_id",
+        "program_id",
+        "class_id",
+        "notify_member",
+        "sessions",
+        "skipped_sessions",
+        "reserved",
+        "cancelled",
+        "blocked",
+        "credits"
+      ],
+      "additionalProperties": false
+    },
+    "Request_series_membership_preview": {
+      "type": "object",
+      "properties": {
+        "client_api_version": {
+          "const": 1
+        },
+        "request_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "org_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "center_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "action": {
+          "enum": [
+            "add",
+            "remove"
+          ]
+        },
+        "session_id": {
+          "$ref": "#/$defs/FtkUuid",
+          "description": "First session of the range. It must be planned, in the future and part of a program."
+        },
+        "person_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "booking_category": {
+          "$ref": "#/$defs/BookingCategory",
+          "description": "Chosen once for every week; required when a session has category capacities."
+        },
+        "notify_member": {
+          "type": "boolean",
+          "description": "Chosen once. Also decides whether later automatic bookings are announced."
+        },
+        "reason": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "client_api_version",
+        "request_id",
+        "org_id",
+        "action",
+        "session_id",
+        "person_id",
+        "notify_member"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "remove"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "required": [
+              "reason"
+            ],
+            "not": {
+              "required": [
+                "booking_category"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "Request_series_membership_apply": {
+      "type": "object",
+      "properties": {
+        "client_api_version": {
+          "const": 1
+        },
+        "request_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "org_id": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "center_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "operation_key": {
+          "$ref": "#/$defs/FtkUuid"
+        },
+        "preview": {
+          "$ref": "#/$defs/PreviewToken"
+        }
+      },
+      "required": [
+        "client_api_version",
+        "request_id",
+        "org_id",
+        "operation_key",
+        "preview"
+      ],
+      "additionalProperties": false
+    },
+    "Success_series_membership_preview": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "$ref": "#/$defs/Preview"
+        },
+        "trace_id": {
+          "$ref": "#/$defs/FtkUuid"
+        }
+      },
+      "required": [
+        "ok",
+        "data",
+        "trace_id"
+      ],
+      "additionalProperties": false
+    },
+    "Success_series_membership_apply": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "$ref": "#/$defs/Mutation"
+        },
+        "trace_id": {
+          "$ref": "#/$defs/FtkUuid"
+        }
+      },
+      "required": [
+        "ok",
+        "data",
+        "trace_id"
+      ],
+      "additionalProperties": false
     }
   },
   "x-contract": {
@@ -84904,6 +85451,286 @@
           "open_dependencies": [],
           "target_request": {
             "$ref": "#/$defs/Request_session_cancel_apply"
+          }
+        }
+      },
+      {
+        "name": "series_membership_preview_v1",
+        "module": "M05",
+        "features": [
+          "F10",
+          "F15"
+        ],
+        "permission": "center.manage",
+        "actor_source": "server_verified",
+        "transport": "P",
+        "billing_class": "reservation",
+        "request": {
+          "$ref": "#/$defs/Request_series_membership_preview"
+        },
+        "success": {
+          "$ref": "#/$defs/Success_series_membership_preview"
+        },
+        "errors": [
+          "ACCOUNT_ALREADY_LINKED",
+          "ASSISTANT_PARTICIPANT_CONFLICT",
+          "ATTENDANCE_CLOSED",
+          "ATTENDANCE_INCOMPLETE",
+          "AUTH_REQUIRED",
+          "BILLING_OPERATION_RESTRICTED",
+          "CAPACITY_FULL",
+          "CLASS_ACCESS_DENIED",
+          "CLIENT_UPDATE_REQUIRED",
+          "CREDIT_LIMIT_EXCEEDED",
+          "DEBT_BOOKING_BLOCKED",
+          "DOCUMENT_REQUIRED",
+          "ENTITLEMENT_UNAVAILABLE",
+          "FORBIDDEN",
+          "IDEMPOTENCY_PAYLOAD_MISMATCH",
+          "INTEGRITY_VIOLATION",
+          "INVALID_STATE_TRANSITION",
+          "INVITATION_UNAVAILABLE",
+          "NOT_FOUND",
+          "OFFER_UNAVAILABLE",
+          "OPERATION_IN_PROGRESS",
+          "OPERATION_RESULT_EXPIRED",
+          "PARTICIPATION_BLOCKED",
+          "PLAN_FEATURE_UNAVAILABLE",
+          "PLAN_LIMIT_REACHED",
+          "POLICY_NOT_CONFIGURED",
+          "PREVIEW_STALE",
+          "QUOTA_EXCEEDED",
+          "RESERVATION_EXISTS",
+          "RESOURCE_CONFLICT",
+          "SERVICE_UNAVAILABLE",
+          "SESSION_REVOKED",
+          "SUBSCRIPTION_NOT_STARTED",
+          "TEMPORARY_FAILURE",
+          "VALIDATION_FAILED",
+          "VERSION_CONFLICT"
+        ],
+        "transaction_class": "preview",
+        "transaction_guarantee": "Compute session_cancel_preview impact and dependency-bound technical preview only; no business mutation.",
+        "transition": {
+          "effect": "technical_preview_only",
+          "from": [],
+          "to": []
+        },
+        "semantic_guards": [
+          "live_actor_and_scope",
+          "billing_gate_reservation",
+          "same_org_center_discipline",
+          "required_feature_gates_separate_from_references",
+          "no_business_commit",
+          "scope_filter_before_pagination"
+        ],
+        "audit": false,
+        "notification": "none",
+        "concurrency": "Live original permission/tenant scope on every request; relevant dependencies captured, no business commit",
+        "expected_version_subject": "preview.dependencies",
+        "acceptance_scenario_ids": [
+          "A01",
+          "A02",
+          "A03",
+          "A13",
+          "A14",
+          "A15",
+          "A16",
+          "A23",
+          "A24",
+          "A25",
+          "A28",
+          "A29",
+          "A30",
+          "A31",
+          "A46",
+          "A47",
+          "A51",
+          "A52",
+          "A53",
+          "A54",
+          "A55",
+          "D-A02",
+          "D-A07",
+          "D-A09",
+          "D-A12"
+        ],
+        "configuration_policy": "numeric plan limits/prices and legal approval are deployment configuration, never arbitrary allow/deny",
+        "implementation_status": "operational_development_limited",
+        "required_features": [
+          "F10",
+          "F15"
+        ],
+        "runtime_required_features": [
+          "F10",
+          "F15"
+        ],
+        "conditional_features": [],
+        "operation_contract": {
+          "kind": "preview",
+          "target_entity": "sessions",
+          "version_mode": "preview_dependencies",
+          "version_field": null,
+          "read_operation": "session_get_v1",
+          "atomic_effects": [],
+          "business_commit": false,
+          "read_path_status": "implemented",
+          "source_decision": "DS-2026-10-17"
+        },
+        "decision_delivery": {
+          "accepted_contract": "DS-2026-10-17",
+          "runtime_conformance": "series_membership_runtime_pending_acceptance",
+          "open_dependencies": [],
+          "target_request": {
+            "$ref": "#/$defs/Request_series_membership_preview"
+          }
+        }
+      },
+      {
+        "name": "series_membership_apply_v1",
+        "module": "M05",
+        "features": [
+          "F10",
+          "F15"
+        ],
+        "permission": "center.manage",
+        "actor_source": "server_verified",
+        "transport": "A",
+        "billing_class": "reservation",
+        "request": {
+          "$ref": "#/$defs/Request_series_membership_apply"
+        },
+        "success": {
+          "$ref": "#/$defs/Success_series_membership_apply"
+        },
+        "errors": [
+          "ACCOUNT_ALREADY_LINKED",
+          "APPROVAL_REQUIRED",
+          "ASSISTANT_PARTICIPANT_CONFLICT",
+          "ATTENDANCE_CLOSED",
+          "ATTENDANCE_INCOMPLETE",
+          "AUTH_REQUIRED",
+          "BILLING_OPERATION_RESTRICTED",
+          "CAPACITY_FULL",
+          "CLASS_ACCESS_DENIED",
+          "CLIENT_UPDATE_REQUIRED",
+          "CREDIT_LIMIT_EXCEEDED",
+          "DEBT_BOOKING_BLOCKED",
+          "DOCUMENT_REQUIRED",
+          "ENTITLEMENT_UNAVAILABLE",
+          "FORBIDDEN",
+          "IDEMPOTENCY_PAYLOAD_MISMATCH",
+          "INTEGRITY_VIOLATION",
+          "INVALID_STATE_TRANSITION",
+          "INVITATION_UNAVAILABLE",
+          "NOT_FOUND",
+          "OFFER_UNAVAILABLE",
+          "OPERATION_IN_PROGRESS",
+          "OPERATION_RESULT_EXPIRED",
+          "PARTICIPATION_BLOCKED",
+          "PLAN_FEATURE_UNAVAILABLE",
+          "PLAN_LIMIT_REACHED",
+          "POLICY_NOT_CONFIGURED",
+          "PREVIEW_STALE",
+          "QUOTA_EXCEEDED",
+          "RESERVATION_EXISTS",
+          "RESOURCE_CONFLICT",
+          "SERVICE_UNAVAILABLE",
+          "SESSION_REVOKED",
+          "SUBSCRIPTION_NOT_STARTED",
+          "TEMPORARY_FAILURE",
+          "VALIDATION_FAILED",
+          "VERSION_CONFLICT"
+        ],
+        "transaction_class": "attendance",
+        "transaction_guarantee": "Atomic membership range with every previewed reservations.active, rights.reserved or, on removal, reservations.cancelled with the single cancellation rule; one member notice; audit + in-app outbox + receipt.",
+        "transition": {
+          "entity": "reservations",
+          "from": [
+            "active"
+          ],
+          "to": [
+            "active",
+            "cancelled"
+          ],
+          "condition": "The outcome of every session equals the current preview; otherwise PREVIEW_STALE and nothing changes."
+        },
+        "semantic_guards": [
+          "live_actor_and_scope",
+          "billing_gate_reservation",
+          "same_key_same_payload_replay",
+          "receipt_audit_outbox_atomic_domain_commit",
+          "preview_actor_scope_dependency_versions_match",
+          "preview_not_expired_or_applied",
+          "same_org_center_discipline",
+          "required_feature_gates_separate_from_references",
+          "revalidate_relevant_preview_and_versions",
+          "linked_history_not_overwrite"
+        ],
+        "audit": true,
+        "notification": "outbox_if_user_visible_business_result",
+        "concurrency": "Live original permission/tenant scope on every request; target/aggregate lock; preview_dependencies; idempotent receipt and all declared effects rollback together",
+        "expected_version_subject": "sessions: preview_dependencies; captured target/scope dependencies, no client row version",
+        "acceptance_scenario_ids": [
+          "A01",
+          "A02",
+          "A03",
+          "A13",
+          "A14",
+          "A15",
+          "A16",
+          "A23",
+          "A24",
+          "A25",
+          "A28",
+          "A29",
+          "A30",
+          "A31",
+          "A46",
+          "A47",
+          "A51",
+          "A52",
+          "A53",
+          "A54",
+          "A55",
+          "D-A02",
+          "D-A07",
+          "D-A09",
+          "D-A12"
+        ],
+        "configuration_policy": "numeric plan limits/prices and legal approval are deployment configuration, never arbitrary allow/deny",
+        "implementation_status": "operational_development_limited",
+        "required_features": [
+          "F10",
+          "F15"
+        ],
+        "runtime_required_features": [
+          "F10",
+          "F15"
+        ],
+        "conditional_features": [],
+        "operation_contract": {
+          "kind": "apply",
+          "target_entity": "sessions",
+          "version_mode": "preview_dependencies",
+          "version_field": null,
+          "read_operation": "session_get_v1",
+          "atomic_effects": [
+            "series_memberships.range",
+            "reservations.active_or_cancelled",
+            "rights.reserve_or_single_cancellation_rule",
+            "one_member_notice"
+          ],
+          "business_commit": true,
+          "read_path_status": "implemented",
+          "source_decision": "DS-2026-10-17"
+        },
+        "decision_delivery": {
+          "accepted_contract": "DS-2026-10-17",
+          "runtime_conformance": "series_membership_runtime_pending_acceptance",
+          "open_dependencies": [],
+          "target_request": {
+            "$ref": "#/$defs/Request_series_membership_apply"
           }
         }
       },
@@ -120439,31 +121266,7 @@
         "generation": "uuidv7"
       },
       {
-        "path": "#/$defs/Request_management_state_get/allOf/42/then/properties/org_id",
-        "origin": "ftksaas",
-        "acceptance": "generic_uuid",
-        "generation": "uuidv7"
-      },
-      {
-        "path": "#/$defs/Request_management_state_get/allOf/43/then/properties/org_id",
-        "origin": "ftksaas",
-        "acceptance": "generic_uuid",
-        "generation": "uuidv7"
-      },
-      {
-        "path": "#/$defs/Request_management_state_get/allOf/43/then/properties/center_id",
-        "origin": "ftksaas",
-        "acceptance": "generic_uuid",
-        "generation": "uuidv7"
-      },
-      {
         "path": "#/$defs/Request_management_state_get/allOf/44/then/properties/org_id",
-        "origin": "ftksaas",
-        "acceptance": "generic_uuid",
-        "generation": "uuidv7"
-      },
-      {
-        "path": "#/$defs/Request_management_state_get/allOf/44/then/properties/center_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
@@ -120535,7 +121338,19 @@
         "generation": "uuidv7"
       },
       {
+        "path": "#/$defs/Request_management_state_get/allOf/50/then/properties/center_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
         "path": "#/$defs/Request_management_state_get/allOf/51/then/properties/org_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_management_state_get/allOf/51/then/properties/center_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
@@ -120547,19 +121362,7 @@
         "generation": "uuidv7"
       },
       {
-        "path": "#/$defs/Request_management_state_get/allOf/52/then/properties/center_id",
-        "origin": "ftksaas",
-        "acceptance": "generic_uuid",
-        "generation": "uuidv7"
-      },
-      {
         "path": "#/$defs/Request_management_state_get/allOf/53/then/properties/org_id",
-        "origin": "ftksaas",
-        "acceptance": "generic_uuid",
-        "generation": "uuidv7"
-      },
-      {
-        "path": "#/$defs/Request_management_state_get/allOf/53/then/properties/center_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
@@ -120595,7 +121398,19 @@
         "generation": "uuidv7"
       },
       {
+        "path": "#/$defs/Request_management_state_get/allOf/56/then/properties/center_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
         "path": "#/$defs/Request_management_state_get/allOf/57/then/properties/org_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_management_state_get/allOf/57/then/properties/center_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
@@ -120649,12 +121464,6 @@
         "generation": "uuidv7"
       },
       {
-        "path": "#/$defs/Request_management_state_get/allOf/65/then/properties/center_id",
-        "origin": "ftksaas",
-        "acceptance": "generic_uuid",
-        "generation": "uuidv7"
-      },
-      {
         "path": "#/$defs/Request_management_state_get/allOf/66/then/properties/org_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
@@ -120662,6 +121471,12 @@
       },
       {
         "path": "#/$defs/Request_management_state_get/allOf/67/then/properties/org_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_management_state_get/allOf/67/then/properties/center_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
@@ -120973,19 +121788,13 @@
         "generation": "uuidv7"
       },
       {
+        "path": "#/$defs/Request_management_state_get/allOf/119/then/properties/org_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
         "path": "#/$defs/Request_management_state_get/allOf/120/then/properties/org_id",
-        "origin": "ftksaas",
-        "acceptance": "generic_uuid",
-        "generation": "uuidv7"
-      },
-      {
-        "path": "#/$defs/Request_management_state_get/allOf/121/then/properties/org_id",
-        "origin": "ftksaas",
-        "acceptance": "generic_uuid",
-        "generation": "uuidv7"
-      },
-      {
-        "path": "#/$defs/Request_management_state_get/allOf/121/then/properties/center_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
@@ -120998,6 +121807,12 @@
       },
       {
         "path": "#/$defs/Request_management_state_get/allOf/123/then/properties/org_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_management_state_get/allOf/123/then/properties/center_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
@@ -121051,12 +121866,6 @@
         "generation": "uuidv7"
       },
       {
-        "path": "#/$defs/Request_management_state_get/allOf/131/then/properties/center_id",
-        "origin": "ftksaas",
-        "acceptance": "generic_uuid",
-        "generation": "uuidv7"
-      },
-      {
         "path": "#/$defs/Request_management_state_get/allOf/132/then/properties/org_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
@@ -121081,19 +121890,25 @@
         "generation": "uuidv7"
       },
       {
-        "path": "#/$defs/Request_management_state_get/allOf/134/then/properties/center_id",
-        "origin": "ftksaas",
-        "acceptance": "generic_uuid",
-        "generation": "uuidv7"
-      },
-      {
         "path": "#/$defs/Request_management_state_get/allOf/135/then/properties/org_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
       },
       {
+        "path": "#/$defs/Request_management_state_get/allOf/135/then/properties/center_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
         "path": "#/$defs/Request_management_state_get/allOf/136/then/properties/org_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_management_state_get/allOf/136/then/properties/center_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
@@ -121153,49 +121968,61 @@
         "generation": "uuidv7"
       },
       {
-        "path": "#/$defs/Request_management_state_get/allOf/145/then/properties/center_id",
-        "origin": "ftksaas",
-        "acceptance": "generic_uuid",
-        "generation": "uuidv7"
-      },
-      {
         "path": "#/$defs/Request_management_state_get/allOf/146/then/properties/org_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
       },
       {
-        "path": "#/$defs/Request_management_state_get/allOf/150/then/properties/org_id",
+        "path": "#/$defs/Request_management_state_get/allOf/147/then/properties/org_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
       },
       {
-        "path": "#/$defs/Request_management_state_get/allOf/150/then/properties/center_id",
+        "path": "#/$defs/Request_management_state_get/allOf/147/then/properties/center_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
       },
       {
-        "path": "#/$defs/Request_management_state_get/allOf/151/then/properties/org_id",
+        "path": "#/$defs/Request_management_state_get/allOf/148/then/properties/org_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
       },
       {
-        "path": "#/$defs/Request_management_state_get/allOf/154/then/properties/center_id",
+        "path": "#/$defs/Request_management_state_get/allOf/152/then/properties/org_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
       },
       {
-        "path": "#/$defs/Request_management_state_get/allOf/156/then/properties/org_id",
+        "path": "#/$defs/Request_management_state_get/allOf/152/then/properties/center_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
       },
       {
-        "path": "#/$defs/Request_management_state_get/allOf/157/then/properties/org_id",
+        "path": "#/$defs/Request_management_state_get/allOf/153/then/properties/org_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_management_state_get/allOf/156/then/properties/center_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_management_state_get/allOf/158/then/properties/org_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_management_state_get/allOf/159/then/properties/org_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
@@ -128617,19 +129444,19 @@
         "generation": "uuidv7"
       },
       {
-        "path": "#/$defs/Request_management_state_get/allOf/158/then/properties/org_id",
-        "origin": "ftksaas",
-        "acceptance": "generic_uuid",
-        "generation": "uuidv7"
-      },
-      {
-        "path": "#/$defs/Request_management_state_get/allOf/159/then/properties/org_id",
-        "origin": "ftksaas",
-        "acceptance": "generic_uuid",
-        "generation": "uuidv7"
-      },
-      {
         "path": "#/$defs/Request_management_state_get/allOf/160/then/properties/org_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_management_state_get/allOf/161/then/properties/org_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_management_state_get/allOf/162/then/properties/org_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
@@ -128786,6 +129613,168 @@
       },
       {
         "path": "#/$defs/SessionCancellationImpact/properties/skipped_sessions/items/properties/session_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/WeeklyMembershipView/properties/id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/WeeklyMembershipView/properties/program_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/SeriesMembershipSession/properties/session_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/SeriesMembershipSession/properties/sale_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/SeriesMembershipSession/properties/reservation_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/SeriesMembershipImpact/properties/person_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/SeriesMembershipImpact/properties/program_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/SeriesMembershipImpact/properties/class_id/anyOf/0",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/SeriesMembershipImpact/properties/skipped_sessions/items/properties/session_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_series_membership_preview/properties/request_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_series_membership_preview/properties/org_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_series_membership_preview/properties/center_id/anyOf/0",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_series_membership_preview/properties/session_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_series_membership_preview/properties/person_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_series_membership_apply/properties/request_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_series_membership_apply/properties/org_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_series_membership_apply/properties/center_id/anyOf/0",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_series_membership_apply/properties/operation_key",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Success_series_membership_preview/properties/trace_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Success_series_membership_apply/properties/trace_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ManagementProjection_series_membership_preview_v1/properties/values/properties/session_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ManagementProjection_series_membership_preview_v1/properties/values/properties/person_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ManagementSelector_series_membership_preview_v1/properties/key/properties/session_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ManagementSelector_series_membership_preview_v1/properties/key/properties/person_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/ManagementSelector_series_membership_apply_v1/properties/key/properties/preview_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_management_state_get/allOf/42/then/properties/org_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_management_state_get/allOf/43/then/properties/org_id",
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
@@ -129091,6 +130080,8 @@
         "session_capacity_set_v1",
         "session_cancel_preview_v1",
         "session_cancel_apply_v1",
+        "series_membership_preview_v1",
+        "series_membership_apply_v1",
         "replacement_session_create_v1",
         "session_assignment_set_v1",
         "lesson_request_create_v1",
@@ -129307,7 +130298,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 442,
+      "migration_count": 443,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {
@@ -130048,7 +131039,9 @@
         "account_delete_cancel_v1",
         "organization_export_start_v1",
         "notification_dispatch_retry_v1",
-        "platform_plan_sale_set_v1"
+        "platform_plan_sale_set_v1",
+        "series_membership_preview_v1",
+        "series_membership_apply_v1"
       ],
       "runtime_deliveries": {
         "starter_attendance_protection": {
@@ -130706,7 +131699,9 @@
           "class_assignment_set_v1",
           "management_state_get_v1",
           "reservation_capacity_override_v1",
-          "management_work_list_v1"
+          "management_work_list_v1",
+          "series_membership_preview_v1",
+          "series_membership_apply_v1"
         ],
         "dependencies": [
           "sale_scope_and_backdating",
@@ -130726,7 +131721,9 @@
           "class_assignment_set_v1",
           "management_state_get_v1",
           "reservation_capacity_override_v1",
-          "management_work_list_v1"
+          "management_work_list_v1",
+          "series_membership_preview_v1",
+          "series_membership_apply_v1"
         ],
         "contract_only_operations": [],
         "acceptance_case_ids": [
@@ -130998,7 +131995,9 @@
           "reservation_capacity_override_v1",
           "settings_preparation_resolve_v1",
           "products_management_list_v1",
-          "product_state_set_v1"
+          "product_state_set_v1",
+          "series_membership_preview_v1",
+          "series_membership_apply_v1"
         ],
         "dependencies": [
           "sale_scope_and_backdating",
@@ -131033,7 +132032,9 @@
           "reservation_capacity_override_v1",
           "settings_preparation_resolve_v1",
           "products_management_list_v1",
-          "product_state_set_v1"
+          "product_state_set_v1",
+          "series_membership_preview_v1",
+          "series_membership_apply_v1"
         ],
         "contract_only_operations": [],
         "acceptance_case_ids": [

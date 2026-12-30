@@ -440,5 +440,6 @@
   "20261229210000_email_backlog_expired_copies_late_payment.sql": "72938e8ac22cb7d5287a97c721b90e3d70eccbb6784c9a19821986db62ef38d2",
   "20261230010000_worker_discovery_and_billing_day.sql": "d970248c78b70d160cc2918d256f03c0d61bd31d73e2f4aa9c58e7cb3a37d2b8",
   "20261230020000_drop_unused_functions.sql": "3c4e98ade4f8194b551d54b2f23e3cd87f87347e337317ca64fae8d2c3246081",
-  "20261230090000_email_retry_budget_and_clock_tolerance.sql": "454d540ed5a3d8c02940c70d255832106f20c0642c4a59a65af03a957a48e1a1"
+  "20261230090000_email_retry_budget_and_clock_tolerance.sql": "454d540ed5a3d8c02940c70d255832106f20c0642c4a59a65af03a957a48e1a1",
+  "20261230100000_series_memberships.sql": "7e3c7a4a504d998dca2578f8a853b504a0d2d052d378bcac11d0b832f634ec15"
 }
