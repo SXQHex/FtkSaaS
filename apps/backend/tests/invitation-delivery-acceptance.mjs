@@ -89,6 +89,18 @@ test('XREQ-003: native Auth invitation job scope, durable leases and provider ha
    try{await db.query('update core.outbox_jobs set next_attempt_at=now() where id=$1',[job]);const c=await claim();assert.equal(c.api_key,'synthetic-resend-invitation-key');assert.equal(c.from_email,'sender@ftksaas.invalid');assert.equal(c.app_origin,'https://invitation.ftksaas.invalid');await worker(c,{invitation_phase:'finish',retryable:true});}
    finally{await db.query("update private.invitation_sender_config set resend_secret_id=$2,from_email='sender@ftksaas.invalid',app_origin='https://invitation.ftksaas.invalid' where org_id=$1",[org,secret]);await db.query('delete from vault.secrets where id=$1',[next]);}
   });
+  await t.test('retries outlast three attempts, read a corrected provider key and stop after ten',async()=>{
+   const retry=async attempts=>{
+    await db.query('update core.outbox_jobs set attempts=$2,next_attempt_at=now() where id=$1',[job,attempts]);
+    const c=await claim();assert.equal(c.job_id,job);
+    return {key:c.api_key,state:(await worker(c,{invitation_phase:'finish',retryable:true})).state};
+   };
+   await db.query("select vault.update_secret($1,'synthetic-corrected-provider-key')",[secret]);
+   try{assert.deepEqual(await retry(3),{key:'synthetic-corrected-provider-key',state:'retry_wait'});}
+   finally{await db.query("select vault.update_secret($1,'synthetic-resend-invitation-key')",[secret]);}
+   assert.deepEqual(await retry(9),{key:'synthetic-resend-invitation-key',state:'failed'});
+   assert.equal((await status(job)).safe_error_code,'TEMPORARY_FAILURE');assert.equal(await claim(),null);
+  });
   await t.test('expired or revoked invitations are cancelled before claim without a provider attempt',async()=>{
    for(const state of ['expired','revoked']){
     job=(await send()).job_id;

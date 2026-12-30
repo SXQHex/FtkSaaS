@@ -14,7 +14,7 @@ begin
   select q.* into j from core.outbox_jobs q where q.id=j.id and ((q.state in ('pending','retry_wait') and coalesce(q.next_attempt_at,clock_timestamp())<=clock_timestamp()) or (q.state='running' and q.lease_until<=clock_timestamp())) for update skip locked;
   if j.id is null then return jsonb_build_object('_internal_invitation',null);end if;
   select * into s from private.transactional_email_jobs where job_id=j.id for update;ok:=private.transactional_email_allowed(j,s);
-  if not ok or j.attempts>=3 or s.first_attempt_at<clock_timestamp()-interval '23 hours' then
+  if not ok or j.attempts>=10 or s.first_attempt_at<clock_timestamp()-interval '23 hours' then
    update core.outbox_jobs set state=case when not ok then 'cancelled' else 'failed' end,lease_until=null,version=version+1 where id=j.id;
    update private.transactional_email_jobs set safe_error_code=case when not ok then 'NOTIFICATION_UNAVAILABLE' else 'DELIVERY_OUTCOME_UNKNOWN' end where job_id=j.id;return jsonb_build_object('_internal_invitation',null);
   end if;
@@ -65,7 +65,7 @@ begin
   return jsonb_build_object('state','retry_wait');
  end if;
  if aux->>'provider_reference' is not null and aux->>'provider_reference' !~ '^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$' then perform private.fail('VALIDATION_FAILED');end if;
- update core.outbox_jobs set state=case when aux->>'provider_reference' is not null then 'succeeded' when not ok then 'cancelled' when aux->>'retryable'='true' and attempts<3 and s.first_attempt_at>clock_timestamp()-interval '23 hours' then 'retry_wait' else 'failed' end,provider_reference=coalesce(aux->>'provider_reference',provider_reference),lease_until=null,next_attempt_at=clock_timestamp()+make_interval(secs=>30*(2^greatest(attempts-1,0))::int),version=version+1 where id=j.id returning * into j;
+ update core.outbox_jobs set state=case when aux->>'provider_reference' is not null then 'succeeded' when not ok then 'cancelled' when aux->>'retryable'='true' and attempts<10 and s.first_attempt_at>clock_timestamp()-interval '23 hours' then 'retry_wait' else 'failed' end,provider_reference=coalesce(aux->>'provider_reference',provider_reference),lease_until=null,next_attempt_at=clock_timestamp()+make_interval(secs=>30*(2^greatest(attempts-1,0))::int),version=version+1 where id=j.id returning * into j;
  update private.transactional_email_jobs set safe_error_code=case when j.state='succeeded' then null when j.state='cancelled' then 'NOTIFICATION_UNAVAILABLE' when aux->>'retryable'='false' then 'EMAIL_REJECTED' else 'DELIVERY_OUTCOME_UNKNOWN' end where job_id=j.id;
  return jsonb_build_object('state',j.state);
 end$function$;

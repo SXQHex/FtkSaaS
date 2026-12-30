@@ -637,6 +637,19 @@ test('XREQ-092 native finance groups refunds and corrections and applies the app
  assert.equal(incoming.operation_id,winner.result.data.operation_id);
  assert.deepEqual((await finance()).movements.items.find(m=>m.id===older).current_payment,incoming.payment);
 
+ // A device clock may run up to five minutes ahead.
+ const ahead=ms=>new Date(Date.now()+ms).toISOString();
+ const late=(await collect('20',originalPayment)).primary_id;
+ for(const body of [
+  {...request(late,'change_method',bankPayment)},
+  {cash_movement_id:late,correction:{direction:'decrease',amount_minor:'5',currency:'TRY'},reason:'Amount verification'},
+  {...request(late,'cancel')}
+ ]){
+  const at=ms=>body.correction?{...body,correction:{...body.correction,occurred_at:ahead(ms)}}:{...body,occurred_at:ahead(ms)};
+  assert.equal(await denied(owner,'collection_correct_preview_v1',at(360000)),'VALIDATION_FAILED');
+  await apply(await api('collection_correct_preview_v1',at(30000)));
+ }
+
 });
 test('XREQ-096 directory shares equal authorization decisions, narrows before them and never queues readers',async t=>{
  const {default:fs}=await import('node:fs'),{connect}=await import('../scripts/db.mjs');

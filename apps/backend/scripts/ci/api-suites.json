@@ -109,7 +109,7 @@
     },
     {
       "path": "apps/backend/tests/cross-center-settlement.test.mjs",
-      "sha256": "e0750d5ea98d0b4fdbcb24500328838dcaa438924b9bfcca68fc40530e0dca71",
+      "sha256": "1bfbfc4f3cc9e717c360c924a25752750206de4b9a300ee7257e9e24456e831b",
       "shared": [
         [
           1,
@@ -122,7 +122,7 @@
           "ranges": [
             [
               115,
-              243
+              247
             ]
           ]
         },
@@ -130,8 +130,8 @@
           "id": "cross-center-deficit-sources",
           "ranges": [
             [
-              244,
-              264
+              248,
+              268
             ]
           ]
         },
@@ -139,8 +139,8 @@
           "id": "cross-center-no-transfer",
           "ranges": [
             [
-              265,
-              286
+              269,
+              290
             ]
           ]
         },
@@ -148,8 +148,8 @@
           "id": "cross-center-rounding",
           "ranges": [
             [
-              287,
-              303
+              291,
+              307
             ]
           ]
         },
@@ -157,8 +157,8 @@
           "id": "cross-center-source-scope",
           "ranges": [
             [
-              304,
-              363
+              308,
+              367
             ]
           ]
         },
@@ -166,8 +166,8 @@
           "id": "cross-center-authority",
           "ranges": [
             [
-              364,
-              443
+              368,
+              447
             ]
           ]
         },
@@ -175,8 +175,8 @@
           "id": "cross-center-atomic",
           "ranges": [
             [
-              444,
-              503
+              448,
+              507
             ]
           ]
         }
@@ -365,7 +365,7 @@
         {
           "line": 2,
           "path": "apps/backend/tests/earning-payment-selection-acceptance.mjs",
-          "sha256": "e6f5c26016b889b2d70b8024912ee93244cbb63051c1aabee456bbb896078655"
+          "sha256": "3e6876032188247a169f4ca1e2996c1b8c79fe27dd72704d87b10bb25c6791d4"
         },
         {
           "line": 560,
@@ -390,7 +390,7 @@
         {
           "line": 564,
           "path": "apps/backend/tests/report-finance-tracking-acceptance.mjs",
-          "sha256": "9fe195d1a8d258ff9f649bb7b2942977e0bebce0a3baf21bdf915d0c5f0f847c"
+          "sha256": "86743e11906e36ee2485f3b94abf27d6ddf8cf4625fe8ff72d633461071c7c45"
         },
         {
           "line": 565,
@@ -631,7 +631,7 @@
         {
           "line": 3,
           "path": "apps/backend/tests/invitation-delivery-acceptance.mjs",
-          "sha256": "d081d74d380f7592565cc48a3999dd3f932d50f04aae4b266de9dc4763691dc4"
+          "sha256": "90812cb8b0be3c405d13b1fc315f80e697e4eb718b6314709494a148664aa313"
         },
         {
           "line": 4,
@@ -840,7 +840,7 @@
         {
           "line": 7,
           "path": "apps/backend/tests/transactional-email-acceptance.mjs",
-          "sha256": "da0419752ae64f3f55b8a573aff77b33722a64997b8e8c7be69b1155cff1626a"
+          "sha256": "249607273ed00da88497391b3e911d671fb1cec029a0acebd482662b3bda96b3"
         },
         {
           "line": 8,

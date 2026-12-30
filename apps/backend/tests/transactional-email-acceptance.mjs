@@ -90,6 +90,14 @@ test('P14 native transactional email: opt-in, source freshness, leases, retry, d
    const second=await worker({request_id:id()},{invitation_phase:'claim'});assert(second._internal_email);assert.equal(second.more,false);
    for(const one of [first,second])await worker({...one._internal_email,request_id:id()},{email_phase:'finish',retryable:false});
   });
+  await t.test('retries outlast three attempts and stop after ten',async()=>{
+   const nid=await notice();
+   for(const [attempts,state] of [[3,'retry_wait'],[9,'failed']]){
+    await db.query('update core.outbox_jobs set attempts=$2,next_attempt_at=now() where id=$1',[nid,attempts]);
+    const c=await claim();assert.equal(c.job_id,nid);assert.equal((await worker(c,{email_phase:'finish',retryable:true})).state,state);
+   }
+   assert.equal(await claim(),undefined);
+  });
   await t.test('live preference loss and changed source cancel queued mail',async()=>{
    const nid=await notice(),c=await claim();await pref(false);assert.equal((await worker(c,{email_phase:'authorize'})).authorized,false);assert.equal((await worker(c,{email_phase:'finish',retryable:false})).state,'cancelled');
    await pref(true);const stale=await notice();await db.query('update core.sessions set version=version+1 where id=$1',[sid]);assert.equal(await claim(),undefined);assert.equal((await db.query('select state from core.outbox_jobs where id=$1',[stale])).rows[0].state,'cancelled');

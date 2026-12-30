@@ -20,5 +20,5 @@ export async function deliverTransactionalEmail(item:unknown,requestId:string,rp
  const outcome=await sendEmail({apiKey:item.api_key,idempotencyKey:'ftksaas-notification/'+item.job_id,payload:item.payload},send);
  const reference=outcome.state==='accepted'?outcome.provider_reference:undefined;
  await rpc(command,{email_phase:'finish',provider_reference:reference,retryable:outcome.state!=='rejected'});
- return {claimed:1,accepted:reference!==undefined,...(outcome.state==='accepted'||outcome.state==='rejected'?{}:{providerDown:true})};
+ return {claimed:1,accepted:reference!==undefined,...(outcome.state==='retryable'||outcome.state==='unknown'?{providerDown:true}:{})};
 }
