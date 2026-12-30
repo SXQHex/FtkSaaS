@@ -4,7 +4,7 @@ import { Table } from "@ftksaas/ui/components/table";
 
 export function StudioList({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <CardContent className="px-0 pb-1 [&_[data-slot=table-container]]:px-5">
+    <CardContent className="px-0 pb-1 [&_[data-slot=table-container]]:@container [&_[data-slot=table-container]]:px-5">
       <Table
         aria-label={label}
         scrollRegionLabel={label}
@@ -14,4 +14,9 @@ export function StudioList({ label, children }: { label: string; children: React
       </Table>
     </CardContent>
   );
+}
+
+/** Stays in view on phones, where the table is wider than its card. */
+export function StudioListEmpty({ children }: { children: ReactNode }) {
+  return <div className="sticky left-5 w-[100cqw]">{children}</div>;
 }

@@ -7,9 +7,14 @@ import { BackendError } from "../../lib/backend";
 import { useCompletion } from "../../lib/completion-notice";
 import { capturePrivateReadback, clearPrivateQueries } from "../../lib/cache-invalidation";
 import { Button } from "@ftksaas/ui/components/button";
+import type { Fact } from "../../components/fact-list";
 import type { StudioScope } from "./studio";
 import { ResourceLifecycleDialog } from "./resource-lifecycle-dialog";
-import { formatAvailabilityHours, formatAvailabilityPeriod } from "./availability-presentation";
+import {
+  formatAvailabilityHours,
+  formatAvailabilityPeriod,
+  formatClosurePeriod,
+} from "./availability-presentation";
 import {
   readResourceLifecycle,
   canRunResourceLifecycle,
@@ -202,9 +207,7 @@ export function ResourceLifecycleController({
       : undefined,
     onClose,
   );
-  const facts: { label: string; value: string }[] = base
-    ? [{ label: t(($) => $.studio.scope), value: selection.label }]
-    : [];
+  const facts: Fact[] = base ? [{ label: t(($) => $.studio.scope), value: selection.label }] : [];
   const current = base?.current.current;
   if (current?.operation === "availability_save_v1" && current.values.rule) {
     const rule = current.values.rule;
@@ -228,7 +231,9 @@ export function ResourceLifecycleController({
     });
     facts.push({
       label: t(($) => $.studio.period),
-      value: `${format.format(new Date(current.values.interval.starts_at))} – ${format.format(new Date(current.values.interval.ends_at))}`,
+      value: formatClosurePeriod(current.values.interval, timezone, (value) =>
+        format.format(new Date(value)),
+      ),
     });
   }
   const message =

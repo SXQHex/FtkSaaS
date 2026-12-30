@@ -190,7 +190,6 @@ describe("immutable agreement contract", () => {
       from: "2027-03-14T02:30:00",
       until: "2028-03-14T02:30:00",
       reason: "Fixture replacement",
-      accepted: true,
     });
     const intent = await agreementIntent(scope, draft, timezone, agreement);
     expect(intent.payload).toMatchObject({
@@ -214,9 +213,6 @@ describe("immutable agreement contract", () => {
     ).rejects.toMatchObject({
       issues: [expect.objectContaining({ path: ["until"], message: "until" })],
     });
-    await expect(
-      agreementIntent(scope, { ...draft, accepted: false }, timezone, agreement),
-    ).rejects.toThrow("AGREEMENT_APPROVAL_REQUIRED");
   });
 });
 

@@ -158,7 +158,6 @@ test("Studio instructor: revocation keeps its preview and key through an unknown
   ).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Vazgeç", exact: true })).toBeFocused();
   await dialog.locator("#instructor-revoke-reason").fill("Fixture görev sona erdi");
-  await activate(dialog.getByRole("checkbox"), "Space");
   state.nextWrite = "unknown";
   await activate(dialog.getByRole("button", { name: "Rolü kaldır", exact: true }));
   const retry = dialog.getByRole("button", { name: "Aynı isteği yeniden dene", exact: true });

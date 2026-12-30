@@ -9,9 +9,12 @@ import { closureImpactRows } from "./closure";
 export function ClosureImpact({
   impact,
   timezone,
+  summary = false,
 }: {
   impact: UseQueryResult<StudioImpact>;
   timezone?: string;
+  /** Totals only, for the form; its confirmation lists the rows. */
+  summary?: boolean;
 }) {
   const { t } = useTranslation();
   const { data } = impact;
@@ -44,9 +47,10 @@ export function ClosureImpact({
     hour: "2-digit",
     minute: "2-digit",
   });
-  const events = data.events?.slice(0, closureImpactRows) ?? [];
-  const eventsTotal = data.events_total ?? events.length;
-  const moreSessions = data.total - data.sessions.length;
+  const sessions = summary ? [] : data.sessions;
+  const events = summary ? [] : (data.events?.slice(0, closureImpactRows) ?? []);
+  const eventsTotal = data.events_total ?? data.events?.length ?? 0;
+  const moreSessions = data.total - sessions.length;
   return (
     <div aria-live="polite">
       <FactList
@@ -58,13 +62,13 @@ export function ClosureImpact({
             }),
             value: "",
           },
-          ...data.sessions.map((session) => ({
+          ...sessions.map((session) => ({
             id: session.session_id,
             label: time.format(new Date(session.starts_at)),
             value: t(($) => $.studio.peopleCount, { count: session.reservations }),
             quiet: true,
           })),
-          ...(data.sessions.length && moreSessions > 0
+          ...(sessions.length && moreSessions > 0
             ? [{ label: t(($) => $.studio.moreSessions, { count: moreSessions }), value: "" }]
             : []),
           ...(eventsTotal
@@ -82,7 +86,7 @@ export function ClosureImpact({
             value: time.format(new Date(event.starts_at)),
             quiet: true,
           })),
-          ...(eventsTotal > events.length
+          ...(events.length && eventsTotal > events.length
             ? [
                 {
                   label: t(($) => $.studio.moreEvents, { count: eventsTotal - events.length }),

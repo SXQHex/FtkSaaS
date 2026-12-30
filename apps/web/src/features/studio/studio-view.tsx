@@ -1,5 +1,5 @@
 import { personInitials } from "../../lib/person-initials";
-import { StudioList } from "../../components/studio-list";
+import { StudioList, StudioListEmpty } from "../../components/studio-list";
 import { Link as AriaLink } from "react-aria-components";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -513,7 +513,10 @@ export function StudioView({
                   <TableHead className="text-right">{t(($) => $.studio.weeklySessions)}</TableHead>
                   <TableHead className="last:text-left">{t(($) => $.studio.status)}</TableHead>
                 </TableHeader>
-                <TableBody items={instructors} renderEmptyState={() => empty}>
+                <TableBody
+                  items={instructors}
+                  renderEmptyState={() => <StudioListEmpty>{empty}</StudioListEmpty>}
+                >
                   {(item) => (
                     <TableRow
                       id={item.id}
@@ -606,7 +609,10 @@ export function StudioView({
                     </TableHead>
                     <TableHead className="last:text-left">{t(($) => $.studio.status)}</TableHead>
                   </TableHeader>
-                  <TableBody items={data.classes} renderEmptyState={() => empty}>
+                  <TableBody
+                    items={data.classes}
+                    renderEmptyState={() => <StudioListEmpty>{empty}</StudioListEmpty>}
+                  >
                     {(item) => (
                       <TableRow
                         id={item.id}
@@ -696,7 +702,10 @@ export function StudioView({
                     </TableHead>
                     <TableHead className="last:text-left">{t(($) => $.studio.status)}</TableHead>
                   </TableHeader>
-                  <TableBody items={data.rooms} renderEmptyState={() => empty}>
+                  <TableBody
+                    items={data.rooms}
+                    renderEmptyState={() => <StudioListEmpty>{empty}</StudioListEmpty>}
+                  >
                     {(item) => (
                       <TableRow
                         id={item.id}
@@ -773,7 +782,10 @@ export function StudioView({
                 <TableHead className="text-right">{t(($) => $.studio.affectedSessions)}</TableHead>
                 <TableHead className="last:text-left">{t(($) => $.studio.status)}</TableHead>
               </TableHeader>
-              <TableBody items={closures} renderEmptyState={() => sectionEmpty}>
+              <TableBody
+                items={closures}
+                renderEmptyState={() => <StudioListEmpty>{sectionEmpty}</StudioListEmpty>}
+              >
                 {(item) => (
                   <TableRow
                     id={item.id}
@@ -859,7 +871,10 @@ export function StudioView({
                     <TableHead>{t(($) => $.studio.version)}</TableHead>
                     <TableHead>{t(($) => $.studio.weeklyEstimate)}</TableHead>
                   </TableHeader>
-                  <TableBody items={agreementRows} renderEmptyState={() => sectionEmpty}>
+                  <TableBody
+                    items={agreementRows}
+                    renderEmptyState={() => <StudioListEmpty>{sectionEmpty}</StudioListEmpty>}
+                  >
                     {(item) => (
                       <TableRow id={item.id} onAction={() => setSelection(item.selection)}>
                         <TableCell>

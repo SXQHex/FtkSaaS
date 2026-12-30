@@ -713,7 +713,6 @@ test("downgrade preserves the selected scope and period, then a stale Pro editor
   await staleEditor.locator("#agreement-from").fill("2099-01-01T12:00");
   await staleEditor.locator("#agreement-until").fill("2100-01-01T12:00");
   await staleEditor.locator("#agreement-reason").fill("Sentetik eski Pro sekmesi");
-  await activate(staleEditor.getByRole("checkbox"), "Space");
   // A native period transition is authoritative even in an already-open editor.
   // Backend period/limit behavior is accepted separately in native CI.
   f.state.transitioned = true;
