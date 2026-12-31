@@ -380,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "0ccec774152f1102455e05102e88849983197a3d664ef620c3a11ce96077d094",
-        "reason": "Adaylar sayfası ve pencerelerinin kullanıcı onaylı test beklentisi istisnaları incelendi; iş akışı davranışı değişmedi"
+        "fingerprint": "c4e9978eb3c0c9cd416529bb5f32fdfe56cc19e259624538834c41395b4d38b6",
+        "reason": "Finans sayfası ve pencereleri için kullanıcı onaylı kalite istisnaları eklendi; ortak kurallar değişmedi."
       }
     },
     {
