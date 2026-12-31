@@ -380,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "7f53ac3b5f99eb694b4b4431722b916c54a807d689e4a3bba395117eb1d03f8e",
-        "reason": "Üye Profili pencerelerinin kaldırılan inceleme adımlarına bağlı kalite istisnaları eklendi; CI davranışı değişmedi."
+        "fingerprint": "db77a31d39fe91612e6ad387197abae1d33c88ca84937c26ec18a536d0e9b772",
+        "reason": "Seans Detayı bekleme listesi testinin beklenti değişikliği için süreli kalite istisnası eklendi, iş akışı anlatımı değişmedi."
       }
     },
     {

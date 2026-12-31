@@ -6650,6 +6650,7 @@ export default interface Resources {
         "stale": "Yoklama veya seans değişti. Güncel kaynağı oku ve yeniden onayla.",
         "unknown": "Sonuç bilinmiyor. Aynı isteği yeniden dene veya işlem durumunu oku."
       },
+      "attendanceUnread": "Yoklama okunamadı",
       "attendanceWindow": "Yoklama başlangıç ve işaretleme aralığı {{opens}} – {{closes}}.",
       "availableSeats": "Boş {{remaining}}",
       "back": "Ders programı",
@@ -6798,6 +6799,7 @@ export default interface Resources {
       "participantDetails": "Katılımcı ayrıntısı — {{name}}",
       "participantScope": "Liste seans kapsamındadır. Kişi araması seçilen kişinin rezervasyonlarını sunucudan okur.",
       "participants": "Katılımcılar",
+      "participantsUnread": "Katılımcılar okunamadı",
       "peopleCandidates": "Eşleşen kişiler",
       "performed": "Seans gerçekleşti",
       "performedTeachers": "Gerçekleşen eğitmenler",
@@ -6866,6 +6868,7 @@ export default interface Resources {
       "totalLimit": "Toplam sınır",
       "unknown": "Okunamadı",
       "unmarked": "İşaretlenmedi",
+      "unread": "Seans okunamadı",
       "visibleWaitlistPosition": "Görünen sıra",
       "waiting": "Bekliyor",
       "waitlist": "Bekleme listesi",
@@ -6911,6 +6914,7 @@ export default interface Resources {
         "stale": "Kaynak değişti; yeniden oku ve onayla.",
         "unknown": "Sonuç bilinmiyor; aynı isteği yeniden dene veya işlem durumunu oku."
       },
+      "waitlistUnread": "Bekleme listesi okunamadı",
       "windowUnavailable": "Şu anda yoklama başlatılamaz veya işaretlenemez.",
       "withdrawn": "Geri çekildi"
     },

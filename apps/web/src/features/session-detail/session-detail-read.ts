@@ -1,25 +1,26 @@
 import { bookingCategories } from "@/lib/booking-categories";
 import { v7 as uuidv7 } from "uuid";
-import { readScheduleSession } from "../schedule/schedule-read";
 import { z } from "zod";
 import { gatheringBackend } from "../../lib/page-reads";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
-import { BackendError, queryBackendRead } from "../../lib/backend";
+import { queryBackendRead } from "../../lib/backend";
 import type {
   AttendanceView,
-  PersonView,
+  RequestCalendarGet,
   WaitlistEntryView,
   SessionView,
-  ResourceRef,
 } from "@ftksaas/api-contracts";
 
 export async function readSessionHeader(
   scope: ClientScope,
   session: Pick<SessionView, "id" | "starts_at" | "ends_at">,
   readContext?: AccountReadContext,
-  options?: { resource: ResourceRef; include_room_labels: boolean },
+  options?: Pick<
+    RequestCalendarGet,
+    "resource" | "include_room_labels" | "include_session_summary" | "include_management_labels"
+  >,
 ) {
-  const backend = await scopedBackend(scope, undefined, readContext),
+  const backend = await gatheringBackend(scope, undefined, readContext),
     cursors = new Set<string>();
   let cursor: string | undefined;
   do {
@@ -58,26 +59,6 @@ function common(scope: ClientScope) {
 function checkedPage(page: { next_cursor?: string | null; items: unknown[] }, cursor?: string) {
   if (page.items.length > 20 || (cursor && page.next_cursor === cursor))
     throw new Error("SESSION_DETAIL_PAGE_UNAVAILABLE");
-}
-async function visiblePerson(
-  backend: Awaited<ReturnType<typeof scopedBackend>>,
-  scope: ClientScope,
-  personId: string,
-): Promise<PersonView | undefined> {
-  try {
-    const person = await backend.call("person_get_v1", {
-      ...common(scope),
-      request_id: uuidv7(),
-      person_id: personId,
-    });
-    if (person.id !== personId) throw new Error("SESSION_DETAIL_PERSON_UNAVAILABLE");
-    return person;
-  } catch (error) {
-    // A readable reservation does not grant a separate person reader's authority.
-    if (error instanceof BackendError && ["FORBIDDEN", "NOT_FOUND"].includes(error.code))
-      return undefined;
-    throw error;
-  }
 }
 export async function readSessionParticipants(
   scope: ClientScope,
@@ -177,7 +158,7 @@ export async function readSessionAttendance(
   includePersonNames = false,
 ) {
   z.uuid().parse(sessionId);
-  const backend = await scopedBackend(scope, undefined, readContext);
+  const backend = await gatheringBackend(scope, undefined, readContext);
   return validateSessionAttendance(
     await backend.call("attendance_get_v1", {
       ...common(scope),
@@ -189,40 +170,6 @@ export async function readSessionAttendance(
     sessionId,
   );
 }
-export async function readAssignedSessionInstructors(
-  scope: ClientScope,
-  session: Pick<SessionView, "assignments">,
-  readContext?: AccountReadContext,
-) {
-  const backend = await scopedBackend(scope, undefined, readContext);
-  const ids = [
-    ...new Set(
-      session.assignments.filter((row) => row.duty === "instructor").map((row) => row.person_id),
-    ),
-  ];
-  const people = new Map<string, PersonView | undefined>();
-  for (let i = 0; i < ids.length; i += 4)
-    await Promise.all(
-      ids
-        .slice(i, i + 4)
-        .map(async (id) => people.set(id, await visiblePerson(backend, scope, id))),
-    );
-  return ids.map((id) => ({ id, person: people.get(id) }));
-}
-
-export async function readSessionInstructors(
-  scope: ClientScope,
-  sessionId: string,
-  includeRoomLabels = false,
-  readContext?: AccountReadContext,
-) {
-  const session = await readScheduleSession(scope, sessionId, includeRoomLabels, readContext);
-  return {
-    session,
-    instructors: await readAssignedSessionInstructors(scope, session, readContext),
-  };
-}
-
 export async function readPersonSessionWaitlist(
   scope: ClientScope,
   sessionId: string,

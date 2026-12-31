@@ -3675,7 +3675,11 @@
         "request": "Düzeltme talebi yöneticiye gönderildi",
         "correct": "Yoklama düzeltildi, gerekçe geçmişe yazıldı"
       }
-    }
+    },
+    "unread": "Seans okunamadı",
+    "participantsUnread": "Katılımcılar okunamadı",
+    "attendanceUnread": "Yoklama okunamadı",
+    "waitlistUnread": "Bekleme listesi okunamadı"
   },
   "financeDirectory": {
     "back": "Merkez finansına dön",

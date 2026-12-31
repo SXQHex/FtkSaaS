@@ -1,7 +1,8 @@
 import { bookingCategories, categoryCount, limitedCategories } from "@/lib/booking-categories";
 import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepsReadContent, temporaryReadRetry } from "../../lib/backend";
 import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { SessionView, WaitlistEntryView, SeatOfferView } from "@ftksaas/api-contracts";
@@ -109,22 +110,25 @@ export function SessionWaitlistController({
     queryKey: [...prefix, "entries", entriesCursors[entriesPage]],
     queryFn: (readContext) =>
       readSessionWaitlist(scope, session.id, "entries", entriesCursors[entriesPage], readContext),
+    placeholderData: keepPreviousData,
     enabled: !recoveryOnly && (entriesPage === 0 || visible),
-    retry: false,
+    ...temporaryReadRetry,
   });
   const offers = useQuery({
     queryKey: [...prefix, "offers", offersCursors[offersPage]],
     queryFn: (readContext) =>
       readSessionWaitlist(scope, session.id, "offers", offersCursors[offersPage], readContext),
+    placeholderData: keepPreviousData,
     enabled: visible && !recoveryOnly,
-    retry: false,
+    ...temporaryReadRetry,
   });
   const results = useQuery({
     queryKey: [...prefix, "results", resultsCursors[resultsPage]],
     queryFn: (readContext) =>
       readSessionWaitlist(scope, session.id, "results", resultsCursors[resultsPage], readContext),
+    placeholderData: keepPreviousData,
     enabled: visible && !recoveryOnly,
-    retry: false,
+    ...temporaryReadRetry,
   });
   const offerPolicy = useQuery({
     queryKey: [...settingsPoliciesKey(scope, "center"), "waitlist_offer_minutes"],
@@ -138,7 +142,7 @@ export function SessionWaitlistController({
         : null;
     },
     enabled: visible && canReadOfferPolicy && !recoveryOnly && entries.isSuccess,
-    retry: false,
+    ...temporaryReadRetry,
   });
   const people = useQuery({
     queryKey: [...prefix, "people", query, peopleCursors[peoplePage]],
@@ -362,13 +366,17 @@ export function SessionWaitlistController({
       })
     : undefined;
   function pagination(
-    result: { isError: boolean; isFetching: boolean; data?: { next_cursor?: string | null } },
+    result: {
+      error: unknown;
+      isFetching: boolean;
+      data: { next_cursor?: string | null } | undefined;
+    },
     page: number,
     setPage: typeof setEntriesPage,
     setCursors: typeof setEntriesCursors,
     onChange?: () => void,
   ) {
-    const cursor = result.isError ? undefined : result.data?.next_cursor;
+    const cursor = keepsReadContent(result) ? result.data?.next_cursor : undefined;
     if (page === 0 && !cursor) return;
     return (
       <SessionCursorButtons
@@ -393,19 +401,21 @@ export function SessionWaitlistController({
       />
     );
   }
-  const queue = entries.isError
-    ? []
-    : (entries.data?.items.filter(
-        ({ entry }) => entry.state === "waiting" || entry.state === "offered",
-      ) ?? []);
+  const entryPage = keepsReadContent(entries) ? entries.data : undefined,
+    offerPage = keepsReadContent(offers) ? offers.data : undefined,
+    resultPage = keepsReadContent(results) ? results.data : undefined;
+  const queue =
+    entryPage?.items.filter(
+      ({ entry }) => entry.state === "waiting" || entry.state === "offered",
+    ) ?? [];
   const count =
-    entriesPage === 0 && !entries.isError && entries.data && !entries.data.next_cursor
+    entriesPage === 0 && entryPage && !entries.isPlaceholderData && !entryPage.next_cursor
       ? queue.length
       : undefined;
-  const offerRows = offers.isError ? [] : (offers.data?.items ?? []);
+  const offerRows = offerPage?.items ?? [];
   const activeOffers = offerRows.flatMap((row) => {
     const { offer } = row;
-    return offer?.state === "active" && Date.parse(offer.expires_at) > Date.parse(offers.data!.asOf)
+    return offer?.state === "active" && Date.parse(offer.expires_at) > Date.parse(offerPage!.asOf)
       ? [{ ...row, offer }]
       : [];
   });
@@ -413,7 +423,7 @@ export function SessionWaitlistController({
     activeOffers.map(({ offer }) => [offer.entry_id, hour?.format(new Date(offer.expires_at))]),
   );
   const offerCount =
-    offersPage === 0 && !offers.isError && offers.data?.next_cursor === null
+    offersPage === 0 && !offers.isPlaceholderData && offerPage?.next_cursor === null
       ? activeOffers.length
       : undefined;
   const { categories, category_held: categoryHeld } = session.capacity;
@@ -444,7 +454,7 @@ export function SessionWaitlistController({
     });
   } else if (!readOnly && offerCount === 0 && session.state === "planned") {
     banner = [t(($) => $.sessionDetail.noOpenOffer), ...fullCategories, fifoNote].join(" ");
-  } else if (!readOnly && entries.data && !entries.isError && session.state === "planned") {
+  } else if (!readOnly && entryPage && session.state === "planned") {
     banner = fifoNote;
   }
   const leaving = target?.action === "leave";
@@ -455,10 +465,12 @@ export function SessionWaitlistController({
     panel: (
       <SessionWaitlist
         count={count}
+        replacingEntries={entries.isPlaceholderData}
+        replacingOffers={results.isPlaceholderData}
         offerCount={offerCount}
         banner={banner}
         offerNote={
-          canReadOfferPolicy && !offerPolicy.isError && offerPolicy.data
+          canReadOfferPolicy && keepsReadContent(offerPolicy) && offerPolicy.data
             ? t(($) => $.sessionDetail.offerPolicyNote, { count: offerPolicy.data })
             : t(($) => $.sessionDetail.offerNote)
         }
@@ -466,8 +478,23 @@ export function SessionWaitlistController({
         onAdd={
           !readOnly && session.state === "planned" ? () => open({ action: "join" }) : undefined
         }
-        entriesAvailable={!entries.isError && Boolean(entries.data)}
-        offersAvailable={!results.isError && Boolean(results.data)}
+        entriesState={entryPage ? "ready" : entries.isPending ? "loading" : "unread"}
+        onEntriesRetry={
+          entries.isError || offers.isError
+            ? () => {
+                if (entries.isError) void entries.refetch();
+                if (offers.isError) void offers.refetch();
+              }
+            : undefined
+        }
+        offersState={resultPage ? "ready" : results.isPending ? "loading" : "unread"}
+        onOffersRetry={
+          results.isError
+            ? () => {
+                void results.refetch();
+              }
+            : undefined
+        }
         rows={queue.map(({ id, name, entry, booking }, index) => {
           const category = entry.booking_category;
           const packageLabel =
@@ -501,7 +528,7 @@ export function SessionWaitlistController({
                 size="sm"
                 variant="ghost"
                 aria-label={t(($) => $.sessionDetail.removeWaitlistEntryFor, { name })}
-                isDisabled={disabled || locked || Boolean(target)}
+                isDisabled={disabled || locked || Boolean(target) || entries.isPlaceholderData}
                 onPress={() => open({ action: "leave", name, entry })}
               >
                 {t(($) => $.sessionDetail.removeWaitlistEntry)}
@@ -509,39 +536,37 @@ export function SessionWaitlistController({
             ),
           };
         })}
-        offers={(results.isError ? [] : (results.data?.items ?? [])).flatMap(
-          ({ id, name, entry, offer, resolvedAt }) => {
-            const state = offer?.state ?? entry.state;
-            if (
-              state === "active" ||
-              state === "waiting" ||
-              state === "offered" ||
-              state === "converted"
-            )
-              return [];
-            const duration = offer
-              ? (Date.parse(offer.expires_at) - Date.parse(offer.created_at)) / 60_000
-              : undefined;
-            return [
-              {
-                id,
-                name,
-                state: t(($) => $.sessionDetail.offerResults[state]),
-                offerState: state,
-                resolvedAt: resolvedAt ? date(resolvedAt) : "–",
-                note:
-                  state === "expired" &&
-                  duration !== undefined &&
-                  Number.isInteger(duration) &&
-                  duration > 0
-                    ? t(($) => $.sessionDetail.offerExpiredAfter, { count: duration })
-                    : state === "withdrawn"
-                      ? undefined
-                      : t(($) => $.sessionDetail.offerResultNotes[state]),
-              },
-            ];
-          },
-        )}
+        offers={(resultPage?.items ?? []).flatMap(({ id, name, entry, offer, resolvedAt }) => {
+          const state = offer?.state ?? entry.state;
+          if (
+            state === "active" ||
+            state === "waiting" ||
+            state === "offered" ||
+            state === "converted"
+          )
+            return [];
+          const duration = offer
+            ? (Date.parse(offer.expires_at) - Date.parse(offer.created_at)) / 60_000
+            : undefined;
+          return [
+            {
+              id,
+              name,
+              state: t(($) => $.sessionDetail.offerResults[state]),
+              offerState: state,
+              resolvedAt: resolvedAt ? date(resolvedAt) : "–",
+              note:
+                state === "expired" &&
+                duration !== undefined &&
+                Number.isInteger(duration) &&
+                duration > 0
+                  ? t(($) => $.sessionDetail.offerExpiredAfter, { count: duration })
+                  : state === "withdrawn"
+                    ? undefined
+                    : t(($) => $.sessionDetail.offerResultNotes[state]),
+            },
+          ];
+        })}
         pagination={pagination(entries, entriesPage, setEntriesPage, setEntriesCursors)}
         offerPagination={pagination(results, resultsPage, setResultsPage, setResultsCursors)}
         notice={
@@ -568,27 +593,6 @@ export function SessionWaitlistController({
             {error && !target && (
               <Alert>
                 <AlertDescription>{t(($) => $.sessionDetail.sourceChanged)}</AlertDescription>
-              </Alert>
-            )}
-            {(entries.isError || offers.isError || results.isError) && (
-              <Alert variant="destructive">
-                <AlertDescription className="flex flex-wrap items-center gap-2">
-                  <span>{t(($) => $.sessionDetail.readFailed)}</span>
-                  <Button
-                    size="sm"
-                    variant="outline-surface"
-                    isDisabled={
-                      locked || entries.isFetching || offers.isFetching || results.isFetching
-                    }
-                    onPress={() => {
-                      void entries.refetch();
-                      void offers.refetch();
-                      void results.refetch();
-                    }}
-                  >
-                    {t(($) => $.sessionDetail.retry)}
-                  </Button>
-                </AlertDescription>
               </Alert>
             )}
           </>

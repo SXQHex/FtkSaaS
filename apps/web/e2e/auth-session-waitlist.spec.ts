@@ -285,14 +285,17 @@ test("directory denial is not empty and unknown join recovers without rewrite", 
   page,
 }) => {
   const state = await setup(page, { denied: true, unknown: true });
-  await expect(
-    page.getByText("Bu bölüm okunamadı. Yeniden deneyebilirsin.", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Bekleme listesi okunamadı", { exact: true })).toBeVisible();
   await expect(page.getByText("Bu sayfada bekleyen kayıt yok.", { exact: true })).toHaveCount(0);
   state.restore();
-  await activate(
-    page.getByRole("tabpanel").getByRole("button", { name: "Yeniden oku", exact: true }),
-  );
+  const retry = page
+    .getByRole("tabpanel")
+    .getByRole("button", { name: "Yeniden dene", exact: true });
+  await expect(retry).toHaveCount(2);
+  await activate(retry.last());
+  await expect(retry).toHaveCount(1);
+  await activate(retry);
+  await expect(retry).toHaveCount(0);
   await activate(page.getByRole("button", { name: "Listeye ekle", exact: true }));
   const dialog = page.getByRole("dialog");
   await activate(dialog.getByRole("button", { name: "Ara", exact: true }));
@@ -344,7 +347,7 @@ test("another person's visible offer does not expose accept or reject controls",
   await expect(remove).toHaveText("Çıkar");
   await expect(offer.getByRole("gridcell").last().getByRole("button")).toHaveCount(1);
   await expect(
-    page.getByRole("tabpanel").getByRole("button", { name: "Yeniden oku", exact: true }),
+    page.getByRole("tabpanel").getByRole("button", { name: "Yeniden dene", exact: true }),
   ).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Teklifi kabul et", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Teklifi reddet", exact: true })).toHaveCount(0);

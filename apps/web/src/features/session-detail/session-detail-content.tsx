@@ -3,7 +3,7 @@ import { OfferPanel } from "../earnings/offer-panel";
 import { workspaceQuery } from "../workspace/workspace-query";
 import { invalidateSessionDetailViews, sessionDetailKeys } from "./session-detail-query";
 import { useCallback, useEffect, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import {
@@ -17,21 +17,20 @@ import { SessionBookingEditor } from "./session-booking-editor";
 import {
   readSessionParticipants,
   readSessionAttendance,
-  readAssignedSessionInstructors,
   readSessionHeader,
 } from "./session-detail-read";
 import { useScheduleClock } from "../schedule/schedule-time";
 import { readScheduleSession } from "../schedule/schedule-read";
-import { readStudioResource } from "../studio/studio";
 import { offersAction, workspaceRoles } from "../workspace/workspace";
 import { readPeoplePage } from "../people/people";
 import { CancelReservation } from "../member-profile/cancel-reservation";
 import { readProfileDisciplines } from "../member-profile/profile-read";
-import { BackendError, temporaryReadRetry } from "../../lib/backend";
+import { BackendError, keepsReadContent, temporaryReadRetry } from "../../lib/backend";
+import { formatDisplayDay } from "../../lib/display-date-time";
+import { ReadRetryButton } from "@/components/read-retry-button";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { Permission } from "@ftksaas/api-contracts";
 import { capturePrivateReadback } from "../../lib/cache-invalidation";
-import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Skeleton } from "@ftksaas/ui/components/skeleton";
 import { Field, FieldLabel } from "@ftksaas/ui/components/field";
@@ -116,57 +115,52 @@ export function SessionDetailContent({
   useEffect(() => {
     if (workspaceRevoked) resetAccess();
   }, [workspaceRevoked, resetAccess]);
-  const center = !workspace.isError
-    ? workspace.data?.centers.find((row) => row.id === scope.centerId && row.accessible)
-    : undefined;
+  const workspaceData = keepsReadContent(workspace) ? workspace.data : undefined;
+  const center = workspaceData?.centers.find((row) => row.id === scope.centerId && row.accessible);
   // Staff without a planning permission take the room name from the session itself.
   const canReadRooms =
-    offersAction(workspace.data, scope.centerId, "schedule.manage") ||
-    offersAction(workspace.data, scope.centerId, "event.manage");
+    offersAction(workspaceData, scope.centerId, "schedule.manage") ||
+    offersAction(workspaceData, scope.centerId, "event.manage");
   const session = useQuery({
     queryKey: [...prefix, "session"],
     queryFn: (readContext) =>
-      guardedRead(() => readScheduleSession(scope, sessionId, !canReadRooms, readContext)),
+      guardedRead(() =>
+        readScheduleSession(scope, sessionId, true, readContext, {
+          include_title: true,
+          include_person_display_names: true,
+        }),
+      ),
     enabled: Boolean(center && !invalid),
-    retry: false,
+    ...temporaryReadRetry,
   });
-  const liveNative = center && !session.isError && !invalid ? session.data : undefined;
+  // A temporary failure keeps the verified session on screen; a running command never trusts it.
+  const readable = locked ? !session.isError : keepsReadContent(session);
+  const liveNative = center && readable && !invalid ? session.data : undefined;
   // Keep the controller instance across a failed readback. Only its command
   // recovery can render while the source is unavailable.
   if (liveNative && liveNative !== verifiedSession) setVerifiedSession(liveNative);
   const native = liveNative ?? (locked || preservePending ? verifiedSession : undefined);
   const recoveryOnly = !liveNative;
-  const header = useQuery({
-    queryKey: [...prefix, "header", liveNative?.version],
-    queryFn: (readContext) => guardedRead(() => readSessionHeader(scope, liveNative!, readContext)),
-    enabled: Boolean(liveNative),
-    retry: false,
-  });
-  const disciplines = useQuery({
-    queryKey: ["session-detail", scope.accountId, scope.orgId, scope.centerId, "disciplines"],
-    queryFn: (readContext) => guardedRead(() => readProfileDisciplines(scope, readContext)),
-    enabled: Boolean(liveNative?.discipline_id),
-    retry: false,
-  });
+  // The calendar carries the room names of a session the reader does not teach.
   const rooms = useQuery({
     queryKey: [...prefix, "rooms", liveNative?.version],
-    queryFn: (readContext) =>
-      guardedRead(() =>
-        Promise.all(
-          (header.data?.resources?.filter((row) => row.kind === "room") ?? []).map((row) =>
-            readStudioResource(scope, "room", row.id, readContext),
-          ),
-        ),
-      ),
-    enabled: Boolean(liveNative && canReadRooms && header.data && !header.isError),
+    queryFn: async (readContext) => {
+      const row = await guardedRead(() =>
+        readSessionHeader(scope, liveNative!, readContext, {
+          include_session_summary: true,
+          include_management_labels: true,
+        }),
+      );
+      return row.room_labels ?? null;
+    },
+    enabled: Boolean(liveNative && !liveNative.room_labels && canReadRooms),
     ...temporaryReadRetry,
   });
-  const instructors = useQuery({
-    queryKey: [...prefix, "instructors", liveNative?.version],
-    queryFn: (readContext) =>
-      guardedRead(() => readAssignedSessionInstructors(scope, liveNative!, readContext)),
-    enabled: Boolean(liveNative),
-    retry: false,
+  const disciplines = useQuery({
+    queryKey: ["profile-disciplines", scope.accountId, scope.orgId, scope.centerId],
+    queryFn: (readContext) => guardedRead(() => readProfileDisciplines(scope, readContext)),
+    enabled: Boolean(center && !invalid),
+    ...temporaryReadRetry,
   });
   const reservations = useQuery({
     queryKey: sessionDetailKeys.participants(scope, sessionId, person?.id, cursors[page]),
@@ -174,15 +168,16 @@ export function SessionDetailContent({
       guardedRead(() =>
         readSessionParticipants(scope, sessionId, person?.id, cursors[page], readContext),
       ),
-    enabled: Boolean(liveNative),
-    retry: false,
+    enabled: Boolean(center && !invalid),
+    placeholderData: keepPreviousData,
+    ...temporaryReadRetry,
   });
   const attendance = useQuery({
-    queryKey: [...prefix, "attendance", liveNative?.version],
+    queryKey: [...prefix, "attendance"],
     queryFn: (readContext) =>
       guardedRead(() => readSessionAttendance(scope, sessionId, readContext, true)),
-    enabled: Boolean(liveNative),
-    retry: false,
+    enabled: Boolean(center && !invalid),
+    ...temporaryReadRetry,
   });
   const people = useQuery({
     queryKey: [...prefix, "search", query, peopleCursors[peoplePage]],
@@ -199,7 +194,8 @@ export function SessionDetailContent({
         ),
       ),
     enabled: query !== undefined && Boolean(liveNative),
-    retry: false,
+    placeholderData: keepPreviousData,
+    ...temporaryReadRetry,
   });
   useEffect(() => {
     onLockChange(locked);
@@ -224,15 +220,10 @@ export function SessionDetailContent({
     // Other non-paginated, visible projections still need their native reads.
     // Do not reread the waitlist or participant cursor families here.
     assertCurrent();
-    if (version === native?.version)
-      await Promise.all(
-        ["header", "rooms", "instructors", "attendance"].map((family) =>
-          queries.refetchQueries(
-            { queryKey: [...prefix, family, version], exact: true, type: "active" },
-            { throwOnError: false },
-          ),
-        ),
-      );
+    await Promise.all([
+      attendance.refetch(),
+      ...(version === native?.version && rooms.isEnabled ? [rooms.refetch()] : []),
+    ]);
     assertCurrent();
     setCursors([undefined]);
     setPage(0);
@@ -243,19 +234,17 @@ export function SessionDetailContent({
       <AlertDescription>{t(($) => $.auth.readError)}</AlertDescription>
     </Alert>
   ) : session.isError || (!center && !preservePending && !workspace.isPending) ? (
-    <div>
-      <Alert variant="destructive">
-        <AlertDescription>{t(($) => $.sessionDetail.readFailed)}</AlertDescription>
-      </Alert>
-      <Button
-        variant="outline"
+    <div className="flex items-center gap-1">
+      <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em]">
+        {t(($) => $.sessionDetail.unread)}
+      </h1>
+      <ReadRetryButton
+        isDisabled={session.isFetching || workspace.isFetching}
         onPress={() => {
-          void workspace.refetch();
-          void session.refetch();
+          if (workspace.isError || !center) void workspace.refetch();
+          if (center) void session.refetch();
         }}
-      >
-        {t(($) => $.sessionDetail.retry)}
-      </Button>
+      />
     </div>
   ) : (
     <div className="flex flex-col gap-4">
@@ -269,7 +258,7 @@ export function SessionDetailContent({
   const canChangeSession = native.state === "planned" && Date.parse(native.starts_at) > clock;
   const unknown = t(($) => $.sessionDetail.unknown),
     currentAttendance =
-      !attendance.isError &&
+      keepsReadContent(attendance) &&
       attendance.data?.session_version === native.version &&
       attendance.data.closure_state === native.attendance_state
         ? attendance.data
@@ -281,49 +270,48 @@ export function SessionDetailContent({
           dateStyle: "medium",
           timeZone: center.timezone,
         }).format(startsAt),
-        new Intl.DateTimeFormat("tr-TR", { weekday: "long", timeZone: center.timezone }).format(
-          startsAt,
-        ),
+        displayDateTime({ weekday: "long", timeZone: center.timezone }).format(startsAt),
       ].join(", ")
     : unknown;
   const time = center
     ? displayDateTime({ timeStyle: "short", timeZone: center.timezone })
     : undefined;
-  const title = !header.isError
-    ? (header.data?.title ?? t(($) => $.sessionDetail.title))
-    : t(($) => $.sessionDetail.title);
-  const selectedRows = !reservations.isError ? (reservations.data?.items ?? []) : [];
-  const participantCursor = reservations.isError ? undefined : reservations.data?.next_cursor;
+  const title = native.title ?? t(($) => $.sessionDetail.title);
+  const participantPage = keepsReadContent(reservations) ? reservations.data : undefined;
+  const selectedRows = participantPage?.items ?? [];
+  const participantCursor = participantPage?.next_cursor;
   const peopleCursor = people.isError ? undefined : people.data?.next_cursor;
   const participantCounts =
     !person &&
     page === 0 &&
-    !reservations.isError &&
-    reservations.data &&
-    !reservations.data.next_cursor
+    participantPage &&
+    !reservations.isPlaceholderData &&
+    !participantPage.next_cursor
       ? {
           active: selectedRows.filter(({ reservation }) => reservation.state === "active").length,
           cancelled: selectedRows.filter(({ reservation }) => reservation.state === "cancelled")
             .length,
         }
       : undefined;
-  const blocked = locked || !center;
+  const blocked = locked || !center || session.isError;
   const changePerson = (next?: { id: string; name: string }) => {
     if (blocked) return;
     setCursors([undefined]);
     setPage(0);
     setPerson(next);
   };
-  const teacherRows = !instructors.isError
-    ? (instructors.data?.map((row) => ({
-        id: row.id,
-        name: row.person?.display_name ?? unknown,
-      })) ?? [])
-    : [];
+  const instructorNames = new Map(native.person_labels?.map((row) => [row.person_id, row.name]));
+  const teacherRows = [
+    ...new Set(
+      native.assignments.filter((row) => row.duty === "instructor").map((row) => row.person_id),
+    ),
+  ].map((id) => ({ id, name: instructorNames.get(id) ?? unknown }));
+  const disciplineData = keepsReadContent(disciplines) ? disciplines.data : undefined;
+  const roomLabels = native.room_labels ?? (keepsReadContent(rooms) ? rooms.data : undefined);
   const offers = (permission: Permission) =>
-    offersAction(workspace.data, scope.centerId, permission);
+    offersAction(workspaceData, scope.centerId, permission);
   const canBook = offers("reservation.write");
-  const roles = workspace.isError ? [] : workspaceRoles(workspace.data, scope.centerId);
+  const roles = workspaceRoles(workspaceData, scope.centerId);
   return (
     <SessionWaitlistController
       scope={scope}
@@ -337,10 +325,15 @@ export function SessionDetailContent({
       recoveryOnly={recoveryOnly}
       refreshRevision={refreshRevision}
       timezone={center?.timezone}
-      ownPersonId={
-        workspace.isError ? undefined : workspace.data?.selected?.self_context?.person_id
+      ownPersonId={workspaceData?.selected?.self_context?.person_id}
+      disabled={
+        offerLocked ||
+        booking ||
+        Boolean(cancel) ||
+        attendanceLocked ||
+        recoveryOnly ||
+        session.isError
       }
-      disabled={offerLocked || booking || Boolean(cancel) || attendanceLocked || recoveryOnly}
       onLockChange={setWaitlistLocked}
       onAccessLost={accessLost}
       onRefresh={refresh}
@@ -355,6 +348,8 @@ export function SessionDetailContent({
           session={native}
           recoveryOnly={recoveryOnly}
           attendance={currentAttendance}
+          loading={attendance.isPending}
+          unread={attendance.isError}
           names={
             new Map(
               selectedRows.flatMap((row) =>
@@ -364,11 +359,20 @@ export function SessionDetailContent({
           }
           instructors={teacherRows}
           timezone={center?.timezone}
-          disabled={offerLocked || booking || Boolean(cancel) || waitlistLocked || recoveryOnly}
+          disabled={
+            offerLocked ||
+            booking ||
+            Boolean(cancel) ||
+            waitlistLocked ||
+            recoveryOnly ||
+            session.isError ||
+            attendance.isError
+          }
           onLockChange={setAttendanceLocked}
           onAccessLost={accessLost}
           onRefresh={refresh}
           onRetry={() => {
+            if (!attendance.isError) void session.refetch();
             void attendance.refetch();
           }}
         >
@@ -377,6 +381,7 @@ export function SessionDetailContent({
               tab={tab}
               onTab={setTab}
               title={title}
+              onRetry={session.isError ? () => void session.refetch() : undefined}
               badges={[
                 t(($) => $.schedule.sessionStates[native.state]),
                 t(($) => $.schedule.formats[native.format]),
@@ -391,10 +396,11 @@ export function SessionDetailContent({
               facts={[
                 {
                   label: t(($) => $.studio.discipline),
-                  value: disciplines.isError
-                    ? unknown
-                    : (disciplines.data?.find((row) => row.id === native.discipline_id)?.name ??
+                  value: disciplines.isPending
+                    ? undefined
+                    : (disciplineData?.find((row) => row.id === native.discipline_id)?.name ??
                       unknown),
+                  onRetry: disciplines.isError ? () => void disciplines.refetch() : undefined,
                 },
                 { label: t(($) => $.sessionDetail.date), value: date },
                 {
@@ -413,19 +419,15 @@ export function SessionDetailContent({
                 },
                 {
                   label: t(($) => $.sessionDetail.room),
-                  value: canReadRooms
-                    ? (!rooms.isError && rooms.data?.map((row) => row.name).join(" · ")) || unknown
-                    : native.room_labels?.map((row) => row.name).join(" · ") || unknown,
+                  value: rooms.isLoading
+                    ? undefined
+                    : roomLabels
+                      ? roomLabels.map((row) => row.name).join(" · ") || "–"
+                      : unknown,
+                  onRetry: rooms.isError ? () => void rooms.refetch() : undefined,
                 },
               ]}
-              instructors={
-                !instructors.isError
-                  ? (instructors.data?.map((row) => ({
-                      id: row.id,
-                      name: row.person?.display_name ?? unknown,
-                    })) ?? [])
-                  : []
-              }
+              instructors={teacherRows}
               offers={
                 native.instructor_required !== undefined &&
                 center &&
@@ -485,6 +487,15 @@ export function SessionDetailContent({
               participants={
                 <SessionParticipants
                   counts={participantCounts}
+                  replacing={reservations.isPlaceholderData}
+                  state={participantPage ? "ready" : reservations.isPending ? "loading" : "unread"}
+                  onRetry={
+                    reservations.isError
+                      ? () => {
+                          void reservations.refetch();
+                        }
+                      : undefined
+                  }
                   rows={selectedRows.map((row) => {
                     const entry = currentAttendance?.entries.find(
                       (item) =>
@@ -522,8 +533,8 @@ export function SessionDetailContent({
                                     available: summary.available_credits ?? unknown,
                                   }),
                             state: t(($) => $.sessionDetail.sourceSaleStates[summary.sale_state]),
-                            start: summary.start_date,
-                            end: summary.end_date,
+                            start: formatDisplayDay(summary.start_date),
+                            end: formatDisplayDay(summary.end_date),
                           }),
                         };
                       })(),
@@ -536,7 +547,9 @@ export function SessionDetailContent({
                         row.reservation.state === "cancelled" && !entry
                           ? undefined
                           : !currentAttendance
-                            ? unknown
+                            ? attendance.isPending
+                              ? undefined
+                              : unknown
                             : !entry
                               ? t(($) => $.memberProfile.attendanceNoEntry)
                               : !currentAttendance.actual_started_at && entry.result === "unmarked"
@@ -551,6 +564,7 @@ export function SessionDetailContent({
                       onCancel:
                         !past &&
                         canBook &&
+                        !reservations.isPlaceholderData &&
                         row.reservation.state === "active" &&
                         !blocked &&
                         !booking &&
@@ -584,29 +598,22 @@ export function SessionDetailContent({
                   onClear={() => changePerson()}
                   notice={
                     <>
-                      {reservations.isError && (
-                        <Alert variant="destructive">
-                          <AlertDescription className="flex flex-wrap items-center gap-2">
-                            <span>{t(($) => $.sessionDetail.readFailed)}</span>
-                            <Button
-                              variant="outline-surface"
-                              size="sm"
-                              isDisabled={blocked || reservations.isFetching}
-                              onPress={() => {
-                                void reservations.refetch();
-                              }}
-                            >
-                              {t(($) => $.sessionDetail.retry)}
-                            </Button>
-                          </AlertDescription>
-                        </Alert>
-                      )}
                       {query !== undefined && (
                         <div className="flex flex-col gap-3">
                           <Field>
-                            <FieldLabel htmlFor="session-person-filter">
-                              {t(($) => $.sessionDetail.peopleCandidates)}
-                            </FieldLabel>
+                            <div className="flex items-center gap-1">
+                              <FieldLabel htmlFor="session-person-filter">
+                                {t(($) => $.sessionDetail.peopleCandidates)}
+                              </FieldLabel>
+                              {people.isError && (
+                                <ReadRetryButton
+                                  isDisabled={people.isFetching}
+                                  onPress={() => {
+                                    void people.refetch();
+                                  }}
+                                />
+                              )}
+                            </div>
                             <NativeSelect
                               id="session-person-filter"
                               className="w-full"
@@ -658,13 +665,6 @@ export function SessionDetailContent({
                                 : undefined
                             }
                           />
-                          {people.isError && (
-                            <Alert variant="destructive">
-                              <AlertDescription>
-                                {t(($) => $.sessionDetail.readFailed)}
-                              </AlertDescription>
-                            </Alert>
-                          )}
                         </div>
                       )}
                     </>
@@ -714,7 +714,7 @@ export function SessionDetailContent({
                       reservationId={cancel.id}
                       sessionId={sessionId}
                       label={cancel.name}
-                      sourceAvailable={!recoveryOnly && !reservations.isError}
+                      sourceAvailable={!recoveryOnly && !session.isError && !reservations.isError}
                       recoveryOnly={recoveryOnly}
                       onClose={() => setCancel(undefined)}
                       onLockChange={setCancelLocked}
