@@ -13,6 +13,7 @@ import type {
   ProductView,
   SalePreview,
   EntitlementView,
+  PersonView,
   NegativeLimitsView,
   ReservationProtectionPreview,
   TableFreezes,
@@ -26,6 +27,73 @@ const versionId = "019a7b00-0000-7000-8000-000000000022",
   previewId = "019a7b00-0000-7000-8000-000000000071",
   secondPreviewId = "019a7b00-0000-7000-8000-000000000073",
   debtId = "019a7b00-0000-7000-8000-000000000074";
+const filledPerson = (person: PersonView): PersonView => ({
+  ...person,
+  membership_started_at: "2026-09-01T09:00:00Z",
+  contacts: [
+    { kind: "email" as const, value: "uye@example.test", verified_at: "2026-09-01T09:00:00Z" },
+    { kind: "phone" as const, value: "+905550000000", verified_at: null },
+  ].map((row) => ({
+    ...row,
+    field_policy: { source: "native_auth", person_update_writable: false },
+  })),
+  member_summary: {
+    as_of: "2026-11-16T08:00:00Z",
+    rights: {
+      status: "available",
+      available_credits: "4",
+      total_credits: "8",
+      available_timed_packages: 0,
+    },
+    debt: { status: "available", by_currency: [{ currency: "TRY", remaining_minor: "45000" }] },
+    next_lesson: {
+      status: "available",
+      upcoming_count: "2",
+      lesson: {
+        session_id: I.lesson,
+        starts_at: "2026-11-17T16:00:00Z",
+        ends_at: "2026-11-17T17:00:00Z",
+      },
+    },
+    attendance_90_days: { status: "available", attended: "9", no_show: "1" },
+    calendar_link: { status: "active", created_at: "2026-09-02T09:00:00Z" },
+  },
+});
+const filledLimit: NegativeLimitsView = {
+  person_id: I.instructor,
+  center_id: I.center,
+  discipline_id: I.discipline,
+  version: 1,
+  override: 2,
+  default_limit: 0,
+  upper_limit: 4,
+  effective_limit: 2,
+  reserved_deficit: 0,
+  consumed_deficit: 1,
+  policy_version_ids: [],
+  override_version: 1,
+  personal_override_enabled: true,
+  unit_values: [
+    { format: "group", amount_minor: "45000", currency: "TRY" },
+    { format: "private", amount_minor: "45000", currency: "TRY" },
+  ],
+};
+const filledLedger: NonNullable<EntitlementView["movements"]> = {
+  items: [
+    { kind: "grant", quantity: 8, balance_delta: 8 },
+    { kind: "consume", quantity: 3, balance_delta: -3, posted_by_attendance: true },
+    { kind: "reserve", quantity: 1, balance_delta: -1 },
+  ].map((row, index) => ({
+    ...row,
+    id: `019a7b00-0000-7000-8000-00000000008${index}`,
+    created_at: `2026-11-1${index + 3}T10:00:00Z`,
+    kind: row.kind as "grant" | "consume" | "reserve",
+    previous_id: null,
+    source: { type: index ? "reservations" : "sales", id: index ? I.availability : saleId },
+  })),
+  next_cursor: null,
+  as_of: "2026-11-16T08:00:00Z",
+};
 async function setup(
   page: Page,
   options: {
@@ -44,6 +112,10 @@ async function setup(
     existingFreeze?: "active" | "scheduled";
     freezeBinding?: boolean;
     studentLimitScope?: boolean;
+    /** Every summary card, contact, limit and ledger row carries a value. */
+    filled?: boolean;
+    /** Rights stay unreadable until this is cleared. */
+    rightsFail?: boolean;
     /** Staff with these grants instead of the owner. */
     staff?: Permission[];
     validityDays?: number;
@@ -110,6 +182,9 @@ async function setup(
         route.fulfill({ json: { ok: false, error: { code, retryable, trace_id: I.role } } });
     if (op === "products_list_v1")
       return send({ items: [p], next_cursor: null, as_of: new Date().toISOString() });
+    if (options.filled && op === "person_get_v1" && !req.profile_payment_page)
+      return send(filledPerson(studio.people.find(({ id }) => id === req.person_id)!));
+    if (options.filled && op === "negative_limits_get_v1") return send(filledLimit);
     if (op === "person_get_v1" && req.profile_payment_page) {
       const person = studio.people.find((person) => person.id === req.person_id);
       if (!person) return route.fallback();
@@ -140,6 +215,7 @@ async function setup(
     if (op === "entitlements_get_v1") {
       expect(req.person_id).toBe(I.instructor);
       expect(req.include_timed_rights).toBe(true);
+      if (options.rightsFail) return reject("FORBIDDEN");
       const row: EntitlementView = {
         sale_id: saleId,
         person_id: I.instructor,
@@ -161,6 +237,8 @@ async function setup(
         sale_state: "active",
         freezes: options.existingFreeze ? [profileFreezeRecord(options.existingFreeze)] : [],
         sale_version: 1,
+        ...(options.filled ? { available: 4, reserved: 1, consumed: 3 } : {}),
+        ...(req.ledger_sale_id && options.filled ? { movements: filledLedger } : {}),
       };
       return send(saved || options.existingRights ? [row] : []);
     }
@@ -777,6 +855,7 @@ test("native reservation time filters discard the previous cursor chain and rere
   await expect(
     page.getByRole("button", { name: "Önceki rezervasyonlar", exact: true }),
   ).toHaveCount(0);
+  await expect.poll(() => filtered.at(-1)?.time_filter).toBe("all");
   expect(filtered.at(-1)).toMatchObject({ time_filter: "all" });
   expect(filtered.at(-1)!.page).not.toHaveProperty("cursor");
   expect(reads.some((req) => (req.page as { cursor?: string }).cursor === "native-second")).toBe(
@@ -791,26 +870,17 @@ test("denied attendance stays unknown while authorized reservation and lesson re
   const options = { denied: true };
   const { grid, writes } = await reservationSetup(page, options);
   await expect(grid.getByText("Tango · Grup dersi", { exact: true })).toBeVisible();
-  await expect(
-    page.getByText(
-      "Bazı ders veya yoklama bilgileri alınamadı. Bilinmeyen bilgi — ile gösterilir.",
-      { exact: true },
-    ),
-  ).toBeVisible();
+  const retry = grid.getByRole("button", { name: "Yeniden dene", exact: true });
+  await expect(retry).toHaveCount(1);
   await expect(grid.getByText("Geldi", { exact: true })).toHaveCount(0);
   await expect(grid.getByText("Yoklama kaydı yok", { exact: true })).toHaveCount(0);
   await expect(grid.getByRole("gridcell", { name: "Yoklama kaydı yok", exact: true })).toHaveCount(
     0,
   );
   options.denied = false;
-  await activate(page.getByRole("button", { name: "Rezervasyonları yeniden oku", exact: true }));
+  await activate(retry);
   await expect(grid.getByText("Geldi", { exact: true })).toBeVisible();
-  await expect(
-    page.getByText(
-      "Bazı ders veya yoklama bilgileri alınamadı. Bilinmeyen bilgi — ile gösterilir.",
-      { exact: true },
-    ),
-  ).toHaveCount(0);
+  await expect(retry).toHaveCount(0);
   const completed = grid.getByRole("row").filter({ hasText: "Tamamlandı" });
   await expectEmptyActionCell(completed.getByRole("gridcell").last());
   expect(writes).toHaveLength(0);
@@ -821,11 +891,9 @@ test("reservation page read errors do not relabel stale rows as the next page an
   const { grid, writes } = await reservationSetup(page, { failNext: true });
   await expect(grid.getByText("Tamamlandı", { exact: true })).toBeVisible();
   await activate(page.getByRole("button", { name: "Sonraki rezervasyonlar", exact: true }));
-  await expect(
-    page.getByText("Rezervasyonlar alınamadı. Yeniden dene.", { exact: true }),
-  ).toBeVisible();
+  await expect(grid.getByText("Bilgi okunamadı.", { exact: true })).toBeVisible();
   await expect(grid.getByText("Tamamlandı", { exact: true })).toHaveCount(0);
-  await activate(page.getByRole("button", { name: "Rezervasyonları yeniden oku", exact: true }));
+  await activate(page.getByRole("button", { name: "Yeniden dene", exact: true }));
   await expect(grid.getByText("İptal edildi", { exact: true })).toBeVisible();
   const cancelled = grid.getByRole("row").filter({ hasText: "İptal edildi" });
   await expectEmptyActionCell(cancelled.getByRole("gridcell").last());
@@ -1764,6 +1832,46 @@ lockShots("uye-profili", {
     await page.clock.setFixedTime(new Date("2026-11-16T08:00:00Z"));
     await setup(page, { openSale: false, existingRights: true });
   },
+});
+
+lockShots("uye-profili-dolu", {
+  open: async (page) => {
+    await page.clock.setFixedTime(new Date("2026-11-16T08:00:00Z"));
+    await setup(page, {
+      openSale: false,
+      existingRights: true,
+      studentLimitScope: true,
+      filled: true,
+    });
+    await expect(page.getByText("Yoklaması kapanan dersler", { exact: true })).toBeVisible();
+    await expect(page.getByText("₺450", { exact: true }).last()).toBeVisible();
+  },
+});
+
+test("an unread part shows its own retry, which reads only that part again", async ({ page }) => {
+  const options = {
+    openSale: false,
+    existingRights: true,
+    studentLimitScope: true,
+    filled: true,
+    rightsFail: true,
+  };
+  await setup(page, options);
+  const retry = page.getByRole("button", { name: "Yeniden dene", exact: true });
+  await expect(retry).toHaveCount(1);
+  await expect(page.getByText("uye@example.test", { exact: true })).toBeVisible();
+  await expect(page.locator("[data-profile-metrics]").getByText("₺450")).toBeVisible();
+  const reads: string[] = [];
+  page.on("request", (request) => {
+    const operation = new URL(request.url()).pathname.split("/").at(-1)!;
+    if (request.url().includes("/backend-v1/") && request.method() === "POST")
+      reads.push(operation);
+  });
+  options.rightsFail = false;
+  await activate(retry);
+  await expect(page.getByText("kullanılabilir", { exact: true })).toBeVisible();
+  await expect(retry).toHaveCount(0);
+  expect(new Set(reads)).toEqual(new Set(["entitlements_get_v1"]));
 });
 
 test("a staff sale uses the package's own length and list price, and shows the debt", async ({

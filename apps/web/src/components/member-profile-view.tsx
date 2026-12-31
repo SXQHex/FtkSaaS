@@ -7,6 +7,7 @@ import { Button } from "@ftksaas/ui/components/button";
 import { Card, CardContent } from "@ftksaas/ui/components/card";
 import { Avatar, AvatarFallback } from "@ftksaas/ui/components/avatar";
 import { Badge } from "@ftksaas/ui/components/badge";
+import { Skeleton } from "@ftksaas/ui/components/skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@ftksaas/ui/components/tabs";
 import {
   Table,
@@ -85,6 +86,7 @@ export interface ProfileReservation {
   credit: string;
   creditMuted?: boolean;
   onCancel?: () => void;
+  retry?: ReactNode;
 }
 export interface ProfilePayment {
   id: string;
@@ -101,6 +103,11 @@ export interface ProfileHistory {
   date: string;
   detail: string;
 }
+/** Her bölüm kendi okumasının durumunu taşır; yineleme düğmesi yalnız o bölümü okur. */
+export type ProfileSections = Record<
+  "person" | "rights" | "reservations" | "payments",
+  { loading: boolean; replacing?: boolean; retry?: ReactNode }
+>;
 const profileDayFormat = createDisplayDateTimeFormat({
   dateStyle: "medium",
   timeZone: "UTC",
@@ -117,7 +124,6 @@ export function MemberProfileView({
   onTab,
   entitlements,
   past,
-  ledger,
   ledgerPanel,
   showLedger,
   negative,
@@ -125,6 +131,7 @@ export function MemberProfileView({
   reservationFilter,
   onReservationFilter,
   payments,
+  paymentsUnavailable,
   debt,
   contacts,
   contactsAccountManaged,
@@ -132,8 +139,7 @@ export function MemberProfileView({
   timezone,
   scope,
   navigationDisabled,
-  notice,
-  loading = false,
+  sections,
   paymentPagination,
   reservationFooter,
   reservationRegionRef,
@@ -155,7 +161,6 @@ export function MemberProfileView({
   onTab: (tab: ProfileTab) => void;
   entitlements: ProfileEntitlement[] | null;
   past: ProfileHistory[] | null;
-  ledger: ProfileHistory[] | null;
   ledgerPanel?: ReactNode;
   showLedger: boolean;
   negative: {
@@ -165,11 +170,14 @@ export function MemberProfileView({
     unitValue: string | null;
     action?: ProfileAction;
     notice?: ReactNode;
+    loading?: boolean;
+    retry?: ReactNode;
   } | null;
   reservations: ProfileReservation[] | null;
   reservationFilter: "all" | "upcoming" | "past";
   onReservationFilter: (value: "all" | "upcoming" | "past") => void;
   payments: ProfilePayment[] | null;
+  paymentsUnavailable?: string;
   debt: string | null;
   contacts: ProfileContact[] | null;
   contactsAccountManaged: boolean;
@@ -177,8 +185,7 @@ export function MemberProfileView({
   timezone?: string;
   scope: { orgId: string; centerId: string };
   navigationDisabled: boolean;
-  notice?: ReactNode;
-  loading?: boolean;
+  sections: ProfileSections;
   paymentPagination?: ReactNode;
   reservationFooter?: ReactNode;
   reservationRegionRef?: Ref<HTMLDivElement>;
@@ -221,6 +228,12 @@ export function MemberProfileView({
     (kind) => actions.filter((action) => action.kind === kind),
   );
   const entitlementActions = actions.filter((x) => x.kind === "renew" || x.kind === "change");
+  const unread = (loading: boolean) =>
+    loading ? (
+      <Skeleton className="h-16" />
+    ) : (
+      <p className="text-sm text-muted-foreground">{t(($) => $.memberProfile.readRequired)}</p>
+    );
   const labels = {
     available: t(($) => $.memberProfile.available),
     upcoming: t(($) => $.memberProfile.upcoming),
@@ -228,7 +241,10 @@ export function MemberProfileView({
     attendance: t(($) => $.memberProfile.attendance),
   };
   return (
-    <div className="w-full min-w-0 max-w-304 text-sm leading-normal" aria-busy={loading}>
+    <div
+      className="w-full min-w-0 max-w-304 text-sm leading-normal"
+      aria-busy={sections.person.loading}
+    >
       <Link
         to="/o/$orgId/c/$centerId/people"
         params={scope}
@@ -246,7 +262,7 @@ export function MemberProfileView({
           <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] text-balance wrap-anywhere">
             {name}
           </h1>
-          <div className="mt-2 flex flex-wrap gap-1.5">
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <Badge
               variant={
                 headerActions.some(({ kind }) => kind === "deactivate") ? "outline" : "secondary"
@@ -259,11 +275,11 @@ export function MemberProfileView({
                 {t(($) => $.memberProfile.joined, { date: joined })}
               </Badge>
             )}
+            {sections.person.retry}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">{buttons(headerActions)}</div>
       </header>
-      {notice}
       <div
         data-profile-metrics
         className="mb-4 grid min-w-0 grid-cols-2 gap-3 min-[901px]:grid-cols-4"
@@ -279,7 +295,12 @@ export function MemberProfileView({
                     metrics[key].destructive && "text-destructive",
                   )}
                 >
-                  {metrics[key].value ?? t(($) => $.memberProfile.unknown)}
+                  {metrics[key].value ??
+                    (sections.person.loading ? (
+                      <Skeleton className="my-1 h-5 w-16" />
+                    ) : (
+                      t(($) => $.memberProfile.unknown)
+                    ))}
                   {metrics[key].total !== undefined && (
                     <span className="text-sm font-normal text-muted-foreground">
                       {" / "}
@@ -288,7 +309,12 @@ export function MemberProfileView({
                   )}
                 </dd>
                 <dd className="text-xs leading-normal text-muted-foreground wrap-anywhere">
-                  {metrics[key].detail ?? t(($) => $.memberProfile.readRequired)}
+                  {metrics[key].detail ??
+                    (sections.person.loading ? (
+                      <Skeleton className="my-0.5 h-3.5 w-24" />
+                    ) : (
+                      metrics[key].value === null && t(($) => $.memberProfile.readRequired)
+                    ))}
                 </dd>
               </dl>
             </CardContent>
@@ -326,18 +352,17 @@ export function MemberProfileView({
             <TabsContent id="rights">
               <div className="flex flex-col gap-4 px-5 pt-3.5 pb-1">
                 <div className="-mb-2 flex flex-wrap items-center justify-between gap-3 min-[361px]:flex-nowrap">
-                  <h2 className="leading-[1.4] font-semibold tracking-[-0.01em]">
-                    {t(($) => $.memberProfile.current)}
-                  </h2>
+                  <div className="flex items-center gap-1">
+                    <h2 className="leading-[1.4] font-semibold tracking-[-0.01em]">
+                      {t(($) => $.memberProfile.current)}
+                    </h2>
+                    {sections.rights.retry}
+                  </div>
                   <div className="flex flex-wrap gap-2 min-[361px]:shrink-0">
                     {buttons(entitlementActions, true)}
                   </div>
                 </div>
-                {entitlements === null && (
-                  <p className="text-sm text-muted-foreground">
-                    {t(($) => $.memberProfile.readRequired)}
-                  </p>
-                )}
+                {entitlements === null && unread(sections.rights.loading)}
                 {entitlements?.length === 0 && (
                   <p className="text-sm text-muted-foreground">
                     {t(($) => $.memberProfile.noEntitlement)}
@@ -416,90 +441,78 @@ export function MemberProfileView({
                 </ItemGroup>
                 {negative && (
                   <section className="flex flex-col gap-2 pt-3.75 pb-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1">
                       <h2 className="leading-[1.4] font-semibold tracking-[-0.01em]">
                         {t(($) => $.memberProfile.negative)}
                       </h2>
-                      {negative.action && buttons([negative.action], true)}
+                      {negative.retry}
+                      {negative.action && (
+                        <div className="ms-auto">{buttons([negative.action], true)}</div>
+                      )}
                     </div>
                     {negative.notice}
-                    <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem] text-muted-foreground">
-                      {(["limit", "used", "unitValue", "reserved"] as const).map(
-                        (key) =>
-                          (key !== "reserved" || negative.reserved) && (
-                            <div
-                              key={key}
-                              className="flex items-baseline gap-1"
-                              style={
-                                key === "unitValue" && !negative.unitValue
-                                  ? { minInlineSize: "6.625rem" }
-                                  : undefined
-                              }
-                            >
-                              <dt>
-                                {t(($) => $.memberProfile.negativeFields[key])}
-                                {key === "limit" &&
-                                  negative.limit === "0" &&
-                                  t(($) => $.memberProfile.negativeFields.closed)}
-                              </dt>
-                              <dd className="-order-1 font-semibold text-foreground tabular-nums">
-                                {negative[key] ?? t(($) => $.memberProfile.unknown)}
-                              </dd>
-                            </div>
-                          ),
-                      )}
-                    </dl>
+                    {negative.loading ? (
+                      <Skeleton className="h-10" />
+                    ) : (
+                      <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem] text-muted-foreground">
+                        {(["limit", "used", "unitValue", "reserved"] as const).map(
+                          (key) =>
+                            (key !== "reserved" || negative.reserved) && (
+                              <div
+                                key={key}
+                                className="flex items-baseline gap-1"
+                                style={
+                                  key === "unitValue" && !negative.unitValue
+                                    ? { minInlineSize: "6.625rem" }
+                                    : undefined
+                                }
+                              >
+                                <dt>
+                                  {t(($) => $.memberProfile.negativeFields[key])}
+                                  {key === "limit" &&
+                                    negative.limit === "0" &&
+                                    t(($) => $.memberProfile.negativeFields.closed)}
+                                </dt>
+                                <dd className="-order-1 font-semibold text-foreground tabular-nums">
+                                  {negative[key] ?? t(($) => $.memberProfile.unknown)}
+                                </dd>
+                              </div>
+                            ),
+                        )}
+                      </dl>
+                    )}
                   </section>
                 )}
-                {(
-                  [
-                    ["ledger", ledger],
-                    ["past", past],
-                  ] as const
-                )
-                  .filter(([key, rows]) => (key === "ledger" ? showLedger : Boolean(rows?.length)))
-                  .map(([key, rows]) => (
-                    <section key={key}>
-                      <h2 className="pb-2 leading-[1.4] font-semibold tracking-[-0.01em]">
-                        {t(($) => $.memberProfile[key])}
-                      </h2>
-                      {key === "ledger" && ledgerPanel ? (
-                        ledgerPanel
-                      ) : (
-                        <>
-                          <ItemGroup>
-                            {(rows ?? []).map((row) => (
-                              <Item key={row.id} role="listitem" className="px-0">
-                                <ItemContent>
-                                  <ItemTitle>{row.title}</ItemTitle>
-                                  <ItemDescription>{row.date}</ItemDescription>
-                                </ItemContent>
-                                <span className="text-sm tabular-nums">{row.detail}</span>
-                              </Item>
-                            ))}
-                          </ItemGroup>
-                          {rows === null && (
-                            <p className="text-sm text-muted-foreground">
-                              {t(($) => $.memberProfile.readRequired)}
-                            </p>
-                          )}
-                          {rows?.length === 0 && (
-                            <p className="text-sm text-muted-foreground">
-                              {t(($) => $.memberProfile.noRecords)}
-                            </p>
-                          )}
-                        </>
-                      )}
-                    </section>
-                  ))}
+                {showLedger && ledgerPanel}
+                {Boolean(past?.length) && (
+                  <section>
+                    <h2 className="pb-2 leading-[1.4] font-semibold tracking-[-0.01em]">
+                      {t(($) => $.memberProfile.past)}
+                    </h2>
+                    <ItemGroup>
+                      {past!.map((row) => (
+                        <Item key={row.id} role="listitem" className="px-0">
+                          <ItemContent>
+                            <ItemTitle>{row.title}</ItemTitle>
+                            <ItemDescription>{row.date}</ItemDescription>
+                          </ItemContent>
+                          <span className="text-sm tabular-nums">{row.detail}</span>
+                        </Item>
+                      ))}
+                    </ItemGroup>
+                  </section>
+                )}
               </div>
             </TabsContent>
             <TabsContent id="reservations">
               <div className="pt-3.5 pb-2">
                 <div className="flex items-center justify-between gap-3 px-5 pb-2">
-                  <h2 className="leading-[1.4] font-semibold">
-                    {t(($) => $.memberProfile.reservationHistory)}
-                  </h2>
+                  <div className="flex items-center gap-1">
+                    <h2 className="leading-[1.4] font-semibold">
+                      {t(($) => $.memberProfile.reservationHistory)}
+                    </h2>
+                    {sections.reservations.retry}
+                  </div>
                   <ToggleGroup
                     variant="segmented"
                     size="sm"
@@ -536,7 +549,10 @@ export function MemberProfileView({
                 >
                   <Table
                     aria-label={t(($) => $.memberProfile.reservationHistory)}
-                    className="min-w-136 leading-normal [&_th]:leading-normal"
+                    className={cn(
+                      "min-w-136 leading-normal [&_th]:leading-normal",
+                      sections.reservations.replacing && "opacity-60",
+                    )}
                   >
                     <TableHeader>
                       <TableHead isRowHeader>{t(($) => $.memberProfile.columns.lesson)}</TableHead>
@@ -549,11 +565,9 @@ export function MemberProfileView({
                     </TableHeader>
                     <TableBody
                       renderEmptyState={() =>
-                        t(($) =>
-                          reservations === null
-                            ? $.memberProfile.readRequired
-                            : $.memberProfile.noRecords,
-                        )
+                        reservations === null
+                          ? unread(sections.reservations.loading)
+                          : t(($) => $.memberProfile.noRecords)
                       }
                     >
                       {(reservations ?? []).map((row) => (
@@ -601,6 +615,7 @@ export function MemberProfileView({
                           <TableCell
                             className={row.onCancel ? "pl-[max(26px,1.75rem)]" : undefined}
                           >
+                            {row.retry}
                             {row.onCancel && (
                               <Button
                                 size="sm"
@@ -623,9 +638,12 @@ export function MemberProfileView({
             <TabsContent id="payments">
               <div className="pt-3.5 pb-2 *:data-[slot=table-container]:px-5">
                 <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-2">
-                  <h2 className="leading-[1.4] font-semibold">
-                    {t(($) => $.memberProfile.paymentHistory)}
-                  </h2>
+                  <div className="flex items-center gap-1">
+                    <h2 className="leading-[1.4] font-semibold">
+                      {t(($) => $.memberProfile.paymentHistory)}
+                    </h2>
+                    {sections.payments.retry}
+                  </div>
                   <div className="flex flex-wrap gap-2">
                     {buttons(
                       actions.filter((x) => x.kind === "collect"),
@@ -636,7 +654,10 @@ export function MemberProfileView({
                 <Table
                   aria-label={t(($) => $.memberProfile.paymentHistory)}
                   scrollRegionLabel={t(($) => $.memberProfile.paymentHistory)}
-                  className="min-w-136 leading-normal [&_th]:leading-normal"
+                  className={cn(
+                    "min-w-136 leading-normal [&_th]:leading-normal",
+                    sections.payments.replacing && "opacity-60",
+                  )}
                 >
                   <TableHeader>
                     <TableHead isRowHeader>{t(($) => $.memberProfile.columns.date)}</TableHead>
@@ -648,11 +669,9 @@ export function MemberProfileView({
                   </TableHeader>
                   <TableBody
                     renderEmptyState={() =>
-                      t(($) =>
-                        payments === null
-                          ? $.memberProfile.readRequired
-                          : $.memberProfile.noRecords,
-                      )
+                      payments === null
+                        ? (paymentsUnavailable ?? unread(sections.payments.loading))
+                        : t(($) => $.memberProfile.noRecords)
                     }
                   >
                     {(payments ?? []).map((row) => (
@@ -693,6 +712,7 @@ export function MemberProfileView({
           contactsAccountManaged={contactsAccountManaged}
           calendarLink={calendarLink}
           timezone={timezone}
+          loading={sections.person.loading}
           tools={studentTools}
         />
       </div>

@@ -71,7 +71,7 @@ export async function readProfileRights(
   readContext?: AccountReadContext,
 ): Promise<EntitlementView[]> {
   z.uuid().parse(personId);
-  const backend = await scopedBackend(scope, undefined, readContext);
+  const backend = await gatheringBackend(scope, undefined, readContext);
   const rows = await backend.call("entitlements_get_v1", {
     client_api_version: 1,
     request_id: uuidv7(),

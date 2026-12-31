@@ -15,6 +15,8 @@ import type {
   ProfilePayment,
 } from "@/components/member-profile-view";
 import { formatMinorAmount } from "../../lib/money";
+import { formatDisplayNumber } from "../../lib/display-number";
+import { summaryUnavailableLabel } from "../people/people-summary";
 const profileDayFormat = createDisplayDateTimeFormat({
   day: "numeric",
   month: "short",
@@ -192,7 +194,6 @@ export function profileMetrics(
       : expired?.kind === "credits"
         ? expired
         : undefined;
-  const formatCount = new Intl.NumberFormat("tr-TR");
   const noDebt = debt?.status === "available" && debt.by_currency.length === 0;
   const timed = rights?.status === "available" ? rights.timed_package : undefined;
   const hasUnlimited = currentRights?.some(
@@ -211,17 +212,20 @@ export function profileMetrics(
     rights.available_credits === "0";
   const attended = attendance?.status === "available" ? BigInt(attendance.attended) : undefined;
   const absent = attendance?.status === "available" ? BigInt(attendance.no_show) : undefined;
+  // A part the server withheld says why; it is not an unread value.
+  const withheld = (part?: { status: "available" | "restricted" | "not_enabled" }) =>
+    part && part.status !== "available" ? summaryUnavailableLabel(part.status, t) : null;
   return {
     available: {
       value:
         rights?.status === "available"
           ? timedOnly && timed.status === "active" && hasUnlimited
             ? t(($) => $.memberProfile.unlimited)
-            : formatCount.format(BigInt(rights.available_credits))
+            : formatDisplayNumber(BigInt(rights.available_credits))
           : null,
       total:
         rights?.status === "available" && rights.total_credits !== undefined
-          ? formatCount.format(BigInt(rights.total_credits))
+          ? formatDisplayNumber(BigInt(rights.total_credits))
           : undefined,
       detail:
         rights?.status === "available"
@@ -238,13 +242,13 @@ export function profileMetrics(
               : creditPackage
                 ? t(($) => $.memberProfile.creditsUsed, { count: creditPackage.consumed })
                 : null
-          : null,
+          : withheld(rights),
     },
     upcoming: {
       value:
         lesson?.status === "available"
           ? lesson.upcoming_count !== undefined
-            ? formatCount.format(BigInt(lesson.upcoming_count))
+            ? formatDisplayNumber(BigInt(lesson.upcoming_count))
             : !lesson.lesson
               ? "0"
               : null
@@ -263,7 +267,7 @@ export function profileMetrics(
             : lesson.lesson
               ? null
               : t(($) => $.memberProfile.noUpcomingReservations)
-          : null,
+          : withheld(lesson),
     },
     debt: {
       value:
@@ -286,19 +290,19 @@ export function profileMetrics(
           ? t(($) => $.memberProfile.awaitingCollection)
           : finance
             ? t(($) => $.finance.personContext, { currency: finance.currency })
-            : null,
+            : withheld(debt),
       destructive: debt?.status === "available" && debt.by_currency.length > 0,
     },
     attendance:
       attended !== undefined && absent !== undefined
         ? {
-            value: formatCount.format(attended),
-            total: formatCount.format(attended + absent),
+            value: formatDisplayNumber(attended),
+            total: formatDisplayNumber(attended + absent),
             detail: t(($) => $.memberProfile.attendanceSummary, {
-              attended: formatCount.format(attended),
-              absent: formatCount.format(absent),
+              attended: formatDisplayNumber(attended),
+              absent: formatDisplayNumber(absent),
             }),
           }
-        : { value: null, detail: null },
+        : { value: null, detail: withheld(attendance) },
   };
 }

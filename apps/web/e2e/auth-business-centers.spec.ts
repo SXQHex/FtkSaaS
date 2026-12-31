@@ -545,6 +545,14 @@ async function businessFixture(
       return send(nativeMutation(settlement));
     }
     if (op === "settlement_request_get_v1") return send(row());
+    // The merge comparison opens without a reservation history in these scenarios.
+    if (op === "reservation_list_v1")
+      return route.fulfill({
+        json: {
+          ok: false,
+          error: { code: "SERVICE_UNAVAILABLE", retryable: false, trace_id: I.role },
+        },
+      });
     return route.fallback();
   });
   return {

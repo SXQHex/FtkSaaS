@@ -8,6 +8,8 @@ import type {
   SessionView,
 } from "@ftksaas/api-contracts";
 import { BackendError, queryBackendRead } from "../../lib/backend";
+import { gatheringBackend } from "../../lib/page-reads";
+import { formatDisplayNumber } from "../../lib/display-number";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import type { TFunction } from "i18next";
 import type { ProfileReservation } from "@/components/member-profile-view";
@@ -109,7 +111,7 @@ export async function readMemberReservationPage(
   z.uuid().parse(personId);
   if (options.sessionId) z.uuid().parse(options.sessionId);
   const limit = options.limit ?? reservationPageSize;
-  const backend = await scopedBackend(scope, undefined, readContext),
+  const backend = await gatheringBackend(scope, undefined, readContext),
     common = { client_api_version: 1 as const, org_id: scope.orgId, center_id: scope.centerId };
   const page = await queryBackendRead(
     backend,
@@ -182,10 +184,12 @@ export async function readMemberReservations(
     else reservations.set(row.session_id, [row]);
   }
   const sessionIds = [...reservations.keys()];
-  // Only hydrate this visible cursor page. Keep the native order and bound concurrent reads.
-  for (let i = 0; i < sessionIds.length; i += 4)
+  // Only hydrate this visible cursor page. Keep the native order and bound concurrent reads;
+  // a Query reader's whole page fits one gathered request.
+  const width = readContext ? reservationPageSize : 4;
+  for (let i = 0; i < sessionIds.length; i += width)
     await Promise.all(
-      sessionIds.slice(i, i + 4).map(async (id) => {
+      sessionIds.slice(i, i + width).map(async (id) => {
         const rows = reservations.get(id)!;
         const projected = options.includeSelfSummary ? sessionFromReservation(rows[0]!) : undefined;
         let session: Session;
@@ -376,9 +380,7 @@ export function memberReservationRows(
     const pending = reservation.state === "active" && session?.state === "planned";
     const source = reservation.source_summary;
     const lessonCredit = source?.status === "available" ? source.lesson_credit : undefined;
-    const quantity = lessonCredit
-      ? new Intl.NumberFormat("tr-TR").format(BigInt(lessonCredit.quantity))
-      : "";
+    const quantity = lessonCredit ? formatDisplayNumber(BigInt(lessonCredit.quantity)) : "";
     const credit = lessonCredit
       ? lessonCredit.state === "consumed"
         ? `-${quantity}`

@@ -2,6 +2,8 @@ import { useDisplayDateTimeFormat } from "../lib/display-time-zone";
 import type { ReactNode } from "react";
 import type { MemberProfileCalendarLink } from "@ftksaas/api-contracts";
 import { Badge } from "@ftksaas/ui/components/badge";
+import { Skeleton } from "@ftksaas/ui/components/skeleton";
+import { summaryUnavailableLabel } from "../features/people/people-summary";
 import { Card, CardContent, CardHeader, CardTitle } from "@ftksaas/ui/components/card";
 import { LockIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -19,12 +21,14 @@ export function MemberProfileSidebar({
   contactsAccountManaged,
   calendarLink,
   timezone,
+  loading,
   tools,
 }: {
   contacts: ProfileContact[] | null;
   contactsAccountManaged: boolean;
   calendarLink?: MemberProfileCalendarLink;
   timezone?: string;
+  loading: boolean;
   tools?: ReactNode;
 }) {
   const displayDateTime = useDisplayDateTimeFormat();
@@ -65,7 +69,8 @@ export function MemberProfileSidebar({
               </div>
             ))}
           </dl>
-          {!contacts?.length && (
+          {contacts === null && loading && <Skeleton className="h-16" />}
+          {!contacts?.length && !(contacts === null && loading) && (
             <p className="text-sm text-muted-foreground">
               {t(($) =>
                 contacts === null ? $.memberProfile.readRequired : $.memberProfile.noRecords,
@@ -107,6 +112,11 @@ export function MemberProfileSidebar({
                 t(($) => $.memberProfile.calendarLink.absent)
               ) : calendarStatus === "active" ? (
                 t(($) => $.memberProfile.calendarLink.labels.active)
+              ) : calendarLink?.status === "restricted" ||
+                calendarLink?.status === "not_enabled" ? (
+                summaryUnavailableLabel(calendarLink.status, t)
+              ) : loading ? (
+                <Skeleton className="h-5 w-24" />
               ) : (
                 t(($) => $.memberProfile.readRequired)
               )}

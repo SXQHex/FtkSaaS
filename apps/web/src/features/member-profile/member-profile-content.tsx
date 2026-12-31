@@ -4,7 +4,7 @@ import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { hasCenterPermission, hasWorkspaceManagementScope } from "../workspace/workspace";
 import { useCallback, useEffect, useState, useRef } from "react";
 import { useRouter } from "@tanstack/react-router";
-import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { MemberProfileView, type ProfileTab } from "@/components/member-profile-view";
 import {
@@ -19,6 +19,7 @@ import { RightAdjustmentEditor } from "./right-adjustment-editor";
 import { FreezeEditor } from "./freeze-editor";
 import { ProfileLedger } from "@/components/profile-ledger";
 import { ProfilePagination } from "@/components/profile-pagination";
+import { ReadRetryButton } from "@/components/read-retry-button";
 import { StudentStateEditor } from "./student-state";
 import { PersonEditor } from "./person-editor";
 import { StudentDisciplineEditor } from "./student-discipline-editor";
@@ -42,6 +43,7 @@ import {
   scopedProfileDebt,
 } from "./profile-presentation";
 import { readPerson } from "../people/people";
+import { summaryUnavailableLabel } from "../people/people-summary";
 
 import { readFinancePage } from "../finance/finance";
 import { financeKeys, invalidateFinanceViews } from "../finance/finance-query";
@@ -51,10 +53,11 @@ import { invalidateMemberReservationViews } from "../member-reservations/member-
 import { cacheVerifiedReadback, invalidateCachedFamilies } from "../../lib/cache-invalidation";
 import { settingsSubscriptionQuery } from "../settings/settings-subscription";
 import { CollectionEditor } from "../finance/finance-content";
-import { BackendError } from "../../lib/backend";
+import { BackendError, keepsReadContent, temporaryReadRetry } from "../../lib/backend";
 import type { Permission } from "@ftksaas/api-contracts";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { formatMinorAmount } from "../../lib/money";
+import { formatDisplayNumber } from "../../lib/display-number";
 import { MemberFinanceScope } from "@/components/member-finance-scope";
 import { writablePersonField } from "../studio/instructor-identity";
 import { Button } from "@ftksaas/ui/components/button";
@@ -132,35 +135,39 @@ export function MemberProfileContent({
     queryKey: personKey,
     queryFn: (readContext) => readPerson(scope, personId, profilePersonOptions, readContext),
     enabled: Boolean(center),
-    retry: false,
+    ...temporaryReadRetry,
   });
   const rights = useQuery({
     queryKey: rightsKey,
     queryFn: (readContext) => readProfileRights(scope, personId, undefined, readContext),
-    enabled: Boolean(center && person.data),
-    retry: false,
+    enabled: Boolean(center),
+    ...temporaryReadRetry,
   });
   const catalog = useQuery({
     queryKey: ["profile-catalog", scope.accountId, scope.orgId, scope.centerId],
     queryFn: (readContext) => readProfileCatalog(scope, readContext),
-    enabled: Boolean(center && person.data && can("product.read")),
-    retry: false,
+    enabled: Boolean(center && can("product.read")),
+    ...temporaryReadRetry,
   });
   const disciplines = useQuery({
     queryKey: ["profile-disciplines", scope.accountId, scope.orgId, scope.centerId],
     queryFn: (readContext) => readProfileDisciplines(scope, readContext),
-    enabled: Boolean(center && person.data),
-    retry: false,
+    enabled: Boolean(center),
+    ...temporaryReadRetry,
   });
-  const negativeDisciplines = disciplines.isSuccess
-    ? disciplines.data.filter(
+  // A temporary failure keeps the verified rows on screen; only their actions wait for a new read.
+  const rightsData = keepsReadContent(rights) ? rights.data : undefined,
+    catalogData = keepsReadContent(catalog) ? catalog.data : undefined,
+    disciplineData = keepsReadContent(disciplines) ? disciplines.data : undefined;
+  const negativeDisciplines = disciplineData
+    ? disciplineData.filter(
         (row) => row.state === "active" && row.presentation?.center?.state !== "inactive",
       )
     : [];
   const soleDiscipline = negativeDisciplines.length === 1 ? negativeDisciplines[0] : undefined;
   const automaticDiscipline =
     soleDiscipline?.state === "active" &&
-    !person.isError &&
+    keepsReadContent(person) &&
     person.data?.discipline_relationships.some(
       (row) =>
         row.center_id === scope.centerId &&
@@ -192,11 +199,13 @@ export function MemberProfileContent({
         readContext,
       ),
     enabled: Boolean(center && person.data && !person.isError && tab === "reservations"),
-    retry: false,
+    placeholderData: keepPreviousData,
+    ...temporaryReadRetry,
   });
   const negativeLimit = useQuery({
     ...negativeLimitQuery(scope, personId, automaticDiscipline?.id, true),
     enabled: Boolean(center && automaticDiscipline && canCorrectRights),
+    ...temporaryReadRetry,
   });
   const financeKey = (code: string, cursor?: string) => [
     "finance",
@@ -215,7 +224,7 @@ export function MemberProfileContent({
         signal,
       }),
     enabled: Boolean(center && person.data && currency && canReadFinance),
-    retry: false,
+    ...temporaryReadRetry,
   });
   const paymentOptions = (cursor?: string) =>
     queryOptions({
@@ -225,7 +234,9 @@ export function MemberProfileContent({
     });
   const paymentHistory = useQuery({
     ...paymentOptions(cursors[index]),
-    enabled: Boolean(center && person.data && !person.isError && canReadFinance),
+    enabled: Boolean(center && canReadFinance),
+    placeholderData: keepPreviousData,
+    ...temporaryReadRetry,
   });
   const refreshPaymentHistory = async () => {
     if (!canReadFinance) return;
@@ -280,11 +291,16 @@ export function MemberProfileContent({
   const sourceAvailable = Boolean(
       center && !workspace.isError && person.data && !person.isError && !invalid,
     ),
-    p = person.isError ? undefined : person.data,
-    f = finance.isError || !canReadFinance ? undefined : finance.data,
-    paymentPage = paymentHistory.isError || !canReadFinance ? undefined : paymentHistory.data,
+    p = keepsReadContent(person) ? person.data : undefined,
+    f = keepsReadContent(finance) && canReadFinance ? finance.data : undefined,
+    paymentPage =
+      keepsReadContent(paymentHistory) && canReadFinance ? paymentHistory.data : undefined,
+    reservationPage = keepsReadContent(reservations) ? reservations.data : undefined,
+    limit = keepsReadContent(negativeLimit) ? negativeLimit.data : undefined,
     currencies = paymentPage?.status === "available" ? paymentPage.currencies : [],
     collectionCurrency = currency ?? (currencies.length === 1 ? currencies[0] : undefined);
+  // An open editor keeps its draft through a failed background read; its own actions wait.
+  const editable = Boolean(center && p && !invalid) || preservePending;
   const studentRows =
     p?.relationships.filter((row) => row.center_id === scope.centerId && row.kind === "student") ??
     [];
@@ -324,43 +340,22 @@ export function MemberProfileContent({
         {personEditor}
       </>
     );
-  const notices = (
-    <>
-      {(workspace.isError ||
-        person.isError ||
-        rights.isError ||
-        catalog.isError ||
-        disciplines.isError ||
-        finance.isError ||
-        (tab === "payments" && paymentHistory.isError)) && (
-        <Alert variant="destructive">
-          <AlertDescription>
-            {t(($) => $.memberProfile.profileReadError)}
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                isDisabled={locked}
-                onPress={() => {
-                  void Promise.allSettled([
-                    workspace.refetch(),
-                    person.refetch(),
-                    rights.refetch(),
-                    ...(can("product.read") ? [catalog.refetch()] : []),
-                    disciplines.refetch(),
-                    ...(currency && canReadFinance ? [finance.refetch()] : []),
-                    ...(tab === "payments" && canReadFinance ? [paymentHistory.refetch()] : []),
-                  ]);
-                }}
-              >
-                {t(($) => $.finance.retry)}
-              </Button>
-            </div>
-          </AlertDescription>
-        </Alert>
-      )}
-    </>
-  );
+  // Without a readable center the disabled reads never start, so nothing is loading.
+  const opening = workspace.isPending || Boolean(center);
+  // Each unread part carries its own retry, which reads only that part again.
+  const retry = (...reads: { isError: boolean; isFetching: boolean; refetch: () => unknown }[]) => {
+    const failed = reads.filter((read) => read.isError);
+    return (
+      failed.length > 0 && (
+        <ReadRetryButton
+          isDisabled={locked || failed.some((read) => read.isFetching)}
+          onPress={() => {
+            for (const read of failed) void read.refetch();
+          }}
+        />
+      )
+    );
+  };
   const contactsAccountManaged = Boolean(
     p?.contacts?.length &&
     p.contacts.every(
@@ -378,125 +373,119 @@ export function MemberProfileContent({
         ? null
         : t(($) => $.studio.personFieldSource[row.field_policy?.source ?? "unknown"]),
     })) ?? null;
-  const presentedRights =
-    !rights.isError && rights.data
-      ? (entitlementRows(
-          rights.data,
-          catalog.isError ? [] : (catalog.data ?? []),
-          t,
-          displayTimeZone,
-        )?.map((row) => {
-          const source = rights.data.find((x) => x.sale_id === row.id)!;
-          const product = catalog.data?.find((x) => x.version_id === source.product_version_id);
-          const freezeReady =
-            sourceAvailable &&
-            !locked &&
-            !rights.isFetching &&
-            source.state === "active" &&
-            source.sale_state === "active" &&
-            source.version &&
-            source.freezes !== undefined;
-          const period = (value: string) =>
-            displayDateTime({
-              timeZone: source.timezone,
-              dateStyle: "medium",
-              timeStyle: "short",
-            }).format(new Date(value));
-          return {
-            ...row,
-            policyNote:
-              product?.terms.freeze.enabled === false
-                ? t(($) => $.memberProfile.freezeNotInProduct)
-                : undefined,
-            freezes: source.freezes?.map((freeze) => {
-              const future = Date.parse(freeze.starts_at) > Date.now(),
-                open =
-                  ["scheduled", "active"].includes(freeze.state) &&
-                  Date.parse(freeze.actual_end ?? freeze.planned_end) > Date.now();
-              return {
-                id: freeze.id,
-                period: `${period(freeze.starts_at)} – ${period(freeze.actual_end ?? freeze.planned_end)}`,
-                state: t(($) => $.memberProfile.freezeStates[freeze.state]),
-                ...(open && canCorrectRights
-                  ? {
-                      action: {
-                        kind: future ? ("cancelFreeze" as const) : ("unfreeze" as const),
-                        label: t(($) =>
-                          future ? $.memberProfile.cancelFreeze : $.memberProfile.actions.unfreeze,
-                        ),
-                        disabled:
-                          !freezeReady ||
-                          !freeze.version ||
-                          (future && freeze.state !== "scheduled"),
-                        onPress: () =>
-                          setFreezeTarget({
-                            action: future ? "cancelFreeze" : "unfreeze",
-                            saleId: row.id,
-                            freezeId: freeze.id,
-                            label: row.name,
-                            timezone: source.timezone,
-                            endDate: "",
-                          }),
-                      },
-                    }
-                  : {}),
-              };
-            }),
-            actions: (canCorrectRights ? row.actions : []).map((action) =>
-              action.kind === "freeze"
+  const presentedRights = rightsData
+    ? (entitlementRows(rightsData, catalogData ?? [], t, displayTimeZone)?.map((row) => {
+        const source = rightsData.find((x) => x.sale_id === row.id)!;
+        const product = catalogData?.find((x) => x.version_id === source.product_version_id);
+        const freezeReady =
+          sourceAvailable &&
+          !locked &&
+          !rights.isError &&
+          !rights.isFetching &&
+          source.state === "active" &&
+          source.sale_state === "active" &&
+          source.version &&
+          source.freezes !== undefined;
+        const period = (value: string) =>
+          displayDateTime({
+            timeZone: source.timezone,
+            dateStyle: "medium",
+            timeStyle: "short",
+          }).format(new Date(value));
+        return {
+          ...row,
+          policyNote:
+            product?.terms.freeze.enabled === false
+              ? t(($) => $.memberProfile.freezeNotInProduct)
+              : undefined,
+          freezes: source.freezes?.map((freeze) => {
+            const future = Date.parse(freeze.starts_at) > Date.now(),
+              open =
+                ["scheduled", "active"].includes(freeze.state) &&
+                Date.parse(freeze.actual_end ?? freeze.planned_end) > Date.now();
+            return {
+              id: freeze.id,
+              period: `${period(freeze.starts_at)} – ${period(freeze.actual_end ?? freeze.planned_end)}`,
+              state: t(($) => $.memberProfile.freezeStates[freeze.state]),
+              ...(open && canCorrectRights
+                ? {
+                    action: {
+                      kind: future ? ("cancelFreeze" as const) : ("unfreeze" as const),
+                      label: t(($) =>
+                        future ? $.memberProfile.cancelFreeze : $.memberProfile.actions.unfreeze,
+                      ),
+                      disabled:
+                        !freezeReady || !freeze.version || (future && freeze.state !== "scheduled"),
+                      onPress: () =>
+                        setFreezeTarget({
+                          action: future ? "cancelFreeze" : "unfreeze",
+                          saleId: row.id,
+                          freezeId: freeze.id,
+                          label: row.name,
+                          timezone: source.timezone,
+                          endDate: "",
+                        }),
+                    },
+                  }
+                : {}),
+            };
+          }),
+          actions: (canCorrectRights ? row.actions : []).map((action) =>
+            action.kind === "freeze"
+              ? {
+                  ...action,
+                  disabled: !freezeReady || product?.terms.freeze.enabled === false,
+                  onPress: () =>
+                    setFreezeTarget({
+                      action: "freeze",
+                      saleId: row.id,
+                      label: row.name,
+                      timezone: source.timezone,
+                      endDate: "",
+                    }),
+                }
+              : action.kind === "adjust" || action.kind === "extend"
                 ? {
                     ...action,
-                    disabled: !freezeReady || product?.terms.freeze.enabled === false,
+                    disabled:
+                      !sourceAvailable ||
+                      locked ||
+                      rights.isError ||
+                      rights.isFetching ||
+                      source.state !== "active" ||
+                      source.sale_state !== "active" ||
+                      !source.account_id ||
+                      !source.version,
                     onPress: () =>
-                      setFreezeTarget({
-                        action: "freeze",
+                      setRightTarget({
+                        action: action.kind as "adjust" | "extend",
                         saleId: row.id,
                         label: row.name,
+                        endDate: source.end_date,
                         timezone: source.timezone,
-                        endDate: "",
                       }),
                   }
-                : action.kind === "adjust" || action.kind === "extend"
+                : action.kind === "terminate"
                   ? {
                       ...action,
                       disabled:
                         !sourceAvailable ||
                         locked ||
+                        rights.isError ||
                         rights.isFetching ||
-                        source.state !== "active" ||
-                        source.sale_state !== "active" ||
-                        !source.account_id ||
-                        !source.version,
-                      onPress: () =>
-                        setRightTarget({
-                          action: action.kind as "adjust" | "extend",
-                          saleId: row.id,
-                          label: row.name,
-                          endDate: source.end_date,
-                          timezone: source.timezone,
-                        }),
+                        source.sale_state !== "active",
+                      onPress: () => setLifecycle({ action: "terminate", saleId: source.sale_id }),
                     }
-                  : action.kind === "terminate"
-                    ? {
-                        ...action,
-                        disabled:
-                          !sourceAvailable ||
-                          locked ||
-                          rights.isFetching ||
-                          source.sale_state !== "active",
-                        onPress: () =>
-                          setLifecycle({ action: "terminate", saleId: source.sale_id }),
-                      }
-                    : action,
-            ),
-          };
-        }) ?? null)
-      : null;
+                  : action,
+          ),
+        };
+      }) ?? null)
+    : null;
   const closedSales = new Set(
-    rights.data?.filter((x) => x.state === "closed").map((x) => x.sale_id) ?? [],
+    rightsData?.filter((x) => x.state === "closed").map((x) => x.sale_id) ?? [],
   );
   const creditRights = presentedRights?.filter((row) => row.kind === "credit") ?? [];
-  const valuations = negativeLimit.isSuccess ? (negativeLimit.data.unit_values ?? []) : [];
+  const valuations = limit?.unit_values ?? [];
   const prices = valuations.map((value) =>
     formatMinorAmount(value.amount_minor, value.currency, { trimZeroFraction: true }),
   );
@@ -510,7 +499,7 @@ export function MemberProfileContent({
         .map(({ format }, i) => `${t(($) => $.schedule.formats[format])} ${prices[i]}`)
         .join(" · ") || null;
   const openRights = presentedRights?.filter((row) => !closedSales.has(row.id)) ?? null;
-  const expiredSale = rights.isSuccess ? expiredProfileEntitlement(p, rights.data) : undefined;
+  const expiredSale = expiredProfileEntitlement(p, rightsData);
   const expiredRight = presentedRights?.find((row) => row.id === expiredSale?.sale_id);
   const currentCreditRights = creditRights.filter((row) => !closedSales.has(row.id));
   const ledgerRights = currentCreditRights.length
@@ -522,20 +511,30 @@ export function MemberProfileContent({
     creditRights.some((row) => !closedSales.has(row.id) || row.id === expiredRight?.id) ||
     (presentedRights?.length === 0 && !inactiveStudent && negativeDisciplines.length > 0);
   const reservationRows =
-    center && reservations.data && !reservations.isError
+    center && reservationPage
       ? memberReservationRows(
-          reservations.data.items,
+          reservationPage.items,
           displayTimeZone ?? center.timezone,
-          disciplines.isError ? [] : (disciplines.data ?? []),
+          disciplineData ?? [],
           t,
         ).map((row) => {
-          const source = reservations.data.items.find((x) => x.reservation.id === row.id)!;
+          const source = reservationPage.items.find((x) => x.reservation.id === row.id)!;
           return {
             ...row,
+            retry: (!source.session || !source.attendanceAvailable) && (
+              <ReadRetryButton
+                isDisabled={locked || reservations.isFetching}
+                onPress={() => {
+                  void reservations.refetch();
+                }}
+              />
+            ),
             ...(source.reservation.state === "active" &&
             source.reservation.person_id === personId &&
             can("reservation.write") &&
             sourceAvailable &&
+            !reservations.isError &&
+            !reservations.isPlaceholderData &&
             !locked
               ? {
                   onCancel: () =>
@@ -605,7 +604,7 @@ export function MemberProfileContent({
           p?.membership_started_at && center
             ? displayDateTime({
                 dateStyle: "medium",
-                timeZone: center.timezone,
+                timeZone: displayTimeZone ?? center.timezone,
               }).format(new Date(p.membership_started_at))
             : null
         }
@@ -668,8 +667,8 @@ export function MemberProfileContent({
             ? profileMetrics(p, t, {
                 timezone: displayTimeZone ?? center?.timezone,
                 finance: f,
-                currentRights: rights.isSuccess ? rights.data : undefined,
-                catalog: catalog.isSuccess ? catalog.data : undefined,
+                currentRights: rightsData,
+                catalog: catalogData,
                 currency: collectionCurrency,
               })
             : {
@@ -706,7 +705,6 @@ export function MemberProfileContent({
                 : x.state,
             })) ?? null
         }
-        ledger={null}
         showLedger={creditRights.length > 0 || presentedRights?.length === 0}
         ledgerPanel={
           center && (
@@ -718,9 +716,10 @@ export function MemberProfileContent({
                 label: `${row.name} · ${row.period}`,
                 productName: row.productName,
               }))}
-              available={!invalid && !rights.isError && Boolean(rights.data)}
+              available={!invalid && Boolean(rightsData)}
+              pending={opening && rights.isPending}
               revision={rights.dataUpdatedAt}
-              timezone={center.timezone}
+              timezone={displayTimeZone ?? center.timezone}
               onAccessLost={accessLost}
             />
           )
@@ -730,17 +729,15 @@ export function MemberProfileContent({
           showNegativeLimit && canCorrectRights
             ? {
                 limit:
-                  negativeLimit.isError || negativeLimit.data?.effective_limit == null
+                  limit?.effective_limit == null
                     ? t(($) => $.memberProfile.unknown)
-                    : String(negativeLimit.data.effective_limit),
-                used:
-                  negativeLimit.data && !negativeLimit.isError
-                    ? String(negativeLimit.data.consumed_deficit)
-                    : t(($) => $.memberProfile.unknown),
-                reserved:
-                  !negativeLimit.isError && negativeLimit.data?.reserved_deficit
-                    ? String(negativeLimit.data.reserved_deficit)
-                    : undefined,
+                    : formatDisplayNumber(limit.effective_limit),
+                used: limit
+                  ? formatDisplayNumber(limit.consumed_deficit)
+                  : t(($) => $.memberProfile.unknown),
+                reserved: limit?.reserved_deficit
+                  ? formatDisplayNumber(limit.reserved_deficit)
+                  : undefined,
                 unitValue: negativeUnitValue,
                 action: inactiveStudent
                   ? undefined
@@ -760,38 +757,16 @@ export function MemberProfileContent({
                           initialDisciplineId: automaticDiscipline?.id,
                         }),
                     },
-                notice: (
-                  <>
-                    {negativeLimit.data?.personal_override_enabled !== true &&
-                      negativeLimit.isSuccess && (
-                        <p className="text-sm text-muted-foreground">
-                          {t(($) =>
-                            negativeLimit.data?.personal_override_enabled === false
-                              ? $.memberProfile.personalLimitDisabled
-                              : $.memberProfile.negativeReadError,
-                          )}
-                        </p>
-                      )}
-                    {negativeLimit.isFetching && !negativeLimit.data && (
-                      <p role="status">{t(($) => $.memberProfile.negativeReading)}</p>
+                loading: negativeLimit.isLoading,
+                retry: retry(negativeLimit, disciplines),
+                notice: limit && limit.personal_override_enabled !== true && (
+                  <p className="text-sm text-muted-foreground">
+                    {t(($) =>
+                      limit.personal_override_enabled === false
+                        ? $.memberProfile.personalLimitDisabled
+                        : $.memberProfile.readRequired,
                     )}
-                    {negativeLimit.isError && (
-                      <Alert variant="destructive">
-                        <AlertDescription>
-                          {t(($) => $.memberProfile.negativeReadError)}
-                          <Button
-                            variant="outline"
-                            isDisabled={locked || negativeLimit.isFetching}
-                            onPress={() => {
-                              void negativeLimit.refetch();
-                            }}
-                          >
-                            {t(($) => $.finance.retry)}
-                          </Button>
-                        </AlertDescription>
-                      </Alert>
-                    )}
-                  </>
+                  </p>
                 ),
               }
             : null
@@ -802,7 +777,8 @@ export function MemberProfileContent({
           if (locked || value === filter) return;
           setReservationIndex(0);
           setReservationCursors([undefined]);
-          queries.removeQueries({
+          // Another partition is read again; its cached rows stay visible meanwhile.
+          void queries.invalidateQueries({
             queryKey: [
               "profile-reservations",
               scope.accountId,
@@ -810,70 +786,43 @@ export function MemberProfileContent({
               scope.centerId,
               personId,
             ],
+            refetchType: "none",
           });
           setFilter(value);
         }}
         reservationFiltersDisabled={locked}
         reservationRegionRef={reservationRegion}
         reservationFooter={
-          (reservationIndex > 0 ||
-            reservations.data?.nextCursor ||
-            reservations.isError ||
-            reservations.data?.partial) && (
-            <div className="mt-3 flex flex-col gap-3">
-              {(reservations.isError || reservations.data?.partial) && (
-                <Alert variant={reservations.isError ? "destructive" : "default"}>
-                  <AlertDescription>
-                    {t(($) =>
-                      reservations.isError
-                        ? $.memberProfile.reservationReadError
-                        : $.memberProfile.reservationPartial,
-                    )}
-                  </AlertDescription>
-                </Alert>
-              )}
-              <div className="flex flex-wrap items-center gap-2">
-                <ProfilePagination
-                  label={t(($) => $.memberProfile.reservationHistory)}
-                  busy={locked || reservations.isFetching}
-                  previous={
-                    reservationIndex > 0
-                      ? {
-                          label: t(($) => $.memberProfile.reservationPrevious),
-                          onPress: () => setReservationIndex((value) => value - 1),
-                        }
-                      : undefined
-                  }
-                  next={
-                    reservations.data?.nextCursor && !reservations.isError
-                      ? {
-                          label: t(($) => $.memberProfile.reservationNext),
-                          onPress: () => {
-                            const cursor = reservations.data?.nextCursor;
-                            if (!cursor) return;
-                            setReservationCursors((old) => [
-                              ...old.slice(0, reservationIndex + 1),
-                              cursor,
-                            ]);
-                            setReservationIndex((value) => value + 1);
-                          },
-                        }
-                      : undefined
-                  }
-                />
-                {(reservations.isError || reservations.data?.partial) && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    isDisabled={locked || reservations.isFetching}
-                    onPress={() => {
-                      void reservations.refetch();
-                    }}
-                  >
-                    {t(($) => $.memberProfile.reservationRetry)}
-                  </Button>
-                )}
-              </div>
+          (reservationIndex > 0 || reservationPage?.nextCursor) && (
+            <div className="mt-3">
+              <ProfilePagination
+                label={t(($) => $.memberProfile.reservationHistory)}
+                busy={locked || reservations.isFetching}
+                previous={
+                  reservationIndex > 0
+                    ? {
+                        label: t(($) => $.memberProfile.reservationPrevious),
+                        onPress: () => setReservationIndex((value) => value - 1),
+                      }
+                    : undefined
+                }
+                next={
+                  reservationPage?.nextCursor && !reservations.isError
+                    ? {
+                        label: t(($) => $.memberProfile.reservationNext),
+                        onPress: () => {
+                          const cursor = reservationPage.nextCursor;
+                          if (!cursor) return;
+                          setReservationCursors((old) => [
+                            ...old.slice(0, reservationIndex + 1),
+                            cursor,
+                          ]);
+                          setReservationIndex((value) => value + 1);
+                        },
+                      }
+                    : undefined
+                }
+              />
             </div>
           )
         }
@@ -883,6 +832,13 @@ export function MemberProfileContent({
             : paymentPage === null && f && center
               ? profilePaymentRows(f.movements.items, displayTimeZone ?? center.timezone, t)
               : null
+        }
+        paymentsUnavailable={
+          center && !canReadFinance
+            ? t(($) => $.people.rowSummary.restricted)
+            : paymentPage && paymentPage.status !== "available"
+              ? summaryUnavailableLabel(paymentPage.status, t)
+              : undefined
         }
         debt={
           p?.member_summary?.debt.status === "available"
@@ -902,11 +858,23 @@ export function MemberProfileContent({
         contacts={contactRows}
         contactsAccountManaged={contactsAccountManaged}
         calendarLink={p?.member_summary?.calendar_link}
-        timezone={center?.timezone}
+        timezone={displayTimeZone ?? center?.timezone}
         scope={scope}
         navigationDisabled={locked}
-        loading={person.isPending}
-        notice={notices}
+        sections={{
+          person: { loading: opening && person.isPending, retry: retry(workspace, person) },
+          rights: { loading: opening && rights.isPending, retry: retry(rights, catalog) },
+          reservations: {
+            loading: opening && !person.isError && reservations.isPending,
+            replacing: reservations.isPlaceholderData,
+            retry: retry(reservations),
+          },
+          payments: {
+            loading: opening && paymentHistory.isPending,
+            replacing: paymentHistory.isPlaceholderData,
+            retry: retry(paymentHistory, finance),
+          },
+        }}
         paymentPagination={
           paymentPage?.status === "available" && (
             <ProfilePagination
@@ -937,7 +905,7 @@ export function MemberProfileContent({
           )
         }
       />
-      {freezeTarget && (sourceAvailable || preservePending) && (
+      {freezeTarget && editable && (
         <FreezeEditor
           key={`${freezeTarget.saleId}:${freezeTarget.freezeId ?? "new"}`}
           scope={scope}
@@ -964,7 +932,7 @@ export function MemberProfileContent({
           }}
         />
       )}
-      {rightTarget && (sourceAvailable || preservePending) && (
+      {rightTarget && editable && (
         <RightAdjustmentEditor
           key={`${rightTarget.saleId}:${rightTarget.action}`}
           scope={scope}
@@ -993,7 +961,7 @@ export function MemberProfileContent({
           }}
         />
       )}
-      {editNegative && center && (sourceAvailable || preservePending) && (
+      {editNegative && center && editable && (
         <NegativeLimitEditor
           scope={scope}
           personId={personId}
@@ -1033,7 +1001,7 @@ export function MemberProfileContent({
           }}
         />
       )}
-      {cancelTarget && (sourceAvailable || preservePending) && (
+      {cancelTarget && editable && (
         <CancelReservation
           key={cancelTarget.id}
           scope={scope}
@@ -1074,7 +1042,7 @@ export function MemberProfileContent({
           }}
         />
       )}
-      {sale && center && (sourceAvailable || preservePending) && (
+      {sale && center && editable && (
         <SaleEditor
           key={`${personId}:sale`}
           scope={scope}
@@ -1128,7 +1096,7 @@ export function MemberProfileContent({
         />
       )}
       {personEditor}
-      {studentDiscipline && p && disciplines.data && (sourceAvailable || preservePending) && (
+      {studentDiscipline && p && disciplines.data && editable && (
         <StudentDisciplineEditor
           scope={scope}
           person={p}
@@ -1144,7 +1112,7 @@ export function MemberProfileContent({
           }}
         />
       )}
-      {studentAction && (sourceAvailable || preservePending) && (
+      {studentAction && editable && (
         <StudentStateEditor
           scope={scope}
           personId={personId}
@@ -1165,7 +1133,7 @@ export function MemberProfileContent({
           }}
         />
       )}
-      {lifecycle && center && (sourceAvailable || preservePending) && (
+      {lifecycle && center && editable && (
         <SaleLifecycleEditor
           key={`${personId}:${lifecycle.action}:${lifecycle.saleId ?? "choose"}`}
           scope={scope}
@@ -1228,7 +1196,7 @@ export function MemberProfileContent({
           onSelect={setCurrency}
         />
       )}
-      {collect && currency && center && (sourceAvailable || preservePending) && (
+      {collect && currency && center && editable && (
         <CollectionEditor
           key={`${personId}:${currency}`}
           scope={scope}

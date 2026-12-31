@@ -99,10 +99,6 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 <details>
 <summary><strong>Üye Profili</strong> · <code>people/$personId</code></summary>
 
-- [ ] Ana görünüm
-- [ ] Haklar
-- [ ] Rezervasyon ve yoklama
-- [ ] Ödemeler
 - [ ] Kişi bilgilerini düzenle
 - [ ] Disiplin düzenle
 - [ ] Paket / hak tahsis et
@@ -121,9 +117,7 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 - [ ] Tahsilat için kapsam seçimi
 - [ ] Tahsilat al
 
-**Ek kabul koşulları** · [Hedef](../design-reference/index.html#uye)
-
-- [ ] **Dolu görünümün kilidi.** [Haklar testinde](../e2e/auth-member-profile.spec.ts) özet kartlarının ve hak hareketlerinin dolu olduğu durumu [görsel kilitle](#kabul-kilit-testleri) koru. Mevcut hata örneğini de koru.
+[Hedef](../design-reference/index.html#uye)
 
 </details>
 

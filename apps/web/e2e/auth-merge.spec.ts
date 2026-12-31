@@ -162,6 +162,13 @@ async function mockMerge(page: Page, reuseStudio = false, paginated = false) {
       return send(person(r.person_id));
     }
     if (op === "entitlements_get_v1" && (!reuseStudio || r.person_id === I.self)) return send([]);
+    if (op === "reservation_list_v1" && !reuseStudio)
+      return route.fulfill({
+        json: {
+          ok: false,
+          error: { code: "SERVICE_UNAVAILABLE", retryable: false, trace_id: I.org },
+        },
+      });
     if (op === "management_state_get_v1" && r.operation === "person_merge_preview_v1") {
       const key = r.selector.key;
       const summaryOnly = r.page.limit === 1;

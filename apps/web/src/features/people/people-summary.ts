@@ -5,6 +5,11 @@ import { formatDisplayNumber } from "../../lib/display-number";
 import { formatMinorAmount } from "../../lib/money";
 import type { PeopleRow } from "@/components/people-view";
 
+export const summaryUnavailableLabel = (status: "restricted" | "not_enabled", t: TFunction) =>
+  status === "restricted"
+    ? t(($) => $.people.rowSummary.restricted)
+    : t(($) => $.people.rowSummary.notEnabled);
+
 // Presentation only: all three aggregates and their visibility come from the
 // final server cursor page. Never derive balances or lessons from other rows.
 export function peopleRow(
@@ -41,10 +46,6 @@ export function peopleRow(
     : undefined;
   const debt = summary?.debt;
   const lesson = summary?.next_lesson;
-  const unavailable = (status: "restricted" | "not_enabled") =>
-    status === "restricted"
-      ? t(($) => $.people.rowSummary.restricted)
-      : t(($) => $.people.rowSummary.notEnabled);
   return {
     id: person.id,
     name: person.display_name,
@@ -75,7 +76,7 @@ export function peopleRow(
                         }),
                       ]),
                 ].join(" · ")
-              : unavailable(rights.status),
+              : summaryUnavailableLabel(rights.status, t),
         }
       : null,
     debt: debt
@@ -85,7 +86,7 @@ export function peopleRow(
               .map((item) => formatMinorAmount(item.remaining_minor, item.currency))
               .join(" · ")
           : t(($) => $.people.rowSummary.noDebt)
-        : unavailable(debt.status)
+        : summaryUnavailableLabel(debt.status, t)
       : null,
     debtOutstanding: debt?.status === "available" && debt.by_currency.length > 0,
     debtLabel:
@@ -110,7 +111,7 @@ export function peopleRow(
                 minute: "2-digit",
               }).format(new Date(lesson.lesson.starts_at))
             : null
-        : unavailable(lesson.status)
+        : summaryUnavailableLabel(lesson.status, t)
       : null,
     nextLabel:
       lesson?.status === "available"
