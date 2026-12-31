@@ -196,7 +196,7 @@ test("production artifact reads the center calendar in its own timezone after a 
     expect.objectContaining({
       org_id: I.org,
       center_id: I.center,
-      interval: { starts_at: "2026-11-15T21:00:00Z", ends_at: "2026-11-22T21:00:00Z" },
+      interval: { starts_at: "2026-11-15T21:00:00.000Z", ends_at: "2026-11-22T21:00:00.000Z" },
     }),
   );
   await page.reload();
