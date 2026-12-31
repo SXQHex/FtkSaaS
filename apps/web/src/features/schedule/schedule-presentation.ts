@@ -3,7 +3,13 @@ import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import { isoWeekdays } from "../../lib/iso-weekdays";
 import type { TFunction } from "i18next";
 import { getTemporal } from "../../lib/temporal";
-import type { Interval, Preview, ResourceRef, SessionView } from "@ftksaas/api-contracts";
+import type {
+  Interval,
+  Preview,
+  ResourceRef,
+  SeriesMembershipImpact,
+  SessionView,
+} from "@ftksaas/api-contracts";
 import type { ScheduleReadItem, readScheduleSources } from "./schedule-read";
 import type { ScheduleEvent } from "./schedule-view";
 import type { ScheduleUnavailable } from "./schedule-availability";
@@ -444,17 +450,7 @@ export function scheduleImpact(
       const series = review?.session_cancellation;
       if (!series) return [];
       const skipped = series.skipped_sessions;
-      const when = createDisplayDateTimeFormat({
-        timeZone: timezone,
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-      const startsAt = (row: { interval: Interval }) =>
-        when.format(new Date(row.interval.starts_at));
+      const startsAt = sessionStart(timezone);
       return [
         {
           label: t(($) => $.schedule.impact.series),
@@ -462,24 +458,7 @@ export function scheduleImpact(
           detail: t(($) => $.schedule.impact.seriesSessions, { count: series.sessions.length }),
           items: series.sessions.map(startsAt),
         },
-        ...(skipped.length
-          ? [
-              {
-                label: t(($) => $.schedule.impact.skipped),
-                value: t(($) => $.schedule.impact.futureSessions, { count: skipped.length }),
-                items: (["cancelled", "attendance_closed", "started"] as const).flatMap(
-                  (reason) => {
-                    const rows = skipped.filter((row) => row.reason === reason);
-                    return rows.length
-                      ? [
-                          `${t(($) => $.schedule.impact.skippedReasons[reason], { count: rows.length })}: ${rows.map(startsAt).join(", ")}`,
-                        ]
-                      : [];
-                  },
-                ),
-              },
-            ]
-          : []),
+        ...skippedSessions(skipped, startsAt, t),
         {
           label: t(($) => $.schedule.impact.reservations),
           value: t(($) => $.schedule.impact.reservationCount, { count: series.reservations }),
@@ -641,4 +620,106 @@ export function scheduleBackendError(code: string, t: TFunction) {
                 : ["VERSION_CONFLICT", "PREVIEW_STALE"].includes(code)
                   ? t(($) => $.schedule.stale)
                   : t(($) => $.schedule.rejected);
+}
+
+const sessionStart = (timezone: string | undefined) => {
+  const when = createDisplayDateTimeFormat({
+    timeZone: timezone,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  return (row: { interval: Interval }) => when.format(new Date(row.interval.starts_at));
+};
+
+function skippedSessions(
+  skipped: SeriesMembershipImpact["skipped_sessions"],
+  startsAt: (row: { interval: Interval }) => string,
+  t: TFunction,
+): Fact[] {
+  if (!skipped.length) return [];
+  return [
+    {
+      label: t(($) => $.schedule.impact.skipped),
+      value: t(($) => $.schedule.impact.futureSessions, { count: skipped.length }),
+      items: (["cancelled", "attendance_closed", "started"] as const).flatMap((reason) => {
+        const rows = skipped.filter((row) => row.reason === reason);
+        return rows.length
+          ? [
+              `${t(($) => $.schedule.impact.skippedReasons[reason], { count: rows.length })}: ${rows.map(startsAt).join(", ")}`,
+            ]
+          : [];
+      }),
+    },
+  ];
+}
+
+/** Haftalık üyeliğin eklenmeden ya da bitirilmeden önceki sonucu; haftalar satırında açılır. */
+export function membershipEffects(
+  impact: SeriesMembershipImpact,
+  name: string,
+  timezone: string,
+  t: TFunction,
+): Fact[] {
+  const adding = impact.action === "add";
+  const startsAt = sessionStart(timezone);
+  const first = impact.sessions[0];
+  const held = impact.sessions.filter((row) => row.status === "kept").length;
+  return [
+    {
+      label: t(($) => $.schedule.fixedGroup),
+      value: name,
+      detail:
+        first &&
+        t(($) => (adding ? $.scheduleRoster.weekly.starts : $.scheduleRoster.weekly.ends), {
+          date: startsAt(first),
+        }),
+    },
+    {
+      label: t(($) =>
+        adding ? $.scheduleRoster.weekly.places : $.scheduleRoster.weekly.cancelled,
+      ),
+      value: `${adding ? impact.reserved + held : impact.cancelled} / ${impact.sessions.length}`,
+      detail: impact.blocked
+        ? t(($) => $.scheduleRoster.weekly.blocked, { count: impact.blocked })
+        : undefined,
+    },
+    {
+      label: t(($) => $.scheduleRoster.weekly.weeks),
+      value: "",
+      hidden: impact.sessions.map((row) => ({
+        id: row.session_id,
+        label: startsAt(row),
+        value:
+          row.status === "reserve"
+            ? t(($) => $.scheduleRoster.weekly.reserve, {
+                occupied: row.occupied + 1,
+                capacity: row.capacity,
+              })
+            : row.status === "blocked"
+              ? row.reason
+                ? t(($) => $.scheduleRoster.weekly.reasons[row.reason!])
+                : t(($) => $.scheduleRoster.weekly.noPlace)
+              : row.status === "cancel"
+                ? t(($) => $.scheduleRoster.weekly.cancel)
+                : t(($) => $.scheduleRoster.weekly.kept),
+      })),
+    },
+    {
+      label: t(($) => $.scheduleRoster.effect.right),
+      value: impact.credits
+        ? t(($) => (adding ? $.scheduleRoster.weekly.credits : $.scheduleRoster.weekly.returned), {
+            count: impact.credits,
+          })
+        : "-",
+      detail:
+        adding && impact.reserved && !impact.credits
+          ? t(($) => $.scheduleRoster.weekly.timed)
+          : undefined,
+    },
+    ...skippedSessions(impact.skipped_sessions, startsAt, t),
+  ];
 }

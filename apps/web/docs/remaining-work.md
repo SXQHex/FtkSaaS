@@ -88,7 +88,6 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 
 **Ek kabul koşulları** · [Hedef](../design-reference/index.html#program)
 
-- [ ] **Gruba her hafta için üye ekleme.** [XREQ-120](../../../docs/requests.md#xreq-120) desteği main’de. Yönetici üyeyi seçilen seanstan başlayarak serinin sonraki haftalarına bir kez ekler ya da çıkarır, kaydı oluşturmadan önce hafta hafta sonucu görür.
 - [ ] **Yoğun haftada takvim hızı.** Haftada 98 seansla Hafta görünümüne geçiş, Seans ekle ve klavyeyle taşıma masaüstünde 62–75 ms işlemci işi oluşturuyor. 390 px genişlik ve 4 kat işlemci yavaşlatmasında ilk tepki 135–497 ms sürüyor. [D1 ve B1](#sayfa-akicilik-kontrolu) sınırlarını bu yoğunlukta sağla. Kullanıcı kararıyla bu aşım diğer görünüm satırlarını açık tutmaz. [Ölçüm](https://github.com/SXQHex/FtkSaaS/pull/733)
 
 </details>

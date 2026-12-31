@@ -103,6 +103,8 @@ async function scheduleFixture(
   const eventReads: Record<string, unknown>[] = [];
   let eventDenied = false;
   const group = {
+    /** Haftalık üyelik; `active` false ise bu seansta yeri yoktur. */
+    weekly: false,
     active: false,
     version: 1,
     lostReply: false,
@@ -336,36 +338,53 @@ async function scheduleFixture(
       expect(request.selector.key.class_id).toBe(I.lesson);
       group.rosterReads.push({ cursor: request.page.cursor, active: group.active });
       return send({
-        items: group.active
-          ? [
-              {
-                operation: "reservation_cancel_v1",
-                entity: { type: "people", id: I.self },
-                exists: true,
-                state: "active",
-                versions: [
-                  { entity: { type: "reservations", id: reservationId }, version: group.version },
-                ],
-                current: null,
-                group_student: {
-                  person_id: I.self,
-                  display_name: "Grup öğrencisi",
-                  reservations: [
-                    {
-                      id: reservationId,
-                      version: group.version,
-                      session_id: session!.id,
-                      starts_at: session!.starts_at,
-                      ends_at: session!.ends_at,
-                      source_sale_id: saleId,
-                      state: "active",
-                      mode: "priority",
-                    },
+        items:
+          group.active || group.weekly
+            ? [
+                {
+                  operation: "reservation_cancel_v1",
+                  entity: { type: "people", id: I.self },
+                  exists: true,
+                  state: "active",
+                  versions: [
+                    { entity: { type: "reservations", id: reservationId }, version: group.version },
                   ],
+                  current: null,
+                  group_student: {
+                    person_id: I.self,
+                    display_name: "Grup öğrencisi",
+                    ...(group.weekly
+                      ? {
+                          weekly_memberships: [
+                            {
+                              id: "019a7b00-0000-7000-8000-000000000197",
+                              program_id: "019a7b00-0000-7000-8000-000000000099",
+                              starts_at: session!.starts_at,
+                              ends_at: null,
+                              booking_category: null,
+                            },
+                          ],
+                        }
+                      : {}),
+                    reservations: !group.active
+                      ? []
+                      : [
+                          {
+                            ...(group.weekly ? { weekly: true } : {}),
+                            id: reservationId,
+                            version: group.version,
+                            session_id: session!.id,
+                            starts_at: session!.starts_at,
+                            ends_at: session!.ends_at,
+                            source_sale_id: saleId,
+                            state: "active",
+                            mode: "priority",
+                          },
+                        ],
+                  },
                 },
-              },
-            ]
-          : [],
+              ]
+            : [],
         next_cursor: group.paged && !request.page.cursor ? "group-students-next" : null,
         as_of: new Date().toISOString(),
       });
@@ -2039,6 +2058,119 @@ test("the fixed group of a partnered session needs an explicit leader or followe
   await expectCompletion(page, "{{name}} sabit gruba eklendi");
   expect(state.group.creates).toHaveLength(1);
   expect(state.group.creates[0]).toMatchObject({ booking_category: "follower" });
+});
+
+test("a member joins every remaining week of a series once and leaves it once", async ({
+  page,
+}) => {
+  const state = await scheduleFixture(page, { withSession: true, managed: true });
+  state.session!.series = weeklySeries;
+  const week = (n: number) => {
+    const at = (value: string) => new Date(Date.parse(value) + n * 7 * 86_400_000).toISOString();
+    return {
+      session_id: n ? `019a7b00-0000-7000-8000-0000000004${n}0` : state.session!.id,
+      interval: { starts_at: at(state.session!.starts_at), ends_at: at(state.session!.ends_at) },
+      capacity: 12,
+      occupied: 2,
+    };
+  };
+  const previews: { action: string; reason?: string; notify_member: boolean }[] = [];
+  const applies: { preview: { id: string } }[] = [];
+  const id = "019a7b00-0000-7000-8000-000000000098";
+  await page.route("**/functions/v1/backend-v1/series_membership_preview_v1", async (route) => {
+    const request = route.request().postDataJSON();
+    previews.push(request);
+    const adding = request.action === "add";
+    await route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: {
+          id,
+          token: "synthetic-membership",
+          scope_hash: "synthetic",
+          dependencies: { versions: [], policy_hashes: [], permission_hash: "synthetic" },
+          effects: [],
+          blockers: [],
+          expires_at: new Date(Date.now() + 900_000).toISOString(),
+          series_membership: {
+            action: request.action,
+            person_id: request.person_id,
+            program_id: "019a7b00-0000-7000-8000-000000000099",
+            class_id: I.lesson,
+            notify_member: request.notify_member,
+            sessions: adding
+              ? [
+                  { ...week(0), status: "reserve", credits: 1 },
+                  { ...week(1), status: "reserve", credits: 1 },
+                  { ...week(2), status: "blocked", reason: "ENTITLEMENT_UNAVAILABLE", credits: 0 },
+                ]
+              : [
+                  { ...week(0), status: "cancel", credits: 1 },
+                  { ...week(1), status: "cancel", credits: 1 },
+                ],
+            skipped_sessions: [],
+            reserved: adding ? 2 : 0,
+            cancelled: adding ? 0 : 2,
+            blocked: adding ? 1 : 0,
+            credits: 2,
+          },
+        },
+      },
+    });
+  });
+  await page.route("**/functions/v1/backend-v1/series_membership_apply_v1", async (route) => {
+    applies.push(route.request().postDataJSON());
+    state.group.weekly = state.group.active = previews.at(-1)!.action === "add";
+    await route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: { operation_id: id, primary_id: state.session!.id, replayed: false, related: [] },
+      },
+    });
+  });
+  await page.reload();
+  await activate(page.getByText("Sentetik program seansı", { exact: true }));
+  const panel = page.getByRole("dialog");
+  await activate(panel.getByRole("button", { name: "Üye ekle", exact: true }));
+  await panel.locator('[data-slot="radio-group-item"]', { hasText: "Grup öğrencisi" }).click();
+  const places = panel.getByRole("listitem").filter({ hasText: "Yer ayrılan seans" });
+  await expect(places).toContainText("2 / 3");
+  await expect(places).toContainText("1 haftada yer ayrılamıyor.");
+  await activate(panel.getByRole("button", { name: "Hafta hafta sonuç", exact: true }));
+  const weeks = panel.getByRole("listitem").filter({ hasText: "Hafta hafta sonuç" });
+  await expect(weeks).toContainText("Yer ayrılır · 3 / 12");
+  await expect(weeks).toContainText("Kullanılabilir hak yok");
+  await expect(panel.getByRole("listitem").filter({ hasText: "Hak" }).last()).toContainText(
+    "2 ders ayrılır",
+  );
+  expect((await scanAccessibility(page, "weekly-membership-add")).violations).toEqual([]);
+  await activate(panel.getByRole("button", { name: "Sabit gruba ekle", exact: true }));
+  await expectCompletion(page, "{{name}} sabit gruba eklendi");
+  expect(applies).toHaveLength(1);
+  expect(state.group.creates).toHaveLength(0);
+  await expect(panel.getByText("Her hafta · bu seansa yer ayrıldı", { exact: true })).toBeVisible();
+
+  await activate(panel.getByRole("button", { name: /Bu dersten çıkar — Grup öğrencisi/ }));
+  const end = page.getByRole("alertdialog");
+  const confirm = end.getByRole("button", { name: "Gruptan çıkar", exact: true });
+  await expect(end.getByRole("listitem").filter({ hasText: "İptal edilen yer" })).toContainText(
+    "2 / 2",
+  );
+  await expect(end.getByText("2 ders iade edilir", { exact: true })).toBeVisible();
+  await expect(confirm).toBeDisabled();
+  await end.locator("#member-state-reason").fill("Üye ayrılıyor");
+  await activate(end.getByRole("checkbox", { name: "Üyeye bildirim gönder" }), "Space");
+  await activate(confirm);
+  await expectCompletion(page, "{{name}} sabit gruptan çıkarıldı", end);
+  expect(previews.at(-1)).toMatchObject({
+    action: "remove",
+    reason: "Üye ayrılıyor",
+    notify_member: false,
+  });
+  expect(applies).toHaveLength(2);
+  await expect(panel.getByText("Sabit grup üyesi yok.", { exact: true })).toBeVisible();
 });
 
 test("cancelling shows its effect at once and applies the server preview with one press", async ({

@@ -10,6 +10,16 @@ import type { BookingCategory, GroupStudentReservation, SessionView } from "@ftk
 import { BackendError, keepsReadContent, temporaryReadRetry } from "../../lib/backend";
 import { invalidateAndReadFirstPage } from "../../lib/cache-invalidation";
 import { Button } from "@ftksaas/ui/components/button";
+import { CommandRecovery } from "./command-recovery";
+import { EndMembership } from "./schedule-end-membership";
+import {
+  membershipIntent,
+  previewMembership,
+  readMembershipReceipt,
+  readMembershipResult,
+  writeMembership,
+} from "./group-membership";
+import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { ReadRetryButton } from "../../components/read-retry-button";
 import { MemberRightOption } from "../../components/member-right-option";
 import { Input } from "@ftksaas/ui/components/input";
@@ -35,7 +45,7 @@ import { useCompletion } from "@/lib/completion-notice";
 import { readScheduleSession } from "./schedule-read";
 import { invalidateMemberReservationViews } from "../member-reservations/member-reservations-query";
 import { FactList, type Fact } from "../../components/fact-list";
-import { scheduleBackendError } from "./schedule-presentation";
+import { membershipEffects, scheduleBackendError } from "./schedule-presentation";
 import {
   readGroupStudents,
   priorityIntent,
@@ -52,6 +62,7 @@ export function ScheduleRoster({
   timezone,
   editing,
   canRemove,
+  canManage,
   onLockChange,
   onAddState,
   onAccessLost,
@@ -64,6 +75,8 @@ export function ScheduleRoster({
   /** The add form replaces the member list. */
   editing: boolean;
   canRemove: boolean;
+  /** Haftalık üyelik yalnız merkez yöneticisine açıktır; diğerleri tek seansa ekler. */
+  canManage: boolean;
   onLockChange: (locked: boolean) => void;
   onAddState: (state: RosterAddState) => void;
   onAccessLost: (error: unknown) => boolean;
@@ -82,6 +95,7 @@ export function ScheduleRoster({
   const [personId, setPersonId] = useState(""),
     [chosenSaleId, setSaleId] = useState(""),
     [category, setCategory] = useState<BookingCategory>();
+  const [notify, setNotify] = useState(true);
   const [addedName, setAddedName] = useState<string>();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState<string>();
@@ -90,7 +104,10 @@ export function ScheduleRoster({
     name: string;
     reservation: GroupStudentReservation;
   }>();
+  const [ending, setEnding] = useState<{ id: string; name: string }>();
   const [cancelLocked, setCancelLocked] = useState(false);
+  const weekly = canManage && session.series?.kind === "weekly";
+  const categories = limitedCategories(session.capacity.categories);
   const interval = { starts_at: session.starts_at, ends_at: session.ends_at };
   const groupFamily = [
     "schedule-group",
@@ -150,7 +167,23 @@ export function ScheduleRoster({
     ],
     queryFn: (readContext) =>
       readBookingRights(scope, personId, session.id, "priority", readContext),
-    enabled: editing && Boolean(personId),
+    enabled: editing && !weekly && Boolean(personId),
+    ...temporaryReadRetry,
+  });
+  // Haftaların sonucu, hakları ve kontenjanı sunucu önizlemesinden gelir.
+  const preview = useQuery({
+    queryKey: ["schedule-membership-preview", scope, session.id, personId, category, notify],
+    queryFn: (readContext) =>
+      previewMembership(
+        scope,
+        session.id,
+        { action: "add", personId, category, notify },
+        readContext,
+      ),
+    enabled:
+      editing && weekly && Boolean(personId) && (!categories.length || category !== undefined),
+    gcTime: 0,
+    refetchOnWindowFocus: false,
     ...temporaryReadRetry,
   });
   const command = useMemberCommand({
@@ -172,15 +205,35 @@ export function ScheduleRoster({
       await Promise.all([refreshRoster(), rights.refetch({ throwOnError: true }), onRefresh()]);
     },
   });
-  const locked = busy || command.locked || cancelLocked;
+  const membership = useMemberCommand({
+    write: async (intent: Parameters<typeof writeMembership>[0]) => {
+      try {
+        return await writeMembership(intent);
+      } catch (failure) {
+        if (failure instanceof BackendError && failure.code === "PREVIEW_STALE")
+          void preview.refetch();
+        throw failure;
+      }
+    },
+    readReceipt: readMembershipReceipt,
+    readResult: readMembershipResult,
+    onAccessLost,
+    onRefresh: async (impact, assertCurrent) => {
+      await invalidateMemberReservationViews(queries, scope, impact.person_id);
+      assertCurrent();
+      await Promise.all([refreshRoster(), onRefresh()]);
+    },
+  });
+  const active = weekly ? membership : command;
+  const locked = busy || active.locked || cancelLocked;
   useEffect(() => {
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
   useEffect(() => {
-    for (const failure of [group.error, people.error, rights.error])
+    for (const failure of [group.error, people.error, rights.error, preview.error])
       if (failure) onAccessLost(failure);
-  }, [group.error, people.error, rights.error, onAccessLost]);
+  }, [group.error, people.error, rights.error, preview.error, onAccessLost]);
   const format = (start: string, end: string) => {
     const date = displayDateTime({
       timeZone: timezone,
@@ -195,7 +248,6 @@ export function ScheduleRoster({
     : [];
   const saleId = chosenSaleId || (sales.length === 1 ? sales[0]!.sale_id : "");
   const sale = sales.find((row) => row.sale_id === saleId);
-  const categories = limitedCategories(session.capacity.categories);
   const listed = !people.isError ? (people.data?.items ?? []) : [];
   const selectedPerson = listed.find((row) => row.id === personId);
   const held = category
@@ -211,22 +263,22 @@ export function ScheduleRoster({
   const ready =
     !locked &&
     !people.isPlaceholderData &&
-    Boolean(selectedPerson && sale) &&
-    !full &&
+    Boolean(selectedPerson) &&
+    (weekly ? preview.isSuccess && !preview.isFetching : Boolean(sale) && !full) &&
     (!categories.length || category !== undefined);
-  const adding = busy || command.busy;
+  const adding = busy || active.busy;
   useEffect(() => {
     onAddState(adding ? "busy" : ready ? "ready" : "idle");
     return () => onAddState("idle");
   }, [adding, ready, onAddState]);
   function reset() {
     if (locked) return;
-    command.reset();
+    active.reset();
     setAddedName(undefined);
     setError(undefined);
   }
   async function add() {
-    if (!ready || !selectedPerson || !sale) return;
+    if (!ready || !selectedPerson || (!weekly && !sale)) return;
     setBusy(true);
     setError(undefined);
     try {
@@ -239,10 +291,13 @@ export function ScheduleRoster({
         fresh.ends_at !== session.ends_at
       )
         throw new Error("SCHEDULE_GROUP_SOURCE_UNAVAILABLE");
-      const intent = priorityIntent(scope, personId, session.id, sale, category);
       setAddedName(selectedPerson.display_name);
-      command.reset();
-      await command.start(intent);
+      active.reset();
+      if (weekly)
+        await membership.start(
+          membershipIntent(scope, session, selectedPerson.display_name, preview.data!),
+        );
+      else await command.start(priorityIntent(scope, personId, session.id, sale!, category));
     } catch (failure) {
       if (!onAccessLost(failure))
         setError(
@@ -259,19 +314,19 @@ export function ScheduleRoster({
   const groupNext = group.isError ? undefined : group.data?.next_cursor;
   const peopleNext = people.isError ? undefined : people.data?.next_cursor;
   // shortcut: marks members on the read group page only; the server still refuses a second place.
-  const members = new Set(group.data?.items.map((row) => row.person_id));
+  // Tek seanslık yeri olan üye haftalık üyeliğe alınabilir.
+  const members = new Set(
+    group.data?.items
+      .filter((row) => !weekly || row.weekly_memberships?.length)
+      .map((row) => row.person_id),
+  );
   function clearPersonSelection() {
     reset();
     setPersonId("");
     setSaleId("");
   }
-  const { state } = command;
-  const statusText =
-    state === "ready" || state === "writing" || state === "saved"
-      ? undefined
-      : t(($) => $.scheduleRoster.states[state]);
   useCompletion(
-    state === "saved" && addedName
+    active.state === "saved" && addedName
       ? t(($) => $.scheduleRoster.completed, { name: addedName })
       : undefined,
     onAdded,
@@ -297,61 +352,89 @@ export function ScheduleRoster({
   }
   const available = sale && (sale.available_at_session ?? sale.available);
   const effects: Fact[] = selectedPerson
-    ? [
-        {
-          label: t(($) => $.schedule.fixedGroup),
-          value: selectedPerson.display_name,
-          detail: t(($) => $.scheduleRoster.effect.thisSession),
-        },
-        rights.isError
-          ? {
-              label: t(($) => $.scheduleRoster.effect.right),
-              value: t(($) => $.scheduleRoster.readError),
-              quiet: true,
-              onRetry: () => {
-                void rights.refetch();
-              },
-            }
-          : {
-              label: t(($) => $.scheduleRoster.effect.right),
-              value:
-                sale?.kind === "credits"
-                  ? t(($) => $.scheduleRoster.effect.oneCredit)
-                  : sale
-                    ? t(($) => $.scheduleRoster.effect.timed)
-                    : "-",
-              detail: rights.isPending
-                ? undefined
-                : !sales.length
-                  ? t(($) => $.scheduleRoster.effect.noSale)
-                  : !sale
-                    ? t(($) => $.scheduleRoster.effect.chooseSale)
-                    : sale.kind === "credits"
-                      ? available
-                        ? t(($) => $.scheduleRoster.effect.creditsLeft, {
-                            before: available,
-                            after: available - 1,
-                          })
-                        : t(($) => $.scheduleRoster.effect.noCredits)
-                      : t(($) => $.scheduleRoster.effect.timedDetail),
+    ? weekly
+      ? preview.data
+        ? membershipEffects(
+            preview.data.series_membership,
+            selectedPerson.display_name,
+            timezone,
+            t,
+          )
+        : [
+            {
+              label: t(($) => $.schedule.fixedGroup),
+              value: selectedPerson.display_name,
+              detail:
+                categories.length && !category
+                  ? t(($) => $.sessionDetail.categoryChoose)
+                  : undefined,
             },
-        ...(held !== undefined && limit !== undefined && (!categories.length || category)
-          ? [
-              {
-                label: category
-                  ? t(($) => $.schedule.capacityCategories[category])
-                  : t(($) => $.sessionDetail.capacity),
-                value: t(($) => $.schedule.occupancy, {
-                  reserved: full ? held : held + 1,
-                  capacity: limit,
-                }),
-                detail: full
-                  ? t(($) => $.schedule.full)
-                  : t(($) => $.schedule.impact.previous, { value: `${held} / ${limit}` }),
+            ...(preview.isError
+              ? [
+                  {
+                    label: t(($) => $.scheduleRoster.weekly.places),
+                    value: t(($) => $.scheduleRoster.readError),
+                    quiet: true,
+                    onRetry: () => void preview.refetch(),
+                  },
+                ]
+              : []),
+          ]
+      : [
+          {
+            label: t(($) => $.schedule.fixedGroup),
+            value: selectedPerson.display_name,
+            detail: t(($) => $.scheduleRoster.effect.thisSession),
+          },
+          rights.isError
+            ? {
+                label: t(($) => $.scheduleRoster.effect.right),
+                value: t(($) => $.scheduleRoster.readError),
+                quiet: true,
+                onRetry: () => {
+                  void rights.refetch();
+                },
+              }
+            : {
+                label: t(($) => $.scheduleRoster.effect.right),
+                value:
+                  sale?.kind === "credits"
+                    ? t(($) => $.scheduleRoster.effect.oneCredit)
+                    : sale
+                      ? t(($) => $.scheduleRoster.effect.timed)
+                      : "-",
+                detail: rights.isPending
+                  ? undefined
+                  : !sales.length
+                    ? t(($) => $.scheduleRoster.effect.noSale)
+                    : !sale
+                      ? t(($) => $.scheduleRoster.effect.chooseSale)
+                      : sale.kind === "credits"
+                        ? available
+                          ? t(($) => $.scheduleRoster.effect.creditsLeft, {
+                              before: available,
+                              after: available - 1,
+                            })
+                          : t(($) => $.scheduleRoster.effect.noCredits)
+                        : t(($) => $.scheduleRoster.effect.timedDetail),
               },
-            ]
-          : []),
-      ]
+          ...(held !== undefined && limit !== undefined && (!categories.length || category)
+            ? [
+                {
+                  label: category
+                    ? t(($) => $.schedule.capacityCategories[category])
+                    : t(($) => $.sessionDetail.capacity),
+                  value: t(($) => $.schedule.occupancy, {
+                    reserved: full ? held : held + 1,
+                    capacity: limit,
+                  }),
+                  detail: full
+                    ? t(($) => $.schedule.full)
+                    : t(($) => $.schedule.impact.previous, { value: `${held} / ${limit}` }),
+                },
+              ]
+            : []),
+        ]
     : [
         {
           label: t(($) => $.schedule.fixedGroup),
@@ -526,46 +609,34 @@ export function ScheduleRoster({
             <h3 className="text-sm font-medium">{t(($) => $.schedule.effect)}</h3>
             <FactList facts={effects} />
           </section>
+          {weekly && (
+            <Field orientation="horizontal">
+              <Checkbox
+                id="group-notify"
+                isSelected={notify}
+                isDisabled={locked}
+                onChange={(value) => {
+                  reset();
+                  setNotify(value);
+                }}
+              />
+              <FieldLabel htmlFor="group-notify">
+                {t(($) => $.scheduleRoster.weekly.notify)}
+              </FieldLabel>
+            </Field>
+          )}
         </form>
-        {statusText && (
-          <Alert role="status">
-            <AlertDescription>{statusText}</AlertDescription>
-          </Alert>
-        )}
         {error && (
           <Alert variant="destructive">
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
-        {["unknown", "pending", "saved-unread"].includes(command.state) && (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              isDisabled={command.busy}
-              onPress={() => {
-                void command.readReceipt();
-              }}
-            >
-              {t(($) => $.products.readAgain)}
-            </Button>
-            {command.state === "unknown" && (
-              <Button
-                variant="outline"
-                isDisabled={command.busy}
-                onPress={() => {
-                  void command.retry();
-                }}
-              >
-                {t(($) => $.products.retryWrite)}
-              </Button>
-            )}
-          </div>
-        )}
+        <CommandRecovery command={active} />
       </div>
     );
   return (
     <>
-      <div className="flex min-w-0 flex-col gap-4" inert={Boolean(cancel)}>
+      <div className="flex min-w-0 flex-col gap-4" inert={Boolean(cancel || ending)}>
         {group.isPending && (
           <p className="animate-in delay-400 fade-in-0 fill-mode-backwards">
             {t(($) => $.scheduleRoster.loading)}
@@ -600,20 +671,28 @@ export function ScheduleRoster({
                   >
                     <ItemContent>
                       <ItemTitle>{student.display_name}</ItemTitle>
-                      <ItemDescription>{t(($) => $.scheduleRoster.reserved)}</ItemDescription>
+                      <ItemDescription>
+                        {t(($) =>
+                          reservation.weekly
+                            ? $.scheduleRoster.weekly.reserved
+                            : $.scheduleRoster.reserved,
+                        )}
+                      </ItemDescription>
                     </ItemContent>
-                    {canRemove && (
+                    {(reservation.weekly ? canManage : canRemove) && (
                       <ItemActions>
                         <Button
                           size="sm"
                           variant="ghost"
                           isDisabled={locked || group.isError}
                           onPress={() =>
-                            setCancel({
-                              personId: student.person_id,
-                              name: student.display_name,
-                              reservation,
-                            })
+                            reservation.weekly
+                              ? setEnding({ id: student.person_id, name: student.display_name })
+                              : setCancel({
+                                  personId: student.person_id,
+                                  name: student.display_name,
+                                  reservation,
+                                })
                           }
                           aria-label={t(($) => $.scheduleRoster.removeLabel, {
                             name: student.display_name,
@@ -625,7 +704,44 @@ export function ScheduleRoster({
                       </ItemActions>
                     )}
                   </Item>
-                )),
+                ))
+                .concat(
+                  // Hiçbir yeri olmayan haftalık üye de görünür; engeli kalkınca yeri açılır.
+                  student.weekly_memberships?.length && !student.reservations.length
+                    ? [
+                        <Item
+                          key={student.person_id}
+                          role="listitem"
+                          className="rounded-none border-0 border-t border-border px-3 py-2.5 first:border-t-0"
+                        >
+                          <ItemContent>
+                            <ItemTitle>{student.display_name}</ItemTitle>
+                            <ItemDescription>
+                              {t(($) => $.scheduleRoster.weekly.waiting)}
+                            </ItemDescription>
+                          </ItemContent>
+                          {canManage && (
+                            <ItemActions>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                isDisabled={locked || group.isError}
+                                onPress={() =>
+                                  setEnding({ id: student.person_id, name: student.display_name })
+                                }
+                                aria-label={t(($) => $.scheduleRoster.removeLabel, {
+                                  name: student.display_name,
+                                  date: format(session.starts_at, session.ends_at),
+                                })}
+                              >
+                                {t(($) => $.scheduleRoster.remove)}
+                              </Button>
+                            </ItemActions>
+                          )}
+                        </Item>,
+                      ]
+                    : [],
+                ),
             )}
           </ItemGroup>
         )}
@@ -643,6 +759,20 @@ export function ScheduleRoster({
           }
         />
       </div>
+      {ending && (
+        <EndMembership
+          scope={scope}
+          session={session}
+          timezone={timezone}
+          person={ending}
+          onClose={() => setEnding(undefined)}
+          onAccessLost={onAccessLost}
+          onLockChange={setCancelLocked}
+          onRefresh={async () => {
+            await Promise.all([refreshRoster(), onRefresh()]);
+          }}
+        />
+      )}
       {cancel && (
         <CancelReservation
           scope={scope}

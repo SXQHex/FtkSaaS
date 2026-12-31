@@ -564,7 +564,7 @@ export function MemberStateDialog({
   onClose,
   onConfirm,
 }: {
-  action: "activate" | "deactivate" | "cancelReservation";
+  action: "activate" | "deactivate" | "cancelReservation" | "endMembership";
   name: string;
   reason: string;
   notice?: ReactNode;

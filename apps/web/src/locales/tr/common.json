@@ -3056,7 +3056,8 @@
       "deactivate": "Pasifleştir",
       "activate": "Üyeyi etkinleştir",
       "cancelReservation": "İptal et",
-      "cancelFreeze": "Planlanmış dondurmayı iptal et"
+      "cancelFreeze": "Planlanmış dondurmayı iptal et",
+      "endMembership": "Gruptan çıkar"
     },
     "close": "Kapat",
     "cancel": "Vazgeç",
@@ -3113,7 +3114,8 @@
       "activate": "Üyeyi etkinleştir",
       "deactivate": "Üyeyi pasifleştir",
       "cancelReservation": "Rezervasyonu iptal et",
-      "cancelFreeze": "Planlanmış dondurmayı iptal et"
+      "cancelFreeze": "Planlanmış dondurmayı iptal et",
+      "endMembership": "Sabit gruptan çıkar"
     },
     "cancelFreeze": "Dondurmayı iptal et",
     "title": "Üye profili",
@@ -3314,6 +3316,41 @@
       "noCredits": "Kullanılabilir hak yok. Eksi hakka izin varsa ayrılır.",
       "noSale": "Sabit grup için kullanılabilir etkin paketi yok.",
       "chooseSale": "Kullanılacak paketi seç."
+    },
+    "weekly": {
+      "starts": "{{date}} seansından başlayarak her hafta.",
+      "ends": "{{date}} seansından itibaren biter. Önceki haftalar değişmez.",
+      "places": "Yer ayrılan seans",
+      "cancelled": "İptal edilen yer",
+      "weeks": "Hafta hafta sonuç",
+      "blocked_one": "{{count}} haftada yer ayrılamıyor. Engel kalkınca kendiliğinden eklenir.",
+      "blocked_other": "{{count}} haftada yer ayrılamıyor. Engel kalkınca kendiliğinden eklenir.",
+      "reserve": "Yer ayrılır · {{occupied}} / {{capacity}}",
+      "cancel": "İptal edilir",
+      "kept": "Kendi rezervasyonu kalır",
+      "noPlace": "Yer ayrılamıyor",
+      "credits_one": "{{count}} ders ayrılır",
+      "credits_other": "{{count}} ders ayrılır",
+      "returned_one": "{{count}} ders iade edilir",
+      "returned_other": "{{count}} ders iade edilir",
+      "timed": "Süreli paket kullanılır.",
+      "reasons": {
+        "ENTITLEMENT_UNAVAILABLE": "Kullanılabilir hak yok",
+        "QUOTA_EXCEEDED": "Paket kotası dolu",
+        "DEBT_BOOKING_BLOCKED": "Ödenmemiş borç var",
+        "DOCUMENT_REQUIRED": "Belge kabulü eksik",
+        "CAPACITY_FULL": "Kontenjan dolu",
+        "CLASS_ACCESS_DENIED": "Paketi bu dersi kapsamıyor",
+        "RESOURCE_CONFLICT": "Aynı saatte başka kaydı var",
+        "ASSISTANT_PARTICIPANT_CONFLICT": "Bu seansta asistan"
+      },
+      "notify": "Üyeye bildirim gönder",
+      "reserved": "Her hafta · bu seansa yer ayrıldı",
+      "waiting": "Her hafta · bu seansta yeri yok",
+      "ended": "{{name}} sabit gruptan çıkarıldı",
+      "singleHint": "Yalnız bir haftayı iptal etmek için o haftanın Seans Detayı sayfasını kullan.",
+      "changed": "Etki değişti. Güncel sonucu incele ve yeniden onayla.",
+      "previewError": "Etki okunamadı."
     }
   },
   "sessionDetail": {
