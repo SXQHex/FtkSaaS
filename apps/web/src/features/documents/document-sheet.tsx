@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { BanIcon } from "lucide-react";
-import type { DocumentGate } from "@ftksaas/api-contracts";
+import type { DocumentGate, ManagedDocumentType } from "@ftksaas/api-contracts";
 import { Button } from "@ftksaas/ui/components/button";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import {
@@ -12,6 +12,7 @@ import {
   FieldSet,
 } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
+import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { RadioGroup } from "@ftksaas/ui/components/radio-group";
 import {
   Sheet,
@@ -33,7 +34,16 @@ export interface DocumentDraft {
   gates: DocumentGate[];
   renewedAcceptance: boolean;
   level: "center" | "organization";
+  /** Ortak belgede zorunlu; başlıktan tahmin edilmez. */
+  type?: ManagedDocumentType;
 }
+const documentTypes = [
+  "privacy_notice",
+  "explicit_consent",
+  "marketing_consent",
+  "membership_agreement",
+  "custom",
+] as const;
 /** Hedefteki işletim sistemi kutusunun ölçüsü; dokunma alanı ortak bileşenden gelir. */
 const smallCheck =
   "mt-0.75 mr-0.75 ml-1 size-3.25 rounded-[0.15625rem] border-muted-foreground bg-[light-dark(var(--background),var(--muted))] [&_svg]:size-2.5! [&_svg]:stroke-4";
@@ -98,6 +108,9 @@ export function DocumentSheet({
   mode,
   currentVersion,
   fixedFormat,
+  fixedType,
+  usedTypes,
+  draftContent,
   history,
   impact,
   blocked,
@@ -122,6 +135,12 @@ export function DocumentSheet({
   mode: "new" | "draft" | "version";
   currentVersion?: number;
   fixedFormat: boolean;
+  /** Belgenin türü bir kez atanınca değişmez. */
+  fixedType: boolean;
+  /** Başka bir ortak belgesi olan türler; yeni sürüm o belgeden hazırlanır. */
+  usedTypes: ManagedDocumentType[];
+  /** Yüklenmiş taslağın yayından önce okunması. */
+  draftContent?: ReactNode;
   history?: ReactNode;
   impact?: DocumentFact[];
   blocked?: string;
@@ -221,6 +240,56 @@ export function DocumentSheet({
             onChange={(event) => set("name", event.target.value)}
           />
         </Field>
+        {draft.level === "organization" ? (
+          <Field>
+            <div className={labelRow}>
+              <FieldLabel htmlFor={`${id}-type`}>{t(($) => $.documents.type)}</FieldLabel>
+              {fixedType && (
+                <FieldDescription
+                  id={`${id}-type-fixed`}
+                  variant="hint"
+                  className="m-0! leading-normal font-medium"
+                >
+                  {t(($) => $.documents.fixedType)}
+                </FieldDescription>
+              )}
+            </div>
+            <NativeSelect
+              id={`${id}-type`}
+              name="type"
+              className="[&_select]:border-(--control-outline-border)"
+              value={draft.type ?? ""}
+              disabled={disabled || fixedType}
+              aria-describedby={fixedType ? `${id}-type-fixed` : `${id}-type-hint`}
+              onChange={(event) =>
+                set(
+                  "type",
+                  documentTypes.find((type) => type === event.target.value),
+                )
+              }
+            >
+              <NativeSelectOption value="" disabled>
+                {t(($) => $.documents.typePlaceholder)}
+              </NativeSelectOption>
+              {documentTypes.map((type) => (
+                <NativeSelectOption key={type} value={type} disabled={usedTypes.includes(type)}>
+                  {t(($) => $.documents.types[type])}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            {!fixedType && (
+              <FieldDescription id={`${id}-type-hint`} variant="hint" className="leading-normal">
+                {t(($) => $.documents.typeHint)}
+              </FieldDescription>
+            )}
+          </Field>
+        ) : (
+          mode === "new" && (
+            <p className="text-xs leading-normal text-muted-foreground">
+              {t(($) => $.documents.centerOnlyHint)}
+            </p>
+          )
+        )}
         <div className="grid gap-1">
           <span className="font-medium">{t(($) => $.documents.format)}</span>
           <ToggleGroup
@@ -305,6 +374,7 @@ export function DocumentSheet({
             >
               {fileInfo}
             </span>
+            {draftContent}
           </Field>
         )}
         <FieldSet className="gap-2">

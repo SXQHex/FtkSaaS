@@ -380,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "82cf952d44ee0c9ecaba76dc4a252106a87594bc4af81eb73a06486f4d0bb619",
-        "reason": "Davet tercihi ve yönetim sonucu için geriye uyumlu typed sözleşme, üretilmiş doğrulayıcı ve API envanteri güncellendi."
+        "fingerprint": "716dffd3fd4dde2788efe42359457ba2b0a7f080e6741f2343041b11d35eaff3",
+        "reason": "Üyelik davetle birlikte başlar; üç frontend test beklentisi istisnası kullanıcı onayına bağlıdır."
       }
     },
     {

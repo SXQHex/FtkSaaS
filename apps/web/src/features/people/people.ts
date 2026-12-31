@@ -95,6 +95,18 @@ export async function createPerson(intent: PersonCreateIntent) {
   if (!receipt.primary_id) throw new Error("PERSON_ACK_UNAVAILABLE");
   return receipt.primary_id;
 }
+/** Üyelik hesaptan bağımsızdır; kişi daveti sonra kabul ederse hesabı bu üyeliğe bağlanır. */
+export async function activateStudent(intent: PersonInvitationIntent) {
+  const backend = await scopedBackend(intent.scope);
+  await backend.call("student_activate_v1", {
+    client_api_version: 1,
+    request_id: uuidv7(),
+    org_id: intent.scope.orgId,
+    center_id: intent.scope.centerId,
+    person_id: intent.personId,
+    operation_key: intent.key,
+  });
+}
 export async function readPerson(
   scope: PeopleScope,
   personId: string,

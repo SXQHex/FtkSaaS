@@ -332,6 +332,7 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
         "class_save_v1",
         "person_update_v1",
         "person_create_v1",
+        "student_activate_v1",
         "person_discipline_set_v1",
         "account_access_send_v1",
         "role_assign_v1",
@@ -881,6 +882,10 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
         relationships: [],
         discipline_relationships: [],
       });
+    } else if (op === "student_activate_v1") {
+      state.people
+        .find((item) => item.id === r.person_id)!
+        .relationships.push({ kind: "student", center_id: I.center, state: "active" });
     } else if (op === "role_assign_v1") {
       const role = state.roles.find((role) => role.personId === r.person_id && role.active);
       if (role?.accountAccessGranted === true || !state.accountLinked)

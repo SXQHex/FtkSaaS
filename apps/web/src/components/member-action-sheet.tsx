@@ -564,7 +564,7 @@ export function MemberStateDialog({
   onClose,
   onConfirm,
 }: {
-  action: "activate" | "deactivate" | "cancelReservation";
+  action: "activate" | "deactivate" | "cancelReservation" | "endMembership";
   name: string;
   reason: string;
   notice?: ReactNode;
@@ -585,7 +585,7 @@ export function MemberStateDialog({
   return (
     <AlertDialog
       isOpen
-      className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto]"
+      className="max-h-[calc(100dvh-2rem)] grid-rows-[minmax(0,1fr)] *:data-[slot=alert-dialog]:min-h-0 *:data-[slot=alert-dialog]:grid-rows-[auto_minmax(0,1fr)_auto]"
       isKeyboardDismissDisabled={pending}
       onOpenChange={(open) => {
         if (!open && !pending) onClose();
@@ -599,7 +599,7 @@ export function MemberStateDialog({
         role="region"
         aria-label={t(($) => $.memberProfile.titles[action])}
         tabIndex={0}
-        className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 overscroll-contain"
+        className="-mx-6 flex min-h-0 flex-col gap-4 overflow-y-auto px-6 overscroll-contain"
       >
         <form
           id="member-state-form"

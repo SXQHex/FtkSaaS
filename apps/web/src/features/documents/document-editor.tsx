@@ -2,7 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useBlocker } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import type { DigitalDocumentContent, UploadRef } from "@ftksaas/api-contracts";
+import type {
+  DigitalDocumentContent,
+  ManagedDocumentType,
+  UploadRef,
+} from "@ftksaas/api-contracts";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
 import { BackendError } from "../../lib/backend";
@@ -37,6 +41,7 @@ import {
   type UploadIntent,
 } from "./document-publication";
 import { DocumentSheet, type DocumentDraft } from "./document-sheet";
+import { DocumentContentDisclosure, DocumentVersionContent } from "./document-version-content";
 
 type DocumentFormValues = { draft: DocumentDraft; file: File | undefined };
 
@@ -53,6 +58,7 @@ export function DocumentEditor({
   level,
   totalMembers,
   versionLabels = [],
+  usedTypes = [],
   history,
   onClose,
   onLockChange,
@@ -69,6 +75,8 @@ export function DocumentEditor({
   level: "center" | "organization";
   totalMembers?: number;
   versionLabels?: string[];
+  /** Organizasyonda başka bir belgesi olan ortak türler. */
+  usedTypes?: ManagedDocumentType[];
   history?: ReactNode;
   onClose: () => void;
   onLockChange: (locked: boolean) => void;
@@ -143,6 +151,7 @@ export function DocumentEditor({
       gates: [...new Set(requirements.map((row) => row.gate))],
       renewedAcceptance: true,
       level,
+      type: target?.document_type ?? undefined,
     },
     file: undefined,
   };
@@ -237,6 +246,7 @@ export function DocumentEditor({
         renewedAcceptance: draft.renewedAcceptance,
         documentId: target?.document_id ?? undefined,
         level: draft.level,
+        type: draft.type,
         baseRequirements: target?.latest_version?.requirements ?? undefined,
       });
       if (mounted.current) {
@@ -404,6 +414,22 @@ export function DocumentEditor({
       mode={mode}
       currentVersion={published}
       fixedFormat={mode === "draft" || (mode === "version" && formatKnown)}
+      fixedType={!!target?.document_type}
+      usedTypes={usedTypes}
+      draftContent={
+        readyDraft &&
+        !file &&
+        !target.read_only &&
+        target.file_id && (
+          <DocumentContentDisclosure label={t(($) => $.documents.draftContent)}>
+            <DocumentVersionContent
+              scope={scope}
+              level={level}
+              selector={{ draft_file_id: target.file_id }}
+            />
+          </DocumentContentDisclosure>
+        )
+      }
       history={history}
       impact={preview && impact(preview)}
       blocked={preview?.preview.blockers.length ? t(($) => $.documents.blocked) : undefined}

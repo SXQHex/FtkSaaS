@@ -52,3 +52,9 @@ it("never repeats a version label already used by the document", () => {
   expect(nextVersionLabel(3, ["v1", "v3"])).toBe("v3 (2)");
   expect(nextVersionLabel(3, ["v3", "v3 (2)"])).toBe("v3 (3)");
 });
+
+it("requires an explicit type only for a shared document", () => {
+  const shared = { ...draft, level: "organization" as const };
+  expect(publicationReady(shared, true)).toBe(false);
+  expect(publicationReady({ ...shared, type: "privacy_notice" }, true)).toBe(true);
+});

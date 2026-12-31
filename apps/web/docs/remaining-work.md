@@ -93,15 +93,6 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 </details>
 
 <details>
-<summary><strong>Üyeler</strong> · <code>people</code></summary>
-
-**Ek kabul koşulları** · [Hedef](../design-reference/index.html#uyeler)
-
-- [ ] **Davet kabulünde üyelik.** Hedefteki "Davet kabul edilince üyeyi etkinleştir" seçeneğini [XREQ-125](../../../docs/requests.md#xreq-125) gelince Üye davet et paneline ekle. O zamana kadar panel üyeliğin profilden başlatıldığını yazar. [Davet testi](../e2e/auth-people-summary.spec.ts)
-
-</details>
-
-<details>
 <summary><strong>Genel Bakış</strong> · <code>overview</code></summary>
 
 - [ ] Ana görünüm
@@ -442,8 +433,6 @@ Bileşenler [Belgeler](#belgeler-kabulu) ile ortaktır. Her görünüm organizas
 
 **Ek kabul koşulları** · [Hedef](../design-reference/index.html#belgeler)
 
-- [ ] **Dosya belgesini açma.** Satıra basınca belge görünümü açılır. Dijital belgenin güncel ve eski metinleri okunur, dosya belgesinde içeriğin görüntülenemediği yazılır. [XREQ-123](../../../docs/requests.md#xreq-123) gelince güncel ve eski sürümün dosyasını bu görünümde aç. [Belge testi](../e2e/auth-belgeler.spec.ts)
-- [ ] **Ortak belgelerin merkezde görünmesi.** [XREQ-124](../../../docs/requests.md#xreq-124) gelince merkez yöneticisi bütün ortak belgeleri ve metinlerini salt okunur görür, ortak belgenin merkez kopyasını yayınlayamaz. [Belge testi](../e2e/auth-belgeler.spec.ts)
 - [ ] **Belge dizini.** [XREQ-101](../../../docs/requests.md#xreq-101) kapsamında belge başına ayrı istekleri kaldır. Kabul durumu belge sayısından bağımsız istek sayısıyla açılmalı, sayfalar arasında kişi ve belge çifti tekrarlanmamalı. Katalog sayfasını tek okumayla getir. WF00 dışında kalan dizin ve katalog çağrılarını `page_reads_get_v1` içine koyma. Sürüm, biçim ve taslak seçimlerini kaynaktan doğrula. Yayın önizlemesindeki üye sayısı yayın sonrası `pending_members` ile eşleşmeli. [WF11](../../../docs/workflows.md#wf11) · [Dizin testi](../e2e/auth-documents-directory.spec.ts) · [Yayın testi](../e2e/auth-belgeler.spec.ts)
 
 </details>

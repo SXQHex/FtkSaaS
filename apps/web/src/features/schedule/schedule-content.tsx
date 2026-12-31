@@ -1402,6 +1402,7 @@ export function ScheduleContent({
                 timezone={sources.data.center.timezone}
                 editing={mode === "roster"}
                 canRemove={canBook}
+                canManage={canDecide}
                 onLockChange={setRosterLocked}
                 onAddState={setRosterAdd}
                 onAdded={() => setMode("view")}

@@ -33,6 +33,9 @@ export function PeopleEntrySheet({
   pending = false,
   personCreated = false,
   canInvite,
+  canActivate,
+  membershipStarted,
+  membershipNotice,
   invitationNotice,
   onSendInvitation,
   locked = false,
@@ -54,6 +57,9 @@ export function PeopleEntrySheet({
   pending?: boolean;
   personCreated?: boolean;
   canInvite: boolean;
+  canActivate: boolean;
+  membershipStarted: boolean;
+  membershipNotice?: ReactNode;
   invitationNotice?: string;
   onSendInvitation?: () => void;
   locked?: boolean;
@@ -65,6 +71,8 @@ export function PeopleEntrySheet({
   recoveryActions?: ReactNode;
 }) {
   const { t } = useTranslation();
+  // Kayıttan sonra üyeliğin gerçek sonucu yukarıda yazar.
+  const showsHint = !personCreated || !canActivate;
   return (
     <Sheet
       showCloseButton={false}
@@ -107,8 +115,21 @@ export function PeopleEntrySheet({
           {personCreated && (
             <Alert role="status">
               <AlertDescription>
-                {t(($) => (canInvite ? $.people.personCreated : $.people.personSaved))}
+                {t(($) =>
+                  membershipStarted
+                    ? canInvite
+                      ? $.people.membershipCreated
+                      : $.people.membershipSaved
+                    : canInvite
+                      ? $.people.personCreated
+                      : $.people.personSaved,
+                )}
               </AlertDescription>
+            </Alert>
+          )}
+          {membershipNotice && (
+            <Alert role="status" variant="destructive">
+              <AlertDescription>{membershipNotice}</AlertDescription>
             </Alert>
           )}
           {invitationNotice && (
@@ -156,13 +177,25 @@ export function PeopleEntrySheet({
               onChange={(event) => onEmail(event.target.value)}
               disabled={busy || locked}
               aria-describedby={
-                emailError ? "people-email-error people-entry-hint" : "people-entry-hint"
+                [emailError && "people-email-error", showsHint && "people-entry-hint"]
+                  .filter(Boolean)
+                  .join(" ") || undefined
               }
             />
             {emailError && <FieldError id="people-email-error">{emailError}</FieldError>}
-            <FieldDescription id="people-entry-hint">
-              {t(($) => (canInvite ? $.people.inviteHint : $.people.entryHint))}
-            </FieldDescription>
+            {showsHint && (
+              <FieldDescription id="people-entry-hint">
+                {t(($) =>
+                  canActivate
+                    ? canInvite
+                      ? $.people.membershipInviteHint
+                      : $.people.membershipHint
+                    : canInvite
+                      ? $.people.inviteHint
+                      : $.people.entryHint,
+                )}
+              </FieldDescription>
+            )}
           </Field>
         </FieldGroup>
       </form>

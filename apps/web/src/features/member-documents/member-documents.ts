@@ -59,9 +59,20 @@ export async function readRequiredDocuments(
   }
   return rows;
 }
-export function documentBody(
-  row: DocumentView,
-): { text: string; language?: string } | { pdf: Uint8Array<ArrayBuffer> } {
+export type DocumentBodyContent =
+  | { text: string; language?: string }
+  | { pdf: Uint8Array<ArrayBuffer> };
+export function fileBody(content: { encoding: string; data: string; mime: string }): {
+  bytes: Uint8Array<ArrayBuffer>;
+  body: DocumentBodyContent;
+} {
+  if (content.encoding !== "base64") throw Error("DOCUMENT_CONTENT_UNAVAILABLE");
+  const bytes = Uint8Array.from(atob(content.data), (c) => c.charCodeAt(0));
+  if (content.mime === "application/pdf") return { bytes, body: { pdf: bytes } };
+  if (content.mime !== "text/plain") throw Error("DOCUMENT_CONTENT_UNAVAILABLE");
+  return { bytes, body: { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) } };
+}
+export function documentBody(row: DocumentView): DocumentBodyContent {
   if (row.content_kind === "digital") {
     const rendered = row.rendered_document;
     if (
@@ -76,12 +87,8 @@ export function documentBody(
       language: rendered.content.language,
     };
   }
-  if (!row.content || row.content.encoding !== "base64")
-    throw Error("DOCUMENT_CONTENT_UNAVAILABLE");
-  const bytes = Uint8Array.from(atob(row.content.data), (c) => c.charCodeAt(0));
-  if (row.content.mime === "application/pdf") return { pdf: bytes };
-  if (row.content.mime !== "text/plain") throw Error("DOCUMENT_CONTENT_UNAVAILABLE");
-  return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+  if (!row.content) throw Error("DOCUMENT_CONTENT_UNAVAILABLE");
+  return fileBody(row.content).body;
 }
 export interface DocumentAcceptanceIntent {
   binding: DocumentContext;
