@@ -380,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "4fe8d826c2cf42bd49454e7cadc0f1d3a0b1d88a4c9a83563251e33f7d36a636",
-        "reason": "Gelen destekler: belge dosyası görünümde açılır, ortak belge türü seçilir ve üye gruba her hafta eklenir. Bir test istisnası kullanıcı onayıyla eklendi. Ortak protokol, kaynak ve yetki sınırı değişmedi."
+        "fingerprint": "8a135381f335aac5087a6176c9be32b665772d5423e53ed99dc6e6ef78dc9de5",
+        "reason": "Gelen destekler: belge dosyası görünümde açılır, ortak belge türü seçilir ve üye gruba her hafta eklenir. Bir test istisnası kullanıcı onayıyla eklendi. Davet tercihi sözleşmesi main'den geldi. Ortak protokol, kaynak ve yetki sınırı değişmedi."
       }
     },
     {
@@ -624,7 +624,8 @@
         "apps/backend/supabase/migrations/20261226124343_studio_availability.sql",
         "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql",
         "apps/backend/supabase/migrations/20261229040000_event_leave_conflicts.sql",
-        "apps/backend/supabase/migrations/20261229050000_event_closed_room.sql"
+        "apps/backend/supabase/migrations/20261229050000_event_closed_room.sql",
+        "apps/backend/supabase/migrations/20261231061101_invitation_student_activation.sql"
       ],
       "operations": [
         "organizations_list_v1",
@@ -652,8 +653,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "588c30decd5d013854ea5100b46cf21806cc8a45af58cf12042e8c48232d5d84",
-        "reason": "Birleşik üretim çıktıları incelendi. Bu akışın çağrıları ve izinleri kendi kaynak ve rehberiyle eşleşiyor."
+        "fingerprint": "564691c3b4d9db48eb949f7d61df6e5ec4f01480901760afc0b8eb24a7650da9",
+        "reason": "Davet yetkisi değişmeden, öğrenci aktivasyon yetkisinin ayrıca denetlenmesi ve ekip daveti ortak kabul testi kapsamı doğrulandı."
       }
     },
     {
@@ -943,7 +944,8 @@
         "apps/backend/supabase/migrations/20261203130945_member_profile_display.sql",
         "apps/backend/supabase/migrations/20261224070000_account_link_usage_dates.sql",
         "apps/backend/supabase/migrations/20261226124021_optional_person_details.sql",
-        "apps/backend/supabase/migrations/20261226124703_invitation_class_defaults.sql"
+        "apps/backend/supabase/migrations/20261226124703_invitation_class_defaults.sql",
+        "apps/backend/supabase/migrations/20261231061101_invitation_student_activation.sql"
       ],
       "operations": [
         "account_access_send_v1",
@@ -964,8 +966,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "0b67c1bdf85ef7662489b786b34235e75e94f740821c3852f374b20f4ffbc9cf",
-        "reason": "Birleşik üretim çıktıları incelendi. Bu akışın çağrıları ve izinleri kendi kaynak ve rehberiyle eşleşiyor."
+        "fingerprint": "bc81611a6b287988d510d330a235abf21a7d4fe0edbdc5f1e20a2cad7ef23838",
+        "reason": "XREQ-125: doğrulanmış davet kabulü aynı native üyelik yazıcısını kullanır; kota, tekrar, iptal, yenileme, süre ve yönetim sonucu testleri eklendi."
       }
     },
     {

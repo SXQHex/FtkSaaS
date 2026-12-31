@@ -1,10 +1,10 @@
 # Veritabanı kaynak referansı
 
-Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `66d4c68879df8d9774dd8ad8796ea9ea9f926c8dab31a13b772c4a6863f49c44`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
+Üretilmiştir: `node apps/backend/scripts/update-docs.mjs --write`. Elle düzenleme. Kaynak içerik özeti: `1360dd9af4b042a983bdfee8a4a5cbe7efbbaeac377378eff3545f4d8ef932f4`. Bu özet CI/hosted kabulü değildir; dağıtılan SHA ve ortam CD artifact'ında bulunur.
 
 Alan/scope/değişmez görünümü [fiziksel şema kataloğundadır](contracts/04-FtkSaaS-O4-veri-semasi.md). Bu dosya ikinci DDL sözleşmesi değildir. Etkin PostgreSQL şeması migration zincirinin uygulanmasıyla oluşur; dosyaları regex ile birleştirmek nihai şema çıkarımı sayılmaz.
 
-Sıralı migration: 447. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
+Sıralı migration: 448. Uygulanmış içerik manifesti: [migrations.sha256.json](../apps/backend/database/migrations.sha256.json). CD, migration içeriklerini canlı geçmişle doğrular; dokümantasyon capture adımı ayrıca read-only pg_catalog snapshot ve Supabase CLI DB tiplerini alır. İş verisi/Auth satırı/secret toplanmaz.
 
 | Migration | SHA256 |
 |---|---|
@@ -455,3 +455,4 @@ Sıralı migration: 447. Uygulanmış içerik manifesti: [migrations.sha256.json
 | [20261230140000_crm_web_form_channel_only.sql](../apps/backend/supabase/migrations/20261230140000_crm_web_form_channel_only.sql) | `e1f622690b18049a5c8d3f240b92ea3559959da155c578ab5b6881cbf3618ca6` |
 | [20261230150000_shared_audit_catalog.sql](../apps/backend/supabase/migrations/20261230150000_shared_audit_catalog.sql) | `7ed6d9d12f1aae837d4f31eead1f81be19f6ad0fe0ff97d4bceb981de524e39d` |
 | [20261231052024_document_management_content.sql](../apps/backend/supabase/migrations/20261231052024_document_management_content.sql) | `17a3daf61b454c3aa69c9814b17ea79b9d2b69f4e03d3895b0b58cdd961a73da` |
+| [20261231061101_invitation_student_activation.sql](../apps/backend/supabase/migrations/20261231061101_invitation_student_activation.sql) | `cb93c1fda9af0dec5c590ee7fc816a0fb917025ba7d061c74f2ec95b7ca6140e` |
