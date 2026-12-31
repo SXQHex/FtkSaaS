@@ -3879,7 +3879,7 @@ export default interface Resources {
       "verify": "Daveti kabul etmek için e-posta adresini doğrula."
     },
     "leads": {
-      "activitiesHint": "Takip işleri kaynak kişi ve merkez kapsamıyla açılır.",
+      "activitiesHint": "Takibi veya notu açmak için adına bas.",
       "activityKind": "Faaliyet türü",
       "activityKinds": {
         "contact": "Temas veya not",
@@ -3924,7 +3924,8 @@ export default interface Resources {
         "reviewed": "Değerlendirildi"
       },
       "applicationsDrawingNote": "Başvurular herkese açık ders sayfasından gelir. Telefon eşleşmesi yalnızca öneridir, kişi bilgileri otomatik birleşmez. Aynı kişinin başvuruları ayrı geçmiş olarak durur.",
-      "applicationsHint": "Telefon eşleşmesi yalnızca öneridir. Hesap bağı, öğrencilik ve rezervasyon otomatik oluşmaz.",
+      "applicationsHint": "Telefon eşleşmesi yalnızca öneridir. Başvuruyu işlemek üyelik veya rezervasyon oluşturmaz.",
+      "applicationsUnread": "Başvurular okunamadı.",
       "assignedToOther": "Bu adayın sorumlusu {{name}}. Bilgileri okuyabilirsin, değiştiremezsin.",
       "assignmentPreserved": "Mevcut sorumlu korunur",
       "boardHint": "Kartı sürükle ya da Alt + ok tuşlarıyla aşama değiştir.",
@@ -3942,7 +3943,7 @@ export default interface Resources {
         "rejected": "İşlem reddedildi. Yetkiyi ve güncel kaydı kontrol et.",
         "saved-unread": "İşlem kaydedildi; güncel kayıt okunamadı. Yalnız okuma yeniden denenecek.",
         "stale": "Kayıt değişti. Güncel bilgileri yükle ve yeniden incele.",
-        "unknown": "Sonuç bilinmiyor. Aynı işlem anahtarıyla yeniden dene veya işlem durumunu oku."
+        "unknown": "Sonuç bilinmiyor. İşlem sonucunu kontrol et veya aynı isteği yeniden dene."
       },
       "completeFollowup": "Tamamla",
       "completeFollowupTitle": "Takibi tamamla",
@@ -3968,11 +3969,11 @@ export default interface Resources {
         },
         "updated": "Aday güncellendi"
       },
-      "confirmHint": "Teklifin kabul ve kayıt uygunluğu native kaynak tarafından denetlenir. Bu işlem genel aşama değişiminden ayrıdır.",
+      "confirmHint": "Teklifin geçerliliği ve kayıt koşulları kaydederken denetlenir. Adayın aşaması değişmez.",
       "consent": "İzin",
       "consentCount": "Kayıtlı izin kanıtı: {{value}}",
       "conversion": "%{{value}} dönüşüm",
-      "convertHint": "Aynı kişi öğrenciliğe geçirilir. İkinci kişi, satış, ödeme veya otomatik davet oluşturulmaz. Davet gerekiyorsa ayrıca gönderilir.",
+      "convertHint": "Kişi bu merkezin üyesi olur. Satış, ödeme veya davet oluşturulmaz.",
       "createPersonContinue": "Kişiyi oluştur ve devam et",
       "description": "Üye olmadan önce stüdyoyla ilgilenen kişiler. Deneme dersinden üyeliğe kadar takip et.",
       "dragCancel": "{{name}} taşıması iptal edildi.",
@@ -4019,10 +4020,11 @@ export default interface Resources {
       "followupWork": "Yapılacak",
       "followupWorkPlaceholder": "Örn. Paket fiyatını ilet",
       "followupsMissing": "Tüm takiplerin listesi şu anda kullanılamıyor. Seçili adayın panelinden takip ve notlarını yönetebilirsin.",
+      "followupsUnread": "Takipler okunamadı.",
       "history": "Geçmiş",
       "interest": "İlgilendiği ders",
       "listOpenHint": "Satıra tıklayarak adayı aç.",
-      "loading": "CRM kayıtları yükleniyor…",
+      "loading": "Kayıtlar yükleniyor…",
       "lossReason": "Kayıp nedeni",
       "lossReasons": {
         "alternative": "Başka seçenek",
@@ -4034,7 +4036,7 @@ export default interface Resources {
       "lossRequired": "Kayıp nedenini seç.",
       "matchSuggestion": "Eşleşme önerisi",
       "matches": "Telefon eşleşmesi önerileri",
-      "matchesTruncated": "Öneri listesi sınırlı. Gerekirse kişi aramasını kullan; eşleşme kimlik kanıtı değildir.",
+      "matchesTruncated": "Önerilerin yalnız bir bölümü gösteriliyor. Aradığın kişi yoksa kişi aramasını kullan.",
       "member": "Üye",
       "memberFollowupCards": {
         "inactive_student": {
@@ -4051,8 +4053,10 @@ export default interface Resources {
         "inactive_student": "Neden gelmediğini sor",
         "renewal_due": "Paket yenileme teklifini ilet"
       },
+      "memberFollowupsUnread": "Üye takipleri okunamadı.",
       "memberInactivityDue": "Hareketsizlik sınırı · {{date}}",
       "memberPackageEnds": "{{date}} tarihinde biter",
+      "membersUnread": "Üyeler okunamadı.",
       "modes": {
         "activity": "Takip veya not ekle",
         "confirm": "Deneme kaydını onayla",
@@ -4069,13 +4073,13 @@ export default interface Resources {
       "noCatalog": "Aşama kataloğu henüz okunmadı.",
       "noConsent": "Kayıtlı iletişim izni yok",
       "noFollowupPlan": "Takip planı yok",
-      "noMatches": "Eşleşme önerisi bulunmuyor; bu, kişinin hiç kaydı olmadığı anlamına gelmez.",
+      "noMatches": "Telefonu eşleşen kişi yok. Kişi başka bir bilgiyle kayıtlı olabilir.",
       "noMemberFollowupRows": "Yok",
       "noNext": "Sonraki adım yok",
       "noOpenCandidates": "Açık aday yok.",
       "noOpenFollowups": "Açık takip yok.",
       "noSession": "Seans seçilmedi",
-      "noSideEffects": "Aday kaydı hesap, öğrencilik, satış veya pazarlama izni oluşturmaz.",
+      "noSideEffects": "Aday kaydı hesap, üyelik, satış veya pazarlama izni oluşturmaz.",
       "noStage": "Aşama atanmamış",
       "noStageGroup": "Atanmamış veya katalog dışında",
       "notAllowed": "Bu işlemi yapma yetkisi bulunamadı.",
@@ -4097,20 +4101,19 @@ export default interface Resources {
       "personSelected": "Mevcut kişi seçildi.",
       "postponeFollowup": "Ertele",
       "postponeFollowupTitle": "Takibi ertele",
-      "readFailed": "Aday kaydı okunamadı.",
+      "readFailed": "Aday bilgileri okunamadı.",
       "readOnly": "Aday bilgilerini okuyabilirsin, değiştiremezsin.",
       "recentFollowups": "Son tamamlananlar",
       "recordPagination": "Kayıt sayfaları",
       "reload": "Güncel kaydı yükle",
       "required": "Bu alanı tamamla.",
-      "review": "İşlemi ve etkilerini inceledim.",
       "save": "Kaydet",
       "saveFollowup": "Takibi kaydet",
       "search": "Aday ara",
       "searchPerson": "Kişi ara",
       "sections": "Aday bölümleri",
       "selectedOffer": "Deneme teklifi",
-      "sheetDescription": "Seçili merkezdeki kişi ve aday kaydıyla çalış. Her işlem ayrı kaydedilir.",
+      "sheetDescription": "Aday bilgileri ve işlemleri. Her işlem ayrı kaydedilir.",
       "source": "Kaynak",
       "sourceChanged": "Kayıt değişti. Güncel bilgileri yükleyip yeniden incele.",
       "sources": {
@@ -4119,7 +4122,7 @@ export default interface Resources {
         "whatsapp": "WhatsApp"
       },
       "stage": "Aşama",
-      "stageOnly": "Aşama yalnız ticari takiptir. Deneme, üyelik ve satış ayrı işlemlerdir.",
+      "stageOnly": "Aşama değişikliği deneme, üyelik veya satış oluşturmaz.",
       "stats": {
         "converted": "Son 30 gün üye olan",
         "late": "Takibi gecikmiş",
@@ -4146,12 +4149,13 @@ export default interface Resources {
       "timezoneHint": "Tarih ve saat hesabında seçili saat diliminde değerlendirilir.",
       "title": "Adaylar",
       "todayDate": "Bugün, {{date}}",
-      "trialChecks": "Teklif uygunluğu kayıt garantisi değildir. Seans, kontenjan, yetki, hak ve politika koşulları kayıt onayında yeniden denetlenir.",
+      "trialChecks": "Kontenjan, hak ve kayıt koşulları kayıt onayında yeniden denetlenir.",
       "trialDates": "Oluşturuldu: {{created}} · Son geçerlilik: {{expires}}",
       "trialDay": "Ders günü",
       "trialFree": "Deneme bedeli sıfırdır; bu teklif satış veya ödeme oluşturmaz.",
       "trialHistory": "Deneme teklifleri",
       "trialHistoryEmpty": "Bu aday için görünür deneme teklifi yok.",
+      "trialHistoryUnread": "Deneme teklifleri okunamadı.",
       "trialMinutes": "Teklif geçerliliği: {{count}} dakika" | "Teklif geçerliliği: {{count}} dakika" | "Teklif geçerliliği: {{count}} dakika",
       "trialNoSessionHint": "Seans seçilmeden oluşturulan teklifin ders kaydı onaylanamaz.",
       "trialPaidRequired": "Kayıt onayı için bu ürün sürümüne ait geçerli, ayrıca satın alınmış hak gerekir.",
@@ -4162,7 +4166,8 @@ export default interface Resources {
         "quota_exceeded": "Tekrar sınırı doldu."
       },
       "trialProduct": "Deneme ürünü ve sürümü",
-      "trialRegistered": "Gerçek ders kaydı oluşturuldu.",
+      "trialProductsUnread": "Deneme ürünleri okunamadı.",
+      "trialRegistered": "Ders kaydı oluşturuldu.",
       "trialSession": "Deneme dersi",
       "trialSessionBound": "Bir derse bağlı teklif.",
       "trialSessionReadFailed": "Ders listesi okunamadı. Yeniden deneyebilir veya seans seçmeden teklif oluşturabilirsin.",
@@ -4174,7 +4179,7 @@ export default interface Resources {
         "expired": "Süresi doldu"
       },
       "trialTerms": "Teklif koşulları",
-      "trialTermsHint": "Geçerlilik, fiyat ve tekrar sınırı yayımlanmış ürün koşullarından gelir; bu ekrandan indirim veya süre uydurulmaz.",
+      "trialTermsHint": "Geçerlilik, fiyat ve tekrar sınırı ürünün yayımlanmış koşullarından gelir.",
       "trialTotals": "Deneme dersi sayaçları",
       "trialTotalsLabels": {
         "attended": "Denemeye katılan",
@@ -4183,6 +4188,7 @@ export default interface Resources {
       },
       "unassigned": "Atanmamış",
       "unknownPerson": "Kişi adı okunamadı",
+      "unread": "Adaylar okunamadı.",
       "validationFailed": "İşlem hazırlanamadı. İşaretli alanları kontrol et; gerekirse güncel kaydı yeniden yükle.",
       "when": "Ne zaman"
     },

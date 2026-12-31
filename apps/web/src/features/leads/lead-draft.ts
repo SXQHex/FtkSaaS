@@ -33,7 +33,6 @@ export const leadDraftSchema = z.object({
   productVersionId: z.string(),
   sessionId: z.string(),
   offerId: z.string(),
-  reviewed: z.boolean(),
 });
 export type LeadDraft = z.infer<typeof leadDraftSchema>;
 export const emptyLeadDraft: LeadDraft = {
@@ -51,7 +50,6 @@ export const emptyLeadDraft: LeadDraft = {
   productVersionId: "",
   sessionId: "",
   offerId: "",
-  reviewed: false,
 };
 
 export async function resolveLeadActivityDue(timezone: string, due: string, dueOffset: string) {

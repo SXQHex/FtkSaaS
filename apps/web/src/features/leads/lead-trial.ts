@@ -2,6 +2,7 @@ import { bookingCategories, limitedCategories } from "@/lib/booking-categories";
 import { z } from "zod";
 import { v7 as uuidv7 } from "uuid";
 import type { ClientScope, AccountReadContext } from "../../lib/scoped-backend";
+import { gatheringBackend } from "../../lib/page-reads";
 import { scopedBackend } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
 import type {
@@ -33,7 +34,7 @@ async function directory(
   context?: AccountReadContext,
 ) {
   const page = await (
-    await scopedBackend(scope, undefined, context)
+    await gatheringBackend(scope, undefined, context)
   ).call("management_state_get_v1", {
     ...base(scope),
     operation: "trial_offer_create_v1",
@@ -165,9 +166,7 @@ export async function trialOfferIntent(
   product: TrialProduct,
   session: Pick<SessionView, "id" | "version"> | undefined,
   category: string,
-  reviewed: boolean,
 ): Promise<TrialIntent> {
-  if (!reviewed) throw Error("LEAD_REVIEW_REQUIRED");
   await freshLead(scope, lead);
   const current = await findProduct(scope, lead.id, product.product_version_id);
   if (
@@ -234,9 +233,7 @@ export async function trialConfirmIntent(
   scope: ClientScope,
   lead: LeadDetail,
   offer: TrialOffer,
-  reviewed: boolean,
 ): Promise<TrialIntent> {
-  if (!reviewed) throw Error("LEAD_REVIEW_REQUIRED");
   await freshLead(scope, lead);
   const { offer: current } = await findOffer(scope, lead.id, offer.offer_id),
     state = await readOfferState(scope, offer.offer_id);

@@ -4391,13 +4391,13 @@
       "confirm": "Deneme kaydını onayla",
       "convert": "Üyeliğe çevir"
     },
-    "sheetDescription": "Seçili merkezdeki kişi ve aday kaydıyla çalış. Her işlem ayrı kaydedilir.",
+    "sheetDescription": "Aday bilgileri ve işlemleri. Her işlem ayrı kaydedilir.",
     "sources": {
       "manual": "Elle kayıt",
       "phone": "Telefon",
       "whatsapp": "WhatsApp"
     },
-    "noSideEffects": "Aday kaydı hesap, öğrencilik, satış veya pazarlama izni oluşturmaz.",
+    "noSideEffects": "Aday kaydı hesap, üyelik, satış veya pazarlama izni oluşturmaz.",
     "tags": "Etiketler",
     "lossReason": "Kayıp nedeni",
     "choose": "Seç",
@@ -4408,7 +4408,7 @@
       "alternative": "Başka seçenek",
       "other": "Diğer"
     },
-    "stageOnly": "Aşama yalnız ticari takiptir. Deneme, üyelik ve satış ayrı işlemlerdir.",
+    "stageOnly": "Aşama değişikliği deneme, üyelik veya satış oluşturmaz.",
     "activityKind": "Faaliyet türü",
     "activityKinds": {
       "contact": "Temas veya not",
@@ -4427,10 +4427,10 @@
     "trialMinutes_other": "Teklif geçerliliği: {{count}} dakika",
     "trialPaidRequired": "Kayıt onayı için bu ürün sürümüne ait geçerli, ayrıca satın alınmış hak gerekir.",
     "trialFree": "Deneme bedeli sıfırdır; bu teklif satış veya ödeme oluşturmaz.",
-    "trialChecks": "Teklif uygunluğu kayıt garantisi değildir. Seans, kontenjan, yetki, hak ve politika koşulları kayıt onayında yeniden denetlenir.",
+    "trialChecks": "Kontenjan, hak ve kayıt koşulları kayıt onayında yeniden denetlenir.",
     "trialHistory": "Deneme teklifleri",
     "trialDates": "Oluşturuldu: {{created}} · Son geçerlilik: {{expires}}",
-    "trialRegistered": "Gerçek ders kaydı oluşturuldu.",
+    "trialRegistered": "Ders kaydı oluşturuldu.",
     "trialSessionBound": "Bir derse bağlı teklif.",
     "trialHistoryEmpty": "Bu aday için görünür deneme teklifi yok.",
     "trialPolicyStates": {
@@ -4449,17 +4449,16 @@
     "trialSession": "Deneme dersi",
     "noSession": "Seans seçilmedi",
     "trialTerms": "Teklif koşulları",
-    "trialTermsHint": "Geçerlilik, fiyat ve tekrar sınırı yayımlanmış ürün koşullarından gelir; bu ekrandan indirim veya süre uydurulmaz.",
+    "trialTermsHint": "Geçerlilik, fiyat ve tekrar sınırı ürünün yayımlanmış koşullarından gelir.",
     "selectedOffer": "Deneme teklifi",
-    "confirmHint": "Teklifin kabul ve kayıt uygunluğu native kaynak tarafından denetlenir. Bu işlem genel aşama değişiminden ayrıdır.",
-    "convertHint": "Aynı kişi öğrenciliğe geçirilir. İkinci kişi, satış, ödeme veya otomatik davet oluşturulmaz. Davet gerekiyorsa ayrıca gönderilir.",
-    "review": "İşlemi ve etkilerini inceledim.",
+    "confirmHint": "Teklifin geçerliliği ve kayıt koşulları kaydederken denetlenir. Adayın aşaması değişmez.",
+    "convertHint": "Kişi bu merkezin üyesi olur. Satış, ödeme veya davet oluşturulmaz.",
     "close": "Kapat",
     "save": "Kaydet",
-    "activitiesHint": "Takip işleri kaynak kişi ve merkez kapsamıyla açılır.",
+    "activitiesHint": "Takibi veya notu açmak için adına bas.",
     "pendingTabCount": "Bekleyen iş sayısı {{value}}",
     "noActivities": "Gösterilecek takip veya faaliyet yok.",
-    "applicationsHint": "Telefon eşleşmesi yalnızca öneridir. Hesap bağı, öğrencilik ve rezervasyon otomatik oluşmaz.",
+    "applicationsHint": "Telefon eşleşmesi yalnızca öneridir. Başvuruyu işlemek üyelik veya rezervasyon oluşturmaz.",
     "applicationsDrawingNote": "Başvurular herkese açık ders sayfasından gelir. Telefon eşleşmesi yalnızca öneridir, kişi bilgileri otomatik birleşmez. Aynı kişinin başvuruları ayrı geçmiş olarak durur.",
     "applicationInterest": "İlgi",
     "matchSuggestion": "Eşleşme önerisi",
@@ -4487,13 +4486,13 @@
       "assign_center": "Merkeze yönlendir"
     },
     "commandStates": {
-      "unknown": "Sonuç bilinmiyor. Aynı işlem anahtarıyla yeniden dene veya işlem durumunu oku.",
+      "unknown": "Sonuç bilinmiyor. İşlem sonucunu kontrol et veya aynı isteği yeniden dene.",
       "pending": "İşlem henüz sonuçlanmadı. Durumunu yeniden oku.",
       "saved-unread": "İşlem kaydedildi; güncel kayıt okunamadı. Yalnız okuma yeniden denenecek.",
       "stale": "Kayıt değişti. Güncel bilgileri yükle ve yeniden incele.",
       "rejected": "İşlem reddedildi. Yetkiyi ve güncel kaydı kontrol et."
     },
-    "readFailed": "Aday kaydı okunamadı.",
+    "readFailed": "Aday bilgileri okunamadı.",
     "person": "Kişi",
     "searchPerson": "Kişi ara",
     "peopleReadFailed": "Kişiler okunamadı.",
@@ -4583,7 +4582,7 @@
     },
     "followupsMissing": "Tüm takiplerin listesi şu anda kullanılamıyor. Seçili adayın panelinden takip ve notlarını yönetebilirsin.",
     "notAllowed": "Bu işlemi yapma yetkisi bulunamadı.",
-    "loading": "CRM kayıtları yükleniyor…",
+    "loading": "Kayıtlar yükleniyor…",
     "reload": "Güncel kaydı yükle",
     "applicationReadFailed": "Başvuru okunamadı.",
     "applicationFilterLabel": "Başvuru durumu",
@@ -4598,8 +4597,8 @@
       "attended": "Denemeye katılan"
     },
     "matches": "Telefon eşleşmesi önerileri",
-    "matchesTruncated": "Öneri listesi sınırlı. Gerekirse kişi aramasını kullan; eşleşme kimlik kanıtı değildir.",
-    "noMatches": "Eşleşme önerisi bulunmuyor; bu, kişinin hiç kaydı olmadığı anlamına gelmez.",
+    "matchesTruncated": "Önerilerin yalnız bir bölümü gösteriliyor. Aradığın kişi yoksa kişi aramasını kullan.",
+    "noMatches": "Telefonu eşleşen kişi yok. Kişi başka bir bilgiyle kayıtlı olabilir.",
     "noConsent": "Kayıtlı iletişim izni yok",
     "consentCount": "Kayıtlı izin kanıtı: {{value}}",
     "applicationStates": {
@@ -4630,7 +4629,14 @@
         "offer": "Teklif gönderildi. Aday kabul edince kaydı onaylayabilirsin.",
         "confirm": "Deneme kaydı onaylandı, 1 yer ayrıldı"
       }
-    }
+    },
+    "unread": "Adaylar okunamadı.",
+    "followupsUnread": "Takipler okunamadı.",
+    "memberFollowupsUnread": "Üye takipleri okunamadı.",
+    "applicationsUnread": "Başvurular okunamadı.",
+    "membersUnread": "Üyeler okunamadı.",
+    "trialProductsUnread": "Deneme ürünleri okunamadı.",
+    "trialHistoryUnread": "Deneme teklifleri okunamadı."
   },
   "publicProgram": {
     "skip": "İçeriğe geç",

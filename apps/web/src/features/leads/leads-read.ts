@@ -1,7 +1,8 @@
 import { BackendError, queryBackendRead } from "../../lib/backend";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
-import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
+import { gatheringBackend } from "../../lib/page-reads";
+import type { ClientScope, AccountReadContext } from "../../lib/scoped-backend";
 import type {
   FollowupKind,
   ManagementSelectorPublicApplicationReviewV1,
@@ -23,7 +24,7 @@ export async function readLeadsPage(
   includePipeline = true,
   context?: AccountReadContext,
 ) {
-  const backend = await scopedBackend(scope, undefined, context);
+  const backend = await gatheringBackend(scope, undefined, context);
   const read = (pipeline: boolean) =>
     backend.call("leads_list_v1", {
       ...base(scope),
@@ -84,7 +85,7 @@ export async function readLeadAssignees(
   context?: AccountReadContext,
 ) {
   const page = await (
-    await scopedBackend(scope, undefined, context)
+    await gatheringBackend(scope, undefined, context)
   ).call("management_state_get_v1", {
     ...base(scope),
     request_id: uuidv7(),
@@ -112,7 +113,7 @@ export async function readLeadFollowups(
   context?: AccountReadContext,
 ) {
   const page = await (
-    await scopedBackend(scope, undefined, context)
+    await gatheringBackend(scope, undefined, context)
   ).call("management_state_get_v1", {
     ...base(scope),
     request_id: uuidv7(),
@@ -156,7 +157,7 @@ export async function readLeadDetail(
   leadId?: string,
   context?: AccountReadContext,
 ) {
-  const backend = await scopedBackend(scope, undefined, context),
+  const backend = await gatheringBackend(scope, undefined, context),
     page = await backend.call("management_state_get_v1", {
       ...base(scope),
       request_id: uuidv7(),
@@ -233,7 +234,7 @@ async function readActivities(
   activityId?: string,
   context?: AccountReadContext,
 ) {
-  const backend = await scopedBackend(scope, undefined, context),
+  const backend = await gatheringBackend(scope, undefined, context),
     page = await backend.call("management_state_get_v1", {
       ...base(scope),
       request_id: uuidv7(),
@@ -279,7 +280,7 @@ export async function readApplicationsPage(
   states?: ManagementSelectorPublicApplicationReviewV1["key"]["states"],
   context?: AccountReadContext,
 ) {
-  const backend = await scopedBackend(scope, undefined, context),
+  const backend = await gatheringBackend(scope, undefined, context),
     page = await backend.call("management_state_get_v1", {
       client_api_version: 1,
       org_id: scope.orgId,
@@ -334,7 +335,7 @@ export async function readSourceFollowups(
   cursor?: string,
   context?: AccountReadContext,
 ) {
-  const backend = await scopedBackend(scope, undefined, context);
+  const backend = await gatheringBackend(scope, undefined, context);
   const page = await queryBackendRead(
     backend,
     "crm_followup_list_v1",

@@ -10,7 +10,6 @@ import {
 } from "@ftksaas/ui/components/sheet";
 import { Field, FieldLabel, FieldDescription } from "@ftksaas/ui/components/field";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
-import { Checkbox } from "@ftksaas/ui/components/checkbox";
 import { Button } from "@ftksaas/ui/components/button";
 import { PendingButton } from "../../components/completion-notice";
 export function ApplicationReviewSheet({
@@ -23,8 +22,6 @@ export function ApplicationReviewSheet({
   centers,
   center,
   onCenter,
-  reviewed,
-  onReviewed,
   disabled = false,
   pending = false,
   readOnly = false,
@@ -41,8 +38,6 @@ export function ApplicationReviewSheet({
   centers: { id: string; name: string }[];
   center: string;
   onCenter: (id: string) => void;
-  reviewed: boolean;
-  onReviewed: (value: boolean) => void;
   disabled?: boolean;
   /** Hazırlık veya yazma sürerken basılan düğmede bekleme işareti gösterilir. */
   pending?: boolean;
@@ -71,7 +66,7 @@ export function ApplicationReviewSheet({
         aria-label={t(($) => $.leads.applicationReview)}
         onSubmit={(event) => {
           event.preventDefault();
-          if (!disabled && !readOnly && reviewed) onSubmit?.();
+          if (!disabled && !readOnly) onSubmit?.();
         }}
         className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5"
       >
@@ -133,18 +128,6 @@ export function ApplicationReviewSheet({
             </NativeSelect>
           </Field>
         )}
-        <Field orientation="horizontal" className="rounded-[0.625rem] border px-3 py-2.5">
-          <Checkbox
-            id="application-reviewed"
-            aria-labelledby="application-reviewed-label"
-            isSelected={reviewed}
-            isDisabled={disabled || readOnly}
-            onChange={onReviewed}
-          />
-          <FieldLabel id="application-reviewed-label" htmlFor="application-reviewed">
-            {t(($) => $.leads.review)}
-          </FieldLabel>
-        </Field>
         {recovery}
       </form>
       <SheetFooter>
@@ -154,7 +137,7 @@ export function ApplicationReviewSheet({
         {!readOnly && (
           <PendingButton
             pending={pending}
-            isDisabled={disabled || !reviewed || !onSubmit}
+            isDisabled={disabled || !onSubmit}
             type="submit"
             form="application-review-form"
           >

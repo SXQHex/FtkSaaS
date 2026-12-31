@@ -97,26 +97,6 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 <a id="uye-profili-cizim-uyumu"></a>
 
 <details>
-<summary><strong>Adaylar</strong> · <code>leads</code></summary>
-
-- [ ] Ana görünüm
-- [ ] Pano
-- [ ] Takipler
-- [ ] Başvurular
-- [ ] Liste
-- [ ] Aday ekle
-- [ ] Aday ayrıntısı
-- [ ] Aday düzenle
-- [ ] Kişi seçimi
-- [ ] Deneme dersi
-- [ ] Takip ekle
-- [ ] Takibi tamamla
-- [ ] Takibi ertele
-- [ ] Başvuru incelemesi
-
-</details>
-
-<details>
 <summary><strong>Finans</strong> · <code>finance</code></summary>
 
 - [ ] Ana görünüm

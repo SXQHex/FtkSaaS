@@ -1,5 +1,5 @@
 import { useDisplayTimeZone } from "../lib/display-time-zone";
-import { createDisplayDateTimeFormat } from "../lib/display-date-time";
+import { createDisplayDateTimeFormat, localDay } from "../lib/display-date-time";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { skipToken, useQuery } from "@tanstack/react-query";
@@ -91,17 +91,12 @@ export function FollowupFields({
   const proposedDay = chosenDay ? shortDay(new Date(`${chosenDay}T12:00:00Z`), "UTC") : null;
   const proposedInstant = proposed.data ? Date.parse(proposed.data) : null;
   const validProposedDate = proposedInstant !== null && proposedInstant > now;
-  const centerDay =
-    dateOnly && timeZone && previousDue && validProposedDate
-      ? new Intl.DateTimeFormat("sv-SE", {
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit",
-          timeZone,
-        })
-      : null;
   const closesDelay =
-    centerDay && previousDue && centerDay.format(new Date(previousDue)) < centerDay.format(now);
+    dateOnly &&
+    timeZone &&
+    previousDue &&
+    validProposedDate &&
+    localDay(previousDue, timeZone) < localDay(new Date(now), timeZone);
   const candidateDay = candidateDue
     ? shortDay(new Date(candidateDue), displayTimeZone ?? timeZone)
     : null;
@@ -195,9 +190,7 @@ export function FollowupFields({
               }
               value={draft.outcome}
               disabled={disabled}
-              onChange={(event) =>
-                onDraft?.({ ...draft, outcome: event.currentTarget.value, reviewed: false })
-              }
+              onChange={(event) => onDraft?.({ ...draft, outcome: event.currentTarget.value })}
             />
             <FieldError id="lead-outcome-error">{errors?.outcome}</FieldError>
           </Field>
@@ -222,9 +215,7 @@ export function FollowupFields({
                 aria-describedby={errors?.note ? "lead-note-error" : undefined}
                 value={draft.note}
                 disabled={disabled}
-                onChange={(event) =>
-                  onDraft?.({ ...draft, note: event.currentTarget.value, reviewed: false })
-                }
+                onChange={(event) => onDraft?.({ ...draft, note: event.currentTarget.value })}
               />
               <FieldError id="lead-note-error">{errors?.note}</FieldError>
             </Field>
@@ -251,7 +242,6 @@ export function FollowupFields({
                   ...draft,
                   due: dateOnly ? `${value}T${time}` : value,
                   dueOffset: "",
-                  reviewed: false,
                 });
               }}
               aria-invalid={Boolean(errors?.due)}
@@ -270,9 +260,7 @@ export function FollowupFields({
                 name="lead-offset"
                 value={draft.dueOffset}
                 disabled={disabled}
-                onChange={(event) =>
-                  onDraft?.({ ...draft, dueOffset: event.currentTarget.value, reviewed: false })
-                }
+                onChange={(event) => onDraft?.({ ...draft, dueOffset: event.currentTarget.value })}
               >
                 <NativeSelectOption value="">{t(($) => $.leads.choose)}</NativeSelectOption>
                 {offsets.map((row) => (

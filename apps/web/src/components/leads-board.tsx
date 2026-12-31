@@ -14,6 +14,7 @@ import { Button } from "@ftksaas/ui/components/button";
 import { Badge } from "@ftksaas/ui/components/badge";
 import type { CrmLossReason, CrmPipelineStage, CrmStageCount } from "@ftksaas/api-contracts";
 import { cn } from "@ftksaas/ui/lib/utils";
+import { formatDisplayNumber } from "@/lib/display-number";
 import { personInitials } from "@/lib/person-initials";
 export interface LeadRow {
   id: string;
@@ -38,6 +39,7 @@ export function LeadsBoard({
   stageCounts,
   showLateCounts = false,
   disabled,
+  replacing = false,
   onSelect,
   onStage,
 }: {
@@ -46,6 +48,7 @@ export function LeadsBoard({
   stageCounts?: CrmStageCount[];
   showLateCounts?: boolean;
   disabled: boolean;
+  replacing?: boolean;
   onSelect: (id: string) => void;
   onStage?: (id: string, stage: string) => void;
 }) {
@@ -178,7 +181,7 @@ export function LeadsBoard({
       >
         <KanbanBoard
           aria-orientation={undefined}
-          className="flex h-auto w-full items-stretch gap-3"
+          className={cn("flex h-auto w-full items-stretch gap-3", replacing && "opacity-60")}
         >
           {Object.entries(value).map(([key, items]) => {
             const stage = stages.find((stage) => stage.key === key);
@@ -203,7 +206,7 @@ export function LeadsBoard({
                     </Badge>
                   )}
                   <Badge variant="counter" className="ml-auto font-medium tabular-nums">
-                    {columnCount(key)?.toLocaleString("tr-TR") ?? "—"}
+                    {columnCount(key) === undefined ? "—" : formatDisplayNumber(columnCount(key)!)}
                   </Badge>
                 </div>
                 <div className="grid content-start gap-2 px-2 pb-2">

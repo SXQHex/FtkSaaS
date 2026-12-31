@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { PersonSummary } from "@ftksaas/api-contracts";
-import { BackendError } from "../../lib/backend";
+import { BackendError, keepsReadContent, temporaryReadRetry } from "../../lib/backend";
 import { invalidateCachedFamilies, readIntoCurrentQuery } from "../../lib/cache-invalidation";
 import { readPerson } from "../people/people";
 import { invalidatePeoplePages } from "../people/people-query";
@@ -25,13 +25,14 @@ import { ApplicationReviewSheet } from "./application-review-sheet";
 import { LeadPersonPicker } from "./lead-person-picker";
 import { LeadCommandNotice } from "./lead-command-notice";
 import { FollowupSummaryList } from "@/components/followup-summary-list";
+import { SectionLoading } from "@/components/section-loading";
+import { UnreadRow } from "@/components/unread-row";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
 import { ItemGroup, Item, ItemContent, ItemTitle, ItemActions } from "@ftksaas/ui/components/item";
 
 const applicationReviewSchema = z.object({
   action: z.enum(["match_existing", "create_candidate", "close"]),
-  reviewed: z.boolean().refine(Boolean),
 });
 type ApplicationReviewDraft = z.infer<typeof applicationReviewSchema>;
 
@@ -62,21 +63,19 @@ export function ApplicationEditor({
   const executing = useRef(false),
     errorRef = useRef<HTMLDivElement>(null);
   const form = useForm({
-    defaultValues: { action: "match_existing", reviewed: false } as ApplicationReviewDraft,
+    defaultValues: { action: "match_existing" } as ApplicationReviewDraft,
     validators: { onSubmit: applicationReviewSchema },
     onSubmit: ({ value }) => submit(value),
   });
-  const { action, reviewed } = useStore(form.store, (state) => state.values);
+  const { action } = useStore(form.store, (state) => state.values);
   const key = ["lead-application", scope.accountId, scope.orgId, scope.centerId, id];
   const query = useQuery({
     queryKey: key,
     queryFn: (context) => readApplicationsPage(scope, undefined, id, undefined, context),
-    retry: false,
+    ...temporaryReadRetry,
   });
   const before =
-    !query.isError && !query.isFetching && query.data?.items.length === 1
-      ? query.data.items[0]
-      : undefined;
+    keepsReadContent(query) && query.data?.items.length === 1 ? query.data.items[0] : undefined;
   const command = useMemberCommand({
     write: writeLeadIntent,
     readReceipt: readLeadReceipt,
@@ -130,8 +129,8 @@ export function ApplicationEditor({
     setError(message);
     requestAnimationFrame(() => errorRef.current?.focus());
   }
-  async function submit({ action, reviewed }: ApplicationReviewDraft) {
-    if (executing.current || !before || !canReview || !reviewed || command.state !== "ready")
+  async function submit({ action }: ApplicationReviewDraft) {
+    if (executing.current || !before || query.isError || !canReview || command.state !== "ready")
       return;
     executing.current = true;
     setPreparing(true);
@@ -141,11 +140,8 @@ export function ApplicationEditor({
         fail(t(($) => $.leads.personRequired));
         return;
       }
-      await command.start(
-        await applicationReviewIntent(scope, before, action, person?.id, reviewed),
-      );
+      await command.start(await applicationReviewIntent(scope, before, action, person?.id));
     } catch (error) {
-      form.setFieldValue("reviewed", false);
       fail(
         t(($) =>
           error instanceof BackendError && error.code === "VERSION_CONFLICT"
@@ -167,10 +163,6 @@ export function ApplicationEditor({
     timeZone,
   });
   const receivedAt = before?.values.received_at;
-  const selectPerson = (value: PersonSummary | null) => {
-    setPerson(value);
-    form.setFieldValue("reviewed", false);
-  };
   return (
     <ApplicationReviewSheet
       name={intake?.display_name ?? before?.values.contact ?? t(($) => $.leads.applicant)}
@@ -182,14 +174,11 @@ export function ApplicationEditor({
       onAction={(value) => {
         if (value !== "assign_center") {
           form.setFieldValue("action", value);
-          form.setFieldValue("reviewed", false);
         }
       }}
       centers={[]}
       center=""
-      onCenter={() => form.setFieldValue("reviewed", false)}
-      reviewed={reviewed}
-      onReviewed={(value) => form.setFieldValue("reviewed", value)}
+      onCenter={() => {}}
       disabled={locked}
       pending={preparing || command.busy}
       readOnly={
@@ -199,24 +188,17 @@ export function ApplicationEditor({
         if (!locked) onClose();
       }}
       onSubmit={
-        before && canReview && command.state === "ready"
+        before && !query.isError && canReview && command.state === "ready"
           ? () => void form.handleSubmit()
           : undefined
       }
       content={
         <div className="flex flex-col gap-3">
-          {(query.isPending || query.isFetching) && (
-            <p role="status">{t(($) => $.leads.loading)}</p>
-          )}
-          {(query.isError || (!query.isPending && !query.isFetching && !before)) && (
-            <Alert variant="destructive">
-              <AlertDescription>
-                {t(($) => $.leads.applicationReadFailed)}{" "}
-                <Button variant="outline" isDisabled={locked} onPress={() => void query.refetch()}>
-                  {t(($) => $.auth.retry)}
-                </Button>
-              </AlertDescription>
-            </Alert>
+          {query.isPending && <SectionLoading label={t(($) => $.leads.loading)} />}
+          {!query.isPending && (query.isError || !before) && (
+            <UnreadRow isDisabled={locked || query.isFetching} onRetry={() => void query.refetch()}>
+              {!before && t(($) => $.leads.applicationReadFailed)}
+            </UnreadRow>
           )}
           {!canReview && <p>{t(($) => $.leads.notAllowed)}</p>}
           {intake && (
@@ -265,35 +247,39 @@ export function ApplicationEditor({
               ]}
             />
           )}
-          <h3 className="font-medium">{t(($) => $.leads.matches)}</h3>
-          {before?.values.phone_matches_truncated && <p>{t(($) => $.leads.matchesTruncated)}</p>}
-          <ItemGroup>
-            {before?.values.phone_matches?.map((match) => (
-              <Item key={match.person_id} role="listitem" size="xs">
-                <ItemContent>
-                  <ItemTitle>{match.display_name}</ItemTitle>
-                </ItemContent>
-                <ItemActions>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    isDisabled={locked || !canReview || command.state !== "ready"}
-                    onPress={() => {
-                      setPreparing(true);
-                      void readPerson(scope, match.person_id)
-                        .then(selectPerson)
-                        .catch(() => fail(t(($) => $.leads.peopleReadFailed)))
-                        .finally(() => setPreparing(false));
-                    }}
-                  >
-                    {t(($) => $.leads.choose)}
-                  </Button>
-                </ItemActions>
-              </Item>
-            ))}
-          </ItemGroup>
-          {!before?.values.phone_matches?.length && (
-            <p className="text-sm text-muted-foreground">{t(($) => $.leads.noMatches)}</p>
+          {before && (
+            <>
+              <h3 className="font-medium">{t(($) => $.leads.matches)}</h3>
+              {before.values.phone_matches_truncated && <p>{t(($) => $.leads.matchesTruncated)}</p>}
+              <ItemGroup>
+                {before.values.phone_matches?.map((match) => (
+                  <Item key={match.person_id} role="listitem" size="xs">
+                    <ItemContent>
+                      <ItemTitle>{match.display_name}</ItemTitle>
+                    </ItemContent>
+                    <ItemActions>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        isDisabled={locked || !canReview || command.state !== "ready"}
+                        onPress={() => {
+                          setPreparing(true);
+                          void readPerson(scope, match.person_id)
+                            .then(setPerson)
+                            .catch(() => fail(t(($) => $.leads.peopleReadFailed)))
+                            .finally(() => setPreparing(false));
+                        }}
+                      >
+                        {t(($) => $.leads.choose)}
+                      </Button>
+                    </ItemActions>
+                  </Item>
+                ))}
+              </ItemGroup>
+              {!before.values.phone_matches?.length && (
+                <p className="text-sm text-muted-foreground">{t(($) => $.leads.noMatches)}</p>
+              )}
+            </>
           )}
         </div>
       }
@@ -301,7 +287,7 @@ export function ApplicationEditor({
         <LeadPersonPicker
           scope={scope}
           selected={person}
-          onSelect={selectPerson}
+          onSelect={setPerson}
           disabled={locked || !canReview || command.state !== "ready"}
         />
       }
@@ -322,7 +308,6 @@ export function ApplicationEditor({
                       .then((result) => {
                         if (!result.isError) {
                           command.reset();
-                          form.setFieldValue("reviewed", false);
                           setError("");
                         }
                       })
@@ -343,7 +328,6 @@ export function ApplicationEditor({
                 .then((result) => {
                   if (!result.isError) {
                     command.reset();
-                    form.setFieldValue("reviewed", false);
                     setError("");
                   }
                 })

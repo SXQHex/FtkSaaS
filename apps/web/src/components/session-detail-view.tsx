@@ -15,6 +15,7 @@ import { Spinner } from "@ftksaas/ui/components/spinner";
 import { Skeleton } from "@ftksaas/ui/components/skeleton";
 import { PendingButton } from "./completion-notice";
 import { ReadRetryButton } from "./read-retry-button";
+import { SectionLoading } from "./section-loading";
 import { Card, CardHeader, CardContent, CardFooter } from "@ftksaas/ui/components/card";
 import { Badge } from "@ftksaas/ui/components/badge";
 import {
@@ -98,18 +99,6 @@ function SessionDetailIconButton({
 }
 
 type SectionReadState = "loading" | "unread" | "ready";
-
-export function SectionLoading() {
-  const { t } = useTranslation();
-  return (
-    <div role="status" className="flex flex-col gap-2 pb-2">
-      <span className="sr-only">{t(($) => $.sessionDetail.loading)}</span>
-      <Skeleton className="h-10" />
-      <Skeleton className="h-10" />
-      <Skeleton className="h-10" />
-    </div>
-  );
-}
 
 export function SessionCursorButtons({
   previous,
@@ -489,7 +478,7 @@ export function SessionParticipants({
           </div>
         )}
         <div className="empty:hidden mb-3 pe-(--card-spacing) min-[901px]:pe-0">{notice}</div>
-        {state === "loading" && <SectionLoading />}
+        {state === "loading" && <SectionLoading label={t(($) => $.sessionDetail.loading)} />}
         <Table
           aria-label={t(($) => $.sessionDetail.participants)}
           scrollRegionLabel={t(($) => $.sessionDetail.participants)}
@@ -938,7 +927,7 @@ export function SessionWaitlist({
             </EmptyDescription>
           </Empty>
         )}
-        {entriesState === "loading" && <SectionLoading />}
+        {entriesState === "loading" && <SectionLoading label={t(($) => $.sessionDetail.loading)} />}
         {entriesState === "ready" && (
           <Table
             aria-label={t(($) => $.sessionDetail.waitlist)}
@@ -1009,7 +998,7 @@ export function SessionWaitlist({
           </h2>
           {onOffersRetry && <ReadRetryButton onPress={onOffersRetry} />}
         </div>
-        {offersState === "loading" && <SectionLoading />}
+        {offersState === "loading" && <SectionLoading label={t(($) => $.sessionDetail.loading)} />}
         {offersState === "ready" && (
           <Table
             aria-label={t(($) => $.sessionDetail.offerHistory)}

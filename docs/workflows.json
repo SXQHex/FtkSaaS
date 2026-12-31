@@ -380,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "602b277b49ba8eb66fc1e9fcc7e1b17f8400f4252b7577a5bc9826e8a1284894",
-        "reason": "Seans Detayı pencerelerinin kaldırılan onay adımlarına bağlı iki süreli kalite istisnası eklendi, iş akışı anlatımı değişmedi."
+        "fingerprint": "0ccec774152f1102455e05102e88849983197a3d664ef620c3a11ce96077d094",
+        "reason": "Adaylar sayfası ve pencerelerinin kullanıcı onaylı test beklentisi istisnaları incelendi; iş akışı davranışı değişmedi"
       }
     },
     {

@@ -364,10 +364,6 @@ test("application work opens the existing review writer and rereads the queue af
   const { dialog } = state;
   await activate(dialog.getByRole("button", { name: /Bekleyen örnek başvuru/ }));
   await dialog.getByLabel("Başvuru işlemi", { exact: true }).selectOption("close");
-  await activate(
-    dialog.getByRole("checkbox", { name: "İşlemi ve etkilerini inceledim.", exact: true }),
-    "Space",
-  );
   await activate(dialog.getByRole("button", { name: "Kaydet", exact: true }));
   await expectCompletion(page, "Başvuru kapatıldı");
   await expect(dialog.getByRole("button", { name: /Merkez takip kaydı/ })).toBeVisible();

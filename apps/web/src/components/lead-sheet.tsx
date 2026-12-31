@@ -238,7 +238,6 @@ export function LeadSheet({
                       ...draft,
                       stageKey: event.target.value,
                       lossReason: "",
-                      reviewed: false,
                     })
                   }
                 >
@@ -354,7 +353,6 @@ export function LeadSheet({
                       ...draft,
                       due: event.currentTarget.value,
                       dueOffset: "",
-                      reviewed: false,
                     })
                   }
                   aria-invalid={Boolean(errors?.due)}
@@ -484,22 +482,6 @@ export function LeadSheet({
               <AlertDescription>{t(($) => $.leads.convertHint)}</AlertDescription>
             </Alert>
           )}
-          {mode !== "edit" && (
-            <Field
-              orientation="horizontal"
-              className="items-start gap-2.5 rounded-lg border px-3 py-2.5"
-            >
-              <Checkbox
-                id="lead-reviewed"
-                isRequired
-                isDisabled={locked}
-                isSelected={draft.reviewed}
-                className="mt-0.5 border-muted-foreground/75 bg-transparent"
-                onChange={(value) => set("reviewed", value)}
-              />
-              <FieldLabel htmlFor="lead-reviewed">{t(($) => $.leads.review)}</FieldLabel>
-            </Field>
-          )}
         </form>
         {(mode === "offer" || mode === "confirm") && history}
         {mode === "edit" && name && (
@@ -546,7 +528,6 @@ export function LeadSheet({
             isDisabled={
               disabled ||
               !onSubmit ||
-              (mode !== "edit" && !draft.reviewed) ||
               (activityAction === "add" && (!draft.note.trim() || !draft.due)) ||
               (activityAction === "complete" && !draft.outcome.trim()) ||
               (activityAction === "reschedule" && !draft.due.split("T")[0])
