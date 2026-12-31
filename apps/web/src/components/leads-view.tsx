@@ -213,7 +213,11 @@ export function LeadsView({
     <div className="w-full min-w-0 max-w-304 text-sm leading-normal">
       <header className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-1 *:data-[slot=button]:-my-1.5">
+          <div
+            className={cn(
+              onRetry && !unread && "flex items-center gap-1 *:data-[slot=button]:-my-1.5",
+            )}
+          >
             <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] text-balance">
               {t(($) => $.leads.title)}
             </h1>
@@ -318,7 +322,12 @@ export function LeadsView({
           isDisabled={disabled}
           className="min-w-0 gap-0"
         >
-          <CardHeader className="flex min-w-0 items-center gap-1 border-b pt-4 pb-3!">
+          <CardHeader
+            className={cn(
+              "min-w-0 border-b pt-4 pb-3!",
+              onCountsRetry && "flex items-center gap-1",
+            )}
+          >
             <TabsList
               aria-label={t(($) => $.leads.sections)}
               variant="segmented"
