@@ -380,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "323401684cd88d9d2008b64c8a57440c953742de4b301b3fff7f8682d7b33f40",
-        "reason": "PR 784: üye daveti tek adıma indi ve okunamayan üye listesi yineleme ikonu gösterir. Beş test istisnası kaydı kullanıcı onayıyla eklendi. main'deki XREQ-123/124 test envanteriyle birleştirildi. Ortak protokol, kaynak ve yetki sınırı değişmedi."
+        "fingerprint": "4fe8d826c2cf42bd49454e7cadc0f1d3a0b1d88a4c9a83563251e33f7d36a636",
+        "reason": "Gelen destekler: belge dosyası görünümde açılır, ortak belge türü seçilir ve üye gruba her hafta eklenir. Bir test istisnası kullanıcı onayıyla eklendi. Ortak protokol, kaynak ve yetki sınırı değişmedi."
       }
     },
     {
