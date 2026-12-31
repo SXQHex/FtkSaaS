@@ -7,7 +7,7 @@ import { invalidateMemberReservationViews } from "../member-reservations/member-
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { offersAction } from "../workspace/workspace";
 import { useCallback, useEffect, useState } from "react";
-import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { FinanceContent, type FinanceInitialContext } from "./finance-content";
@@ -25,7 +25,7 @@ import { SaleRefundEditor } from "./sale-refund-editor";
 import { financeKeys, invalidateFinanceViews } from "./finance-query";
 import type { SaleRefundSource } from "./sale-refund";
 
-import { BackendError, temporaryReadRetry } from "../../lib/backend";
+import { BackendError, keepsReadContent, temporaryReadRetry } from "../../lib/backend";
 import type { ClientScope, AccountReadContext } from "../../lib/scoped-backend";
 import type { FinanceDirectoryEntry } from "@ftksaas/api-contracts";
 import { formatMinorAmount } from "../../lib/money";
@@ -73,11 +73,13 @@ export function FinanceDirectoryContent({
     [page, setPage] = useState(0);
   const workspace = useWorkspaceQuery(scope.accountId, scope.orgId, false);
   const center =
-    (!workspace.isError || preservePending) && workspace.data?.selected?.id === scope.orgId
+    (keepsReadContent(workspace) || preservePending) && workspace.data?.selected?.id === scope.orgId
       ? workspace.data.centers.find((row) => row.id === scope.centerId && row.accessible)
       : undefined;
-  const canCollect = offersAction(workspace.data, scope.centerId, "finance.collect"),
-    canCorrect = offersAction(workspace.data, scope.centerId, "finance.refund");
+  const canCollect =
+      !workspace.isError && offersAction(workspace.data, scope.centerId, "finance.collect"),
+    canCorrect =
+      !workspace.isError && offersAction(workspace.data, scope.centerId, "finance.refund");
   const accessLost = (error: unknown) => {
     const lost =
       (error instanceof BackendError &&
@@ -114,11 +116,18 @@ export function FinanceDirectoryContent({
         }),
       ),
     enabled: Boolean(center && period.data && !period.isError && (!personal || rowAction)),
-    retry: false,
+    placeholderData: keepPreviousData,
+    ...temporaryReadRetry,
   });
-  const source = center && !workspace.isError && !directory.isError ? directory.data : undefined;
-  const nextCursor = source?.next_cursor;
-  const creditRows = source && tab === "credits" && (!personal || rowAction) ? source.items : [];
+  const source = center && keepsReadContent(directory) ? directory.data : undefined;
+  // Sekme değişince toplamlar kalır, önceki sekmenin satırları gösterilmez.
+  const rowsRead = source?.view === tab;
+  const replacing = rowsRead && directory.isPlaceholderData;
+  const nextCursor = rowsRead ? source?.next_cursor : undefined;
+  const creditRows =
+    source && rowsRead && !replacing && tab === "credits" && (!personal || rowAction)
+      ? source.items
+      : [];
   const creditDebts = useQueries({
     queries: creditRows.map((row) => ({
       queryKey: [...financeKeys.person(scope, row.person_id, row.currency), "debts"],
@@ -207,7 +216,7 @@ export function FinanceDirectoryContent({
   if (personal && !rowAction)
     return (
       <>
-        <div className="px-4 pt-4 sm:px-6">
+        <div className="mb-4">
           <Button
             variant="outline"
             isDisabled={locked}
@@ -251,10 +260,19 @@ export function FinanceDirectoryContent({
             )
             .join(" · ")
         : null;
+  const pageCount = rowsRead
+    ? t(($) => $.financeDirectory.pageCount, { amount: source.items.length })
+    : "";
+  const readFailed = directory.isError || period.isError || workspace.isError;
+  const retryRead = () => {
+    if (workspace.isError) void workspace.refetch();
+    if (period.isError) void period.refetch();
+    else if (directory.isError) void directory.refetch();
+  };
   const counts = {
-    movements: t(($) => $.financeDirectory.pageCount, { amount: source?.items.length ?? 0 }),
-    debts: t(($) => $.financeDirectory.pageCount, { amount: source?.items.length ?? 0 }),
-    credits: t(($) => $.financeDirectory.pageCount, { amount: source?.items.length ?? 0 }),
+    movements: pageCount,
+    debts: pageCount,
+    credits: pageCount,
   };
   return (
     <>
@@ -290,7 +308,7 @@ export function FinanceDirectoryContent({
               dateTime: row.occurred_at,
               fullDate: fullMovementDate.format(new Date(row.occurred_at)),
               person: person(row),
-              onOpenPerson: row.display_name && !locked ? () => open(row) : undefined,
+              onOpenPerson: row.display_name && !locked && !replacing ? () => open(row) : undefined,
               kind:
                 row.kind === "collection" && row.cancelled
                   ? t(($) => $.finance.cancelledCollection)
@@ -356,7 +374,7 @@ export function FinanceDirectoryContent({
             .map((row) => ({
               id: financeDirectoryRowKey(row),
               person: person(row),
-              onOpenPerson: row.display_name && !locked ? () => open(row) : undefined,
+              onOpenPerson: row.display_name && !locked && !replacing ? () => open(row) : undefined,
               lastSale: row.product_name,
               amount: amount(row),
               actions: (["collect", "adjust"] as const)
@@ -373,25 +391,24 @@ export function FinanceDirectoryContent({
             .map((row, index) => ({
               id: financeDirectoryRowKey(row),
               person: person(row),
-              onOpenPerson: row.display_name && !locked ? () => open(row) : undefined,
+              onOpenPerson: row.display_name && !locked && !replacing ? () => open(row) : undefined,
               amount: amount(row),
               debt:
-                creditDebts[index]?.isError || creditDebts[index]?.isFetching
-                  ? null
-                  : (creditDebts[index]?.data ?? null),
+                creditDebts[index] && keepsReadContent(creditDebts[index])
+                  ? (creditDebts[index].data ?? null)
+                  : null,
+              onDebtRetry: creditDebts[index]?.isError
+                ? () => void creditDebts[index]?.refetch()
+                : undefined,
               actions:
                 canCorrect && BigInt(row.amount_minor) > 0n
                   ? [{ kind: "credit-refund" as const, onPress: () => open(row, "credit-refund") }]
                   : [],
             })) ?? []
         }
-        state={
-          directory.isError || period.isError || workspace.isError
-            ? "error"
-            : directory.isPending || period.isPending
-              ? "loading"
-              : "ready"
-        }
+        state={rowsRead ? "ready" : readFailed ? "error" : "loading"}
+        replacing={replacing}
+        onRetry={readFailed ? retryRead : undefined}
         nativeKinds
         search={search}
         filter={kind}
@@ -417,7 +434,7 @@ export function FinanceDirectoryContent({
         }
         counts={counts}
         notice={
-          (cancelAlert || saleRefund || directory.isError || period.isError) && (
+          (cancelAlert || saleRefund) && (
             <div className="flex min-w-0 flex-col gap-3">
               {cancelAlert}
               {saleRefund && (
@@ -450,19 +467,6 @@ export function FinanceDirectoryContent({
                   onLockChange={changeLock}
                   onAccessLost={accessLost}
                 />
-              )}
-              {(directory.isError || period.isError) && (
-                <Alert variant="destructive">
-                  <AlertDescription>{t(($) => $.financeDirectory.readError)}</AlertDescription>
-                  <Button
-                    variant="outline"
-                    onPress={() => {
-                      void (period.isError ? period.refetch() : directory.refetch());
-                    }}
-                  >
-                    {t(($) => $.finance.retry)}
-                  </Button>
-                </Alert>
               )}
             </div>
           )

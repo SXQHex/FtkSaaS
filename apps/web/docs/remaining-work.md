@@ -99,11 +99,6 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 <details>
 <summary><strong>Finans</strong> · <code>finance</code></summary>
 
-- [ ] Ana görünüm
-- [ ] Hareketler
-- [ ] Açık borçlar
-- [ ] Alacaklar
-- [ ] Üye finansı
 - [ ] Tahsilat al
 - [ ] Tahsilatı düzelt
 - [ ] Ödeme yöntemini değiştir

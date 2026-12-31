@@ -24,6 +24,8 @@ import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-
 import { Badge } from "@ftksaas/ui/components/badge";
 import { Empty, EmptyDescription } from "@ftksaas/ui/components/empty";
 import { Separator } from "@ftksaas/ui/components/separator";
+import { cn } from "@ftksaas/ui/lib/utils";
+import { ReadRetryButton } from "@/components/read-retry-button";
 
 export type FinanceTab = "movements" | "debts" | "credits";
 export type FinanceFilter = "all" | "sale" | "collection" | "other";
@@ -69,6 +71,7 @@ export interface FinanceCreditRow {
   onOpenPerson?: () => void;
   amount: string;
   debt: string | null;
+  onDebtRetry?: () => void;
   actions: FinanceRowAction[];
 }
 export interface FinanceSummary {
@@ -84,6 +87,8 @@ export function FinanceView({
   tab,
   onTab,
   summary,
+  replacing = false,
+  onRetry,
   movements,
   debts,
   credits,
@@ -102,7 +107,11 @@ export function FinanceView({
 }: {
   tab: FinanceTab;
   onTab: (value: FinanceTab) => void;
-  summary: FinanceSummary;
+  /** Yalnız merkez görünümünde; kişi görünümünün dönem toplamı yoktur. */
+  summary?: FinanceSummary;
+  /** Yeni sayfa veya süzgeç okunurken eski satırlar soluk kalır. */
+  replacing?: boolean;
+  onRetry?: () => void;
   movements: FinanceMovementRow[];
   debts: FinanceDebtRow[];
   credits: FinanceCreditRow[];
@@ -141,6 +150,7 @@ export function FinanceView({
           variant={action.kind === "collect" ? "outline" : "ghost"}
           size="sm"
           className="min-h-8 px-3 whitespace-nowrap"
+          isDisabled={replacing}
           onPress={action.onPress}
         >
           {t(($) => $.finance.actions[action.kind])}
@@ -151,29 +161,29 @@ export function FinanceView({
   const empty = () => (
     <Empty>
       <EmptyDescription>
-        {t(($) =>
-          state === "loading"
-            ? $.finance.loading
-            : state === "error"
-              ? $.finance.readError
-              : $.finance.empty,
-        )}
+        {t(($) => (state === "loading" ? $.finance.loading : $.finance.empty))}
       </EmptyDescription>
     </Empty>
   );
-  const stats = [
+  // Dar ekranda kayan tablonun dışında kalır; metin ve ikon kesilmez.
+  const unread = state === "error" && (
+    <div className="flex items-center gap-1 px-5 py-4 text-muted-foreground">
+      <p>{t(($) => $.finance.unread)}</p>
+      {onRetry && <ReadRetryButton onPress={onRetry} />}
+    </div>
+  );
+  const missing = state === "loading" ? "—" : unknown;
+  const stats = summary && [
     {
       label: t(($) => $.finance.periodSales, { period: summary.periodLabel }),
       value: summary.sales,
-      hint: t(($) => (nativeKinds ? $.financeDirectory.salesHint : $.finance.salesHint)),
+      hint: t(($) => $.financeDirectory.salesHint),
     },
     {
       label: t(($) => $.finance.periodCollections, { period: summary.periodLabel }),
       value: summary.collections,
       tone: "text-(--success)",
-      hint: t(($) =>
-        nativeKinds ? $.financeDirectory.collectionsHint : $.finance.collectionsHint,
-      ),
+      hint: t(($) => $.financeDirectory.collectionsHint),
     },
     {
       label: t(($) => $.finance.openDebt),
@@ -191,9 +201,12 @@ export function FinanceView({
     <div className="flex min-w-0 flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl leading-tight font-semibold tracking-tight">
-            {t(($) => $.finance.title)}
-          </h1>
+          <div className="flex items-center gap-1 *:data-[slot=button]:-my-1.5">
+            <h1 className="text-2xl leading-tight font-semibold tracking-tight">
+              {t(($) => $.finance.title)}
+            </h1>
+            {onRetry && state !== "error" && <ReadRetryButton onPress={onRetry} />}
+          </div>
           <p className="mt-1 text-sm leading-[1.5] text-muted-foreground">
             {t(($) => $.finance.description)}
           </p>
@@ -203,24 +216,26 @@ export function FinanceView({
           {t(($) => $.finance.actions.collect)}
         </Button>
       </header>
-      <div className="grid min-w-0 grid-cols-2 gap-3 min-[901px]:grid-cols-4">
-        {stats.map((stat) => (
-          <article key={stat.label} className="min-w-0">
-            <Card className="grid h-full min-h-[95px] content-start gap-0.5 px-4 py-3">
-              <CardDescription className="text-xs leading-[1.5]">{stat.label}</CardDescription>
-              <dl>
-                <dt className="sr-only">{stat.label}</dt>
-                <dd className="text-[1.375rem]/[1.3] font-semibold wrap-anywhere tabular-nums">
-                  <span className={stat.value ? stat.tone : undefined}>
-                    {stat.value ?? unknown}
-                  </span>
-                </dd>
-              </dl>
-              <p className="text-xs leading-[1.5] text-muted-foreground">{stat.hint}</p>
-            </Card>
-          </article>
-        ))}
-      </div>
+      {stats && (
+        <div className="grid min-w-0 grid-cols-2 gap-3 min-[901px]:grid-cols-4">
+          {stats.map((stat) => (
+            <article key={stat.label} className="min-w-0">
+              <Card className="grid h-full min-h-[95px] content-start gap-0.5 px-4 py-3">
+                <CardDescription className="text-xs leading-[1.5]">{stat.label}</CardDescription>
+                <dl>
+                  <dt className="sr-only">{stat.label}</dt>
+                  <dd className="text-[1.375rem]/[1.3] font-semibold wrap-anywhere tabular-nums">
+                    <span className={stat.value ? stat.tone : undefined}>
+                      {stat.value ?? missing}
+                    </span>
+                  </dd>
+                </dl>
+                <p className="text-xs leading-[1.5] text-muted-foreground">{stat.hint}</p>
+              </Card>
+            </article>
+          ))}
+        </div>
+      )}
       {notice}
       <Card className="min-w-0 gap-0 py-0" aria-busy={state === "loading"}>
         <Tabs
@@ -237,21 +252,25 @@ export function FinanceView({
               <TabsTrigger id="movements">{t(($) => $.finance.movements)}</TabsTrigger>
               <TabsTrigger id="debts" className="max-[480px]:shrink! max-[480px]:whitespace-normal">
                 {t(($) => $.finance.openDebts)}
-                <Badge
-                  variant="secondary"
-                  className="h-[18px] min-w-5 justify-center px-1.5 text-[0.6875rem]"
-                >
-                  {summary.debtCount ?? "?"}
-                </Badge>
+                {summary && (
+                  <Badge
+                    variant="secondary"
+                    className="h-[18px] min-w-5 justify-center px-1.5 text-[0.6875rem]"
+                  >
+                    {summary.debtCount ?? (state === "loading" ? "—" : "?")}
+                  </Badge>
+                )}
               </TabsTrigger>
               <TabsTrigger id="credits">
                 {t(($) => $.finance.credits)}
-                <Badge
-                  variant="secondary"
-                  className="h-[18px] min-w-5 justify-center px-1.5 text-[0.6875rem]"
-                >
-                  {summary.creditCount ?? "?"}
-                </Badge>
+                {summary && (
+                  <Badge
+                    variant="secondary"
+                    className="h-[18px] min-w-5 justify-center px-1.5 text-[0.6875rem]"
+                  >
+                    {summary.creditCount ?? (state === "loading" ? "—" : "?")}
+                  </Badge>
+                )}
               </TabsTrigger>
             </TabsList>
           </CardHeader>
@@ -318,11 +337,15 @@ export function FinanceView({
             </search>
           )}
           <TabsContent id="movements" className="min-w-0">
-            <CardContent className="min-w-0 pb-1">
+            {unread}
+            <CardContent className="min-w-0 pb-1" hidden={state === "error"}>
               <Table
                 aria-label={t(($) => $.finance.movements)}
                 scrollRegionLabel={t(($) => $.finance.movements)}
-                className="min-w-[34rem] max-[600px]:[&_tbody_tr]:h-[67px] max-[600px]:[&_td]:whitespace-normal min-[1100px]:table-fixed"
+                className={cn(
+                  "min-w-[34rem] max-[600px]:[&_tbody_tr]:h-[67px] max-[600px]:[&_td]:whitespace-normal min-[1100px]:table-fixed",
+                  replacing && "opacity-60",
+                )}
               >
                 <TableHeader>
                   <TableHead className="min-[1100px]:w-[8%]">{t(($) => $.finance.date)}</TableHead>
@@ -392,17 +415,16 @@ export function FinanceView({
             </CardFooter>
           </TabsContent>
           <TabsContent id="debts" className="min-w-0">
-            <CardContent className="min-w-0 pt-2 pb-1">
+            {unread}
+            <CardContent className="min-w-0 pt-2 pb-1" hidden={state === "error"}>
               <Table
                 aria-label={t(($) => $.finance.openDebts)}
                 scrollRegionLabel={t(($) => $.finance.openDebts)}
-                className="min-w-136"
+                className={cn("min-w-136", replacing && "opacity-60")}
               >
                 <TableHeader>
                   <TableHead isRowHeader>{t(($) => $.finance.member)}</TableHead>
-                  <TableHead>
-                    {t(($) => (nativeKinds ? $.financeDirectory.sourceSale : $.finance.lastSale))}
-                  </TableHead>
+                  {nativeKinds && <TableHead>{t(($) => $.financeDirectory.sourceSale)}</TableHead>}
                   <TableHead className="text-right">{t(($) => $.finance.openDebt)}</TableHead>
                   <TableHead>
                     <span className="sr-only">{t(($) => $.finance.rowActions)}</span>
@@ -412,9 +434,11 @@ export function FinanceView({
                   {(row) => (
                     <TableRow id={row.id}>
                       <TableCell>{person(row)}</TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {row.lastSale ?? unknown}
-                      </TableCell>
+                      {nativeKinds && (
+                        <TableCell className="text-muted-foreground">
+                          {row.lastSale ?? unknown}
+                        </TableCell>
+                      )}
                       <TableCell className="text-right font-medium tabular-nums text-destructive">
                         {row.amount}
                       </TableCell>
@@ -440,11 +464,12 @@ export function FinanceView({
             </CardFooter>
           </TabsContent>
           <TabsContent id="credits" className="min-w-0">
-            <CardContent className="min-w-0 pt-2 pb-1">
+            {unread}
+            <CardContent className="min-w-0 pt-2 pb-1" hidden={state === "error"}>
               <Table
                 aria-label={t(($) => $.finance.credits)}
                 scrollRegionLabel={t(($) => $.finance.credits)}
-                className="min-w-136"
+                className={cn("min-w-136", replacing && "opacity-60")}
               >
                 <TableHeader>
                   <TableHead isRowHeader>{t(($) => $.finance.member)}</TableHead>
@@ -461,7 +486,12 @@ export function FinanceView({
                       <TableCell className="text-right tabular-nums text-(--success)">
                         {row.amount}
                       </TableCell>
-                      <TableCell>{row.debt ?? unknown}</TableCell>
+                      <TableCell>
+                        <span className="flex items-center gap-1">
+                          {row.debt ?? (row.onDebtRetry ? unknown : "—")}
+                          {row.onDebtRetry && <ReadRetryButton onPress={row.onDebtRetry} />}
+                        </span>
+                      </TableCell>
                       <TableCell>{actions(row.actions)}</TableCell>
                     </TableRow>
                   )}

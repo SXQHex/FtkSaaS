@@ -4,7 +4,7 @@ import { financeKeys, invalidateFinanceViews } from "./finance-query";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { offersAction } from "../workspace/workspace";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { z } from "zod";
 import { useTranslation } from "react-i18next";
@@ -15,6 +15,7 @@ import { CreditRefundEditor } from "./credit-refund-editor";
 import { CorrectionEditor } from "./correction-editor";
 import { FinanceActionSheet } from "@/components/finance-action-sheet";
 import { ProfilePagination } from "@/components/profile-pagination";
+import { UnreadRow } from "@/components/unread-row";
 import { PreparationPicker } from "../settings/preparation-picker";
 import {
   readFinancePage,
@@ -30,7 +31,7 @@ import type { ClientScope } from "../../lib/scoped-backend";
 
 import { peopleKeys } from "../people/people-query";
 import { readPeoplePage } from "../people/people";
-import { BackendError, temporaryReadRetry } from "../../lib/backend";
+import { BackendError, keepsReadContent, temporaryReadRetry } from "../../lib/backend";
 import { currencySymbol, formatMinorAmount } from "../../lib/money";
 import { Button } from "@ftksaas/ui/components/button";
 import {
@@ -118,7 +119,8 @@ export function FinanceContent({
     [invalid, setInvalid] = useState(false);
   const workspace = useWorkspaceQuery(scope.accountId, scope.orgId, false);
   const current =
-      (!workspace.isError || preservePending) && workspace.data?.selected?.id === scope.orgId
+      (keepsReadContent(workspace) || preservePending) &&
+      workspace.data?.selected?.id === scope.orgId
         ? workspace.data
         : undefined,
     center = current?.centers.find((row) => row.id === scope.centerId && row.accessible);
@@ -130,7 +132,8 @@ export function FinanceContent({
         signal,
       }),
     enabled: Boolean(center) && !locked && !onExitAction,
-    retry: false,
+    placeholderData: keepPreviousData,
+    ...temporaryReadRetry,
   });
   const selfContext = current?.selected?.self_context;
   const selfId = selfContext?.centers.some(
@@ -138,7 +141,7 @@ export function FinanceContent({
   )
     ? selfContext.person_id
     : undefined;
-  const visiblePeople = people.isError ? [] : (people.data?.items ?? []);
+  const visiblePeople = keepsReadContent(people) ? (people.data?.items ?? []) : [];
   const knownPeople = [
     ...(initialContext?.selection
       ? [{ id: initialContext.selection.personId, display_name: initialContext.label }]
@@ -164,6 +167,7 @@ export function FinanceContent({
     queryFn: ({ signal, client }) =>
       readFinancePage(scope, selection!, cursors[pageIndex], signal, { client, signal }),
     enabled: Boolean(center && selection),
+    placeholderData: keepPreviousData,
     ...temporaryReadRetry,
   });
   const authority = useQuery({
@@ -176,11 +180,11 @@ export function FinanceContent({
     ],
     queryFn: (readContext) => readCollectionAuthority(scope, selection!.personId, readContext),
     enabled: Boolean(center && selection),
-    retry: false,
+    ...temporaryReadRetry,
   });
   const source =
     Boolean(center) &&
-    !finance.isError &&
+    keepsReadContent(finance) &&
     finance.data &&
     finance.data.person_id === selection?.personId &&
     finance.data.currency === selection?.currency
@@ -190,7 +194,7 @@ export function FinanceContent({
     canCorrect = offersAction(workspace.data, scope.centerId, "finance.refund"),
     canOffset = offersAction(workspace.data, scope.centerId, "finance.collect");
   const nextMovementCursor = source?.movements.next_cursor;
-  const nextPersonCursor = people.isError ? undefined : people.data?.next_cursor;
+  const nextPersonCursor = keepsReadContent(people) ? people.data?.next_cursor : undefined;
   const accessLost = useCallback(
     (error: unknown) => {
       if (
@@ -266,7 +270,7 @@ export function FinanceContent({
       })
     : [];
   const context = (
-    <Card className="mx-4 mt-4 sm:mx-6 sm:mt-6">
+    <Card>
       <CardHeader>
         <CardTitle>{t(($) => $.finance.scopeTitle)}</CardTitle>
         <CardDescription>{t(($) => $.finance.contextHint)}</CardDescription>
@@ -315,7 +319,9 @@ export function FinanceContent({
                 id="finance-selected-person"
                 name="selectedPerson"
                 value={draftSelection.personId}
-                disabled={locked || ((people.isFetching || people.isError) && !knownPeople.length)}
+                disabled={
+                  locked || people.isPlaceholderData || (!people.data && !knownPeople.length)
+                }
                 required
                 onChange={(event) =>
                   setDraftSelection((old) => ({ ...old, personId: event.target.value }))
@@ -328,6 +334,14 @@ export function FinanceContent({
                   </NativeSelectOption>
                 ))}
               </NativeSelect>
+              {people.isError && (
+                <UnreadRow
+                  isDisabled={locked || people.isFetching}
+                  onRetry={() => void people.refetch()}
+                >
+                  {t(($) => $.finance.peopleUnread)}
+                </UnreadRow>
+              )}
             </Field>
             <Field>
               <FieldLabel htmlFor="finance-selected-currency">
@@ -381,17 +395,6 @@ export function FinanceContent({
                 : undefined
             }
           />
-          {people.isError && (
-            <Button
-              variant="outline"
-              size="sm"
-              onPress={() => {
-                void people.refetch();
-              }}
-            >
-              {t(($) => $.finance.retry)}
-            </Button>
-          )}
         </div>
       </CardContent>
     </Card>
@@ -399,20 +402,11 @@ export function FinanceContent({
   return (
     <>
       {!onExitAction && (
-        <>
+        <div className="flex min-w-0 flex-col gap-4">
           {context}
           <FinanceView
             tab={tab}
             onTab={setTab}
-            summary={{
-              periodLabel: t(($) => $.finance.selectedScope),
-              sales: null,
-              collections: null,
-              debt: null,
-              credit: null,
-              debtCount: null,
-              creditCount: null,
-            }}
             movements={movementRows}
             debts={
               source
@@ -485,7 +479,22 @@ export function FinanceContent({
                   ]
                 : []
             }
-            state={finance.isError ? "error" : selection && finance.isPending ? "loading" : "ready"}
+            state={
+              source || !selection
+                ? "ready"
+                : finance.isError || workspace.isError
+                  ? "error"
+                  : "loading"
+            }
+            replacing={Boolean(source && finance.isPlaceholderData)}
+            onRetry={
+              finance.isError || workspace.isError
+                ? () => {
+                    if (workspace.isError) void workspace.refetch();
+                    if (finance.isError) void finance.refetch();
+                  }
+                : undefined
+            }
             search=""
             filter="all"
             method=""
@@ -501,35 +510,24 @@ export function FinanceContent({
             }
             notice={
               <>
-                <Alert>
-                  <AlertDescription>
-                    {selection ? t(($) => $.finance.sourceScope) : t(($) => $.finance.readRequired)}
-                    <p className="mt-1">{t(($) => $.finance.unavailable)}</p>
-                    {selection && (authority.data === false || authority.isError) && (
-                      <p className="mt-1">{t(($) => $.finance.authorityUnavailable)}</p>
-                    )}
-                    {authority.isError && (
-                      <Button
-                        variant="outline"
-                        onPress={() => {
-                          void authority.refetch();
-                        }}
-                      >
-                        {t(($) => $.finance.retry)}
-                      </Button>
-                    )}
-                    {finance.isError && (
-                      <Button
-                        variant="outline"
-                        onPress={() => {
-                          void finance.refetch();
-                        }}
-                      >
-                        {t(($) => $.finance.retry)}
-                      </Button>
-                    )}
-                  </AlertDescription>
-                </Alert>
+                {!selection && (
+                  <p className="text-sm text-muted-foreground">
+                    {t(($) => $.finance.readRequired)}
+                  </p>
+                )}
+                {selection && authority.data === false && (
+                  <p className="text-sm text-muted-foreground">
+                    {t(($) => $.finance.authorityUnavailable)}
+                  </p>
+                )}
+                {selection && authority.isError && (
+                  <UnreadRow
+                    isDisabled={authority.isFetching}
+                    onRetry={() => void authority.refetch()}
+                  >
+                    {t(($) => $.finance.authorityUnread)}
+                  </UnreadRow>
+                )}
                 {cancelAlert}
               </>
             }
@@ -564,7 +562,7 @@ export function FinanceContent({
               )
             }
           />
-        </>
+        </div>
       )}
       {debtAction && selection && center && (
         <DebtEditor

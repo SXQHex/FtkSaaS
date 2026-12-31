@@ -7,7 +7,7 @@ import { BackendError, queryBackendRead } from "../../lib/backend";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import type { FinanceView, RequestCollectionRecord } from "@ftksaas/api-contracts";
 import type { FinanceDraft } from "@/components/finance-action-sheet";
-import { readTogether } from "../../lib/page-reads";
+import { gatheringBackend, readTogether } from "../../lib/page-reads";
 import { getTemporal } from "../../lib/temporal";
 
 const money = z
@@ -104,7 +104,7 @@ export async function readFinancePage(
   readContext?: AccountReadContext,
 ): Promise<FinanceView> {
   const request = financeRequest(scope, selection, { limit: 20, ...(cursor ? { cursor } : {}) });
-  const backend = await scopedBackend(scope, signal, readContext);
+  const backend = await gatheringBackend(scope, signal, readContext);
   const native = await queryBackendRead(backend, "finance_get_v1", request, signal);
   const data = checkFinance(native, scope, selection);
   signal?.throwIfAborted();
@@ -142,7 +142,7 @@ export async function readCollectionAuthority(
   personId: string,
   readContext?: AccountReadContext,
 ) {
-  const backend = await scopedBackend(scope, undefined, readContext);
+  const backend = await gatheringBackend(scope, undefined, readContext);
   try {
     const page = await backend.call("management_state_get_v1", {
       client_api_version: 1,

@@ -2730,8 +2730,6 @@
     "unknown": "Bilinmiyor",
     "periodSales": "{{period}} satış",
     "periodCollections": "{{period}} tahsilat",
-    "salesHint": "Paket ve etkinlik, iade düşülmüş",
-    "collectionsHint": "Alınan ödeme",
     "openDebt": "Açık borç",
     "memberCredit": "Üye alacağı",
     "debtHint": "Tahsilat bekleyen borçlar",
@@ -2759,7 +2757,6 @@
     "amount": "Tutar",
     "rowActions": "İşlemler",
     "historyNote": "Kayıtlar silinmez; düzeltme geçmişe bağlı hareket oluşturur.",
-    "lastSale": "Son satış",
     "credit": "Alacak",
     "creditNote": "Alacak üyeye iade edilebilir veya açık borcun ödemesinde kullanılabilir.",
     "loading": "Finans kayıtları yükleniyor…",
@@ -2821,8 +2818,7 @@
     "count": "Bu sayfada {{count}} kayıt",
     "read": "Finansı getir",
     "context": "Finans kapsamı",
-    "contextHint": "Kişi ve para birimini açıkça seç. Farklı para birimleri birleştirilmez.",
-    "unavailable": "Merkez geneli finans özeti ve liste kaynağı henüz alınamıyor.",
+    "contextHint": "Kişi ve para birimini seç. Farklı para birimleri birleştirilmez.",
     "retry": "Tekrar dene",
     "scopeTitle": "Kişi ve para birimi",
     "personSearch": "Kişi ara",
@@ -2830,7 +2826,6 @@
     "previousPeople": "Önceki kişiler",
     "readRequired": "Finans görünümü için kişi ve para birimini seç.",
     "personContext": "Seçili kişi · {{currency}}",
-    "sourceScope": "Bu görünüm yalnız seçili kişi ve para birimidir. Merkez toplamı değildir.",
     "sourceError": "Kaynak okunamadı. Tekrar dene.",
     "invalid": "Zorunlu alanları, tutarı, yöntemi ve geçerli yerel tarih/saat değerini kontrol et.",
     "unknownWrite": "Sonuç henüz doğrulanamadı. Aynı işlemle devam et.",
@@ -2861,7 +2856,6 @@
     "collectionActionUnavailable": "Tahsilatın kalan tutarını ve seçilen yöntemi kontrol et.",
     "selectedCredit": "Seçili kişinin alacağı",
     "collectionCurrencyHint": "Tahsilat seçili finans para biriminde kaydedilir.",
-    "selectedScope": "Seçili kapsam",
     "fieldErrors": {
       "amount": "Sıfırdan büyük, geçerli bir tutar gir.",
       "currency": "Üç büyük harfli para birimi kodu gir.",
@@ -2923,7 +2917,10 @@
     "reasonRequired": "Gerekçe gir.",
     "self": "Kendim",
     "methodSaved": "Ödeme yöntemi değiştirildi",
-    "offsetSaved": "Üye alacağı borca mahsup edildi"
+    "offsetSaved": "Üye alacağı borca mahsup edildi",
+    "authorityUnread": "Tahsilat yetkisi okunamadı.",
+    "peopleUnread": "Kişiler okunamadı.",
+    "unread": "Finans kayıtları okunamadı."
   },
   "memberProfile": {
     "back": "Üyeler",
@@ -3678,7 +3675,6 @@
   "financeDirectory": {
     "back": "Merkez finansına dön",
     "pageCount": "Bu sayfada {{amount}} kayıt",
-    "readError": "Merkez finansı okunamadı. Yetkiyi ve dönemi kontrol edip yeniden deneyebilirsin.",
     "perCurrencyPeople": "{{currency}}: {{amount}} kişi",
     "sourceSale": "Kaynak satış",
     "salesHint": "Dönem satışları, iadeler düşülmüş",
