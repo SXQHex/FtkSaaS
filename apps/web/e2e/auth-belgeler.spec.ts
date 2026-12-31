@@ -3,7 +3,8 @@ import { clickWorkspaceLink } from "./auth-fixture.js";
 import { activate, closeWithDevice } from "./device-input.js";
 import { digitalDocument, draftFile, mockDocumentsTarget } from "./documents-fixture.js";
 import { lockShots } from "./lock-shot.js";
-import { requestsFor } from "./pro-completion-fixture.js";
+import { requestsFor, uid } from "./pro-completion-fixture.js";
+import { returnToStalePage } from "./stale-return.js";
 import { expect, test } from "./test.js";
 
 const row = (page: Page, text: string) => page.getByRole("row").filter({ hasText: text });
@@ -170,6 +171,30 @@ test("yayındaki belge önce okunur, dosyanın güncel ve eski sürümü içeri�
   expect(contentReads()).toBe(2);
   await closeWithDevice(sheet.getByRole("button", { name: "Kapat", exact: true }).last());
   await expect(sheet).toHaveCount(0);
+});
+
+test("belgeye erişim kalkınca açık içerik gizlenir, geçici hatada kalır", async ({ page }) => {
+  await mockDocumentsTarget(page);
+  const text = "Sentetik dosya metni Kayıt ve katılım şartları";
+  let code = "TEMPORARY_FAILURE";
+  const content = page.getByRole("region", { name: "Belge içeriği", exact: true });
+  await activate(row(page, "Kayıt ve katılım şartları"));
+  await expect(content).toContainText(text);
+  await page.route("**/backend-v1/document_directory_get_v1", (route) =>
+    route.request().postDataJSON().content_selector
+      ? route.fulfill({
+          status: 403,
+          json: { ok: false, error: { code, retryable: false, trace_id: uid(990) } },
+        })
+      : route.fallback(),
+  );
+  await returnToStalePage(page);
+  await expect(content.getByRole("alert")).toBeVisible();
+  await expect(content).toContainText(text);
+  code = "FORBIDDEN";
+  await activate(content.getByRole("button", { name: "Yeniden dene" }));
+  await expect(content).not.toContainText(text);
+  await expect(content.getByRole("alert")).toBeVisible();
 });
 
 test("ortak belge merkezde salt okunur görünür, yeni sürümü yalnız Ortak belgeler sayfasından yayınlanır", async ({
