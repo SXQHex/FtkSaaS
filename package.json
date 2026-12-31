@@ -27,7 +27,7 @@
     "knip": "knip"
   },
   "devDependencies": {
-    "knip": "6.57.0",
+    "knip": "6.58.0",
     "turbo": "2.11.17"
   },
   "knip": {
