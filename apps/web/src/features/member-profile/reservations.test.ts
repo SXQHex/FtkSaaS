@@ -105,7 +105,10 @@ it("keeps reservation cursors bound to their original owner across linked histor
   const primaryRows = Array.from({ length: 19 }, (_, index) => row(index + 100));
   const firstLinked = { ...row(140), person_id: formerPersonId };
   const secondLinked = { ...row(141), person_id: formerPersonId };
-  call.mockImplementation(async (operation, request) => {
+  const answer = (
+    operation: string,
+    request: { person_id?: string; page: { cursor?: string; limit?: number } },
+  ) => {
     if (operation === "session_get_v1") return nativeSession;
     expect(operation).toBe("reservation_list_v1");
     if (request.person_id === personId)
@@ -117,7 +120,17 @@ it("keeps reservation cursors bound to their original owner across linked histor
     }
     expect(request.page).toMatchObject({ cursor: "linked-cursor", limit: 20 });
     return { items: [secondLinked], next_cursor: null, as_of: stamp };
-  });
+  };
+  call.mockImplementation(async (operation, request) =>
+    operation === "page_reads_get_v1"
+      ? {
+          results: request.reads.map((read: { operation: string; request: never }) => ({
+            operation: read.operation,
+            result: { ok: true, data: answer(read.operation, read.request), trace_id: id(9) },
+          })),
+        }
+      : answer(operation, request),
+  );
   const options = { includeAttendance: false };
   const first = await readProfileReservations(scope, person, undefined, "past", options, context);
   expect(first.items.map(({ reservation }) => reservation)).toEqual([...primaryRows, firstLinked]);

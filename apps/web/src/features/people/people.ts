@@ -119,7 +119,7 @@ export async function readPerson(
   context?: AccountReadContext,
   signal = context?.signal,
 ) {
-  const backend = await scopedBackend(scope, signal, context);
+  const backend = await gatheringBackend(scope, signal, context);
   const person = await backend.call("person_get_v1", {
     client_api_version: 1,
     request_id: uuidv7(),

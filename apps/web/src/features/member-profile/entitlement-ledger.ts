@@ -1,6 +1,7 @@
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
-import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
+import { gatheringBackend } from "../../lib/page-reads";
+import type { ClientScope, AccountReadContext } from "../../lib/scoped-backend";
 import { entitlementOwners } from "./profile-read";
 export async function readEntitlementLedger(
   scope: ClientScope,
@@ -11,7 +12,7 @@ export async function readEntitlementLedger(
 ) {
   z.uuid().parse(personId);
   z.uuid().parse(saleId);
-  const backend = await scopedBackend(scope, undefined, readContext);
+  const backend = await gatheringBackend(scope, undefined, readContext);
   const rows = await backend.call("entitlements_get_v1", {
     client_api_version: 1,
     request_id: uuidv7(),

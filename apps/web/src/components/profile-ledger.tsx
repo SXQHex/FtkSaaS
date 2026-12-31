@@ -4,7 +4,9 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { ChevronDownIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ClientScope } from "@/lib/scoped-backend";
-import { BackendError } from "@/lib/backend";
+import { BackendError, keepsReadContent, temporaryReadRetry } from "@/lib/backend";
+import { formatDisplayNumber } from "@/lib/display-number";
+import { ReadRetryButton } from "./read-retry-button";
 import { readEntitlementLedger } from "@/features/member-profile/entitlement-ledger";
 import { cn } from "@ftksaas/ui/lib/utils";
 import { Field, FieldLabel } from "@ftksaas/ui/components/field";
@@ -17,7 +19,7 @@ import {
   ItemTitle,
   ItemDescription,
 } from "@ftksaas/ui/components/item";
-import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
+import { Skeleton } from "@ftksaas/ui/components/skeleton";
 import { Pagination, PaginationContent, PaginationItem } from "@ftksaas/ui/components/pagination";
 
 export function ProfileLedger({
@@ -25,6 +27,7 @@ export function ProfileLedger({
   personId,
   sales,
   available,
+  pending,
   revision,
   timezone,
   onAccessLost,
@@ -33,6 +36,7 @@ export function ProfileLedger({
   personId: string;
   sales: { id: string; label: string; productName?: string }[];
   available: boolean;
+  pending: boolean;
   revision: number;
   timezone: string;
   onAccessLost: (error: unknown) => boolean;
@@ -81,9 +85,9 @@ export function ProfileLedger({
       }
     },
     enabled: Boolean(selected),
-    retry: false,
+    ...temporaryReadRetry,
   });
-  const pages = selected && !ledger.isError ? ledger.data?.pages : undefined;
+  const pages = selected && keepsReadContent(ledger) ? ledger.data?.pages : undefined;
   const entries = pages?.flatMap((page) => page.items);
   const rows = soleSale ? entries?.toReversed() : entries;
   const invalidCursor = !!pages?.at(-1)?.next_cursor && !ledger.hasNextPage;
@@ -94,14 +98,28 @@ export function ProfileLedger({
   const visibleRows = attendanceRows.length
     ? rows?.filter((row) => !row.posted_by_attendance)
     : rows;
-  const numbers = new Intl.NumberFormat("tr-TR", { signDisplay: "exceptZero" }),
+  const signed = (value: number | bigint) =>
+      formatDisplayNumber(value, { signDisplay: "exceptZero" }),
     dates = displayDateTime(
       soleSale
         ? { dateStyle: "medium", timeZone: timezone }
         : { dateStyle: "short", timeStyle: "short", timeZone: timezone },
     );
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <section className="flex min-w-0 flex-col gap-3 pb-3">
+      <div className="-mb-1 flex items-center gap-1">
+        <h2 className="leading-[1.4] font-semibold tracking-[-0.01em]">
+          {t(($) => $.memberProfile.ledger)}
+        </h2>
+        {selected && (ledger.isError || invalidCursor) && (
+          <ReadRetryButton
+            isDisabled={ledger.isFetching}
+            onPress={() => {
+              void ledger.refetch();
+            }}
+          />
+        )}
+      </div>
       {available && sales.length > 1 && (
         <Field className="max-w-sm">
           <FieldLabel htmlFor="profile-ledger-sale">
@@ -121,21 +139,6 @@ export function ProfileLedger({
           </NativeSelect>
         </Field>
       )}
-      {selected && (ledger.isError || invalidCursor) && (
-        <Alert variant="destructive">
-          <AlertDescription>{t(($) => $.memberProfile.ledgerError)}</AlertDescription>
-          <Button
-            variant="ghost"
-            size="sm"
-            isDisabled={ledger.isFetching}
-            onPress={() => {
-              void ledger.refetch();
-            }}
-          >
-            {t(($) => $.finance.retry)}
-          </Button>
-        </Alert>
-      )}
       <ItemGroup className={soleSale ? "gap-0" : undefined}>
         {!!attendanceRows.length && (
           <Item
@@ -150,7 +153,7 @@ export function ProfileLedger({
                 {t(($) => $.memberProfile.ledgerAggregate)}
               </ItemDescription>
             </ItemContent>
-            <span className="shrink-0 tabular-nums">{numbers.format(attendanceTotal)}</span>
+            <span className="shrink-0 tabular-nums">{signed(attendanceTotal)}</span>
           </Item>
         )}
         {visibleRows?.map((row) => (
@@ -197,13 +200,13 @@ export function ProfileLedger({
               <span className="shrink-0 tabular-nums">
                 <span aria-hidden="true">
                   {row.balance_delta === 0 && row.quantity > 0
-                    ? row.quantity.toLocaleString("tr-TR")
-                    : numbers.format(row.balance_delta)}
+                    ? formatDisplayNumber(row.quantity)
+                    : signed(row.balance_delta)}
                 </span>
                 <span className="sr-only">
                   {t(($) => $.memberProfile.ledgerValues, {
                     quantity: row.quantity,
-                    delta: numbers.format(row.balance_delta),
+                    delta: signed(row.balance_delta),
                   })}
                 </span>
               </span>
@@ -211,19 +214,22 @@ export function ProfileLedger({
               <span className="basis-full text-sm tabular-nums sm:basis-auto">
                 {t(($) => $.memberProfile.ledgerValues, {
                   quantity: row.quantity,
-                  delta: numbers.format(row.balance_delta),
+                  delta: signed(row.balance_delta),
                 })}
               </span>
             )}
           </Item>
         ))}
       </ItemGroup>
-      {!selected && (!available || sales.length === 0) && (
+      {((!available && pending) || (selected && ledger.isPending)) && <Skeleton className="h-16" />}
+      {selected && ledger.isError && !pages && (
+        <p className="text-sm text-muted-foreground">{t(($) => $.memberProfile.ledgerError)}</p>
+      )}
+      {!selected && !pending && (!available || sales.length === 0) && (
         <p className="text-sm text-muted-foreground">
           {t(($) => (available ? $.memberProfile.ledgerNoSource : $.memberProfile.readRequired))}
         </p>
       )}
-      {selected && ledger.isPending && <p role="status">{t(($) => $.finance.loading)}</p>}
       {rows?.length === 0 && (
         <p className="text-sm text-muted-foreground">{t(($) => $.memberProfile.noRecords)}</p>
       )}
@@ -247,6 +253,6 @@ export function ProfileLedger({
           </PaginationContent>
         </Pagination>
       )}
-    </div>
+    </section>
   );
 }
