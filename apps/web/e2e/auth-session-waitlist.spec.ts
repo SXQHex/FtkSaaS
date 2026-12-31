@@ -160,6 +160,7 @@ async function setup(
         expect(req).toMatchObject({ entry_id: entryId, expected_version: entry!.version });
         entry!.state = "left";
         entry!.version++;
+        if (offer) offer.state = "withdrawn";
       } else {
         expect(req).toMatchObject({ offer_id: offerId, expected_version: offer!.version });
         offer!.state = operation === "seat_offer_accept_v1" ? "accepted" : "rejected";
@@ -204,12 +205,6 @@ async function setup(
     },
   };
 }
-async function confirm(page: Page, message: string, label = "Onayla") {
-  const dialog = page.getByRole("alertdialog");
-  await activate(dialog.getByRole("checkbox"), "Space");
-  await activate(dialog.getByRole("button", { name: label, exact: true }));
-  await expectCompletion(page, message, dialog);
-}
 test("completed mobile waitlist joins and leaves through native versions and keeps actual reservation source", async ({
   page,
 }) => {
@@ -219,7 +214,6 @@ test("completed mobile waitlist joins and leaves through native versions and kee
   const dialog = page.getByRole("dialog");
   await activate(dialog.getByRole("button", { name: "Ara", exact: true }));
   await dialog.getByLabel("Üye", { exact: true }).selectOption(I.self);
-  await activate(dialog.getByRole("checkbox"), "Space");
   await activate(dialog.getByRole("button", { name: "Bekleme listesine ekle", exact: true }));
   await expectCompletion(page, "{{name}} bekleme listesine eklendi", dialog);
   expect((await scanAccessibility(page, "session-waitlist-join-mobile")).violations).toEqual([]);
@@ -229,7 +223,7 @@ test("completed mobile waitlist joins and leaves through native versions and kee
   await expect(queue.getByText("Teklif verilmez: Açık borç", { exact: true })).toBeVisible();
   await expect(page.getByText("1 kişi sırada", { exact: true })).toBeVisible();
   await activate(queue.getByRole("button", { name: "Çıkar — Örnek öğrenci", exact: true }));
-  await confirm(page, "{{name}} sıradan çıkarıldı", "Sıradan çıkar");
+  await expectCompletion(page, "{{name}} sıradan çıkarıldı");
   expect(state.writes.map((row) => row.operation)).toEqual([
     "waitlist_join_v1",
     "waitlist_leave_v1",
@@ -261,7 +255,7 @@ for (const action of ["accept", "reject"] as const)
         exact: true,
       }),
     );
-    await confirm(
+    await expectCompletion(
       page,
       action === "accept" ? "{{name}} yeri kabul etti" : "{{name}} teklifi reddetti",
     );
@@ -300,7 +294,6 @@ test("directory denial is not empty and unknown join recovers without rewrite", 
   const dialog = page.getByRole("dialog");
   await activate(dialog.getByRole("button", { name: "Ara", exact: true }));
   await dialog.getByLabel("Üye", { exact: true }).selectOption(I.self);
-  await activate(dialog.getByRole("checkbox"), "Space");
   await activate(dialog.getByRole("button", { name: "Bekleme listesine ekle", exact: true }));
   await activate(dialog.getByRole("button", { name: "İşlem sonucunu oku", exact: true }));
   await expectCompletion(page, "{{name}} bekleme listesine eklendi", dialog);
@@ -363,4 +356,32 @@ test("a withdrawn offer shows its result time and leaves the reason blank when t
   await expect(offer.getByText("Geri çekildi", { exact: true })).toBeVisible();
   await expect(offer.getByRole("gridcell").nth(1)).toHaveText("4 Kas 12:05");
   await expect(offer.getByRole("gridcell").last()).toBeEmpty();
+});
+
+test("removing a member with an open offer asks first because the offer is cancelled", async ({
+  page,
+}) => {
+  const state = await setup(page, { offered: true, otherPerson: true });
+  const remove = page.getByRole("button", { name: "Çıkar — Örnek öğrenci", exact: true });
+  await activate(remove);
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog.getByText(/Açık yer teklifi iptal olur\./)).toBeVisible();
+  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(dialog).toBeHidden();
+  expect(state.writes).toHaveLength(0);
+  await activate(remove);
+  await activate(dialog.getByRole("button", { name: "Sıradan çıkar", exact: true }));
+  await expectCompletion(page, "{{name}} sıradan çıkarıldı", dialog);
+  expect(state.writes.map((row) => row.operation)).toEqual(["waitlist_leave_v1"]);
+});
+
+test("an own offer answer with an unknown result opens its recovery instead of writing again", async ({
+  page,
+}) => {
+  const state = await setup(page, { offered: true, unknown: true });
+  await activate(page.getByRole("button", { name: "Teklifi kabul et", exact: true }));
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog.getByRole("button", { name: "İşlem sonucunu oku" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Onayla", exact: true })).toBeDisabled();
+  expect(state.writes).toHaveLength(1);
 });

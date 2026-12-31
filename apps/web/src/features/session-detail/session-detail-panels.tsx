@@ -38,6 +38,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@ftksaas/ui/components/dialog";
+import { FactList, type Fact } from "@/components/fact-list";
 import type { BookingCategory, BookingMode } from "@ftksaas/api-contracts";
 
 export function SessionCommandRecovery({ children }: { children: ReactNode }) {
@@ -61,7 +62,6 @@ export interface SessionBookingDraft {
   category: BookingCategory | "";
   override: boolean;
   reason: string;
-  reviewed: boolean;
 }
 export function SessionBookingSheet({
   open,
@@ -122,7 +122,7 @@ export function SessionBookingSheet({
     : undefined;
   const sessionLabel = scheduled ? `${title}, ${scheduled}` : title;
   function set<K extends keyof SessionBookingDraft>(key: K, value: SessionBookingDraft[K]) {
-    onDraft({ ...draft, [key]: value, reviewed: key === "reviewed" ? Boolean(value) : false });
+    onDraft({ ...draft, [key]: value });
   }
   return (
     <Sheet
@@ -211,7 +211,6 @@ export function SessionBookingSheet({
                     saleId: "",
                     override: false,
                     reason: "",
-                    reviewed: false,
                   })
                 }
                 disabled={locked}
@@ -323,17 +322,6 @@ export function SessionBookingSheet({
                 )}
               </FieldSet>
             )}
-            <Field orientation="horizontal">
-              <Checkbox
-                id={`${id}-review`}
-                isSelected={draft.reviewed}
-                isDisabled={locked || !draft.personId || (!waitlist && !draft.saleId)}
-                onChange={(value) => set("reviewed", value)}
-              />
-              <FieldLabel htmlFor={`${id}-review`}>
-                {t(($) => (waitlist ? $.sessionDetail.waitlistReview : $.sessionDetail.review))}
-              </FieldLabel>
-            </Field>
           </FieldGroup>
         </form>
         {recovery}
@@ -349,7 +337,6 @@ export function SessionBookingSheet({
           isDisabled={
             locked ||
             !onSubmit ||
-            !draft.reviewed ||
             !draft.personId ||
             (categories.length > 0 && !draft.category) ||
             (!waitlist && !draft.saleId) ||
@@ -368,10 +355,9 @@ export function SessionAttendanceClose({
   performed,
   instructors,
   selectedInstructors,
-  reviewed,
+  results,
   onPerformed,
   onInstructors,
-  onReviewed,
   onClose,
   onSubmit,
   locked,
@@ -383,10 +369,10 @@ export function SessionAttendanceClose({
   performed: boolean;
   instructors: { id: string; name: string }[];
   selectedInstructors: string[];
-  reviewed: boolean;
+  /** Members whose rights settle with these results. */
+  results: Fact[];
   onPerformed: (value: boolean) => void;
   onInstructors: (ids: string[]) => void;
-  onReviewed: (value: boolean) => void;
   onClose: () => void;
   onSubmit?: () => void;
   locked?: boolean;
@@ -415,6 +401,7 @@ export function SessionAttendanceClose({
           {t(($) => $.sessionDetail.closeDescription)}
         </AlertDialogDescription>
       </AlertDialogHeader>
+      {results.length > 0 && <FactList facts={results} />}
       <FieldGroup>
         <Field orientation="horizontal">
           <Checkbox
@@ -447,15 +434,6 @@ export function SessionAttendanceClose({
             ))}
           </FieldSet>
         )}
-        <Field orientation="horizontal">
-          <Checkbox
-            id={`${id}-review`}
-            isSelected={reviewed}
-            isDisabled={locked}
-            onChange={onReviewed}
-          />
-          <FieldLabel htmlFor={`${id}-review`}>{t(($) => $.sessionDetail.closeReview)}</FieldLabel>
-        </Field>
       </FieldGroup>
       {notice}
       {recovery}
@@ -463,11 +441,7 @@ export function SessionAttendanceClose({
         <AlertDialogCancel ref={safe} autoFocus isDisabled={locked} onPress={onClose}>
           {t(($) => $.sessionDetail.cancel)}
         </AlertDialogCancel>
-        <PendingButton
-          pending={pending}
-          isDisabled={locked || !reviewed || !onSubmit}
-          onPress={onSubmit}
-        >
+        <PendingButton pending={pending} isDisabled={locked || !onSubmit} onPress={onSubmit}>
           {t(($) => $.sessionDetail.closeAttendance)}
         </PendingButton>
       </AlertDialogFooter>
@@ -479,11 +453,9 @@ export function SessionAttendanceStart({
   open,
   actualLabel,
   reason,
-  accepted,
   locked,
   pending = false,
   onReason,
-  onAccepted,
   onClose,
   onSubmit,
   notice,
@@ -492,12 +464,10 @@ export function SessionAttendanceStart({
   open: boolean;
   actualLabel?: string;
   reason: string;
-  accepted: boolean;
   locked: boolean;
   /** Hazırlık veya yazma sürerken basılan düğmede bekleme işareti gösterilir. */
   pending?: boolean;
   onReason: (value: string) => void;
-  onAccepted: (value: boolean) => void;
   onClose: () => void;
   onSubmit?: () => void;
   notice?: ReactNode;
@@ -531,7 +501,7 @@ export function SessionAttendanceStart({
         aria-label={t(($) => $.sessionDetail.startAttendance)}
         onSubmit={(event) => {
           event.preventDefault();
-          if (!locked && accepted && reason.trim()) onSubmit?.();
+          if (!locked && reason.trim()) onSubmit?.();
         }}
       >
         <FieldGroup>
@@ -546,19 +516,6 @@ export function SessionAttendanceStart({
               onChange={(event) => onReason(event.target.value)}
             />
           </Field>
-          <Field orientation="horizontal">
-            <Checkbox
-              id={`${id}-review`}
-              isSelected={accepted}
-              isDisabled={locked}
-              onChange={onAccepted}
-            />
-            <FieldLabel htmlFor={`${id}-review`}>
-              {actualLabel
-                ? t(($) => $.sessionDetail.startChosenReview)
-                : t(($) => $.sessionDetail.startReview)}
-            </FieldLabel>
-          </Field>
         </FieldGroup>
       </form>
       {notice}
@@ -571,7 +528,7 @@ export function SessionAttendanceStart({
           type="submit"
           form={`${id}-start`}
           pending={pending}
-          isDisabled={locked || !accepted || !reason.trim() || !onSubmit}
+          isDisabled={locked || !reason.trim() || !onSubmit}
         >
           {t(($) => $.sessionDetail.startAttendance)}
         </PendingButton>

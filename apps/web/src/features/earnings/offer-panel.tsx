@@ -68,7 +68,7 @@ function OfferSheet(props: Props & { title: string; close: () => void }) {
   const client = useQueryClient();
   const prefix = offerKey(scope);
   const [creating, setCreating] = useState(false);
-  const [review, setReview] = useState<OfferIntent>();
+  const [saving, setSaving] = useState<OfferIntent>();
   const [submitted, setSubmitted] = useState<"sent" | "accepted" | "declined" | "withdrawn">();
   const [refreshing, setRefreshing] = useState(false);
   const [readError, setReadError] = useState(false);
@@ -110,11 +110,10 @@ function OfferSheet(props: Props & { title: string; close: () => void }) {
       assertCurrent();
       await reload();
       assertCurrent();
-      setReview(undefined);
       setCreating(false);
     },
   });
-  // Liste açık kalır; yalnız teklif formu veya onay adımı kapanır.
+  // Liste açık kalır; yalnız teklif formu kapanır.
   useCompletion(
     command.state === "saved" && submitted
       ? t(($) => $.earnings.offers.completed[submitted])
@@ -137,7 +136,6 @@ function OfferSheet(props: Props & { title: string; close: () => void }) {
   async function retryRead() {
     if (locked) return;
     setRefreshing(true);
-    setReview(undefined);
     setCreating(false);
     try {
       await reload();
@@ -149,10 +147,19 @@ function OfferSheet(props: Props & { title: string; close: () => void }) {
       setRefreshing(false);
     }
   }
-  function select(next: OfferIntent) {
+  function save(next: OfferIntent, done: NonNullable<typeof submitted>) {
     command.reset();
-    setReview(next);
+    setSaving(next);
+    setSubmitted(done);
+    void command.start(next);
   }
+  const savingOffer = (offer: InstructorOffer, decision?: "accept" | "decline") =>
+    command.busy &&
+    (saving?.operation === "session_assignment_set_v1"
+      ? !decision && saving.offerId === offer.id
+      : saving?.operation === "instructor_offer_decide_v1" &&
+        saving.request.offer_id === offer.id &&
+        saving.request.decision === decision);
   const stateText = {
     ready: "",
     writing: "",
@@ -164,36 +171,43 @@ function OfferSheet(props: Props & { title: string; close: () => void }) {
     rejected: t(($) => $.earnings.offers.rejected),
   }[command.state];
   function actions(offer: InstructorOffer) {
-    if (offer.state !== "pending" || !canAct || creating || review || failed) return null;
+    if (offer.state !== "pending" || !(canAct || command.busy) || creating || failed || recovered)
+      return null;
     if (!session)
       return (
         <div className="flex flex-wrap gap-2">
-          <Button
+          <PendingButton
             size="sm"
-            onPress={() => select(decideOffer(scope, props.personId, offer, "accept"))}
+            pending={savingOffer(offer, "accept")}
+            isDisabled={!canAct}
+            onPress={() => save(decideOffer(scope, props.personId, offer, "accept"), "accepted")}
           >
             {t(($) => $.earnings.offers.approve)}
-          </Button>
-          <Button
+          </PendingButton>
+          <PendingButton
             size="sm"
             variant="outline"
-            onPress={() => select(decideOffer(scope, props.personId, offer, "decline"))}
+            pending={savingOffer(offer, "decline")}
+            isDisabled={!canAct}
+            onPress={() => save(decideOffer(scope, props.personId, offer, "decline"), "declined")}
           >
             {t(($) => $.earnings.offers.decline)}
-          </Button>
+          </PendingButton>
         </div>
       );
     if (!props.canManage) return null;
     if (session.assignments.some((a) => a.duty === "instructor" && a.person_id === offer.person_id))
       return <p>{t(($) => $.earnings.offers.activeWarning)}</p>;
     return (
-      <Button
+      <PendingButton
         size="sm"
         variant="outline"
-        onPress={() => select(withdrawOffer(scope, session, offer))}
+        pending={savingOffer(offer)}
+        isDisabled={!canAct}
+        onPress={() => save(withdrawOffer(scope, session, offer), "withdrawn")}
       >
         {t(($) => $.earnings.offers.withdraw)}
-      </Button>
+      </PendingButton>
     );
   }
   const rows = offers.data ?? [];
@@ -262,8 +276,7 @@ function OfferSheet(props: Props & { title: string; close: () => void }) {
               session.state === "planned" &&
               session.attendance_state === "open" &&
               !failed &&
-              !creating &&
-              !review && (
+              !creating && (
                 <Button
                   variant="outline"
                   isDisabled={!canAct || !active.length}
@@ -319,50 +332,6 @@ function OfferSheet(props: Props & { title: string; close: () => void }) {
                   </ul>
                   <OfferTerms terms={offer.terms} />
                   {actions(offer)}
-                  {review &&
-                    !failed &&
-                    !recovered &&
-                    ((review.operation === "session_assignment_set_v1" &&
-                      review.offerId === offer.id) ||
-                      (review.operation === "instructor_offer_decide_v1" &&
-                        review.request.offer_id === offer.id)) && (
-                      <div className="space-y-2">
-                        <p>
-                          {t(($) =>
-                            review.operation === "session_assignment_set_v1"
-                              ? $.earnings.offers.withdraw
-                              : review.request.decision === "accept"
-                                ? $.earnings.offers.approve
-                                : $.earnings.offers.decline,
-                          )}
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          <PendingButton
-                            pending={command.busy}
-                            isDisabled={!canAct}
-                            onPress={() => {
-                              setSubmitted(
-                                review.operation === "session_assignment_set_v1"
-                                  ? "withdrawn"
-                                  : review.request.decision === "accept"
-                                    ? "accepted"
-                                    : "declined",
-                              );
-                              void command.start(review);
-                            }}
-                          >
-                            {t(($) => $.earnings.offers.confirm)}
-                          </PendingButton>
-                          <Button
-                            variant="outline"
-                            isDisabled={locked}
-                            onPress={() => setReview(undefined)}
-                          >
-                            {t(($) => $.earnings.cancel)}
-                          </Button>
-                        </div>
-                      </div>
-                    )}
                 </article>
               ))}
           </>
