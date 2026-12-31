@@ -459,7 +459,9 @@ export function FinanceActionSheet({
         </Text>
         <AlertDialogFooter>
           <AlertDialogCancel autoFocus>{t(($) => $.finance.cancel)}</AlertDialogCancel>
-          <Button onPress={onConfirm}>{submitLabel}</Button>
+          <Button isDisabled={pending || readOnly} onPress={onConfirm}>
+            {submitLabel}
+          </Button>
         </AlertDialogFooter>
       </AlertDialog>
     </Sheet>
