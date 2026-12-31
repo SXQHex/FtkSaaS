@@ -36,6 +36,7 @@ import { LeadEditor, type LeadTarget } from "./lead-editor";
 import { ApplicationEditor } from "./application-editor";
 import { LeadApplicationsView } from "@/components/lead-lists";
 import { ReadRetryButton } from "@/components/read-retry-button";
+import { UnreadRow } from "@/components/unread-row";
 import { SectionLoading } from "@/components/section-loading";
 import {
   readLeadsPage,
@@ -161,10 +162,10 @@ export function LeadsContent({
       page.next_cursor ? { cursor: page.next_cursor, pipeline: page.pipelineAvailable } : undefined,
     enabled: Boolean(current) && pickingFollowup,
     refetchOnMount: "always",
-    retry: false,
+    ...temporaryReadRetry,
   });
   const selectableFollowupCandidates =
-    !current || followupCandidates.isError
+    !current || !keepsReadContent(followupCandidates)
       ? []
       : [
           ...new Map(
@@ -220,10 +221,10 @@ export function LeadsContent({
       readPeoplePage(scope, "", context.pageParam, "active", false, context.signal, context),
     getNextPageParam: (page) => page.next_cursor ?? undefined,
     enabled: memberCardsEnabled && canReview && pickingFollowup,
-    retry: false,
+    ...temporaryReadRetry,
   });
   const selectableMembers =
-    !memberCardsEnabled || followupMembers.isError
+    !memberCardsEnabled || !keepsReadContent(followupMembers)
       ? []
       : [
           ...new Map(
@@ -574,13 +575,12 @@ export function LeadsContent({
   const memberCards = showMemberCards && (
     <>
       {personWork.isError && (
-        <div className="flex items-center gap-1 text-sm text-muted-foreground">
-          <p>{t(($) => $.leads.memberFollowupsUnread)}</p>
-          <ReadRetryButton
-            isDisabled={locked || personWork.isFetching}
-            onPress={() => void personWork.refetch()}
-          />
-        </div>
+        <UnreadRow
+          isDisabled={locked || personWork.isFetching}
+          onRetry={() => void personWork.refetch()}
+        >
+          {t(($) => $.leads.memberFollowupsUnread)}
+        </UnreadRow>
       )}
       {personWork.hasNextPage && (
         <LeadsPagination
@@ -726,13 +726,12 @@ export function LeadsContent({
         tasks={
           <div className="flex flex-col gap-3 pt-3">
             {followups.isError && (
-              <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                {!followupPage && <p>{t(($) => $.leads.followupsUnread)}</p>}
-                <ReadRetryButton
-                  isDisabled={locked || followups.isFetching}
-                  onPress={() => void followups.refetch()}
-                />
-              </div>
+              <UnreadRow
+                isDisabled={locked || followups.isFetching}
+                onRetry={() => void followups.refetch()}
+              >
+                {!followupPage && t(($) => $.leads.followupsUnread)}
+              </UnreadRow>
             )}
             {followupPage && timezone ? (
               <LeadFollowups

@@ -208,11 +208,7 @@ test("stage selection requires a loss reason and never converts a candidate", as
   const dialog = page.getByRole("dialog");
   const lossReason = dialog.getByLabel("Kayıp nedeni", { exact: true });
   await expect(lossReason).not.toHaveAttribute("aria-describedby", /lead-loss-error/);
-  await expect(footer(page).getByRole("button", { name: "Kaydet", exact: true })).toBeDisabled();
-  await activate(
-    dialog.getByRole("checkbox", { name: "İşlemi ve etkilerini inceledim.", exact: true }),
-    "Space",
-  );
+  await expect(footer(page).getByRole("button", { name: "Kaydet", exact: true })).toBeEnabled();
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
   await expect(lossReason).toHaveAttribute("aria-invalid", "true");
   await expect(lossReason).toHaveAccessibleDescription(/.+/);
@@ -275,10 +271,6 @@ test("a known followup is completed with its exact activity version", async ({ p
   await activate(dialog.getByRole("button", { name: "İlk görüşmeyi yap", exact: true }));
   await dialog.getByLabel("Faaliyet türü", { exact: true }).selectOption("outcome");
   await dialog.getByLabel("Sonuç", { exact: true }).fill("Görüşme tamamlandı");
-  await activate(
-    dialog.getByRole("checkbox", { name: "İşlemi ve etkilerini inceledim.", exact: true }),
-    "Space",
-  );
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
   await expectCompletion(page, "Görüşme kaydedildi", dialog);
   expect(state.writes[0]!.request).toMatchObject({
@@ -301,10 +293,6 @@ test("conversion keeps the same person, refreshes Members and creates no sale or
   await clickWorkspaceLink(page, "Adaylar");
   const dialog = await openLead(page);
   await activate(dialog.getByRole("button", { name: "Üyeliğe çevir", exact: true }));
-  await activate(
-    dialog.getByRole("checkbox", { name: "İşlemi ve etkilerini inceledim.", exact: true }),
-    "Space",
-  );
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
   await expectCompletion(page, "Aday Üye oldu olarak işaretlendi", dialog);
   expect(state.effects).toEqual(["lead_convert_v1"]);
@@ -329,10 +317,6 @@ test("native staff conversion denial preserves the candidate", async ({ page }) 
   const state = await mockLeads(page, { staff: true });
   const dialog = await openLead(page);
   await activate(dialog.getByRole("button", { name: "Üyeliğe çevir", exact: true }));
-  await activate(
-    dialog.getByRole("checkbox", { name: "İşlemi ve etkilerini inceledim.", exact: true }),
-    "Space",
-  );
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
   await expect(dialog.getByText(/İşlem reddedildi/)).toBeVisible();
   expect(state.effects).toHaveLength(0);
@@ -352,10 +336,6 @@ test("application phone suggestion stays a proposal until explicit person match 
   expect(state.effects).toHaveLength(0);
   await activate(dialog.getByRole("button", { name: "Seç", exact: true }));
   await expect(dialog.getByLabel("Kişi", { exact: true })).toHaveValue(leadIds.person);
-  await activate(
-    dialog.getByRole("checkbox", { name: "İşlemi ve etkilerini inceledim.", exact: true }),
-    "Space",
-  );
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
   await expectCompletion(page, "Başvuru mevcut kişiyle eşleştirildi", dialog);
   expect(state.app.person_id).toBe(leadIds.person);
@@ -369,10 +349,6 @@ test("application close preserves its intake without creating a lead", async ({ 
   await activate(page.getByRole("button", { name: "Başvuran Örnek", exact: true }));
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Başvuru işlemi", { exact: true }).selectOption("close");
-  await activate(
-    dialog.getByRole("checkbox", { name: "İşlemi ve etkilerini inceledim.", exact: true }),
-    "Space",
-  );
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
   await expectCompletion(page, "Başvuru kapatıldı", dialog);
   expect(state.app.state).toBe("closed");
@@ -502,10 +478,6 @@ test("keyboard kanban movement opens review before any native writer", async ({ 
     dialog.getByRole("heading", { name: "Aşamayı değiştir", exact: true }),
   ).toBeVisible();
   expect(state.writes).toHaveLength(0);
-  await activate(
-    dialog.getByRole("checkbox", { name: "İşlemi ve etkilerini inceledim.", exact: true }),
-    "Space",
-  );
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
   await expectCompletion(page, "Aday güncellendi", dialog);
   expect(state.leads[0]!.pipeline?.stage.key).toBe("talk");
@@ -615,10 +587,6 @@ test("a new future followup rereads its native activity and due instant", async 
   await expect(due).toHaveAccessibleDescription(/saat diliminde/i);
   await due.fill("2026-11-21T08:00");
   await dialog.getByLabel("Not", { exact: true }).fill("Programı paylaş");
-  await activate(
-    dialog.getByRole("checkbox", { name: "İşlemi ve etkilerini inceledim.", exact: true }),
-    "Space",
-  );
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
   await expectCompletion(page, "Takip eklendi", dialog);
   expect(state.effects).toEqual(["crm_activity_save_v1"]);
@@ -642,10 +610,6 @@ for (const tab of ["Pano", "Liste"] as const) {
     const dialog = await openLead(page);
     await activate(dialog.getByRole("button", { name: originalNote, exact: true }));
     await dialog.getByLabel("Not", { exact: true }).fill(updatedNote);
-    await activate(
-      dialog.getByRole("checkbox", { name: "İşlemi ve etkilerini inceledim.", exact: true }),
-      "Space",
-    );
     await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
     await expectCompletion(page, "Görüşme kaydedildi", dialog);
 
@@ -669,10 +633,6 @@ test("stale activity reloads its own version before the reviewed update", async 
   state.activities[0]!.version++;
   await dialog.getByLabel("Faaliyet türü", { exact: true }).selectOption("outcome");
   await dialog.getByLabel("Sonuç", { exact: true }).fill("Tamamlandı");
-  await activate(
-    dialog.getByRole("checkbox", { name: "İşlemi ve etkilerini inceledim.", exact: true }),
-    "Space",
-  );
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
   await expect(dialog.getByText(/Kayıt değişti. Güncel bilgileri yükleyip/)).toBeVisible();
   expect(state.writes).toHaveLength(0);
@@ -680,10 +640,6 @@ test("stale activity reloads its own version before the reviewed update", async 
   await expect(dialog.getByLabel("Faaliyet türü", { exact: true })).toHaveValue("followup");
   await dialog.getByLabel("Faaliyet türü", { exact: true }).selectOption("outcome");
   await dialog.getByLabel("Sonuç", { exact: true }).fill("Tamamlandı");
-  await activate(
-    dialog.getByRole("checkbox", { name: "İşlemi ve etkilerini inceledim.", exact: true }),
-    "Space",
-  );
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
   await expectCompletion(page, "Görüşme kaydedildi", dialog);
   expect(state.writes[0]!.request.expected_version).toBe(3);
@@ -704,10 +660,6 @@ test("explicit application candidate creation rereads the same native person wit
   await activate(page.getByRole("button", { name: "Başvuran Örnek", exact: true }));
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Başvuru işlemi", { exact: true }).selectOption("create_candidate");
-  await activate(
-    dialog.getByRole("checkbox", { name: "İşlemi ve etkilerini inceledim.", exact: true }),
-    "Space",
-  );
   await activate(footer(page).getByRole("button", { name: "Kaydet", exact: true }));
   await expectCompletion(page, "Aday olarak alındı", dialog);
   expect(state.effects).toEqual(["public_application_review_v1"]);
@@ -774,7 +726,6 @@ test("followup date groups open direct completion and postponement without mutat
   await expect(newDate).toHaveValue("2026-11-17");
   expect(native.writes).toHaveLength(0);
   await newDate.fill("2026-11-16");
-  await activate(postpone.getByRole("checkbox"), "Space");
   await activate(footer(page).getByRole("button", { name: "Ertele", exact: true }));
   await expect(newDate).toHaveAccessibleDescription(/Farklı bir tarih seç/);
   expect(native.writes).toHaveLength(0);
@@ -782,7 +733,6 @@ test("followup date groups open direct completion and postponement without mutat
   await expect(
     postpone.getByText("Pzt 16 Kas 2026 → Çar 25 Kas 2026", { exact: true }),
   ).toBeVisible();
-  await activate(postpone.getByRole("checkbox"), "Space");
   await activate(footer(page).getByRole("button", { name: "Ertele", exact: true }));
   await expectCompletion(page, "Takip ertelendi", postpone);
   expect(native.writes[0]?.request).toMatchObject({
@@ -798,16 +748,9 @@ test("followup date groups open direct completion and postponement without mutat
   await expect(complete.getByText("Sonraki takip", { exact: true })).toBeVisible();
   await expect(complete.getByText("Planlanmadı", { exact: true })).toBeVisible();
   const outcome = complete.getByLabel("Sonuç", { exact: true });
-  const reviewed = complete.getByRole("checkbox", {
-    name: "İşlemi ve etkilerini inceledim.",
-    exact: true,
-  });
-  await outcome.fill("Sonuç taslağı");
-  await activate(reviewed, "Space");
+  await expect(complete.getByRole("checkbox")).toHaveCount(0);
   await outcome.fill("Görüşüldü");
-  await expect(reviewed).not.toBeChecked();
   expect(native.writes).toHaveLength(1);
-  await activate(reviewed, "Space");
   await activate(footer(page).getByRole("button", { name: "Tamamla", exact: true }));
   await expectCompletion(page, "Takip tamamlandı", complete);
   expect(native.writes[1]?.request).toMatchObject({
@@ -871,14 +814,12 @@ test("Takip ekle selects an authorized candidate and writes one future followup"
   const person = add.getByLabel("Kişi", { exact: true });
   const draftDate = add.getByLabel("Ne zaman", { exact: true });
   const draftNote = add.getByLabel("Yapılacak", { exact: true });
-  const review = add.getByRole("checkbox");
   const submit = footer(page).getByRole("button", { name: "Takibi kaydet", exact: true });
   await expect(submit).toBeDisabled();
   await expect(person).toHaveValue(leadIds.first);
   await draftDate.fill("2026-11-25T15:00");
   await draftNote.fill("Haftalık dersleri konuş");
   await person.selectOption(`member:${I.self}`);
-  await activate(review, "Space");
   await expect(submit).toBeEnabled();
   await person.selectOption(leadIds.first);
   expect(await add.evaluate((sheet, initial) => sheet === initial, original)).toBe(true);
@@ -898,20 +839,15 @@ test("Takip ekle selects an authorized candidate and writes one future followup"
   await draftDate.fill("2026-11-20T17:00");
   await expect(add.getByText("Sonraki adım değişmez", { exact: true })).toBeVisible();
   await draftDate.fill("2026-11-25T15:00");
-  await expect(review).not.toBeChecked();
-  await expect(submit).toBeDisabled();
+  await expect(submit).toBeEnabled();
   expect((await scanAccessibility(page, "lead-followup-add-in-place")).violations).toEqual([]);
   expect(native.writes).toHaveLength(0);
-  await activate(review, "Space");
-  await expect(submit).toBeEnabled();
   native.leads[0]!.version += 1;
   await activate(submit);
   await expect(
     add.getByText("Kayıt değişti. Güncel bilgileri yükleyip yeniden incele."),
   ).toBeVisible();
-  await expect(review).not.toBeChecked();
   expect(native.writes).toHaveLength(0);
-  await activate(review, "Space");
   await activate(submit);
   await expectCompletion(page, "Takip eklendi", add);
   expect(native.writes).toHaveLength(1);

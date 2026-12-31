@@ -13,6 +13,8 @@ import { leadDraft } from "./leads-command";
 import type { LeadDraft } from "./lead-draft";
 import { LeadSheet } from "@/components/lead-sheet";
 import { LeadsPagination } from "@/components/leads-view";
+import { SectionLoading } from "@/components/section-loading";
+import { UnreadRow } from "@/components/unread-row";
 import { TrialSessionFields, TrialProductTerms, TrialHistory } from "./lead-trial-view";
 import {
   readTrialProducts,
@@ -78,7 +80,7 @@ export function LeadTrialEditor({
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next_cursor ?? undefined,
     enabled: mode === "offer",
-    retry: false,
+    ...temporaryReadRetry,
     refetchOnMount: "always",
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -88,7 +90,7 @@ export function LeadTrialEditor({
     queryFn: (context) => readTrialHistory(scope, lead.id, context.pageParam, context),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next_cursor ?? undefined,
-    retry: false,
+    ...temporaryReadRetry,
     refetchOnMount: "always",
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -185,7 +187,7 @@ export function LeadTrialEditor({
       timeZone: timezone,
     }).format(new Date(value));
   async function submit() {
-    if (!ready || locked || busy.current || command.state !== "ready" || !draft.reviewed) return;
+    if (!ready || locked || busy.current || command.state !== "ready") return;
     if (mode === "offer" && !product) {
       setErrors({ productVersionId: t(($) => $.leads.required) });
       return;
@@ -214,8 +216,8 @@ export function LeadTrialEditor({
     try {
       const intent =
         mode === "offer"
-          ? await trialOfferIntent(scope, lead, product!, session, category, draft.reviewed)
-          : await trialConfirmIntent(scope, lead, offer!, draft.reviewed);
+          ? await trialOfferIntent(scope, lead, product!, session, category)
+          : await trialConfirmIntent(scope, lead, offer!);
       if (active.current) await command.start(intent);
     } catch (cause) {
       if (active.current && !accessLost(cause))
@@ -239,10 +241,7 @@ export function LeadTrialEditor({
       onDraft={(value) => {
         if (locked || command.state !== "ready") return;
         if (value.sessionId !== draft.sessionId) setCategory("");
-        setDraft({
-          ...value,
-          reviewed: value.reviewed !== draft.reviewed ? value.reviewed : false,
-        });
+        setDraft(value);
         setErrors({});
         setError("");
       }}
@@ -269,24 +268,39 @@ export function LeadTrialEditor({
       errors={errors}
       sessionContent={
         <>
+          {products.isError && (
+            <UnreadRow
+              isDisabled={locked || products.isFetching}
+              onRetry={() => void products.refetch()}
+            >
+              {t(($) => $.leads.trialProductsUnread)}
+            </UnreadRow>
+          )}
           <TrialSessionFields
             day={day || sessions.data?.day || ""}
             onDay={(value) => {
               setDay(value);
               setCategory("");
-              setDraft((value) => ({ ...value, sessionId: "", reviewed: false }));
+              setDraft((value) => ({ ...value, sessionId: "" }));
             }}
             category={category}
             onCategory={(value) => {
               setCategory(value);
               setCategoryError("");
-              setDraft((value) => ({ ...value, reviewed: false }));
             }}
             categories={categories}
             error={categoryError}
             disabled={locked || command.state !== "ready"}
           />
           <p className="text-sm text-muted-foreground">{t(($) => $.leads.trialNoSessionHint)}</p>
+          {sessions.isError && (
+            <UnreadRow
+              isDisabled={locked || sessions.isFetching}
+              onRetry={() => void sessions.refetch()}
+            >
+              {t(($) => $.leads.trialSessionReadFailed)}
+            </UnreadRow>
+          )}
         </>
       }
       trialContent={
@@ -319,6 +333,15 @@ export function LeadTrialEditor({
             !history.isFetching &&
             !history.isError &&
             history.isFetchedAfterMount && <TrialHistory rows={historyRows} timezone={timezone} />}
+          {history.isPending && <SectionLoading label={t(($) => $.leads.loading)} />}
+          {history.isError && (
+            <UnreadRow
+              isDisabled={locked || history.isFetching}
+              onRetry={() => void history.refetch()}
+            >
+              {t(($) => $.leads.trialHistoryUnread)}
+            </UnreadRow>
+          )}
           {history.hasNextPage && (
             <LeadsPagination
               label={t(($) => $.leads.trialHistory)}
@@ -340,25 +363,10 @@ export function LeadTrialEditor({
       }
       recovery={
         <>
-          {mode === "offer" && sessions.isError && (
+          {error && (
             <Alert role="alert" variant="destructive">
               <AlertDescription>
-                {t(($) => $.leads.trialSessionReadFailed)}{" "}
-                <Button
-                  type="button"
-                  variant="outline"
-                  isDisabled={locked || sessions.isFetching}
-                  onPress={() => void sessions.refetch()}
-                >
-                  {t(($) => $.auth.retry)}
-                </Button>
-              </AlertDescription>
-            </Alert>
-          )}
-          {(readError || error) && (
-            <Alert role="alert" variant="destructive">
-              <AlertDescription>
-                {error || t(($) => $.leads.readFailed)}{" "}
+                {error}{" "}
                 <Button variant="outline" isDisabled={locked} onPress={onClose}>
                   {t(($) => $.leads.reload)}
                 </Button>

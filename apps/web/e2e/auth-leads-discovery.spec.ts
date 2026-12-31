@@ -273,7 +273,6 @@ test("center followup opens its exact activity and saves a real outcome rather t
   const dialog = page.getByRole("dialog", { name: "Takibi tamamla", exact: true });
   await expect(dialog.getByText("İlk görüşmeyi yap", { exact: true })).toBeVisible();
   await dialog.getByLabel("Sonuç", { exact: true }).fill("Görüşüldü");
-  await activate(dialog.getByRole("checkbox"), "Space");
   await activate(dialog.getByRole("button", { name: "Tamamla", exact: true }));
   await expectCompletion(page, "Takip tamamlandı", dialog);
   expect(native.writes.at(-1)?.request).toMatchObject({
@@ -296,7 +295,6 @@ test("native trial creation checks category and ACK unread recovery performs onl
     .selectOption(state.product.product_version_id);
   await dialog.getByLabel("Ders günü", { exact: true }).fill("2026-11-17");
   await dialog.getByLabel("Deneme dersi", { exact: true }).selectOption(state.session.id);
-  await activate(dialog.getByRole("checkbox"), "Space");
   await activate(dialog.getByRole("button", { name: "Kaydet", exact: true }));
   await expect(dialog.getByLabel("Kategori", { exact: true })).toHaveAttribute(
     "aria-invalid",
@@ -306,7 +304,6 @@ test("native trial creation checks category and ACK unread recovery performs onl
   expect((await scanAccessibility(page, "trial-invalid-category")).violations).toEqual([]);
   await verifyResponsiveLayout(page);
   await dialog.getByLabel("Kategori", { exact: true }).selectOption("female");
-  await activate(dialog.getByRole("checkbox"), "Space");
   await activate(dialog.getByRole("button", { name: "Kaydet", exact: true }));
   await expect(
     dialog.getByText("İşlem kaydedildi; güncel kayıt okunamadı. Yalnız okuma yeniden denenecek.", {
@@ -335,7 +332,6 @@ test("paid trial confirmation uses immutable offer terms and a real registration
   await expect(dialog.getByText(/Kayıt onayı için bu ürün sürümüne ait geçerli/)).toBeVisible();
   expect((await scanAccessibility(page, "trial-paid-confirmation")).violations).toEqual([]);
   await verifyResponsiveLayout(page);
-  await activate(dialog.getByRole("checkbox"), "Space");
   await activate(dialog.getByRole("button", { name: "Kaydet", exact: true }));
   await expect(dialog.getByText(/Sonuç bilinmiyor/)).toBeVisible();
   const historyReadsBeforeRecovery = state.historyReads.length;
@@ -352,13 +348,18 @@ test("denied trial history stays unread without a fabricated empty history or wr
   const state = await trials(page, "denied"),
     dialog = await openLead(page);
   await activate(dialog.getByRole("button", { name: "Deneme kaydını onayla", exact: true }));
-  await expect(dialog.getByRole("alert")).toBeVisible();
-  await expect(
-    dialog.getByText("Bu aday için görünür deneme teklifi yok.", { exact: true }),
-  ).toHaveCount(0);
+  const unread = dialog.getByText("Deneme teklifleri okunamadı.", { exact: true });
+  const noOffers = dialog.getByText("Bu aday için görünür deneme teklifi yok.", { exact: true });
+  await expect(unread).toBeVisible();
+  await expect(noOffers).toHaveCount(0);
   expect(state.writes).toHaveLength(0);
   expect((await scanAccessibility(page, "trial-denied-source")).violations).toEqual([]);
   await verifyResponsiveLayout(page);
+  state.setAllowed();
+  await activate(dialog.getByRole("button", { name: "Yeniden dene", exact: true }));
+  await expect(unread).toHaveCount(0);
+  await expect(noOffers).toBeVisible();
+  expect(state.writes).toHaveLength(0);
   await closeLead(page);
 });
 
@@ -616,7 +617,6 @@ test("a renewal card creates a member followup that can be postponed and complet
   );
   await add.getByLabel("Ne zaman", { exact: true }).fill("2026-11-25T15:00");
   expect(native.writes).toHaveLength(0);
-  await activate(add.getByRole("checkbox"), "Space");
   await activate(add.getByRole("button", { name: "Takibi kaydet", exact: true }));
   await expectCompletion(page, "Takip eklendi", add);
   expect(native.writes[0]?.request).toMatchObject({
@@ -638,7 +638,6 @@ test("a renewal card creates a member followup that can be postponed and complet
   await expect(newDate).toHaveAttribute("type", "date");
   await expect(newDate).toHaveValue("2026-11-26");
   expect(native.writes).toHaveLength(1);
-  await activate(postpone.getByRole("checkbox"), "Space");
   await activate(postpone.getByRole("button", { name: "Ertele", exact: true }));
   await expectCompletion(page, "Takip ertelendi", postpone);
   expect(native.writes[1]?.request).toMatchObject({
@@ -651,7 +650,6 @@ test("a renewal card creates a member followup that can be postponed and complet
   await activate(task.getByRole("button", { name: "Tamamla", exact: true }));
   const complete = page.getByRole("dialog", { name: "Takibi tamamla", exact: true });
   await complete.getByLabel("Sonuç", { exact: true }).fill("Üyeye ulaşıldı");
-  await activate(complete.getByRole("checkbox"), "Space");
   await activate(complete.getByRole("button", { name: "Tamamla", exact: true }));
   await expectCompletion(page, "Takip tamamlandı", complete);
   expect(native.writes[2]?.request).toMatchObject({

@@ -154,7 +154,7 @@ beforeEach(() => {
   });
 });
 it("keeps immutable integer money and native product/session identity without creating sale or entitlement writers", async () => {
-  const intent = await trialOfferIntent(scope, lead, product, session, "", true);
+  const intent = await trialOfferIntent(scope, lead, product, session, "");
   await writeTrial(intent);
   expect(intent.operation).toBe("trial_offer_create_v1");
   expect(intent.request).toMatchObject({
@@ -171,12 +171,12 @@ it("keeps immutable integer money and native product/session identity without cr
   });
 });
 it("allows an explicitly sessionless offer but refuses to confirm it", async () => {
-  const created = await trialOfferIntent(scope, lead, product, undefined, "", true);
+  const created = await trialOfferIntent(scope, lead, product, undefined, "");
   expect(created.request).toMatchObject({ session_id: null });
   liveOffer.session_id = null;
-  await expect(
-    trialConfirmIntent(scope, lead, { ...offer, session_id: null }, true),
-  ).rejects.toThrow("TRIAL_SOURCE_CHANGED");
+  await expect(trialConfirmIntent(scope, lead, { ...offer, session_id: null })).rejects.toThrow(
+    "TRIAL_SOURCE_CHANGED",
+  );
   expect(call.mock.calls.some(([op]) => op === "trial_registration_confirm_v1")).toBe(false);
 });
 it.each(["policy", "version", "price", "session"])(
@@ -186,7 +186,7 @@ it.each(["policy", "version", "price", "session"])(
     if (mode === "version") liveProduct.version++;
     if (mode === "price") liveProduct.price_minor = "1";
     if (mode === "session") liveSession.version++;
-    await expect(trialOfferIntent(scope, lead, product, session, "", true)).rejects.toThrow(
+    await expect(trialOfferIntent(scope, lead, product, session, "")).rejects.toThrow(
       "TRIAL_SOURCE_CHANGED",
     );
     expect(call.mock.calls.some(([op]) => op === "trial_offer_create_v1")).toBe(false);
@@ -195,19 +195,19 @@ it.each(["policy", "version", "price", "session"])(
 it("requires a real category only for a natively split session", async () => {
   liveSession.capacity.category_remaining = { male: 6, female: 6 };
   const split = structuredClone(liveSession);
-  await expect(trialOfferIntent(scope, lead, product, split, "", true)).rejects.toThrow();
-  const intent = await trialOfferIntent(scope, lead, product, split, "female", true);
+  await expect(trialOfferIntent(scope, lead, product, split, "")).rejects.toThrow();
+  const intent = await trialOfferIntent(scope, lead, product, split, "female");
   expect(intent.request).toMatchObject({ booking_category: "female" });
 });
 it("takes a leader or follower place in a partnered session and refuses another category", async () => {
   liveSession.capacity.category_remaining = { leader: 6, follower: 6 };
   const partnered = structuredClone(liveSession);
-  await expect(trialOfferIntent(scope, lead, product, partnered, "female", true)).rejects.toThrow();
-  const intent = await trialOfferIntent(scope, lead, product, partnered, "leader", true);
+  await expect(trialOfferIntent(scope, lead, product, partnered, "female")).rejects.toThrow();
+  const intent = await trialOfferIntent(scope, lead, product, partnered, "leader");
   expect(intent.request).toMatchObject({ booking_category: "leader" });
 });
 it("uses the same operation key in receipt recovery and rejects a foreign offer reference", async () => {
-  const intent = await trialConfirmIntent(scope, lead, offer, true);
+  const intent = await trialConfirmIntent(scope, lead, offer);
   await readTrialReceipt(intent);
   expect(call.mock.lastCall?.[1]).toMatchObject({
     operation: intent.operation,
@@ -225,7 +225,7 @@ it("uses the same operation key in receipt recovery and rejects a foreign offer 
   await expect(readTrialReceipt(intent)).rejects.toThrow("TRIAL_RECEIPT_UNAVAILABLE");
 });
 it("requires native accepted state, advanced version and real registration for confirmation success", async () => {
-  const intent = await trialConfirmIntent(scope, lead, offer, true);
+  const intent = await trialConfirmIntent(scope, lead, offer);
   await expect(readTrialResult(intent, offer.offer_id)).rejects.toThrow("TRIAL_RESULT_UNAVAILABLE");
   liveOffer = { ...offer, state: "accepted", version: 3 };
   await expect(readTrialResult(intent, offer.offer_id)).rejects.toThrow("TRIAL_RESULT_UNAVAILABLE");

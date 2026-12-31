@@ -107,7 +107,7 @@ it("requires an explicit loss reason and rejects removed catalog keys", async ()
 });
 it("rejects a stale review before any writer", async () => {
   detail.mockResolvedValue({ ...before, version: 3 });
-  await expect(leadConvertIntent(scope, before, true)).rejects.toMatchObject({
+  await expect(leadConvertIntent(scope, before)).rejects.toMatchObject({
     code: "VERSION_CONFLICT",
   });
   expect(call).not.toHaveBeenCalled();
@@ -118,7 +118,6 @@ it("uses the real IANA instant and rejects DST gaps or unresolved repeated hours
     ...leadDraft(before),
     kind: "followup" as const,
     due: "2027-03-28T02:30",
-    reviewed: true,
   };
   await expect(leadActivityIntent(scope, before, draft, "Europe/Paris")).rejects.toMatchObject({
     message: "SCHEDULE_TIME_GAP",
@@ -152,7 +151,7 @@ it("updates a known followup with its exact activity version", async () => {
   const intent = await leadActivityIntent(
     scope,
     before,
-    { ...leadDraft(before), kind: "outcome", note: "Arandı", reviewed: true },
+    { ...leadDraft(before), kind: "outcome", note: "Arandı" },
     "Europe/Istanbul",
     prior,
   );
@@ -176,7 +175,7 @@ it("rejects another operation's receipt and mismatched entity references", async
 });
 it("requires the converted lead and actual student relationship in the same center", async () => {
   detail.mockResolvedValue(before);
-  const intent = await leadConvertIntent(scope, before, true);
+  const intent = await leadConvertIntent(scope, before);
   detail.mockResolvedValue({ ...before, version: 3, state: "converted" });
   readPerson.mockResolvedValue({ relationships: [] });
   await expect(readLeadResult(intent, before.id)).rejects.toThrow("CONVERSION_RESULT_UNREAD");
@@ -195,7 +194,7 @@ it("does not claim a reviewed application created a candidate without reading it
   };
   applications.mockResolvedValue({ items: [before] });
   const { applicationReviewIntent } = await import("./leads-command");
-  const intent = await applicationReviewIntent(scope, before, "create_candidate", undefined, true);
+  const intent = await applicationReviewIntent(scope, before, "create_candidate", undefined);
   applications.mockResolvedValue({
     items: [{ ...before, version: 3, state: "reviewed", values: { person_id: id(11) } }],
   });

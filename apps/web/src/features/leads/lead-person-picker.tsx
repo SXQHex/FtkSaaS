@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { PersonSummary } from "@ftksaas/api-contracts";
@@ -8,9 +8,9 @@ import { peopleKeys } from "../people/people-query";
 import { Field, FieldLabel } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
-import { Button } from "@ftksaas/ui/components/button";
-import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { LeadsPagination } from "@/components/leads-view";
+import { UnreadRow } from "@/components/unread-row";
+import { keepsReadContent, temporaryReadRetry } from "../../lib/backend";
 export function LeadPersonPicker({
   scope,
   selected,
@@ -40,9 +40,10 @@ export function LeadPersonPicker({
     queryKey: [...peopleKeys.picker(scope), query, cursors[index]],
     queryFn: (context) =>
       readPeoplePage(scope, query, cursors[index], undefined, undefined, undefined, context),
-    retry: false,
+    placeholderData: keepPreviousData,
+    ...temporaryReadRetry,
   });
-  const items = people.isError ? [] : (people.data?.items ?? []),
+  const items = keepsReadContent(people) ? (people.data?.items ?? []) : [],
     options =
       selected && !items.some((row) => row.id === selected.id) ? [selected, ...items] : items;
   return (
@@ -65,7 +66,7 @@ export function LeadPersonPicker({
         <NativeSelect
           id="lead-person"
           value={selected?.id ?? ""}
-          disabled={disabled || people.isError || people.isFetching}
+          disabled={disabled || people.isPending || people.isPlaceholderData}
           onChange={(event) =>
             onSelect(options.find((row) => row.id === event.target.value) ?? null)
           }
@@ -79,19 +80,9 @@ export function LeadPersonPicker({
         </NativeSelect>
       </Field>
       {people.isError && (
-        <Alert variant="destructive">
-          <AlertDescription>
-            {t(($) => $.leads.peopleReadFailed)}{" "}
-            <Button
-              size="sm"
-              variant="outline"
-              isDisabled={disabled}
-              onPress={() => void people.refetch()}
-            >
-              {t(($) => $.auth.retry)}
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <UnreadRow isDisabled={disabled || people.isFetching} onRetry={() => void people.refetch()}>
+          {t(($) => $.leads.peopleReadFailed)}
+        </UnreadRow>
       )}
       {(index > 0 || people.data?.next_cursor) && (
         <LeadsPagination
