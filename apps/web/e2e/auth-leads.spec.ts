@@ -5,6 +5,8 @@ import { clickWorkspaceLink } from "./auth-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
 import { mockLeads, openLead, closeLead, leadIds } from "./leads-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
+import { backendReads } from "./opening-reads.js";
+import { returnToStalePage } from "./stale-return.js";
 const footer = (page: import("@playwright/test").Page) =>
   page.locator('[data-slot="sheet-footer"]');
 async function chooseStageInSheet(page: import("@playwright/test").Page, stage: string) {
@@ -391,12 +393,94 @@ test("application close preserves its intake without creating a lead", async ({ 
 });
 test("denied lead listing has read recovery and no invented totals", async ({ page }) => {
   const state = await mockLeads(page, { denied: true });
-  await expect(page.getByText("Aday kaydı okunamadı.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Adaylar okunamadı.", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Aday ekle", exact: true })).toBeDisabled();
   expect(state.writes).toHaveLength(0);
   state.setDenied(false);
   await activate(page.getByRole("button", { name: "Yeniden dene", exact: true }));
   await expect(page.getByRole("button", { name: "Aday A", exact: true })).toBeVisible();
+});
+test("the page opens with one joint request and its tabs reread nothing fresh", async ({
+  page,
+}) => {
+  await mockLeads(page);
+  await expect(page.getByRole("button", { name: "Aday A", exact: true })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  const requests: string[][] = [];
+  page.on("request", (request) => {
+    const reads = backendReads(request);
+    if (reads.length)
+      requests.push(
+        reads.map(({ operation, request: read }) => {
+          const { selector } = read as { selector?: { key: { directory?: string } } };
+          return selector?.key.directory ?? operation;
+        }),
+      );
+  });
+  await activate(page.getByRole("tab", { name: "Takipler", exact: true }));
+  await expect(page.getByRole("heading", { name: /^Bu hafta/ })).toBeVisible();
+  await expect
+    .poll(() => requests.flat().sort())
+    .toEqual(["crm_followup_list_v1", "crm_followup_list_v1", "management_work_list_v1"]);
+  requests.length = 0;
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Aday A", exact: true })).toBeVisible();
+  await expect
+    .poll(() =>
+      requests.some((reads) => reads.includes("assignees") && reads.includes("followups")),
+    )
+    .toBe(true);
+  expect(requests.flat().filter((read) => read === "leads_list_v1")).toHaveLength(1);
+});
+test("a temporary failure keeps the candidates and rereads only them", async ({ page }) => {
+  await mockLeads(page);
+  const candidate = page.getByRole("button", { name: "Aday A", exact: true });
+  await expect(candidate).toBeVisible();
+  let failing = true;
+  const reads: string[] = [];
+  page.on("request", (request) => {
+    reads.push(...backendReads(request).map(({ operation }) => operation));
+  });
+  await page.route("**/functions/v1/backend-v1/leads_list_v1", (route) =>
+    failing
+      ? route.fulfill({
+          status: 503,
+          json: {
+            ok: false,
+            error: { code: "TEMPORARY_FAILURE", retryable: true, trace_id: I.role },
+          },
+        })
+      : route.fallback(),
+  );
+  await returnToStalePage(page);
+  const retry = page.getByRole("button", { name: "Yeniden dene", exact: true });
+  await expect(retry).toBeVisible();
+  expect(reads.filter((read) => read === "leads_list_v1")).toHaveLength(2);
+  await expect(candidate).toBeVisible();
+  await expect(page.getByRole("button", { name: "Aday ekle", exact: true })).toBeDisabled();
+  failing = false;
+  reads.length = 0;
+  await activate(retry);
+  await expect(retry).toHaveCount(0);
+  await expect(candidate).toBeVisible();
+  expect(reads).toEqual(["leads_list_v1"]);
+});
+test("a refusal on return hides the candidates that were on screen", async ({ page }) => {
+  const state = await mockLeads(page);
+  await expect(page.getByRole("button", { name: "Aday A", exact: true })).toBeVisible();
+  state.setDenied(true);
+  await returnToStalePage(page);
+  await expect(page.getByText("Adaylar okunamadı.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Aday A", exact: true })).toHaveCount(0);
+});
+test("followup groups follow the account's calendar day", async ({ page }) => {
+  // 16 Nov 01:00 in the center, still 15 Nov in the account's time zone.
+  const state = await mockLeads(page, { accountTimezone: "America/New_York" });
+  state.activities[0]!.due_at = "2026-11-15T22:00:00Z";
+  await page.reload();
+  await activate(page.getByRole("tab", { name: "Takipler", exact: true }));
+  await expect(page.getByRole("heading", { name: /^Gecikmiş/ })).toBeVisible();
+  await expect(page.getByText(/^Gecikti, .*15 Kas/)).toBeVisible();
 });
 test("keyboard kanban movement opens review before any native writer", async ({ page }) => {
   const state = await mockLeads(page);
@@ -664,6 +748,7 @@ test("followup date groups open direct completion and postponement without mutat
       note,
     });
   }
+  await page.reload();
   await activate(page.getByRole("tab", { name: "Takipler", exact: true }));
   const panel = page.getByRole("tabpanel", { name: "Takipler", exact: true });
   await expect(panel.getByRole("heading", { level: 2 })).toHaveText([
@@ -747,6 +832,7 @@ test("recent completion shows the stored activity outcome on first read without 
     state: "completed",
     outcome: "Paket seçenekleri konuşuldu",
   });
+  await page.reload();
   await activate(page.getByRole("tab", { name: "Takipler", exact: true }));
   const panel = page.getByRole("tabpanel", { name: "Takipler", exact: true });
   await expect(

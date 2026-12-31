@@ -99,11 +99,6 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 <details>
 <summary><strong>Adaylar</strong> · <code>leads</code></summary>
 
-- [ ] Ana görünüm
-- [ ] Pano
-- [ ] Takipler
-- [ ] Başvurular
-- [ ] Liste
 - [ ] Aday ekle
 - [ ] Aday ayrıntısı
 - [ ] Aday düzenle

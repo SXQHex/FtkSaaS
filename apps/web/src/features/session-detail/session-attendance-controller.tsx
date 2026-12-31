@@ -14,8 +14,9 @@ import type {
 import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
 import { formatMinorAmount } from "../../lib/money";
-import { SectionLoading, SessionAttendance } from "@/components/session-detail-view";
+import { SessionAttendance } from "@/components/session-detail-view";
 import { ReadRetryButton } from "@/components/read-retry-button";
+import { SectionLoading } from "@/components/section-loading";
 import { AttendanceCorrectionRequestDialog } from "@/components/attendance-correction-request-dialog";
 import { AttendanceCorrectionRequests } from "./attendance-correction-requests";
 import {
@@ -423,7 +424,7 @@ export function SessionAttendanceController({
             : ""}
         </p>
       )}
-      {!attendance && loading && <SectionLoading />}
+      {!attendance && loading && <SectionLoading label={t(($) => $.sessionDetail.loading)} />}
       {!loading && (!attendance || unread) && (
         <div className="flex items-center gap-1 text-[0.8125rem] text-muted-foreground">
           <p>{t(($) => $.sessionDetail.attendanceUnread)}</p>

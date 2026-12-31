@@ -3925,6 +3925,7 @@ export default interface Resources {
       },
       "applicationsDrawingNote": "Başvurular herkese açık ders sayfasından gelir. Telefon eşleşmesi yalnızca öneridir, kişi bilgileri otomatik birleşmez. Aynı kişinin başvuruları ayrı geçmiş olarak durur.",
       "applicationsHint": "Telefon eşleşmesi yalnızca öneridir. Hesap bağı, öğrencilik ve rezervasyon otomatik oluşmaz.",
+      "applicationsUnread": "Başvurular okunamadı.",
       "assignedToOther": "Bu adayın sorumlusu {{name}}. Bilgileri okuyabilirsin, değiştiremezsin.",
       "assignmentPreserved": "Mevcut sorumlu korunur",
       "boardHint": "Kartı sürükle ya da Alt + ok tuşlarıyla aşama değiştir.",
@@ -4019,10 +4020,11 @@ export default interface Resources {
       "followupWork": "Yapılacak",
       "followupWorkPlaceholder": "Örn. Paket fiyatını ilet",
       "followupsMissing": "Tüm takiplerin listesi şu anda kullanılamıyor. Seçili adayın panelinden takip ve notlarını yönetebilirsin.",
+      "followupsUnread": "Takipler okunamadı.",
       "history": "Geçmiş",
       "interest": "İlgilendiği ders",
       "listOpenHint": "Satıra tıklayarak adayı aç.",
-      "loading": "CRM kayıtları yükleniyor…",
+      "loading": "Kayıtlar yükleniyor…",
       "lossReason": "Kayıp nedeni",
       "lossReasons": {
         "alternative": "Başka seçenek",
@@ -4051,6 +4053,7 @@ export default interface Resources {
         "inactive_student": "Neden gelmediğini sor",
         "renewal_due": "Paket yenileme teklifini ilet"
       },
+      "memberFollowupsUnread": "Üye takipleri okunamadı.",
       "memberInactivityDue": "Hareketsizlik sınırı · {{date}}",
       "memberPackageEnds": "{{date}} tarihinde biter",
       "modes": {
@@ -4183,6 +4186,7 @@ export default interface Resources {
       },
       "unassigned": "Atanmamış",
       "unknownPerson": "Kişi adı okunamadı",
+      "unread": "Adaylar okunamadı.",
       "validationFailed": "İşlem hazırlanamadı. İşaretli alanları kontrol et; gerekirse güncel kaydı yeniden yükle.",
       "when": "Ne zaman"
     },

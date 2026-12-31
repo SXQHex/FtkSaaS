@@ -40,6 +40,7 @@ export interface LeadFollowupRow {
 export function LeadFollowups({
   rows,
   disabled,
+  replacing = false,
   onPerson,
   onActivity,
   children,
@@ -47,6 +48,7 @@ export function LeadFollowups({
   rows: LeadFollowupRow[];
   children?: ReactNode;
   disabled: boolean;
+  replacing?: boolean;
   onPerson: (id: string) => void;
   onActivity: (id: string, action: "complete" | "reschedule") => void;
 }) {
@@ -87,7 +89,10 @@ export function LeadFollowups({
             <Table
               aria-label={label}
               scrollRegionLabel={label}
-              className="min-w-2xl leading-normal [&_td]:border-t [&_td]:whitespace-normal"
+              className={cn(
+                "min-w-2xl leading-normal [&_td]:border-t [&_td]:whitespace-normal",
+                replacing && "opacity-60",
+              )}
             >
               <TableHeader className="sr-only">
                 {headings.map((heading, index) => (

@@ -19,6 +19,7 @@ import {
   ItemTitle,
   ItemDescription,
 } from "@ftksaas/ui/components/item";
+import { cn } from "@ftksaas/ui/lib/utils";
 import { personInitials } from "@/lib/person-initials";
 export interface LeadActivityRow {
   id: string;
@@ -119,10 +120,12 @@ export function LeadApplicationsView({
   rows,
   onOpen,
   disabled = false,
+  replacing = false,
 }: {
   rows: LeadApplicationRow[];
   onOpen?: (id: string) => void;
   disabled?: boolean;
+  replacing?: boolean;
 }) {
   const { t } = useTranslation();
   return (
@@ -134,7 +137,10 @@ export function LeadApplicationsView({
       <Table
         aria-label={t(($) => $.leads.tabs.apps)}
         scrollRegionLabel={t(($) => $.leads.tabs.apps)}
-        className="min-w-176 leading-normal [&_th]:leading-normal [&_th:last-child]:pr-3 [&_th:last-child]:text-left [&_td:last-child]:pr-3 [&_td:last-child]:text-left"
+        className={cn(
+          "min-w-176 leading-normal [&_th]:leading-normal [&_th:last-child]:pr-3 [&_th:last-child]:text-left [&_td:last-child]:pr-3 [&_td:last-child]:text-left",
+          replacing && "opacity-60",
+        )}
       >
         <TableHeader>
           {[

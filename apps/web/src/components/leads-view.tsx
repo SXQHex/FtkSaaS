@@ -27,12 +27,14 @@ import {
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@ftksaas/ui/components/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
 import { cn } from "@ftksaas/ui/lib/utils";
+import { formatDisplayNumber } from "@/lib/display-number";
 import { personInitials } from "@/lib/person-initials";
+import { ReadRetryButton } from "./read-retry-button";
+import { SectionLoading } from "./section-loading";
 import { LeadsBoard, type LeadRow } from "./leads-board";
 
 const leadTabs = ["board", "tasks", "apps", "list"] as const;
 export type LeadTab = (typeof leadTabs)[number];
-const formatNumber = (value: number) => value.toLocaleString("tr-TR");
 
 export function LeadsPagination({
   label,
@@ -108,7 +110,10 @@ export function LeadsView({
   filtersAvailable = false,
   advanced = true,
   disabled = false,
-  notice,
+  state,
+  replacing = false,
+  onRetry,
+  onCountsRetry,
   pagination,
   tasks,
   onAddFollowup,
@@ -138,7 +143,11 @@ export function LeadsView({
   filtersAvailable?: boolean;
   advanced?: boolean;
   disabled?: boolean;
-  notice?: ReactNode;
+  state: "loading" | "ready" | "unread";
+  /** Yeni sayfa veya süzgeç okunurken eski satırlar soluk kalır. */
+  replacing?: boolean;
+  onRetry?: () => void;
+  onCountsRetry?: () => void;
   pagination?: ReactNode;
   tasks: ReactNode;
   onAddFollowup?: () => void;
@@ -189,13 +198,27 @@ export function LeadsView({
       {ownerActions}
     </div>
   );
+  // The unread text of the open tab carries the icon; otherwise the page heading does.
+  const unread = state === "unread" && (tab === "board" || tab === "list");
+  const leadsStatus =
+    state === "loading" ? (
+      <SectionLoading label={t(($) => $.leads.loading)} />
+    ) : (
+      <div className="flex items-center gap-1 pb-3 text-muted-foreground">
+        <p>{t(($) => $.leads.unread)}</p>
+        {onRetry && <ReadRetryButton onPress={onRetry} />}
+      </div>
+    );
   return (
     <div className="w-full min-w-0 max-w-304 text-sm leading-normal">
       <header className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] text-balance">
-            {t(($) => $.leads.title)}
-          </h1>
+          <div className="flex items-center gap-1 *:data-[slot=button]:-my-1.5">
+            <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] text-balance">
+              {t(($) => $.leads.title)}
+            </h1>
+            {onRetry && !unread && <ReadRetryButton onPress={onRetry} />}
+          </div>
           <p className="mt-1 text-sm leading-normal text-muted-foreground">
             {t(($) => $.leads.description)}
           </p>
@@ -231,11 +254,11 @@ export function LeadsView({
                   key === "late" && !!value && "text-(--now)",
                 )}
               >
-                {value === undefined ? "—" : formatNumber(value)}
+                {value === undefined ? "—" : formatDisplayNumber(value)}
                 {key === "converted" && summary && (
                   <span className="text-sm font-normal text-muted-foreground">
                     {" / "}
-                    {formatNumber(summary.total)}
+                    {formatDisplayNumber(summary.total)}
                   </span>
                 )}
               </data>
@@ -243,7 +266,7 @@ export function LeadsView({
                 {key === "converted"
                   ? conversion === null
                     ? t(($) => $.leads.statsHints.converted)
-                    : t(($) => $.leads.conversion, { value: formatNumber(conversion) })
+                    : t(($) => $.leads.conversion, { value: formatDisplayNumber(conversion) })
                   : t(($) => $.leads.statsHints[key])}
               </p>
             </CardContent>
@@ -280,7 +303,7 @@ export function LeadsView({
                     className="text-xl leading-[1.3] font-semibold tabular-nums"
                     aria-hidden="true"
                   >
-                    {value === undefined ? "—" : formatNumber(value)}
+                    {value === undefined ? "—" : formatDisplayNumber(value)}
                   </span>
                 </ToggleGroupItem>
               ))}
@@ -288,7 +311,6 @@ export function LeadsView({
           </CardContent>
         </Card>
       )}
-      {notice}
       <Card className="min-w-0 gap-0 py-0">
         <Tabs
           selectedKey={tab}
@@ -296,7 +318,7 @@ export function LeadsView({
           isDisabled={disabled}
           className="min-w-0 gap-0"
         >
-          <CardHeader className="min-w-0 border-b pt-4 pb-3!">
+          <CardHeader className="flex min-w-0 items-center gap-1 border-b pt-4 pb-3!">
             <TabsList
               aria-label={t(($) => $.leads.sections)}
               variant="segmented"
@@ -320,10 +342,10 @@ export function LeadsView({
                           className="ms-0.5 font-medium tabular-nums"
                           aria-hidden="true"
                         >
-                          {formatNumber(count)}
+                          {formatDisplayNumber(count)}
                         </Badge>
                         <span id={descriptionId} hidden>
-                          {t(($) => $.leads.pendingTabCount, { value: formatNumber(count) })}
+                          {t(($) => $.leads.pendingTabCount, { value: formatDisplayNumber(count) })}
                         </span>
                       </>
                     )}
@@ -331,6 +353,7 @@ export function LeadsView({
                 );
               })}
             </TabsList>
+            {onCountsRetry && <ReadRetryButton onPress={onCountsRetry} />}
           </CardHeader>
           <TabsContent id="board" className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
@@ -339,13 +362,16 @@ export function LeadsView({
               </p>
               {ownerFilter}
             </div>
-            {stages.length ? (
+            {state !== "ready" ? (
+              <div className="px-5">{leadsStatus}</div>
+            ) : stages.length ? (
               <LeadsBoard
                 rows={rows}
                 stages={stages}
                 stageCounts={pipelineSummary?.stages}
                 showLateCounts={showLateCounts}
-                disabled={disabled}
+                disabled={disabled || replacing}
+                replacing={replacing}
                 onSelect={onSelect}
                 onStage={onStage}
               />
@@ -361,7 +387,9 @@ export function LeadsView({
               <p className="text-[0.8125rem] tabular-nums text-muted-foreground">
                 {pendingCounts.tasks === undefined
                   ? t(($) => $.leads.tabs.tasks)
-                  : t(($) => $.leads.openFollowups, { value: formatNumber(pendingCounts.tasks) })}
+                  : t(($) => $.leads.openFollowups, {
+                      value: formatDisplayNumber(pendingCounts.tasks),
+                    })}
               </p>
               {ownerFilter}
               {onAddFollowup && (
@@ -400,11 +428,15 @@ export function LeadsView({
                 />
               </InputGroup>
             </search>
-            <div className="px-5 pb-1">
+            {state !== "ready" && <div className="px-5">{leadsStatus}</div>}
+            <div className={cn("px-5 pb-1", state !== "ready" && "hidden")}>
               <Table
                 aria-label={t(($) => $.leads.sections)}
                 scrollRegionLabel={t(($) => $.leads.tabs.list)}
-                className="min-w-184 leading-normal [&_th]:leading-normal [&_th:last-child]:pr-3 [&_th:last-child]:text-left [&_td:last-child]:pr-3 [&_td:last-child]:text-left"
+                className={cn(
+                  "min-w-184 leading-normal [&_th]:leading-normal [&_th:last-child]:pr-3 [&_th:last-child]:text-left [&_td:last-child]:pr-3 [&_td:last-child]:text-left",
+                  replacing && "opacity-60",
+                )}
               >
                 <TableHeader>
                   {(["candidate", "source", "interest", "stage", "next"] as const).map((key) => (
@@ -425,13 +457,13 @@ export function LeadsView({
                       id={row.id}
                       key={row.id}
                       textValue={row.name}
-                      onAction={disabled ? undefined : () => onSelect(row.id)}
+                      onAction={disabled || replacing ? undefined : () => onSelect(row.id)}
                     >
                       <TableCell>
                         <Button
                           variant="ghost"
                           className="min-h-6 justify-start gap-2.5 p-0 text-left font-normal hover:bg-transparent"
-                          isDisabled={disabled}
+                          isDisabled={disabled || replacing}
                           onPress={() => onSelect(row.id)}
                         >
                           <Avatar size="sm" aria-hidden="true">

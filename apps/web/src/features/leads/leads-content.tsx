@@ -1,11 +1,12 @@
 import { useDisplayDateTimeFormat, useDisplayTimeZone } from "../../lib/display-time-zone";
-import { invalidateLeadPages, leadsKeys } from "./leads-query";
+import { invalidateLeadPages, leadAssigneesQuery, leadsKeys } from "./leads-query";
 import { useLeadFollowupOutcomes } from "./use-lead-followup-outcomes";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { hasCenterPermission, hasWorkspaceManagementScope } from "../workspace/workspace";
 import { useCallback, useEffect, useState } from "react";
 import {
   infiniteQueryOptions,
+  keepPreviousData,
   useInfiniteQuery,
   useQuery,
   useQueryClient,
@@ -14,7 +15,14 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { ManagementSelectorPublicApplicationReviewV1 } from "@ftksaas/api-contracts";
-import { BackendError } from "../../lib/backend";
+import {
+  BackendError,
+  isTemporaryFailure,
+  keepsReadContent,
+  temporaryReadRetry,
+} from "../../lib/backend";
+import { localDay } from "../../lib/display-date-time";
+import { formatDisplayNumber } from "../../lib/display-number";
 import { capturePrivateReadback } from "../../lib/cache-invalidation";
 
 import { readPeoplePage } from "../people/people";
@@ -27,15 +35,14 @@ import type { LeadAccess } from "./lead-draft";
 import { LeadEditor, type LeadTarget } from "./lead-editor";
 import { ApplicationEditor } from "./application-editor";
 import { LeadApplicationsView } from "@/components/lead-lists";
+import { ReadRetryButton } from "@/components/read-retry-button";
+import { SectionLoading } from "@/components/section-loading";
 import {
   readLeadsPage,
   readApplicationsPage,
-  readLeadAssignees,
   readLeadFollowups,
   readSourceFollowups,
 } from "./leads-read";
-import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
-import { Button } from "@ftksaas/ui/components/button";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
 const applicationStates = {
   open: ["pending"],
@@ -80,7 +87,7 @@ export function LeadsContent({
     [stageFilter, setStageFilter] = useState("all");
   const workspace = useWorkspaceQuery(scope.accountId, scope.orgId, false);
   const current =
-    (!workspace.isError || preservePending) &&
+    (keepsReadContent(workspace) || preservePending) &&
     workspace.data?.selected?.id === scope.orgId &&
     workspace.data.centers.some((row) => row.id === scope.centerId && row.accessible)
       ? workspace.data
@@ -113,16 +120,9 @@ export function LeadsContent({
     }, 300);
     return () => clearTimeout(timer);
   }, [search, query, locked]);
-  const assignees = useInfiniteQuery({
-    queryKey: ["lead-assignees", scope.accountId, scope.orgId, scope.centerId],
-    initialPageParam: undefined as string | undefined,
-    queryFn: (context) => readLeadAssignees(scope, context.pageParam, context),
-    getNextPageParam: (page) => page.next_cursor ?? undefined,
-    enabled: Boolean(current),
-    retry: false,
-  });
+  const assignees = useInfiniteQuery({ ...leadAssigneesQuery(scope), enabled: Boolean(current) });
   const owners =
-    !assignees.isError && current
+    keepsReadContent(assignees) && current
       ? (assignees.data?.pages.flatMap((page) => page.items) ?? [])
       : [];
   const filters = {
@@ -149,7 +149,8 @@ export function LeadsContent({
         context,
       ),
     enabled: Boolean(current),
-    retry: false,
+    placeholderData: keepPreviousData,
+    ...temporaryReadRetry,
   });
   const followupCandidates = useInfiniteQuery({
     queryKey: ["leads", scope.accountId, scope.orgId, scope.centerId, "followup-candidates"],
@@ -179,14 +180,16 @@ export function LeadsContent({
     queryKey: [...leadsKeys.followups(scope), owner, followupCursor],
     queryFn: (context) => readLeadFollowups(scope, followupCursor, filters.assignedTo, context),
     enabled: Boolean(current),
-    retry: false,
+    placeholderData: keepPreviousData,
+    ...temporaryReadRetry,
   });
+  const followupPage = current && keepsReadContent(followups) ? followups.data : undefined;
   const followupOutcomes = useLeadFollowupOutcomes(
     scope,
-    current && !followups.isError ? followups.data?.items : undefined,
+    followupPage?.items,
     Boolean(current) && tab === "tasks",
   );
-  const data = leads.isError && !preservePending ? undefined : leads.data;
+  const data = preservePending || keepsReadContent(leads) ? leads.data : undefined;
   const advanced = (data?.pipelineAvailable ?? cursors[index]?.pipeline) !== false;
   const memberCardsEnabled = Boolean(current && data?.pipelineAvailable);
   const showMemberCards = memberCardsEnabled && tab === "tasks";
@@ -197,7 +200,7 @@ export function LeadsContent({
       readOverviewWork(scope, context.pageParam, 200, context, context.signal, "crm_followup"),
     getNextPageParam: (page) => page.next_cursor ?? undefined,
     enabled: showMemberCards && canReview,
-    retry: false,
+    ...temporaryReadRetry,
   });
   const cohortOptions = (kind: MemberFollowupCohort) =>
     infiniteQueryOptions({
@@ -206,7 +209,7 @@ export function LeadsContent({
       queryFn: (context) => readSourceFollowups(scope, kind, context.pageParam, context),
       getNextPageParam: (page) => page.next_cursor ?? undefined,
       enabled: showMemberCards,
-      retry: false,
+      ...temporaryReadRetry,
     });
   const renewal = useInfiniteQuery(cohortOptions("renewal_due"));
   const inactive = useInfiniteQuery(cohortOptions("inactive_student"));
@@ -256,14 +259,14 @@ export function LeadsContent({
         context,
       ),
     enabled: Boolean(current) && tab === "apps",
-    retry: false,
+    placeholderData: keepPreviousData,
+    ...temporaryReadRetry,
   });
   const workSummary = useQuery({
     queryKey: ["lead-work-summary", scope.accountId, scope.orgId, scope.centerId],
     queryFn: async (context) => (await readOverviewWork(scope, undefined, 1, context)).summary,
     enabled: Boolean(current),
-    refetchOnMount: "always",
-    retry: false,
+    ...temporaryReadRetry,
   });
   useEffect(() => {
     const error =
@@ -292,7 +295,8 @@ export function LeadsContent({
     workSummary.error,
     router,
   ]);
-  const work = current && !workSummary.isError ? workSummary.data : undefined;
+  const work = current && keepsReadContent(workSummary) ? workSummary.data : undefined;
+  const applicationPage = keepsReadContent(applications) ? applications.data : undefined;
   const activeTab = !advanced && tab === "board" ? "list" : tab;
 
   const receivedDate = displayDateTime({
@@ -302,16 +306,7 @@ export function LeadsContent({
     minute: "2-digit",
     timeZone: timezone,
   });
-  const leadDay =
-    timezone && data
-      ? new Intl.DateTimeFormat("sv-SE", {
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit",
-          timeZone: timezone,
-        })
-      : undefined;
-  const currentDay = leadDay && data ? leadDay.format(new Date(data.as_of)) : undefined;
+  const currentDay = followupTimezone && data ? localDay(data.as_of, followupTimezone) : undefined;
   const dueDay = displayDateTime({
     day: "numeric",
     month: "short",
@@ -383,15 +378,16 @@ export function LeadsContent({
     setAppIndex(0);
   }
   const openFollowupLabels = new Map(
-    current && followups.isSuccess
-      ? followups.data.items
+    followupPage
+      ? followupPage.items
           .filter((activity) => !activity.completed_at && activity.note)
           .map((activity) => [`${activity.lead_id}:${Date.parse(activity.due_at)}`, activity.note])
       : [],
   );
   const rows = (data?.items ?? []).map((row) => {
     const dueAt = row.due_followup ? new Date(row.due_followup) : null;
-    const day = dueAt && leadDay && row.state === "open" ? leadDay.format(dueAt) : null;
+    const day =
+      dueAt && followupTimezone && row.state === "open" ? localDay(dueAt, followupTimezone) : null;
     const overdue = Boolean(day && currentDay && day < currentDay);
     const shortDate = dueAt ? `${dueWeekday.format(dueAt)} ${dueDay.format(dueAt)}` : null;
     const due =
@@ -420,17 +416,14 @@ export function LeadsContent({
       movable: row.state === "open" && leadAccess.canWork(row.assigned_to),
     };
   });
-  const followupDays = new Intl.DateTimeFormat("sv-SE", { timeZone: timezone });
-  const followupToday = followups.data?.as_of
-    ? Date.parse(followupDays.format(new Date(followups.data.as_of)))
-    : 0;
+  const followupDay = (instant: string) => Date.parse(localDay(instant, followupTimezone!));
+  const followupToday = followupPage && followupTimezone ? followupDay(followupPage.as_of) : 0;
   const shortFollowupDate = (instant: string) => {
     const value = new Date(instant);
     return `${dueWeekday.format(value)} ${dueDay.format(value)}`;
   };
   function duePresentation(dueAt: string) {
-    const difference =
-      (Date.parse(followupDays.format(new Date(dueAt))) - followupToday) / 86_400_000;
+    const difference = (followupDay(dueAt) - followupToday) / 86_400_000;
     const group =
       difference < 0 ? "late" : difference === 0 ? "today" : difference <= 6 ? "week" : "later";
     const label = shortFollowupDate(dueAt);
@@ -446,7 +439,7 @@ export function LeadsContent({
     };
   }
   const personTasks = new Map(
-    showMemberCards && !personWork.isError
+    showMemberCards && keepsReadContent(personWork)
       ? personWork.data?.pages.flatMap((page) =>
           page.items.flatMap((task) => {
             if (
@@ -470,9 +463,9 @@ export function LeadsContent({
       plannedByPerson.set(row.personId, row.dueAt);
   }
   const followupRows: LeadFollowupRow[] =
-    timezone && followups.data
+    followupTimezone && followupPage
       ? [
-          ...followups.data.items.map((row) => {
+          ...followupPage.items.map((row) => {
             const candidate = t(($) => $.leads.candidate);
             const stage = rows.find((lead) => lead.id === row.lead_id)?.stageName;
             return {
@@ -515,7 +508,7 @@ export function LeadsContent({
     return {
       rows: Array.from(
         new Map(
-          query.data?.pages.flatMap((page) =>
+          (keepsReadContent(query) ? query.data : undefined)?.pages.flatMap((page) =>
             page.items.map((item) => {
               const planned = plannedByPerson.get(item.person_id);
               const day = dueDay.format(new Date(item.due_at));
@@ -542,12 +535,14 @@ export function LeadsContent({
       ),
       pending: query.isFetching || query.isPending,
       error: query.isError,
+      unread: query.isError && !keepsReadContent(query),
       onRetry: () => void query.refetch(),
       onMore: query.hasNextPage ? () => void query.fetchNextPage() : undefined,
     };
   }
+  const followupsClosed = followups.isPlaceholderData || followups.isError;
   function openFollowup(id: string, action?: LeadTarget["activityAction"]) {
-    if (locked || followups.isFetching || followups.isError) return;
+    if (locked || followupsClosed) return;
     const member = personTasks.get(id);
     if (member) {
       const name = member.task.person_name ?? t(($) => $.leads.unknownPerson);
@@ -555,7 +550,7 @@ export function LeadsContent({
       else openPerson(member.personId);
       return;
     }
-    const row = followups.data?.items.find((row) => row.activity_id === id);
+    const row = followupPage?.items.find((row) => row.activity_id === id);
     if (!row) return;
     setTarget({
       id: row.lead_id,
@@ -565,7 +560,7 @@ export function LeadsContent({
     });
   }
   function select(id: string, mode?: "stage", stage?: string) {
-    if (locked || leads.isError) return;
+    if (locked || leads.isPlaceholderData) return;
     const row = data?.items.find((row) => row.id === id);
     if (!row) return;
     setTarget({
@@ -576,6 +571,49 @@ export function LeadsContent({
       stage,
     });
   }
+  const memberCards = showMemberCards && (
+    <>
+      {personWork.isError && (
+        <div className="flex items-center gap-1 text-sm text-muted-foreground">
+          <p>{t(($) => $.leads.memberFollowupsUnread)}</p>
+          <ReadRetryButton
+            isDisabled={locked || personWork.isFetching}
+            onPress={() => void personWork.refetch()}
+          />
+        </div>
+      )}
+      {personWork.hasNextPage && (
+        <LeadsPagination
+          label={t(($) => $.leads.followupPagination)}
+          busy={locked || personWork.isFetching}
+          onNext={() => void personWork.fetchNextPage()}
+        />
+      )}
+      <MemberFollowupCards
+        cohorts={{
+          renewal_due: memberCohort("renewal_due", renewal),
+          inactive_student: memberCohort("inactive_student", inactive),
+        }}
+        canAdd={
+          !locked &&
+          canReview &&
+          personWork.isSuccess &&
+          !personWork.isFetching &&
+          !personWork.hasNextPage
+        }
+        onPerson={openPerson}
+        onAdd={(row, kind) => {
+          if (!locked)
+            setMemberFollowup({
+              personId: row.id,
+              name: row.name,
+              action: "add",
+              note: t(($) => $.leads.memberFollowupNote[kind]),
+            });
+        }}
+      />
+    </>
+  );
   return (
     <>
       <LeadsView
@@ -593,9 +631,10 @@ export function LeadsContent({
         onTab={(value) => {
           if (locked || value === tab) return;
           if (value === "tasks") {
-            void queries.invalidateQueries({
+            void queries.refetchQueries({
               queryKey: [...leadsKeys.followups(scope), owner, followupCursors[followupIndex]],
               exact: true,
+              stale: true,
             });
           }
           setTab(value);
@@ -605,7 +644,7 @@ export function LeadsContent({
         owner={owner}
         owners={owners}
         onOwner={
-          assignees.isError || tab === "apps"
+          !keepsReadContent(assignees) || tab === "apps"
             ? undefined
             : (value) => {
                 if (!locked) {
@@ -628,13 +667,10 @@ export function LeadsContent({
         filtersAvailable={!!data?.pipeline_catalog}
         ownerActions={
           assignees.isError ? (
-            <Button
-              variant="outline"
+            <ReadRetryButton
               isDisabled={locked || assignees.isFetching}
               onPress={() => void assignees.refetch()}
-            >
-              {t(($) => $.auth.retry)}
-            </Button>
+            />
           ) : assignees.hasNextPage ? (
             <LeadsPagination
               label={t(($) => $.leads.recordPagination)}
@@ -645,27 +681,20 @@ export function LeadsContent({
         }
         disabled={locked || !current}
         onSelect={(id) => select(id)}
-        onStage={advanced ? (id, stage) => select(id, "stage", stage) : undefined}
+        onStage={advanced && !leads.isError ? (id, stage) => select(id, "stage", stage) : undefined}
         offersAdd={!workspace.data || canWorkLeads}
         onAdd={!leads.isError && current && canWorkLeads ? () => setTarget(null) : undefined}
-        notice={
-          <>
-            {leads.isPending && <p role="status">{t(($) => $.leads.loading)}</p>}
-            {(leads.isError || !current) && (
-              <Alert variant="destructive">
-                <AlertDescription>
-                  {t(($) => $.leads.readFailed)}{" "}
-                  <Button
-                    variant="outline"
-                    isDisabled={locked}
-                    onPress={() => void leads.refetch()}
-                  >
-                    {t(($) => $.auth.retry)}
-                  </Button>
-                </AlertDescription>
-              </Alert>
-            )}
-          </>
+        state={data ? "ready" : leads.isError || !current ? "unread" : "loading"}
+        replacing={leads.isPlaceholderData}
+        onRetry={
+          !current && !workspace.isFetching
+            ? () => void workspace.refetch()
+            : leads.isError
+              ? () => void leads.refetch()
+              : undefined
+        }
+        onCountsRetry={
+          isTemporaryFailure(workSummary.error) ? () => void workSummary.refetch() : undefined
         }
         pagination={
           index > 0 || data?.next_cursor ? (
@@ -696,79 +725,29 @@ export function LeadsContent({
         }
         tasks={
           <div className="flex flex-col gap-3 pt-3">
-            {followups.isError || !current ? (
-              <Alert variant="destructive" role="alert">
-                <AlertDescription>
-                  {t(($) => $.leads.readFailed)}
-                  {current && (
-                    <Button
-                      variant="outline-subtle"
-                      isDisabled={locked}
-                      onPress={() => void followups.refetch()}
-                    >
-                      {t(($) => $.people.refresh)}
-                    </Button>
-                  )}
-                </AlertDescription>
-              </Alert>
-            ) : followups.data && timezone ? (
+            {followups.isError && (
+              <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                {!followupPage && <p>{t(($) => $.leads.followupsUnread)}</p>}
+                <ReadRetryButton
+                  isDisabled={locked || followups.isFetching}
+                  onPress={() => void followups.refetch()}
+                />
+              </div>
+            )}
+            {followupPage && timezone ? (
               <LeadFollowups
                 rows={followupRows}
-                disabled={locked || followups.isFetching}
+                disabled={locked || followupsClosed}
+                replacing={followups.isPlaceholderData}
                 onPerson={openFollowup}
                 onActivity={openFollowup}
               >
-                {showMemberCards && (
-                  <>
-                    {personWork.isError && (
-                      <Alert variant="destructive" role="alert">
-                        <AlertDescription>
-                          {t(($) => $.leads.followupReadFailed)}
-                          <Button
-                            variant="outline-subtle"
-                            isDisabled={locked}
-                            onPress={() => void personWork.refetch()}
-                          >
-                            {t(($) => $.people.refresh)}
-                          </Button>
-                        </AlertDescription>
-                      </Alert>
-                    )}
-                    {personWork.hasNextPage && (
-                      <LeadsPagination
-                        label={t(($) => $.leads.followupPagination)}
-                        busy={locked || personWork.isFetching}
-                        onNext={() => void personWork.fetchNextPage()}
-                      />
-                    )}
-                    <MemberFollowupCards
-                      cohorts={{
-                        renewal_due: memberCohort("renewal_due", renewal),
-                        inactive_student: memberCohort("inactive_student", inactive),
-                      }}
-                      canAdd={
-                        !locked &&
-                        canReview &&
-                        personWork.isSuccess &&
-                        !personWork.isFetching &&
-                        !personWork.hasNextPage
-                      }
-                      onPerson={openPerson}
-                      onAdd={(row, kind) => {
-                        if (!locked)
-                          setMemberFollowup({
-                            personId: row.id,
-                            name: row.name,
-                            action: "add",
-                            note: t(($) => $.leads.memberFollowupNote[kind]),
-                          });
-                      }}
-                    />
-                  </>
-                )}
+                {memberCards}
               </LeadFollowups>
+            ) : followups.isError ? (
+              memberCards
             ) : (
-              <p>{t(($) => $.leads.loading)}</p>
+              <SectionLoading label={t(($) => $.leads.loading)} />
             )}
             {(followupIndex > 0 || followups.data?.next_cursor) && (
               <LeadsPagination
@@ -795,10 +774,18 @@ export function LeadsContent({
               <p className="text-[0.8125rem] tabular-nums text-muted-foreground">
                 {appFilter === "open" && work
                   ? t(($) => $.leads.openApplications, {
-                      value: work.application_review.toLocaleString("tr-TR"),
+                      value: formatDisplayNumber(work.application_review),
                     })
-                  : t(($) => $.leads.applicationFilters[appFilter])}
+                  : applications.isError && !applicationPage
+                    ? t(($) => $.leads.applicationsUnread)
+                    : t(($) => $.leads.applicationFilters[appFilter])}
               </p>
+              {applications.isError && (
+                <ReadRetryButton
+                  isDisabled={locked || applications.isFetching}
+                  onPress={() => void applications.refetch()}
+                />
+              )}
               <ToggleGroup
                 aria-label={t(($) => $.leads.applicationFilterLabel)}
                 selectionMode="single"
@@ -827,42 +814,33 @@ export function LeadsContent({
               </ToggleGroup>
             </div>
             {applications.isPending ? (
-              <p role="status">{t(($) => $.leads.loading)}</p>
-            ) : applications.isError ? (
-              <Alert variant="destructive">
-                <AlertDescription>
-                  {t(($) => $.leads.applicationReadFailed)}{" "}
-                  <Button
-                    variant="outline"
-                    isDisabled={locked}
-                    onPress={() => void applications.refetch()}
-                  >
-                    {t(($) => $.auth.retry)}
-                  </Button>
-                </AlertDescription>
-              </Alert>
+              <SectionLoading label={t(($) => $.leads.loading)} />
             ) : (
-              <LeadApplicationsView
-                rows={(applications.data?.items ?? []).map((row) => {
-                  const intake = row.values.contact_intake ?? row.values.intake;
-                  return {
-                    id: row.id,
-                    name: intake?.display_name ?? row.values.contact ?? t(($) => $.leads.applicant),
-                    contact: intake?.email || intake?.phone || null,
-                    interest: intake?.interest ?? "—",
-                    submitted: row.values.received_at
-                      ? receivedDate.format(new Date(row.values.received_at))
-                      : "—",
-                    consent: intake?.consents.filter(({ accepted }) => accepted).length ?? null,
-                    suggestions: row.values.phone_matches?.length ?? null,
-                    state: row.state,
-                  };
-                })}
-                onOpen={(id) => {
-                  if (!locked) setApplication(id);
-                }}
-                disabled={locked}
-              />
+              applicationPage && (
+                <LeadApplicationsView
+                  rows={applicationPage.items.map((row) => {
+                    const intake = row.values.contact_intake ?? row.values.intake;
+                    return {
+                      id: row.id,
+                      name:
+                        intake?.display_name ?? row.values.contact ?? t(($) => $.leads.applicant),
+                      contact: intake?.email || intake?.phone || null,
+                      interest: intake?.interest ?? "—",
+                      submitted: row.values.received_at
+                        ? receivedDate.format(new Date(row.values.received_at))
+                        : "—",
+                      consent: intake?.consents.filter(({ accepted }) => accepted).length ?? null,
+                      suggestions: row.values.phone_matches?.length ?? null,
+                      state: row.state,
+                    };
+                  })}
+                  onOpen={(id) => {
+                    if (!locked) setApplication(id);
+                  }}
+                  disabled={locked || applications.isPlaceholderData}
+                  replacing={applications.isPlaceholderData}
+                />
+              )
             )}
             {(appIndex > 0 || applications.data?.next_cursor) && (
               <LeadsPagination

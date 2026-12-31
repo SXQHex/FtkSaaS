@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -15,6 +15,8 @@ import {
   ItemGroup,
   ItemTitle,
 } from "@ftksaas/ui/components/item";
+import { ReadRetryButton } from "./read-retry-button";
+import { SectionLoading } from "./section-loading";
 
 export type MemberFollowupCohort = "renewal_due" | "inactive_student";
 
@@ -29,6 +31,8 @@ interface MemberFollowupCardData {
   rows: MemberFollowupCardRow[];
   pending: boolean;
   error: boolean;
+  /** Hiç satır okunamadı; geçici hatada eski satırlar kalır. */
+  unread: boolean;
   onRetry: () => void;
   onMore?: () => void;
 }
@@ -48,7 +52,7 @@ export function MemberFollowupCards({
   return (
     <div className="mt-1 grid gap-4 min-[901px]:grid-cols-2">
       {(["renewal_due", "inactive_student"] as const).map((kind) => {
-        const { rows, pending, error, onRetry, onMore } = cohorts[kind];
+        const { rows, pending, error, unread, onRetry, onMore } = cohorts[kind];
         const title = t(($) => $.leads.memberFollowupCards[kind].title);
         const description = t(($) => $.leads.memberFollowupCards[kind].description);
         return (
@@ -57,30 +61,23 @@ export function MemberFollowupCards({
               <CardTitle role="heading" aria-level={2} className="leading-[1.4] tracking-[-0.01em]">
                 {title}
               </CardTitle>
+              {error && (
+                <CardAction>
+                  <ReadRetryButton isDisabled={pending} onPress={onRetry} />
+                </CardAction>
+              )}
               <CardDescription className="leading-normal">{description}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-2 px-5">
-              {error && (
-                <Alert variant="destructive" role="alert">
-                  <AlertDescription>
-                    {t(($) => $.leads.readFailed)}
-                    <Button
-                      variant="outline-subtle"
-                      size="sm"
-                      onPress={onRetry}
-                      isDisabled={pending}
-                    >
-                      {t(($) => $.people.refresh)}
-                    </Button>
-                  </AlertDescription>
-                </Alert>
-              )}
-              {!error && rows.length === 0 && pending && (
-                <p role="status" className="text-sm text-muted-foreground">
-                  {t(($) => $.leads.loading)}
+              {unread && (
+                <p className="text-sm text-muted-foreground">
+                  {t(($) => $.leads.memberFollowupsUnread)}
                 </p>
               )}
-              {!error && (!pending || rows.length > 0) && (
+              {!unread && rows.length === 0 && pending && (
+                <SectionLoading label={t(($) => $.leads.loading)} />
+              )}
+              {!unread && (!pending || rows.length > 0) && (
                 <ItemGroup className="overflow-hidden rounded-[0.625rem] border has-data-[size=xs]:gap-0 [&>[data-slot=item]+[data-slot=item]]:border-t [&>[data-slot=item]+[data-slot=item]]:border-border">
                   {rows.length === 0 && (
                     <Item role="listitem" size="xs" className="rounded-none border-0 px-3 py-2.5">
@@ -135,7 +132,7 @@ export function MemberFollowupCards({
                   ))}
                 </ItemGroup>
               )}
-              {!error && onMore && (
+              {!unread && onMore && (
                 <Button
                   variant="outline-subtle"
                   size="sm"

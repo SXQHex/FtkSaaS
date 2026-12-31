@@ -4583,7 +4583,7 @@
     },
     "followupsMissing": "Tüm takiplerin listesi şu anda kullanılamıyor. Seçili adayın panelinden takip ve notlarını yönetebilirsin.",
     "notAllowed": "Bu işlemi yapma yetkisi bulunamadı.",
-    "loading": "CRM kayıtları yükleniyor…",
+    "loading": "Kayıtlar yükleniyor…",
     "reload": "Güncel kaydı yükle",
     "applicationReadFailed": "Başvuru okunamadı.",
     "applicationFilterLabel": "Başvuru durumu",
@@ -4630,7 +4630,11 @@
         "offer": "Teklif gönderildi. Aday kabul edince kaydı onaylayabilirsin.",
         "confirm": "Deneme kaydı onaylandı, 1 yer ayrıldı"
       }
-    }
+    },
+    "unread": "Adaylar okunamadı.",
+    "followupsUnread": "Takipler okunamadı.",
+    "memberFollowupsUnread": "Üye takipleri okunamadı.",
+    "applicationsUnread": "Başvurular okunamadı."
   },
   "publicProgram": {
     "skip": "İçeriğe geç",
