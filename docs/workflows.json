@@ -380,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "8a135381f335aac5087a6176c9be32b665772d5423e53ed99dc6e6ef78dc9de5",
-        "reason": "Gelen destekler: belge dosyası görünümde açılır, ortak belge türü seçilir ve üye gruba her hafta eklenir. Bir test istisnası kullanıcı onayıyla eklendi. Davet tercihi sözleşmesi main'den geldi. Ortak protokol, kaynak ve yetki sınırı değişmedi."
+        "fingerprint": "716dffd3fd4dde2788efe42359457ba2b0a7f080e6741f2343041b11d35eaff3",
+        "reason": "Üyelik davetle birlikte başlar; üç frontend test beklentisi istisnası kullanıcı onayına bağlıdır."
       }
     },
     {
