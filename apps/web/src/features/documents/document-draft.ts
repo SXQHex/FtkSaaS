@@ -29,6 +29,7 @@ export function publicationReady(draft: DocumentDraft, hasFile: boolean) {
   return (
     draft.name.trim().length > 0 &&
     draft.gates.length > 0 &&
+    (draft.level === "center" || !!draft.type) &&
     (draft.format === "digital" ? validDocumentText(draft.digitalText) : hasFile)
   );
 }

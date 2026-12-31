@@ -7,6 +7,7 @@ import type {
   DigitalDocumentContent,
   DocumentGate,
   DocumentRequirement,
+  ManagedDocumentType,
   RequestDocumentUploadPrepare,
   RequestFileUploadComplete,
   RequestDocumentVersionPublish,
@@ -156,6 +157,8 @@ export type PublicationTarget = {
   gates: DocumentGate[];
   renewedAcceptance: boolean;
   level?: "center" | "organization";
+  /** Yalnız ortak belgede gönderilir; merkez belgesi her zaman merkeze özeldir. */
+  type?: ManagedDocumentType;
   baseRequirements?: DocumentRequirement[];
 } & (
   | { fileId: string; digitalContent?: never }
@@ -176,6 +179,7 @@ function publicationRequest(target: PublicationTarget) {
       : { file_id: z.uuid().parse(target.fileId) }),
     ...(target.documentId ? { document_id: z.uuid().parse(target.documentId) } : {}),
     version_label: z.string().trim().min(1).max(500).parse(target.versionLabel),
+    ...(target.level === "organization" && target.type ? { document_type: target.type } : {}),
     scope:
       target.level === "organization"
         ? { kind: "organization" as const }

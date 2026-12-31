@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Page } from "@playwright/test";
 import type {
   ContentTemplateView,
@@ -6,6 +7,7 @@ import type {
   DocumentDirectoryRequirement,
   DocumentDirectoryVersion,
   DocumentGate,
+  DocumentManagementContent,
 } from "@ftksaas/api-contracts";
 import {
   completionUrl,
@@ -41,6 +43,7 @@ interface TargetDocument {
   exceptions: Partial<Record<string, Acceptance>>;
   text?: string;
   shared?: boolean;
+  readOnly?: boolean;
 }
 const versionId = (document: number, version: number) => uid(700 + document * 10 + version);
 const targetDocuments: TargetDocument[] = [
@@ -132,6 +135,37 @@ function requirementRows(document: TargetDocument): DocumentDirectoryRequirement
   });
 }
 
+/** Dosya belgesinin güncel sürümü düz metin, eski sürümleri PDF'tir. */
+function selectedContent(
+  document: TargetDocument | undefined,
+  version: string | null,
+): DocumentManagementContent {
+  const latest = !document || versionRows(document).at(-1)!.version_id === version;
+  const body = Buffer.from(
+    latest ? `Sentetik dosya metni ${document?.name ?? "taslak"}` : "%PDF-1.7",
+  );
+  const common = {
+    file_id: version ?? draftFile.id,
+    version_id: version,
+    checksum: createHash("sha256").update(body).digest("hex"),
+    bytes: body.byteLength,
+    mime: latest ? ("text/plain" as const) : ("application/pdf" as const),
+  };
+  return document?.text
+    ? {
+        ...common,
+        format: "digital",
+        digital_content: {
+          name: document.name,
+          language: "tr",
+          text: document.text,
+          template_id: "document.text",
+          template_version: "1",
+        },
+      }
+    : { ...common, format: "file", encoding: "base64", data: body.toString("base64") };
+}
+
 function documentRow(document: TargetDocument): DocumentDirectoryDocument {
   const versions = versionRows(document);
   return {
@@ -144,9 +178,10 @@ function documentRow(document: TargetDocument): DocumentDirectoryDocument {
     expires_at: null,
     state: "published",
     scope: document.shared ? "organization" : "center",
-    read_only: false,
+    ...(document.shared ? { document_type: "privacy_notice" as const } : {}),
+    read_only: !!document.readOnly,
     latest_version: versions.at(-1)!,
-    version_count: versions.length,
+    version_count: document.readOnly ? null : versions.length,
     required_members: members.length,
     pending_members: members.filter((name) => stateOf(document, name) !== "valid").length,
     acceptance_records: members.length,
@@ -173,7 +208,7 @@ const draftRow: DocumentDirectoryDocument = {
 /** Hedef çizimin belgeleri, üyeleri ve tarihleri, yayımlanmış yanıt biçiminde. */
 export async function mockDocumentsTarget(
   page: Page,
-  options: { digital?: boolean; shared?: boolean } = {},
+  options: { digital?: boolean; shared?: boolean; readOnly?: boolean } = {},
 ) {
   const documents = [...targetDocuments, ...(options.digital ? [digitalDocument] : [])].map(
     (document) => ({
@@ -181,6 +216,7 @@ export async function mockDocumentsTarget(
       versions: [...document.versions],
       // Dijital belge istenirse organizasyonun ortak belgesi olur.
       shared: !!options.shared && document === digitalDocument,
+      readOnly: !!options.readOnly && document === digitalDocument,
     }),
   );
   const texts = new Map(
@@ -228,6 +264,24 @@ export async function mockDocumentsTarget(
         as_of: documentsNow,
         next_cursor: null,
         history_available: true,
+        ...(r.content_selector
+          ? {
+              selected_content:
+                "version_id" in r.content_selector
+                  ? selectedContent(
+                      documents.find((row) =>
+                        versionRows(row).some(
+                          ({ version_id }) =>
+                            r.content_selector &&
+                            "version_id" in r.content_selector &&
+                            version_id === r.content_selector.version_id,
+                        ),
+                      ),
+                      r.content_selector.version_id,
+                    )
+                  : selectedContent(undefined, null),
+            }
+          : {}),
         summary: {
           published_documents: listed.length,
           unpublished_files: publishedDraft || r.scope === "organization" ? 0 : 1,
@@ -320,6 +374,7 @@ export async function mockDocumentsTarget(
           name: draftFile.name,
           gates: r.requirements.map(({ gate }) => gate),
           shared: false,
+          readOnly: false,
           versions: [[documentsNow, true]],
           exceptions: Object.fromEntries(members.map((name) => [name, "missing"])),
         });

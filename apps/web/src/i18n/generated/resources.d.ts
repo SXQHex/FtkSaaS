@@ -2384,6 +2384,7 @@ export default interface Resources {
       "add": "Belge yükle",
       "blocked": "Yayın önizlemesinde engel var. Güncel bilgileri yeniden oku.",
       "cancel": "Vazgeç",
+      "centerOnlyHint": "Yalnız bu merkeze özel belge yükle. KVKK, açık rıza, pazarlama izni ve üyelik sözleşmesi Ortak belgeler sayfasından yayınlanır.",
       "close": "Kapat",
       "columns": {
         "acceptance": "Kabul",
@@ -2450,6 +2451,7 @@ export default interface Resources {
         "translation": "{{name}} · {{language}} çeviri",
         "unread": "İçerik kataloğu okunamadı."
       },
+      "contentLoading": "Belge içeriği yükleniyor.",
       "contentUnread": "Belge içeriği okunamadı.",
       "description": "Üyelerin kabul etmesi gereken metinler. Yeni sürüm yayınlamadan önce etkisini görürsün.",
       "digitalBadge": "Dijital",
@@ -2458,6 +2460,7 @@ export default interface Resources {
       "digitalTooLong": "Metin 256 KiB sınırını aşıyor.",
       "documentCount": "{{published}} belge yayında, {{draft}} taslak",
       "documentsUnread": "Belge listesi okunamadı.",
+      "draftContent": "Yüklenen dosyanın içeriği",
       "editorDescriptions": {
         "draft": "Taslak, henüz yayınlanmadı.",
         "new": "Yeni belge ilk sürüm olarak yayınlanır.",
@@ -2475,7 +2478,6 @@ export default interface Resources {
       },
       "fileHint": "PDF ya da düz metin, en çok 2 MiB",
       "fileInfo": "{{name}} · {{size}} KB",
-      "fileUnavailable": "Bu belge dosya olarak yüklendi. Dosyanın içeriği burada henüz görüntülenemiyor.",
       "filterLabel": "Kabul süzgeci",
       "filters": {
         "all": "Tümü",
@@ -2483,6 +2485,7 @@ export default interface Resources {
       },
       "fixedDraftName": "Yüklenen taslakta ad değişmez",
       "fixedName": "Yeni sürümde ad değişmez",
+      "fixedType": "Belgenin türü değişmez",
       "format": "Biçim",
       "formatDigital": "Dijital metin",
       "formatFile": "Dosya",
@@ -2578,10 +2581,21 @@ export default interface Resources {
       },
       "tabsLabel": "Belge bölümleri",
       "title": "Belgeler",
+      "type": "Belge türü",
+      "typeHint": "Her ortak türün organizasyonda tek belgesi olur. Yayındaki türün yeni sürümünü kendi belgesinden hazırla.",
+      "typePlaceholder": "Tür seç",
+      "types": {
+        "custom": "Diğer ortak belge",
+        "explicit_consent": "Açık rıza metni",
+        "marketing_consent": "Pazarlama iletişimi izni",
+        "membership_agreement": "Üyelik sözleşmesi",
+        "privacy_notice": "KVKK aydınlatma metni"
+      },
       "unknown": "—",
       "uploadUnknown": "Yükleme sonucu belirsiz. Aynı isteği yeniden dene veya sunucudaki dosyayı doğrula.",
       "verifyUpload": "Yüklenen dosyayı doğrula",
       "version": "v{{version}}",
+      "versionContent": "Bu sürümün içeriği",
       "versionText": "Bu sürümün metni",
       "viewDescription": "Şu an v{{version}} yayında."
     },

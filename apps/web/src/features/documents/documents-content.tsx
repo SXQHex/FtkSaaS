@@ -41,6 +41,7 @@ import {
 import { DocumentDirectorySheet } from "./document-directory-sheet";
 import { DocumentEditor } from "./document-editor";
 import { DocumentHistory } from "./document-history";
+import { DocumentVersionContent } from "./document-version-content";
 import { invalidateDocumentDirectoryViews } from "./documents-query";
 import {
   DocumentsView,
@@ -416,12 +417,23 @@ export function DocumentsContent({
           .map((row) => [row.id, row.content.text] as const)
       : undefined,
   );
+  /** Salt okunur ortak belgenin yalnız güncel sürümü merkez kapsamında okunur. */
+  const versionContent = (versionId: string) =>
+    target && (
+      <DocumentVersionContent
+        key={versionId}
+        scope={scope}
+        level={target.read_only ? "center" : target.scope}
+        selector={{ version_id: versionId }}
+      />
+    );
   const historyList = target?.kind === "document" && timezone && (
     <DocumentHistory
       rows={history.data ?? null}
       error={history.isError}
       timezone={timezone}
       texts={olderTexts}
+      content={editor?.view ? versionContent : undefined}
       onRetry={() => void history.refetch()}
     />
   );
@@ -504,10 +516,11 @@ export function DocumentsContent({
           document={target}
           timezone={timezone}
           content={
-            viewing
+            isPublished(target)
               ? {
-                  text: editor.contents && (digitalDocument?.text ?? null),
-                  history: historyList,
+                  text: viewing ? editor.contents && (digitalDocument?.text ?? null) : null,
+                  file: versionContent(target.latest_version!.version_id),
+                  history: viewing ? historyList : undefined,
                   onRetry: () => void openDocument(target.key),
                   onNewVersion: editing ? () => setEditor({ ...editor, view: false }) : undefined,
                 }
@@ -526,6 +539,14 @@ export function DocumentsContent({
           formatKnown={!!editor.contents}
           level={level}
           totalMembers={summary?.total_members}
+          usedTypes={documents.flatMap((row) =>
+            row.scope === "organization" &&
+            row.document_type &&
+            row.document_type !== "custom" &&
+            row.key !== target?.key
+              ? [row.document_type]
+              : [],
+          )}
           versionLabels={history.data?.map((row) => row.version_label)}
           history={historyList}
           onLockChange={lock}

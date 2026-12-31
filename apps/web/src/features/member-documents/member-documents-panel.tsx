@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useId, useState } from "react";
 import { hashKey, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { DocumentView } from "@ftksaas/api-contracts";
@@ -18,6 +18,7 @@ import { useCompletion } from "@/lib/completion-notice";
 import { PendingButton } from "@/components/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
 import { PrivateSessionRevision } from "../auth/private-session-revision";
+import { DocumentBody } from "./document-body";
 import {
   documentBody,
   documentAcceptanceIntent,
@@ -273,7 +274,7 @@ export function MemberDocumentEditor({
       )}
       {content && (
         <>
-          <DocumentBody body={content.body} />
+          <DocumentBody body={content.body} hint={t(($) => $.memberDocuments.pdfHint)} />
           <Field orientation="horizontal" data-invalid={error || undefined}>
             <Checkbox
               id={reviewId}
@@ -309,38 +310,6 @@ export function MemberDocumentEditor({
       <EventCommandNotice command={command} onReload={onClose} />
       <Button variant="outline" isDisabled={locked} onPress={onClose}>
         {t(($) => $.memberDocuments.close)}
-      </Button>
-    </FieldGroup>
-  );
-}
-function DocumentBody({ body }: { body: ReturnType<typeof documentBody> }) {
-  const { t } = useTranslation();
-  const urls = useRef<string[]>([]);
-  useEffect(
-    () => () => {
-      for (const url of urls.current) URL.revokeObjectURL(url);
-      urls.current = [];
-    },
-    [],
-  );
-  if ("text" in body)
-    return (
-      <p lang={body.language} className="whitespace-pre-wrap wrap-anywhere">
-        {body.text}
-      </p>
-    );
-  return (
-    <FieldGroup>
-      <p>{t(($) => $.memberDocuments.pdfHint)}</p>
-      <Button
-        variant="outline"
-        onPress={() => {
-          const url = URL.createObjectURL(new Blob([body.pdf], { type: "application/pdf" }));
-          urls.current.push(url);
-          window.open(url, "_blank", "noopener,noreferrer");
-        }}
-      >
-        {t(($) => $.memberDocuments.pdf)}
       </Button>
     </FieldGroup>
   );

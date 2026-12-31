@@ -8,6 +8,7 @@ const documentFamilies = new Set([
   "document-directory",
   "document-acceptances",
   "document-catalog",
+  "document-content",
   "document-versions",
   "native-document-catalog",
 ]);

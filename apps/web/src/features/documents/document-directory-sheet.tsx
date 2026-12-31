@@ -21,11 +21,13 @@ export function DocumentDirectorySheet({
 }: {
   document: DocumentSource;
   timezone: string;
-  /** Yalnız bu kullanıcının okuyabildiği yayındaki belgede verilir. */
+  /** Yayındaki belgede verilir. */
   content?: {
-    /** `undefined`: içerik okunamadı, `null`: belge dosyadır. */
+    /** `undefined`: içerik okunamadı, `null`: metin katalogda yok, `file` gösterilir. */
     text: string | null | undefined;
-    history: ReactNode;
+    file: ReactNode;
+    /** Sürüm geçmişi yalnız belgeyi yöneten kullanıcıya açıktır. */
+    history?: ReactNode;
     onRetry: () => void;
     /** Sürüm bu sayfadan yayınlanamıyorsa verilmez. */
     onNewVersion?: () => void;
@@ -57,12 +59,12 @@ export function DocumentDirectorySheet({
           {document.name}
         </SheetTitle>
         <SheetDescription className="leading-normal">
-          {content
+          {content?.history
             ? t(($) => $.documents.viewDescription, {
                 version: currentVersion(document)?.toString() ?? "",
               })
             : t(($) => $.documents.readOnlyDescriptions[reason])}
-          {content && !content.onNewVersion && (
+          {content?.history && !content.onNewVersion && (
             <> {t(($) => $.documents.readOnlyDescriptions.organization)}</>
           )}
         </SheetDescription>
@@ -77,9 +79,7 @@ export function DocumentDirectorySheet({
                   {content.text}
                 </p>
               ) : content.text === null ? (
-                <p className="mt-2 text-muted-foreground">
-                  {t(($) => $.documents.fileUnavailable)}
-                </p>
+                <div className="mt-2">{content.file}</div>
               ) : (
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <p role="alert">{t(($) => $.documents.contentUnread)}</p>
@@ -111,7 +111,7 @@ export function DocumentDirectorySheet({
             {content.history}
           </>
         )}
-        {!content && document.latest_version && (
+        {!content?.history && document.latest_version && (
           <DocumentHistory
             rows={[document.latest_version]}
             partial={document.version_count !== 1}

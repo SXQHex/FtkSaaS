@@ -1,11 +1,11 @@
 import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDownIcon } from "lucide-react";
 import type { DocumentDirectoryVersion } from "@ftksaas/api-contracts";
 import { Button } from "@ftksaas/ui/components/button";
-import { Collapsible, CollapsibleContent } from "@ftksaas/ui/components/collapsible";
 import { Skeleton } from "@ftksaas/ui/components/skeleton";
 import { DocumentFactList } from "./document-fact-list";
+import { DocumentContentDisclosure } from "./document-version-content";
 
 function renewal(row: DocumentDirectoryVersion, first: boolean) {
   if (row.requirements === null) return undefined;
@@ -23,6 +23,7 @@ export function DocumentHistory({
   error,
   timezone,
   texts,
+  content,
   onRetry,
 }: {
   rows: DocumentDirectoryVersion[] | null;
@@ -32,6 +33,8 @@ export function DocumentHistory({
   timezone: string;
   /** Metni okunmuş sürümler; satırında açılıp okunur. */
   texts?: Map<string, string>;
+  /** Metni katalogda olmayan sürümün içeriği; güncel sürüm için verilmez. */
+  content?: (versionId: string) => ReactNode;
   onRetry?: () => void;
 }) {
   const displayDateTime = useDisplayDateTimeFormat();
@@ -78,16 +81,17 @@ export function DocumentHistory({
                 <time dateTime={row.published_at}>{date.format(new Date(row.published_at))}</time>
               ),
               hint: state && t(($) => $.documents.historyStates[state]),
-              detail: text && (
-                <Collapsible className="group/version-text">
-                  <Button slot="trigger" variant="ghost" size="sm" className="-ms-2.5">
-                    {t(($) => $.documents.versionText)}
-                    <ChevronDownIcon className="group-data-expanded/version-text:rotate-180" />
-                  </Button>
-                  <CollapsibleContent>
-                    <p className="pb-1 wrap-anywhere whitespace-pre-wrap">{text}</p>
-                  </CollapsibleContent>
-                </Collapsible>
+              detail: text ? (
+                <DocumentContentDisclosure label={t(($) => $.documents.versionText)}>
+                  <p className="wrap-anywhere whitespace-pre-wrap">{text}</p>
+                </DocumentContentDisclosure>
+              ) : (
+                content &&
+                index > 0 && (
+                  <DocumentContentDisclosure label={t(($) => $.documents.versionContent)}>
+                    {content(row.version_id)}
+                  </DocumentContentDisclosure>
+                )
               ),
             };
           })}

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { clickWorkspaceLink } from "./auth-fixture.js";
 import { activate, closeWithDevice } from "./device-input.js";
-import { digitalDocument, mockDocumentsTarget } from "./documents-fixture.js";
+import { digitalDocument, draftFile, mockDocumentsTarget } from "./documents-fixture.js";
 import { lockShots } from "./lock-shot.js";
 import { requestsFor } from "./pro-completion-fixture.js";
 import { expect, test } from "./test.js";
@@ -135,10 +135,10 @@ test("yayındaki belgenin yeni sürümü yayınlanınca çekmece kapanır, bildi
   });
 });
 
-test("yayındaki belge önce okunur, dosyanın görüntülenemediği ve okuma hatası ayrı yazılır", async ({
+test("yayındaki belge önce okunur, dosyanın güncel ve eski sürümü içeriğiyle açılır", async ({
   page,
 }) => {
-  await mockDocumentsTarget(page, { digital: true });
+  const fixture = await mockDocumentsTarget(page, { digital: true });
   const sheet = page.getByRole("dialog");
   const content = sheet.getByRole("region", { name: "Belge içeriği", exact: true });
   await activate(row(page, "Gizlilik bildirimi"));
@@ -154,8 +154,20 @@ test("yayındaki belge önce okunur, dosyanın görüntülenemediği ve okuma ha
   await expect(sheet).toHaveCount(0);
 
   await activate(row(page, "Kayıt ve katılım şartları"));
-  await expect(content).toContainText("Dosyanın içeriği burada henüz görüntülenemiyor.");
+  await expect(content).toContainText("Sentetik dosya metni Kayıt ve katılım şartları");
   await expect(sheet).toContainText(/Satış.*Rezervasyon/);
+  // Eski sürüm yalnız satırı açılınca okunur; güncel sürüm listede yinelenmez.
+  const contentReads = () =>
+    requestsFor(fixture.requests, "document_directory_get_v1").filter(({ r }) => r.content_selector)
+      .length;
+  const olderFile = sheet.getByRole("button", { name: "Bu sürümün içeriği", exact: true });
+  await expect(olderFile).toHaveCount(2);
+  expect(contentReads()).toBe(1);
+  await activate(olderFile.first());
+  await expect(
+    sheet.getByRole("button", { name: "PDF belgesini aç (yeni sekme)", exact: true }),
+  ).toBeVisible();
+  expect(contentReads()).toBe(2);
   await closeWithDevice(sheet.getByRole("button", { name: "Kapat", exact: true }).last());
   await expect(sheet).toHaveCount(0);
 });
@@ -192,6 +204,60 @@ test("ortak belge merkezde salt okunur görünür, yeni sürümü yalnız Ortak 
   expect(preview.scope).toEqual({ kind: "organization" });
   expect(preview.requirements).toEqual([{ gate: "sale", scope: {}, renewed_acceptance: true }]);
   await expect(sheet.getByRole("list", { name: "Yayın etkisi" })).toContainText("34 / 40");
+});
+
+test("merkez yöneticisi ortak belgeyi okur, sürüm geçmişini ve yeni sürümü görmez", async ({
+  page,
+}) => {
+  const fixture = await mockDocumentsTarget(page, { digital: true, shared: true, readOnly: true });
+  const sheet = page.getByRole("dialog");
+  await activate(row(page, "Gizlilik bildirimi"));
+  await expect(sheet.getByRole("region", { name: "Belge içeriği", exact: true })).toContainText(
+    digitalDocument.text!,
+  );
+  await expect(sheet).toContainText("Yeni sürümü organizasyon yöneticisi yayınlar.");
+  await expect(sheet.getByRole("button", { name: "Yeni sürüm hazırla", exact: true })).toHaveCount(
+    0,
+  );
+  const reads = requestsFor(fixture.requests, "document_directory_get_v1").map(({ r }) => r);
+  expect(reads.filter((r) => r.view === "versions")).toHaveLength(0);
+  expect(reads.find((r) => r.content_selector)?.scope).toBe("center");
+});
+
+test("ortak belgenin türü açıkça seçilir, yayındaki tür ikinci kez seçilemez", async ({ page }) => {
+  const fixture = await mockDocumentsTarget(page, { digital: true, shared: true });
+  await activate(page.getByRole("button", { name: "Belge yükle", exact: true }));
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toContainText("Yalnız bu merkeze özel belge yükle.");
+  await expect(sheet.getByLabel("Belge türü", { exact: true })).toHaveCount(0);
+  await closePanel(page);
+
+  await clickWorkspaceLink(page, "Ortak belgeler");
+  await expect(page.getByRole("heading", { name: "Ortak belgeler", level: 1 })).toBeVisible();
+  await activate(page.getByRole("button", { name: "Belge yükle", exact: true }));
+  await sheet.getByLabel("Belge adı", { exact: true }).fill("Sentetik üyelik sözleşmesi");
+  await activate(sheet.getByRole("radio", { name: "Dijital metin", exact: true }));
+  await sheet.getByLabel("Metin", { exact: true }).fill("Sentetik sözleşme metni, en az yirmi.");
+  await activate(sheet.getByRole("checkbox", { name: "Satış", exact: true }), "Space");
+  const preview = sheet.getByRole("button", { name: "Etkiyi göster", exact: true });
+  await expect(preview).toBeDisabled();
+  const type = sheet.getByLabel("Belge türü", { exact: true });
+  await expect(type.getByRole("option", { name: "KVKK aydınlatma metni" })).toBeDisabled();
+  await type.selectOption("membership_agreement");
+  await activate(preview);
+  await expect(sheet.getByRole("heading", { name: "Yayın etkisi", exact: true })).toBeVisible();
+  const request = requestsFor(fixture.requests, "document_publication_preview_v1").at(-1)!.r;
+  expect(request.document_type).toBe("membership_agreement");
+});
+
+test("yükleyen kişi taslağının içeriğini yayından önce açar", async ({ page }) => {
+  const fixture = await mockDocumentsTarget(page);
+  await activate(row(page, "Atölye katılım şartları"));
+  const sheet = page.getByRole("dialog");
+  await activate(sheet.getByRole("button", { name: "Yüklenen dosyanın içeriği", exact: true }));
+  await expect(sheet.getByText("Sentetik dosya metni taslak", { exact: true })).toBeVisible();
+  const read = requestsFor(fixture.requests, "document_directory_get_v1").at(-1)!.r;
+  expect(read.content_selector).toEqual({ draft_file_id: draftFile.id });
 });
 
 async function openList(page: Page) {
