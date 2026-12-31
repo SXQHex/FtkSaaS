@@ -517,12 +517,11 @@ test("M03: person entry invitation rereads the access directories after job read
   const sheet = page.getByRole("dialog");
   await sheet.getByLabel("Ad soyad", { exact: false }).fill("Fixture Entry Invite");
   await sheet.getByLabel("E-posta", { exact: false }).fill("entry@example.invalid");
-  await activate(sheet.getByRole("button", { name: "Kişiyi oluştur", exact: true }));
-  await expect(sheet.getByText("Kişi kaydedildi. Davet için ayrıca onay ver.")).toBeVisible();
-  const afterCreate = invitationFirstPageReads();
+  const beforeEntry = invitationFirstPageReads();
   await activate(sheet.getByRole("button", { name: "Daveti gönder", exact: true }));
   await expect.poll(() => state.jobReads).toBe(1);
-  await expect.poll(invitationFirstPageReads).toBeGreaterThan(afterCreate);
+  // Once for the saved person, once more after the invitation job.
+  await expect.poll(invitationFirstPageReads).toBeGreaterThan(beforeEntry + 1);
   await expect(sheet).toHaveCount(0);
   await expect(
     page.getByRole("status").getByText(/Posta sağlayıcısı gönderimi kabul etti/),
@@ -545,15 +544,15 @@ test("M03: entry invitation readback failure preserves one write and supports re
   const sheet = page.getByRole("dialog");
   await sheet.getByLabel("Ad soyad", { exact: false }).fill("Fixture Entry Recovery");
   await sheet.getByLabel("E-posta", { exact: false }).fill("recovery@example.invalid");
-  await activate(sheet.getByRole("button", { name: "Kişiyi oluştur", exact: true }));
-  await expect(sheet.getByText("Kişi kaydedildi. Davet için ayrıca onay ver.")).toBeVisible();
 
-  // The person-created notice appears before the required access directory
-  // readback completes. Inject failures only after the invitation is actionable.
   const send = sheet.getByRole("button", { name: "Daveti gönder", exact: true });
   await expect(send).toBeEnabled();
-  state.failInvitations = true;
-  state.failAccounts = true;
+  // The directories read well for the saved person and fail only after the invitation is sent.
+  page.on("request", (request) => {
+    if (!request.url().endsWith("/account_access_send_v1")) return;
+    state.failInvitations = true;
+    state.failAccounts = true;
+  });
   await activate(send);
   await expect(
     sheet.getByText("Davet işi oluşturuldu; güncel durum okunamadı.", { exact: false }),
@@ -591,8 +590,6 @@ test("inviting from Members refreshes the warm access directory in the same SPA"
   const sheet = page.getByRole("dialog");
   await sheet.getByLabel("Ad soyad", { exact: false }).fill("Fixture People Invite");
   await sheet.getByLabel("E-posta", { exact: false }).fill("people-invite@example.invalid");
-  await activate(sheet.getByRole("button", { name: "Kişiyi oluştur", exact: true }));
-  await expect(sheet.getByText("Kişi kaydedildi. Davet için ayrıca onay ver.")).toBeVisible();
   state.invitationLabel = "Updated Fixture Invite";
   await activate(sheet.getByRole("button", { name: "Daveti gönder", exact: true }));
   await expectCompletion(page, "Posta sağlayıcısı gönderimi kabul etti.", sheet);

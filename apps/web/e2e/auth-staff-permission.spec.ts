@@ -14,7 +14,11 @@ test("staff person.manage permits creation only while the native grant is active
   page,
 }) => {
   const native = await mockStudio(page);
-  native.self = selfScope("staff");
+  // Without the invitation grant the panel only saves the person.
+  native.self = selfScope(
+    "staff",
+    defaultStaffPermissions.filter((permission) => permission !== "invite.student"),
+  );
   const state = { granted: false, attempts: 0 };
   await page.route("**/functions/v1/backend-v1/*", async (route) => {
     const op = new URL(route.request().url()).pathname.split("/").at(-1)!,

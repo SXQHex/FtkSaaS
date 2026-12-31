@@ -1,6 +1,7 @@
 import { createDisplayDateTimeFormat } from "../../lib/display-date-time";
 import type { TFunction } from "i18next";
 import type { EntitlementView, PersonSummary, ProductView } from "@ftksaas/api-contracts";
+import { formatDisplayNumber } from "../../lib/display-number";
 import { formatMinorAmount } from "../../lib/money";
 import type { PeopleRow } from "@/components/people-view";
 
@@ -64,7 +65,7 @@ export function peopleRow(
             rights.status === "available"
               ? [
                   t(($) => $.people.rowSummary.credits, {
-                    amount: new Intl.NumberFormat("tr-TR").format(BigInt(rights.available_credits)),
+                    amount: formatDisplayNumber(BigInt(rights.available_credits)),
                   }),
                   ...(rights.available_timed_packages === undefined
                     ? []

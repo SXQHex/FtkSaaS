@@ -321,7 +321,7 @@ test("people no-results clears the filter and returns to the loaded directory", 
   expect(studio.writes).toEqual([]);
 });
 
-test("people read failure shows the trace and retries only the current filter", async ({
+test("people read failure shows a retry icon and retries only the current filter", async ({
   page,
 }) => {
   const studio = await mockStudio(page);
@@ -342,16 +342,18 @@ test("people read failure shows the trace and retries only the current filter", 
   const search = page.getByRole("textbox", { name: "Üye ara", exact: true });
   await expect(page.getByRole("row", { name: /Örnek Eğitmen/ })).toBeVisible();
   await search.fill("Örnek");
-  const error = page.getByRole("alert").filter({ hasText: "Liste yüklenemedi" });
-  await expect(error).toContainText(I.role);
+  const error = page.getByRole("alert").filter({ hasText: "Okunamadı" });
+  await expect(error).toBeVisible();
   expect((await scanAccessibility(page, "people-read-error")).violations).toEqual([]);
   unavailable = false;
-  await activate(error.getByRole("button", { name: "Tekrar dene", exact: true }));
+  // One automatic repeat precedes the message; the icon asks once more.
+  expect(queries).toEqual([undefined, "Örnek", "Örnek"]);
+  await activate(page.getByRole("button", { name: "Yeniden dene", exact: true }));
   await expect(search).toBeFocused();
   await expect(search).toHaveValue("Örnek");
   await expect(error).toHaveCount(0);
   await expect(page.getByRole("row", { name: /Örnek Eğitmen/ })).toBeVisible();
-  expect(queries).toEqual([undefined, "Örnek", "Örnek"]);
+  expect(queries).toEqual([undefined, "Örnek", "Örnek", "Örnek"]);
   expect(studio.writes).toEqual([]);
 });
 

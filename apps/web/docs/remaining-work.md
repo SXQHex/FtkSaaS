@@ -95,9 +95,9 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 <details>
 <summary><strong>Üyeler</strong> · <code>people</code></summary>
 
-- [ ] Ana görünüm
-- [ ] Üye özeti
-- [ ] Üye davet et
+**Ek kabul koşulları** · [Hedef](../design-reference/index.html#uyeler)
+
+- [ ] **Davet kabulünde üyelik.** Hedefteki "Davet kabul edilince üyeyi etkinleştir" seçeneğini [XREQ-125](../../../docs/requests.md#xreq-125) gelince Üye davet et paneline ekle. O zamana kadar panel üyeliğin profilden başlatıldığını yazar. [Davet testi](../e2e/auth-people-summary.spec.ts)
 
 </details>
 
@@ -364,8 +364,12 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 <details>
 <summary><strong>Stüdyo</strong> · <code>instructors</code> · <code>rooms</code></summary>
 
+- [ ] Çalışma takvimi
+- [ ] Takvim onayı
+
 **Ek kabul koşulları** · [Hedef](../design-reference/index.html#studyo)
 
+- [ ] **Salon sınırı.** Eski Ayarlar sayfasından gelen salon sınırı alanlarını Salonlar ve dersler sayfasında doğrula.
 - [ ] **Eğitmen daveti.** [Davetle seçilen derslerin](../../../docs/requests.md#xreq-112) kabulden sonra başka oturumda atandığını gerçek geliştirme ortamında doğrula. [Davet testi](../e2e/auth-studio-enrollment.spec.ts) yalnız sentetik veriyi kanıtlar.
 - [ ] **Kalabalık listede hız.** 30 eğitmen ve haftada 98 seansla sekme değişimi ve panel açılışı masaüstünde 89 ms'ye varan işlemci işi oluşturuyor. 390 px genişlik ve 4 kat işlemci yavaşlatmasında dokunuştan sonraki ilk görüntü 216–328 ms sürüyor. [D1 ve B1](#sayfa-akicilik-kontrolu) sınırlarını bu yoğunlukta sağla. Kullanıcı kararıyla bu aşım diğer görünüm satırlarını açık tutmaz.
 
@@ -401,6 +405,24 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 - [ ] Merkezler, Yöneticiler, Politikalar, Disiplinler, Kişiler, Başvurular, Hesaplaşma ve Birleşik rapor sekmelerini karşılaştır. Merkez ekle formunda zorunlu/isteğe bağlı alanları ve ilk yönetici seçimini doğrula.
 - [ ] Organizasyon ile merkez yetkisini, politika mirası ve disiplin durumunu, kişi dizini ve başvurunun merkez kapsamını test et. [WF02](../../../docs/workflows.md#wf02)
 - [ ] Hesaplaşmanın hareket, talep, yetki ve kararlarını, birleşik raporda kapsam ve toplamı yayımlanmış Business yetkilerine göre doğrula. [WF18](../../../docs/workflows.md#wf18)
+
+</details>
+
+<a id="ortak-belgeler-kabulu"></a>
+
+<details>
+<summary><strong>Ortak belgeler</strong> · <code>shared-documents</code></summary>
+
+Bileşenler [Belgeler](#belgeler-kabulu) ile ortaktır. Her görünüm organizasyon kapsamında ayrıca denetlenir.
+
+- [ ] Ana görünüm
+- [ ] Belgeler
+- [ ] Kabul durumu
+- [ ] İçerik kataloğu
+- [ ] İçerik penceresi
+- [ ] Belge ayrıntısı
+- [ ] Sürüm çekmecesi
+- [ ] Yayın etkisi
 
 </details>
 
@@ -449,51 +471,86 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 <a id="ekip-görsel-ve-native-kabulü"></a>
 
 <details>
-<summary><strong>Ayarlar</strong> · <code>settings</code></summary>
+<summary><strong>Organizasyon</strong> · <code>organization</code></summary>
 
 - [ ] Ana görünüm
 - [ ] Genel
 - [ ] Rezervasyon
 - [ ] Politikalar
-- [ ] Salonlar
 - [ ] Bildirimler
 - [ ] Şablonlar
 - [ ] Yayın
-- [ ] Ekip
-- [ ] Plan
-- [ ] Organizasyon
 - [ ] Geçmiş
-- [ ] Ekip → Kişiler
-- [ ] Ekip → İzinler
-- [ ] Kişi davet et
-- [ ] Rolleri düzenle
-- [ ] Rol kaldırma önizlemesi
+- [ ] Disiplinler
+- [ ] Organizasyon
 - [ ] Stüdyo bilgileri
-- [ ] Çalışma takvimi
 - [ ] Politika düzenleme
-- [ ] Disiplin düzenleme
+- [ ] Politika onayı
 - [ ] Şablon düzenleme
+- [ ] Yayın ayarları
+- [ ] Yayın onayı
+- [ ] Değişiklik onayı
+- [ ] Disiplin düzenleme
+- [ ] Disiplin onayı
+- [ ] Organizasyon işlemleri
+- [ ] Organizasyon işlemi onayı
+
+</details>
+
+<details>
+<summary><strong>Plan ve ödeme</strong> · <code>plan</code></summary>
+
+- [ ] Ana görünüm
 - [ ] Plan yükseltme
 - [ ] Plan düşürme
 - [ ] Dönem değişikliği
 - [ ] Plan değişikliğini iptal etme
 - [ ] Ödeme
-- [ ] Fatura geçmişi
-- [ ] Organizasyon işlemleri
-- [ ] Değişiklik onayı
-- [ ] Yayın ayarları
-- [ ] Yayın onayı
-- [ ] Takvim onayı
-- [ ] Politika onayı
-- [ ] Disiplin onayı
 - [ ] Ödeme onayı
+- [ ] Fatura geçmişi
 - [ ] Abonelik yenileme
 - [ ] Vergi bilgisi onayı
-- [ ] Organizasyon işlemi onayı
+
+</details>
+
+<details>
+<summary><strong>Ekip</strong> · <code>team</code></summary>
+
+- [ ] Kişiler
+- [ ] İzinler
+- [ ] Kişi davet et
+- [ ] Rolleri düzenle
+- [ ] Rol kaldırma önizlemesi
+
+</details>
+
+<details>
+<summary><strong>Ayarlar</strong> · <code>center-settings</code></summary>
+
+- [ ] Ana görünüm
+- [ ] Genel
+- [ ] Rezervasyon
+- [ ] Politikalar
+- [ ] Bildirimler
+- [ ] Şablonlar
+- [ ] Yayın
+- [ ] Geçmiş
+- [ ] Merkez bilgileri
+- [ ] Politika düzenleme
+- [ ] Politika onayı
+- [ ] Şablon düzenleme
+- [ ] Yayın ayarları
+- [ ] Yayın onayı
+- [ ] Değişiklik onayı
+
+</details>
+
+<details>
+<summary><strong>Organizasyon, Plan ve ödeme, Ekip ve Ayarlar</strong> · ortak kabul koşulları</summary>
 
 **Ek kabul koşulları** · [Hedef](../design-reference/index.html#ayarlar) · [Yayın, politika ve yetki testi](../e2e/auth-settings-native.spec.ts)
 
-- [ ] Genel, Rezervasyon, Politikalar, Salonlar, Bildirimler, Şablonlar, Yayın, Ekip, Plan, Organizasyon ve Geçmiş sekmelerini karşılaştır. Stüdyo bilgileri, marka önizlemesi, kurallar, etkin politika sürümleri ve salon sınırı alanlarını doğrula.
+- [ ] Dört sayfanın sekmelerini hedefin Ayarlar görünümüyle karşılaştır. Stüdyo bilgileri, marka önizlemesi, kurallar ve etkin politika sürümlerini doğrula.
 - [ ] **Eşli program şablonu.** Program hazırlık şablonu yalnız erkek ve kadın kontenjanını okuyup yazar. Lider ve takipçi kontenjanı taşıyan şablonu [ayar belgesi](../src/features/settings/settings-document.ts) kabul etmez. Şablonda iki kontenjanı ayrı göster, düzenle ve kaydederken koru.
 - [ ] Bildirim seçenekleri, hatırlatma/sessiz saatler, şablon durumları, yayın bağlantısı ve başvuru onayı ayarlarında form durumlarını, plan sınırlarını, Kaydet/Vazgeç ve yetkili yeniden okumayı test et. [WF03](../../../docs/workflows.md#wf03) · [WF09](../../../docs/workflows.md#wf09) · [WF12](../../../docs/workflows.md#wf12)
 - [ ] Plan ve kullanım göstergeleri, fatura/ödeme, organizasyon ve değişiklik geçmişinde görünen yetkili alanları ve eylemleri doğrula. Ekip için [ortak izinleri](../../../docs/requests.md#xreq-107) ve [sahibin atamasız yetkisini](../../../docs/requests.md#xreq-109) esas al. [WF02](../../../docs/workflows.md#wf02) · [WF13](../../../docs/workflows.md#wf13)

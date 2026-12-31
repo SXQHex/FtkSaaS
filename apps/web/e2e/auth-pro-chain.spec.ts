@@ -90,8 +90,8 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
     let panel = page.getByRole("dialog");
     await panel.locator("#people-name").fill(f.person.display_name);
     await panel.locator("#people-email").fill("pro-chain@example.invalid");
-    await activate(panel.getByRole("button", { name: "Kişiyi oluştur", exact: true }));
-    await expect(panel.getByRole("button", { name: "Daveti gönder", exact: true })).toBeVisible();
+    await activate(panel.getByRole("button", { name: "Daveti gönder", exact: true }));
+    await expect(panel.locator("#people-name")).toHaveAttribute("readonly", "");
     await activate(panel.getByRole("button", { name: "Vazgeç", exact: true }));
     await page.goto(`${base}/people/${I.self}`);
     await expect(

@@ -273,6 +273,7 @@ export function AccessContent({
           onLockChange={publishLock}
           onCreated={refresh}
           onInvitationReadback={refresh}
+          canInvite
         />
       )}
     </>

@@ -44,6 +44,7 @@ export function PersonEntry({
   onCreated,
   onInvitationReadback,
   profileHref,
+  canInvite,
 }: {
   scope: PeopleScope;
   open: boolean;
@@ -52,6 +53,8 @@ export function PersonEntry({
   onCreated: (person: PersonView) => Promise<void>;
   onInvitationReadback?: (status: JobStatusView) => Promise<void>;
   profileHref?: (personId: string) => string;
+  /** Submitting also sends the invitation; without the permission it only saves the person. */
+  canInvite: boolean;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -109,7 +112,7 @@ export function PersonEntry({
     onSubmit: async ({ value }) => {
       if (locked || person || createdId.current) return;
       createIntent.current = personCreateIntent(scope, value);
-      await runCreate();
+      await runEntry();
     },
   });
   function identityLost(error: unknown) {
@@ -133,7 +136,7 @@ export function PersonEntry({
     const id = createdId.current;
     if (!id) throw new Error("PERSON_ACK_UNAVAILABLE");
     const result = await readPerson(scope, id);
-    if (!mounted.current) return;
+    if (!mounted.current) return undefined;
     const emails = result.contacts?.filter((contact) => contact.kind === "email") ?? [];
     if (emails.length !== 1 || !emails[0]) throw new Error("PERSON_READ_UNAVAILABLE");
     form.setFieldValue("name", result.display_name);
@@ -141,9 +144,15 @@ export function PersonEntry({
     setPerson(result);
     await onCreated(result);
     if (mounted.current) setNotice("created");
+    return result;
+  }
+  /** One request from the member's side: an unsettled save stops before the invitation. */
+  async function runEntry() {
+    const created = await runCreate();
+    if (created && canInvite && mounted.current) await runInvite(created);
   }
   async function runCreate() {
-    if (lock.current || !createIntent.current) return;
+    if (lock.current || !createIntent.current) return undefined;
     lock.current = true;
     setBusy(true);
     try {
@@ -151,15 +160,16 @@ export function PersonEntry({
         setNotice("creating");
         createdId.current = await createPerson(createIntent.current);
       }
-      if (!mounted.current) return;
-      await rereadCreated();
+      if (!mounted.current) return undefined;
+      return await rereadCreated();
     } catch (error) {
-      if (!mounted.current || identityLost(error)) return;
+      if (!mounted.current || identityLost(error)) return undefined;
       if (createdId.current) setNotice("created-unread");
       else if (definiteRejection(error)) {
         createIntent.current = undefined;
         setNotice("rejected");
       } else setNotice("create-unknown");
+      return undefined;
     } finally {
       lock.current = false;
       if (mounted.current) setBusy(false);
@@ -179,13 +189,13 @@ export function PersonEntry({
       setNotice("job");
     }
   }
-  async function runInvite() {
-    if (lock.current || !person || jobRef.current) return;
+  async function runInvite(target = person) {
+    if (lock.current || !target || jobRef.current) return;
     lock.current = true;
     setBusy(true);
     setNotice("inviting");
     try {
-      if (!inviteIntent.current) inviteIntent.current = personInvitationIntent(scope, person);
+      if (!inviteIntent.current) inviteIntent.current = personInvitationIntent(scope, target);
       const receipt = await sendPersonInvitation(inviteIntent.current);
       jobRef.current = receipt;
       if (!mounted.current) return;
@@ -289,7 +299,7 @@ export function PersonEntry({
           variant="outline"
           isDisabled={busy}
           onPress={() => {
-            void (notice === "create-unknown" ? runCreate() : runInvite());
+            void (notice === "create-unknown" ? runEntry() : runInvite());
           }}
         >
           {t(($) => $.studio.retrySameRequest)}
@@ -346,8 +356,9 @@ export function PersonEntry({
                       : undefined
                   }
                   personCreated={Boolean(person)}
+                  canInvite={canInvite}
                   onSendInvitation={
-                    person && !job && notice === "created"
+                    canInvite && person && !job && notice === "created"
                       ? () => {
                           void runInvite();
                         }

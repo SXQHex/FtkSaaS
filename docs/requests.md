@@ -121,6 +121,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-122 | Backend · Hesap tercihleri | Frontend | [Yalnız etkin arayüz dillerini seçebilme](#xreq-122) · [Ayarlar](settings.md) · `settings_get_v1`, `settings_update_v1` | Hesabım’da yalnız Otomatik ve Türkçe seçilebilir. Etkin olmayan diller kaydedilemez, mevcut tercihler kendiliğinden değişmez. | Açık | [Kapsam ve kabul](#xreq-122) |
 | XREQ-123 | Frontend · Belgeler | Backend | [Belge yöneticisinin yayındaki dosyayı açması](#xreq-123) · [WF11](workflows.md#wf11) · `document_directory_get_v1`, `document_requirements_get_v1` | Belgeyi yöneten kişi güncel ve eski sürümün dosyasını, bir üyenin işlemine bağlı olmadan okur | Açık | [İhtiyaç ve kabul](#xreq-123) |
 | XREQ-124 | Frontend · Ortak belgeler | Backend | [Ortak belgenin merkezde okunması ve tek sürüm kuralı](#xreq-124) · [WF11](workflows.md#wf11) · `document_directory_get_v1`, `document_version_publish_v1` | Merkez yöneticisi ortak belgeleri okur, onların yerine geçen merkez belgesi yayınlayamaz | Açık | [İhtiyaç ve kabul](#xreq-124) |
+| XREQ-125 | Frontend · Üyeler | Backend | [Davet kabulünde üyeliği başlatma](#xreq-125) · [WF04](workflows.md#wf04) · `account_access_send_v1` | Yönetici isterse davet kabul edilince üyelik kendiliğinden başlar | Açık | [İhtiyaç ve kabul](#xreq-125) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -2417,3 +2418,17 @@ Talep kabul edildi. `instructor_agreements_list_v1` satırındaki `session_only`
 - Organizasyonun ortak yönettiği belge türü için merkez kapsamında yayın sunucuda reddedilir. Merkeze özel diğer belgeler yayınlanmaya devam eder.
 - Merkez yöneticisi yayındaki bütün ortak belgeleri, o an onu isteyen işlem olmasa da listede görür ve güncel metnini okur. Yeni sürüm yayınlayamaz.
 - Önceden yayınlanmış merkez belgeleri ve verilmiş kabuller değişmez.
+
+<a id="xreq-125"></a>
+
+## XREQ-125
+
+**İhtiyaç.** [Hedef çizimdeki](../apps/web/design-reference/index.html#uyeler) Üye davet et panelinde "Davet kabul edilince üyeyi etkinleştir" seçeneği var. `account_access_send_v1` bu tercihi almıyor. Yönetici üyeliği bugün ayrıca kişinin profilinden `student_activate_v1` ile başlatıyor.
+
+**Beklenen davranış.** Davet isteği, kabul edildiğinde kişinin seçili merkezde öğrenci üyeliğini başlatma tercihini taşır. Alan adı ve yöntem backend kararıdır.
+
+**Kabul.**
+
+- Doğrulanmış kabul üyeliği bir kez başlatır. Tercih verilmezse bugünkü davranış değişmez.
+- Aktif üye sınırı kabul anında denetlenir. Sınır doluysa davet kabul edilir, üyelik başlamaz ve yönetici nedeni görür.
+- İptal edilen, süresi dolan veya yenilenen davetin tercihi uygulanmaz.

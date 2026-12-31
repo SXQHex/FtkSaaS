@@ -1,5 +1,6 @@
 import { v7 as uuidv7 } from "uuid";
-import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
+import { gatheringBackend } from "../../lib/page-reads";
+import type { ClientScope, AccountReadContext } from "../../lib/scoped-backend";
 import type { ManagementStatePage, MergeReviewDetail } from "@ftksaas/api-contracts";
 
 export type MergeReviewState = MergeReviewDetail["state"];
@@ -47,7 +48,7 @@ export async function readMergeDirectory(
   limit = 20,
   context?: AccountReadContext,
 ) {
-  const backend = await scopedBackend(scope, undefined, context);
+  const backend = await gatheringBackend(scope, undefined, context);
   const page = await backend.call("management_state_get_v1", {
     client_api_version: 1,
     request_id: uuidv7(),
