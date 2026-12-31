@@ -1,5 +1,6 @@
+import { CommandRecovery } from "./command-recovery";
 import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
-import { formatDisplayDateRange } from "../../lib/display-date-time";
+import { formatDisplayDateRange, localDay } from "../../lib/display-date-time";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -11,9 +12,16 @@ import { invalidateEventViews } from "../events/event-query";
 import { invalidateMemberReservationViews } from "../member-reservations/member-reservations-query";
 import { formatMinorAmount } from "../../lib/money";
 import { SaleEventCancellation } from "./sale-event-cancellation";
-import { MemberActionSheet, type MemberEffect } from "@/components/member-action-sheet";
-import { emptyMemberDraft, operatorSaleDraft, type MemberDraft } from "./member-draft";
-import { saleProductDetail, type SaleProductNames } from "./sale-product-details";
+import type { Fact } from "@/components/fact-list";
+import { MemberActionSheet } from "@/components/member-action-sheet";
+import {
+  affectedReservations,
+  emptyMemberDraft,
+  followPackageLength,
+  operatorSaleDraft,
+  type MemberDraft,
+} from "./member-draft";
+import { newSaleFacts, saleProductDetail, type SaleProductNames } from "./sale-product-details";
 import { readProfileCatalog, readProfileRights } from "./profile-read";
 import { useCompletion } from "@/lib/completion-notice";
 import { useMemberCommand } from "./use-member-command";
@@ -30,6 +38,7 @@ import {
 } from "./sale-lifecycle";
 import { Field, FieldLabel, FieldError } from "@ftksaas/ui/components/field";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
+import { ReadRetryButton } from "@/components/read-retry-button";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 
@@ -40,6 +49,8 @@ export function SaleLifecycleEditor({
   action,
   initialSaleId,
   sources,
+  sourceNames,
+  reservations,
   products,
   productNames,
   sourceAvailable,
@@ -56,6 +67,9 @@ export function SaleLifecycleEditor({
   action: SaleLifecycleAction;
   initialSaleId?: string;
   sources: EntitlementView[];
+  sourceNames: Record<string, string>;
+  /** Reservations the page already shows; an affected one is named from here. */
+  reservations: { id: string; label: string }[];
   products: ProductView[];
   productNames: SaleProductNames;
   sourceAvailable: boolean;
@@ -72,10 +86,19 @@ export function SaleLifecycleEditor({
   const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation(),
     queries = useQueryClient();
-  const [saleId, setSaleId] = useState(initialSaleId ?? ""),
-    [enteredDraft, setDraft] = useState(emptyMemberDraft),
+  const firstSale = initialSaleId ?? (sources.length === 1 ? sources[0]!.sale_id : "");
+  // A renewal continues where the source ends; the other actions start today.
+  const startingDraft = (id: string): MemberDraft => {
+    const row = sources.find((item) => item.sale_id === id);
+    const today = row ? localDay(new Date(), row.timezone) : "";
+    return {
+      ...emptyMemberDraft(),
+      startDate: action === "renew" && row && row.end_date > today ? row.end_date : today,
+    };
+  };
+  const [saleId, setSaleId] = useState(firstSale),
+    [enteredDraft, setDraft] = useState(() => startingDraft(firstSale)),
     [review, setReview] = useState<LifecycleReview>(),
-    [accepted, setAccepted] = useState(false),
     [preparing, setPreparing] = useState(false),
     [eventLocked, setEventLocked] = useState(false),
     [eventTarget, setEventTarget] = useState<ManagementStateView>(),
@@ -163,6 +186,16 @@ export function SaleLifecycleEditor({
       setErrors(next);
       return;
     }
+    if (
+      inventory.data?.items.some(
+        (row) => row.entity?.type === "reservations" && !draft.reservations[row.entity.id],
+      )
+    ) {
+      setErrors({ reservations: t(($) => $.memberProfile.lifecycle.required) });
+      return;
+    }
+    command.reset();
+    setReview(undefined);
     setPreparing(true);
     try {
       const [rights, catalog, currentInventory] = await Promise.all([
@@ -193,84 +226,90 @@ export function SaleLifecycleEditor({
         currentInventory,
         canCollect,
       );
-      if (mounted.current) {
-        command.reset();
-        setReview(next);
-        setAccepted(false);
-      }
+      if (!mounted.current) return;
+      // Changing or ending a package closes a right, so both always wait for the confirmation.
+      if (action !== "renew" || next.preview.blockers.length) setReview(next);
+      else void command.start(saleLifecycleIntent(next));
     } catch (failure) {
       if (mounted.current && !onAccessLost(failure)) {
         setError(true);
-        if (action === "change") void inventory.refetch();
+        if (action === "change") {
+          setDraft((value) => ({ ...value, reservations: {} }));
+          void inventory.refetch();
+        }
       }
     } finally {
       if (mounted.current) setPreparing(false);
     }
   }
-  const effects: MemberEffect[] = review
-    ? [
-        ...review.preview.effects.map((effect, index) => ({
-          id: `native-${index}`,
-          label: t(($) => $.memberProfile.lifecycle.effect),
-          value:
-            effect.amount_minor != null && effect.currency
-              ? formatMinorAmount(effect.amount_minor, effect.currency)
-              : t(($) => $.sessionDetail.effectActions[effect.action]),
-          detail: effect.entity.id,
-        })),
-        ...(review.preview.sale_lifecycle
-          ? [
-              {
-                id: "dates",
-                label: t(($) => $.memberProfile.saleDates),
-                value: formatDisplayDateRange(
-                  review.preview.sale_lifecycle.start_date,
-                  review.preview.sale_lifecycle.end_date,
-                ),
-              },
-              {
-                id: "gap",
-                label: t(($) => $.memberProfile.lifecycle.gap),
-                value: String(review.preview.sale_lifecycle.gap_days),
-              },
-              {
-                id: "overlap",
-                label: t(($) => $.memberProfile.lifecycle.overlap),
-                value: String(review.preview.sale_lifecycle.overlap_days),
-              },
-              ...(review.preview.sale_lifecycle.refund
-                ? [
-                    {
-                      id: "refund",
-                      label: t(($) => $.memberProfile.lifecycle.debtReduction),
-                      value: formatMinorAmount(
-                        review.preview.sale_lifecycle.refund.debt_reduction_minor,
-                        review.preview.sale_lifecycle.refund.currency,
-                      ),
-                    },
-                    {
-                      id: "credit",
-                      label: t(($) => $.memberProfile.lifecycle.creditAdded),
-                      value: formatMinorAmount(
-                        review.preview.sale_lifecycle.refund.credit_added_minor,
-                        review.preview.sale_lifecycle.refund.currency,
-                      ),
-                    },
-                  ]
-                : []),
-            ]
-          : []),
+  const displayInstant = (value: string) =>
+    displayDateTime({
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: source?.timezone,
+    }).format(new Date(value));
+  const summary: Fact[] = selected ? newSaleFacts(selected, draft, t) : [];
+  if (source && action === "renew" && draft.startDate && draft.endDate) {
+    const days = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
+    const gap = days(source.end_date, draft.startDate);
+    const overlap = Math.min(
+      days(draft.startDate, source.end_date),
+      days(source.start_date, source.end_date),
+      days(source.start_date, draft.endDate),
+      days(draft.startDate, draft.endDate),
+    );
+    if (gap > 0 || overlap > 0)
+      summary.push({
+        id: "period",
+        label: t(($) =>
+          gap > 0 ? $.memberProfile.lifecycle.gap : $.memberProfile.lifecycle.overlap,
+        ),
+        value: t(($) => $.memberProfile.dayCount, { count: gap > 0 ? gap : overlap }),
+      });
+  }
+  if (source && action !== "renew")
+    summary.unshift({
+      id: "closing",
+      label: sourceNames[source.sale_id] ?? t(($) => $.memberProfile.product),
+      value: t(($) => $.memberProfile.lifecycle.closes),
+      ...(source.kind === "credits" && source.available
+        ? {
+            detail: t(($) => $.memberProfile.lifecycle.closingLessons, { count: source.available }),
+          }
+        : {}),
+    });
+  const affected: Fact[] = [];
+  if (review) {
+    const refund = review.preview.sale_lifecycle?.refund;
+    affected.push(...summary);
+    if (refund)
+      affected.push(
         {
-          id: "expires",
-          label: t(($) => $.memberProfile.lifecycle.expires),
-          value: displayDateTime({
-            dateStyle: "short",
-            timeStyle: "short",
-            timeZone: review.source.timezone,
-          }).format(new Date(review.preview.expires_at)),
+          id: "refund",
+          label: t(($) => $.memberProfile.lifecycle.debtReduction),
+          value: formatMinorAmount(refund.debt_reduction_minor, refund.currency),
         },
-      ]
-    : [];
+        {
+          id: "credit",
+          label: t(($) => $.memberProfile.lifecycle.creditAdded),
+          value: formatMinorAmount(refund.credit_added_minor, refund.currency),
+        },
+      );
+    const named = (kept: boolean) =>
+      review.preview.effects
+        .filter((row) => row.entity.type === "reservations" && (row.action !== "cancel") === kept)
+        .map(({ entity: { id } }) => {
+          const starts = review.inventory?.items.find((row) => row.entity?.id === id)
+            ?.sale_change_record?.starts_at;
+          return starts
+            ? { id, label: displayInstant(starts) }
+            : (reservations.find((row) => row.id === id) ?? { id });
+        });
+    const cancelled = named(false),
+      kept = named(true);
+    if (cancelled.length) affected.push(affectedReservations(t, cancelled, false));
+    if (kept.length) affected.push(affectedReservations(t, kept));
+  }
   const hasEvents = inventory.data?.items.some((row) => row.entity?.type === "event_registrations");
   return (
     <MemberActionSheet
@@ -278,54 +317,55 @@ export function SaleLifecycleEditor({
       personLabel={personLabel}
       sourceLabel={
         source
-          ? `${formatDisplayDateRange(source.start_date, source.end_date)} · ${source.sale_id.slice(-8)}`
+          ? `${sourceNames[source.sale_id] ?? ""} · ${formatDisplayDateRange(source.start_date, source.end_date)}`
           : ""
       }
       draft={draft}
       onDraft={(value) => {
         if (!locked) {
-          setDraft(value);
+          setDraft(followPackageLength(value, enteredDraft, products));
           setErrors({});
           setReview(undefined);
-          setAccepted(false);
           command.reset();
         }
       }}
       sourceSelection={
-        <Field data-invalid={invalidSource}>
-          <FieldLabel htmlFor="lifecycle-sale">
-            {t(($) => $.memberProfile.lifecycle.source)}
-          </FieldLabel>
-          <NativeSelect
-            ref={sourceInput}
-            id="lifecycle-sale"
-            name="sourceSaleId"
-            value={saleId}
-            disabled={locked || Boolean(initialSaleId)}
-            required
-            aria-invalid={invalidSource}
-            aria-describedby={invalidSource ? "lifecycle-source-error" : undefined}
-            onChange={(event) => {
-              setSaleId(event.target.value);
-              setEventTarget(undefined);
-              setDraft(emptyMemberDraft());
-              setInvalidSource(false);
-              setReview(undefined);
-              setAccepted(false);
-              command.reset();
-            }}
-          >
-            <NativeSelectOption value="">{t(($) => $.memberProfile.choose)}</NativeSelectOption>
-            {sources.map((row) => (
-              <NativeSelectOption key={row.sale_id} value={row.sale_id}>
-                {formatDisplayDateRange(row.start_date, row.end_date)} · {row.sale_id.slice(-8)}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-          <FieldError id="lifecycle-source-error">
-            {invalidSource ? t(($) => $.memberProfile.lifecycle.required) : undefined}
-          </FieldError>
-        </Field>
+        !initialSaleId && (
+          <Field data-invalid={invalidSource}>
+            <FieldLabel htmlFor="lifecycle-sale">
+              {t(($) => $.memberProfile.lifecycle.source)}
+            </FieldLabel>
+            <NativeSelect
+              ref={sourceInput}
+              id="lifecycle-sale"
+              name="sourceSaleId"
+              value={saleId}
+              disabled={locked}
+              required
+              aria-invalid={invalidSource}
+              aria-describedby={invalidSource ? "lifecycle-source-error" : undefined}
+              onChange={(event) => {
+                setSaleId(event.target.value);
+                setEventTarget(undefined);
+                setDraft(startingDraft(event.target.value));
+                setInvalidSource(false);
+                setReview(undefined);
+                command.reset();
+              }}
+            >
+              <NativeSelectOption value="">{t(($) => $.memberProfile.choose)}</NativeSelectOption>
+              {sources.map((row) => (
+                <NativeSelectOption key={row.sale_id} value={row.sale_id}>
+                  {sourceNames[row.sale_id] ? `${sourceNames[row.sale_id]} · ` : ""}
+                  {formatDisplayDateRange(row.start_date, row.end_date)}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <FieldError id="lifecycle-source-error">
+              {invalidSource ? t(($) => $.memberProfile.lifecycle.required) : undefined}
+            </FieldError>
+          </Field>
+        )
       }
       products={products.map((row) => ({
         id: row.version_id,
@@ -340,14 +380,12 @@ export function SaleLifecycleEditor({
               .filter((row) => row.entity?.type === "reservations")
               .map((row) => ({
                 id: row.entity!.id,
-                label: row.sale_change_record!.starts_at,
-                detail: `${row.sale_change_record!.parent.id} · ${row.entity!.id}`,
+                label: displayInstant(row.sale_change_record!.starts_at),
               })) ?? [])
       }
       inventoryAvailable={!inventory.isError && Boolean(inventory.data) && !hasEvents}
-      stage={review ? "review" : "edit"}
-      effects={effects}
-      accepted={accepted}
+      summary={summary}
+      affected={review && !review.preview.blockers.length ? affected : undefined}
       errors={errors}
       pending={command.locked || eventLocked}
       busy={preparing || command.busy}
@@ -357,38 +395,22 @@ export function SaleLifecycleEditor({
       }}
       packageTerms={packageTerms}
       canCollect={canCollect}
-      onReview={
-        undefinedPeriod
+      onSubmit={
+        undefinedPeriod || hasEvents
           ? undefined
           : () => {
               void prepare();
             }
       }
-      onBack={() => {
-        if (!locked) {
-          setReview(undefined);
-          setAccepted(false);
-          command.reset();
+      onDismiss={() => setReview(undefined)}
+      onConfirm={() => {
+        try {
+          if (review && sourceAvailable) void command.start(saleLifecycleIntent(review));
+        } catch {
+          setError(true);
         }
+        setReview(undefined);
       }}
-      onAccepted={setAccepted}
-      onConfirm={
-        review &&
-        accepted &&
-        !review.preview.blockers.length &&
-        !locked &&
-        command.state === "ready"
-          ? () => {
-              try {
-                void command.start(saleLifecycleIntent(review));
-              } catch {
-                setReview(undefined);
-                setAccepted(false);
-                setError(true);
-              }
-            }
-          : undefined
-      }
       notice={
         <>
           {undefinedPeriod && (
@@ -414,7 +436,7 @@ export function SaleLifecycleEditor({
                   onPress={() => setEventTarget(structuredClone(row))}
                 >
                   {t(($) => $.memberProfile.lifecycle.eventCancellation)} ·{" "}
-                  {row.sale_change_record!.starts_at}
+                  {displayInstant(row.sale_change_record!.starts_at)}
                 </Button>
               ))}
           {eventTarget && (
@@ -423,6 +445,7 @@ export function SaleLifecycleEditor({
                 key={eventTarget.entity!.id}
                 scope={scope}
                 row={eventTarget}
+                label={displayInstant(eventTarget.sale_change_record!.starts_at)}
                 disabled={preparing || command.locked || !sourceAvailable}
                 onClose={() => setEventTarget(undefined)}
                 onLockChange={setEventLocked}
@@ -446,13 +469,6 @@ export function SaleLifecycleEditor({
                   await onRefresh({ rows, finance: undefined }, assertCurrent);
                 }}
               />
-              <Button
-                variant="outline"
-                isDisabled={locked}
-                onPress={() => setEventTarget(undefined)}
-              >
-                {t(($) => $.memberProfile.close)}
-              </Button>
             </>
           )}
           {hasEvents && (
@@ -477,46 +493,17 @@ export function SaleLifecycleEditor({
           {commandState !== "ready" && commandState !== "writing" && commandState !== "saved" && (
             <p role="status">{t(($) => $.memberProfile.lifecycle.states[commandState])}</p>
           )}
-          {["unknown", "pending", "saved-unread"].includes(command.state) && (
-            <Button
-              variant="outline"
-              isDisabled={command.busy}
-              onPress={() => {
-                void command.readReceipt();
-              }}
-            >
-              {t(($) => $.finance.readResult)}
-            </Button>
-          )}
-          {command.state === "unknown" && (
-            <Button
-              variant="outline"
-              isDisabled={command.busy}
-              onPress={() => {
-                void command.retry();
-              }}
-            >
-              {t(($) => $.finance.retrySame)}
-            </Button>
-          )}
-          {action === "change" && (
-            <Button
-              variant="outline"
+          <CommandRecovery command={command} />
+          {action === "change" && inventory.isError && (
+            <ReadRetryButton
               isDisabled={locked || inventory.isFetching}
               onPress={() => {
                 setDraft((value) => ({ ...value, reservations: {} }));
                 setEventTarget(undefined);
-                setReview(undefined);
-                setAccepted(false);
                 void inventory.refetch();
               }}
-            >
-              {t(($) => $.memberProfile.lifecycle.readInventory)}
-            </Button>
+            />
           )}
-          <p className="text-sm text-muted-foreground">
-            {t(($) => $.memberProfile.lifecycle.note)}
-          </p>
         </>
       }
     />

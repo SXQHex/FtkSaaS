@@ -103,22 +103,19 @@ async function setup(page: import("@playwright/test").Page) {
   await activate(panel.getByRole("radio", { name: "Yeni 8 ders", exact: true }), "Space");
   await panel.getByLabel("Başlangıç", { exact: true }).fill("2026-11-15");
   await panel.getByLabel("Bitiş", { exact: true }).fill("2026-11-22");
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
+  await activate(panel.getByRole("button", { name: "Tahsis et", exact: true }));
   await expect(
     panel.getByText(common.memberProfile.saleDocumentRequired, { exact: true }),
   ).toBeVisible();
   return { ...f, panel, previews, writes, state, snapshots };
 }
-test("document review resumes the original purchase across repeated checks and requires a fresh sale confirmation", async ({
+test("document review resumes the original purchase across repeated saves and sells once the documents are accepted", async ({
   page,
 }) => {
   const f = await setup(page);
   const first = id(801);
   expect(f.previews[0]).not.toHaveProperty("document_purchase_id");
-  await expect(f.panel.getByRole("button", { name: "Uygula", exact: true })).toBeDisabled();
-  await activate(
-    f.panel.getByRole("button", { name: common.memberProfile.saleRecheckDocuments, exact: true }),
-  );
+  await activate(f.panel.getByRole("button", { name: "Tahsis et", exact: true }));
   await expect.poll(() => f.previews.length).toBe(2);
   await expect(
     f.panel.getByText(common.memberProfile.saleDocumentRequired, { exact: true }),
@@ -128,20 +125,12 @@ test("document review resumes the original purchase across repeated checks and r
   // Models the member's separately scoped native document acceptance. The member UI
   // and real actor/purchase isolation have their own document-context/native suites.
   f.state.acceptedPurchase = first;
-  await activate(
-    f.panel.getByRole("button", { name: common.memberProfile.saleRecheckDocuments, exact: true }),
-  );
+  await activate(f.panel.getByRole("button", { name: "Tahsis et", exact: true }));
   await expect.poll(() => f.previews.length).toBe(3);
   await expect(
     f.panel.getByText(common.memberProfile.saleDocumentRequired, { exact: true }),
   ).toHaveCount(0);
   expect(f.previews[2]!.document_purchase_id).toBe(first);
-  const consent = f.panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true });
-  await expect(consent).not.toBeChecked();
-  await expect(f.panel.getByRole("button", { name: "Uygula", exact: true })).toBeDisabled();
-  expect(f.writes).toHaveLength(0);
-  await activate(consent, "Space");
-  await activate(f.panel.getByRole("button", { name: "Uygula", exact: true }));
   await expectCompletion(page, "Hak tahsis edildi", f.panel);
   expect(f.writes).toHaveLength(1);
   expect(f.writes[0]!.preview).toEqual({ id: id(803), token: "synthetic-preview-3" });
@@ -152,29 +141,22 @@ test("editing a purchase never carries another date's document acceptance into t
 }) => {
   const f = await setup(page);
   f.state.acceptedPurchase = id(801);
-  await activate(f.panel.getByRole("button", { name: "Geri", exact: true }));
   await f.panel.getByLabel("Bitiş", { exact: true }).fill("2026-11-23");
-  await activate(f.panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
+  await activate(f.panel.getByRole("button", { name: "Tahsis et", exact: true }));
   await expect(
     f.panel.getByText(common.memberProfile.saleDocumentRequired, { exact: true }),
   ).toBeVisible();
   expect(f.previews).toHaveLength(2);
   expect(f.previews[1]).not.toHaveProperty("document_purchase_id");
   expect(f.previews[1]!.end_date).toBe("2026-11-23");
-  await expect(f.panel.getByRole("button", { name: "Uygula", exact: true })).toBeDisabled();
   expect(f.writes).toHaveLength(0);
 });
-test("a failed document recheck discards the old sale review and cannot expose an apply action", async ({
-  page,
-}) => {
+test("a failed document recheck discards the old preview and cannot sell", async ({ page }) => {
   const f = await setup(page);
   f.state.failRecheck = true;
-  await activate(
-    f.panel.getByRole("button", { name: common.memberProfile.saleRecheckDocuments, exact: true }),
-  );
+  await activate(f.panel.getByRole("button", { name: "Tahsis et", exact: true }));
   await expect(
     f.panel.getByText(common.memberProfile.saleAuthorityUnavailable, { exact: true }),
   ).toBeVisible();
-  await expect(f.panel.getByRole("button", { name: "Uygula", exact: true })).toHaveCount(0);
   expect(f.writes).toHaveLength(0);
 });

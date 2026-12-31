@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
   AlertDialogDescription,
   AlertDialogFooter,
+  AlertDialogCancel,
 } from "@ftksaas/ui/components/alert-dialog";
 import {
   Field,
@@ -31,14 +32,8 @@ import { RadioGroup, RadioGroupItem } from "@ftksaas/ui/components/radio-group";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
 import { Button } from "@ftksaas/ui/components/button";
 import { PendingButton } from "@/components/completion-notice";
-import { Checkbox } from "@ftksaas/ui/components/checkbox";
-import {
-  Item,
-  ItemGroup,
-  ItemContent,
-  ItemTitle,
-  ItemDescription,
-} from "@ftksaas/ui/components/item";
+import { Text } from "react-aria-components";
+import { FactList, type Fact } from "./fact-list";
 import type { MemberAction } from "@/components/member-profile-view";
 import { formatMajorAmountInput } from "@/lib/money";
 export type LifecycleAction = Exclude<
@@ -46,12 +41,6 @@ export type LifecycleAction = Exclude<
   "collect" | "deactivate" | "activate" | "cancelReservation"
 >;
 import type { MemberDraft } from "@/features/member-profile/member-draft";
-export interface MemberEffect {
-  id: string;
-  label: string;
-  value: string;
-  detail?: string;
-}
 export function MemberActionSheet({
   action,
   personLabel,
@@ -62,9 +51,8 @@ export function MemberActionSheet({
   disciplines,
   reservations,
   inventoryAvailable,
-  stage,
-  effects,
-  accepted,
+  summary = [],
+  affected,
   errors,
   notice,
   sourceSelection,
@@ -77,10 +65,9 @@ export function MemberActionSheet({
   canCollect = true,
   onDraft,
   onClose,
-  onReview,
-  onBack,
+  onSubmit,
+  onDismiss,
   onConfirm,
-  onAccepted,
 }: {
   action: LifecycleAction;
   personLabel: string;
@@ -89,11 +76,12 @@ export function MemberActionSheet({
   priceCurrency?: string;
   products: { id: string; name: string; detail: string }[];
   disciplines: { id: string; name: string }[];
-  reservations: { id: string; label: string; detail: string }[];
+  reservations: { id: string; label: string }[];
   inventoryAvailable: boolean;
-  stage: "edit" | "review";
-  effects: MemberEffect[];
-  accepted: boolean;
+  /** What the form itself already settles; the server's own effects open in the confirmation. */
+  summary?: Fact[];
+  /** Set only when other records are affected: the save then waits for this confirmation. */
+  affected?: Fact[];
   errors?: Partial<Record<keyof MemberDraft, string>>;
   notice?: ReactNode;
   sourceSelection?: ReactNode;
@@ -108,17 +96,12 @@ export function MemberActionSheet({
   canCollect?: boolean;
   onDraft: (draft: MemberDraft) => void;
   onClose: () => void;
-  onReview?: () => void;
-  onBack: () => void;
-  onConfirm?: () => void;
-  onAccepted: (value: boolean) => void;
+  onSubmit?: () => void;
+  onDismiss: () => void;
+  onConfirm: () => void;
 }) {
   const { t } = useTranslation(),
-    form = useRef<HTMLFormElement>(null),
-    reviewHeading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (stage === "review") reviewHeading.current?.focus();
-  }, [stage]);
+    form = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (errors?.productVersionId)
       form.current?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus();
@@ -136,6 +119,7 @@ export function MemberActionSheet({
       ? $.memberProfile.cancelFreeze
       : $.memberProfile.titles[action],
   );
+  const submitLabel = t(($) => $.memberProfile.submit[action]);
   return (
     <Sheet
       isOpen
@@ -170,384 +154,344 @@ export function MemberActionSheet({
         className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5 scrollbar-gutter-stable overscroll-contain"
       >
         {notice}
-        {stage === "edit" ? (
-          <form
-            ref={form}
-            id="member-lifecycle-form"
-            method="post"
-            noValidate
-            aria-label={title}
-            onSubmit={(event) => {
-              event.preventDefault();
-              onReview?.();
-            }}
-          >
-            <FieldGroup>
-              {sourceSelection}
-              {sale && (
-                <FieldSet>
-                  <FieldLegend>{t(($) => $.memberProfile.product)}</FieldLegend>
-                  <RadioGroup
-                    aria-label={t(($) => $.memberProfile.product)}
-                    value={draft.productVersionId}
-                    onChange={(value) => set("productVersionId", value)}
-                    isDisabled={pending || readOnly}
-                    isInvalid={Boolean(errors?.productVersionId)}
-                    aria-describedby={errors?.productVersionId ? "member-product-error" : undefined}
-                  >
-                    {products.map((row) => (
-                      <Field key={row.id} orientation="horizontal">
-                        <RadioGroupItem
-                          id={`member-product-${row.id}`}
-                          value={row.id}
-                          aria-labelledby={`member-product-label-${row.id}`}
-                          aria-describedby={`member-product-detail-${row.id}`}
-                        />
-                        <div className="min-w-0">
-                          <FieldLabel
-                            id={`member-product-label-${row.id}`}
-                            htmlFor={`member-product-${row.id}`}
-                          >
-                            {row.name}
-                          </FieldLabel>
-                          <FieldDescription id={`member-product-detail-${row.id}`}>
-                            {row.detail}
-                          </FieldDescription>
-                        </div>
-                      </Field>
-                    ))}
-                  </RadioGroup>
-                  {products.length === 0 && (
-                    <FieldDescription>{t(($) => $.memberProfile.noProducts)}</FieldDescription>
-                  )}
-                  <FieldError id="member-product-error">{errors?.productVersionId}</FieldError>
-                </FieldSet>
-              )}
-              {action === "allocate" && !packageTerms && (
-                <Field data-invalid={Boolean(errors?.netMinor)}>
-                  <FieldLabel htmlFor="member-netMinor">
-                    {t(($) => $.memberProfile.netMinor)}
-                  </FieldLabel>
-                  <FieldDescription id="member-netMinor-hint">
-                    {t(($) => $.memberProfile.netMinorHint)}
-                  </FieldDescription>
-                  <Input
-                    id="member-netMinor"
-                    name="netMinor"
-                    type="text"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    value={draft.netMinor}
-                    disabled={pending || readOnly}
-                    aria-invalid={Boolean(errors?.netMinor)}
-                    aria-describedby={`member-netMinor-hint${errors?.netMinor ? " member-netMinor-error" : ""}`}
-                    onChange={(event) => set("netMinor", event.target.value)}
-                    onBlur={(event) => {
-                      if (!priceCurrency) return;
-                      const normalized = formatMajorAmountInput(event.target.value, priceCurrency);
-                      if (normalized !== draft.netMinor) set("netMinor", normalized);
-                    }}
-                  />
-                  <FieldError id="member-netMinor-error">{errors?.netMinor}</FieldError>
-                </Field>
-              )}
-              {(dateStart || dateEnd) && (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {[
-                    ...(dateStart ? ["startDate" as const] : []),
-                    ...(dateEnd ? ["endDate" as const] : []),
-                  ].map((key) => (
-                    <Field key={key} data-invalid={Boolean(errors?.[key])}>
-                      <FieldLabel htmlFor={`member-${key}`}>
-                        {t(($) => $.memberProfile.fields[key])}
-                      </FieldLabel>
-                      <Input
-                        id={`member-${key}`}
-                        name={key}
-                        type="date"
-                        required
-                        value={draft[key]}
-                        disabled={pending || readOnly}
-                        readOnly={packageTerms && key === "endDate"}
-                        aria-invalid={Boolean(errors?.[key])}
-                        aria-describedby={
-                          [
-                            packageTerms && key === "endDate" && "member-package-period",
-                            errors?.[key] && `member-${key}-error`,
-                          ]
-                            .filter(Boolean)
-                            .join(" ") || undefined
-                        }
-                        onChange={(event) => set(key, event.target.value)}
-                      />
-                      <FieldError id={`member-${key}-error`}>{errors?.[key]}</FieldError>
-                    </Field>
-                  ))}
-                </div>
-              )}
-              {dateEnd && (
-                <p
-                  id={packageTerms ? "member-package-period" : undefined}
-                  className="text-xs text-muted-foreground"
+        <form
+          ref={form}
+          id="member-lifecycle-form"
+          method="post"
+          noValidate
+          aria-label={title}
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSubmit?.();
+          }}
+        >
+          <FieldGroup>
+            {sourceSelection}
+            {sale && (
+              <FieldSet>
+                <FieldLegend>{t(($) => $.memberProfile.product)}</FieldLegend>
+                <RadioGroup
+                  aria-label={t(($) => $.memberProfile.product)}
+                  value={draft.productVersionId}
+                  onChange={(value) => set("productVersionId", value)}
+                  isDisabled={pending || readOnly}
+                  isInvalid={Boolean(errors?.productVersionId)}
+                  aria-describedby={errors?.productVersionId ? "member-product-error" : undefined}
                 >
-                  {t(($) =>
-                    packageTerms ? $.memberProfile.packagePeriodHint : $.memberProfile.dateHint,
-                  )}
-                </p>
-              )}
-              {action === "negative" && showDiscipline && (
-                <Field data-invalid={Boolean(errors?.disciplineId)}>
-                  <FieldLabel htmlFor="member-discipline">
-                    {t(($) => $.memberProfile.fields.disciplineId)}
-                  </FieldLabel>
-                  <NativeSelect
-                    id="member-discipline"
-                    name="disciplineId"
-                    value={draft.disciplineId}
-                    required
-                    disabled={pending || readOnly}
-                    aria-invalid={Boolean(errors?.disciplineId)}
-                    aria-describedby={errors?.disciplineId ? "member-discipline-error" : undefined}
-                    onChange={(event) => set("disciplineId", event.target.value)}
-                  >
-                    <NativeSelectOption value="">
-                      {t(($) => $.memberProfile.choose)}
-                    </NativeSelectOption>
-                    {disciplines.map((row) => (
-                      <NativeSelectOption key={row.id} value={row.id}>
-                        {row.name}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                  <FieldError id="member-discipline-error">{errors?.disciplineId}</FieldError>
-                </Field>
-              )}
-              {action === "adjust" && (
-                <FieldSet>
-                  <FieldLegend>{t(($) => $.memberProfile.direction)}</FieldLegend>
-                  <ToggleGroup
-                    variant="segmented"
-                    aria-label={t(($) => $.memberProfile.direction)}
-                    selectionMode="single"
-                    disallowEmptySelection
-                    selectedKeys={new Set([draft.direction])}
-                    isDisabled={pending || readOnly}
-                    onSelectionChange={(keys) => {
-                      const key = [...keys][0];
-                      if (key === "increase" || key === "decrease") set("direction", key);
-                    }}
-                  >
-                    <ToggleGroupItem id="increase">
-                      {t(($) => $.memberProfile.addCredit)}
-                    </ToggleGroupItem>
-                    <ToggleGroupItem id="decrease">
-                      {t(($) => $.memberProfile.removeCredit)}
-                    </ToggleGroupItem>
-                  </ToggleGroup>
-                </FieldSet>
-              )}
-              {(action === "adjust" || action === "negative") && (
-                <Field data-invalid={Boolean(errors?.quantity)}>
-                  <FieldLabel htmlFor="member-quantity">
-                    {t(($) =>
-                      action === "negative"
-                        ? $.memberProfile.limitLabel
-                        : $.memberProfile.quantityLabel,
-                    )}
-                  </FieldLabel>
-                  <Input
-                    id="member-quantity"
-                    name="quantity"
-                    required
-                    inputMode="numeric"
-                    value={draft.quantity}
-                    disabled={pending || readOnly}
-                    aria-invalid={Boolean(errors?.quantity)}
-                    aria-describedby={errors?.quantity ? "member-quantity-error" : undefined}
-                    onChange={(event) => set("quantity", event.target.value)}
-                  />
-                  <FieldError id="member-quantity-error">{errors?.quantity}</FieldError>
-                </Field>
-              )}
-              {action === "change" && (
-                <FieldSet>
-                  <FieldLegend>{t(($) => $.memberProfile.reservationChoices)}</FieldLegend>
-                  {!inventoryAvailable ? (
-                    <FieldDescription>
-                      {t(($) => $.memberProfile.inventoryRequired)}
-                    </FieldDescription>
-                  ) : reservations.length === 0 ? (
-                    <FieldDescription>
-                      {t(($) => $.memberProfile.noFutureReservations)}
-                    </FieldDescription>
-                  ) : (
-                    reservations.map((row) => (
-                      <Field key={row.id}>
-                        <FieldLabel htmlFor={`member-reservation-${row.id}`}>
-                          {row.label}
+                  {products.map((row) => (
+                    <Field key={row.id} orientation="horizontal">
+                      <RadioGroupItem
+                        id={`member-product-${row.id}`}
+                        value={row.id}
+                        aria-labelledby={`member-product-label-${row.id}`}
+                        aria-describedby={`member-product-detail-${row.id}`}
+                      />
+                      <div className="min-w-0">
+                        <FieldLabel
+                          id={`member-product-label-${row.id}`}
+                          htmlFor={`member-product-${row.id}`}
+                        >
+                          {row.name}
                         </FieldLabel>
                         <FieldDescription id={`member-product-detail-${row.id}`}>
                           {row.detail}
                         </FieldDescription>
-                        <NativeSelect
-                          id={`member-reservation-${row.id}`}
-                          value={draft.reservations[row.id] ?? ""}
-                          required
-                          disabled={pending || readOnly}
-                          onChange={(event) => {
-                            const value = event.target.value;
-                            if (value === "keep" || value === "cancel")
-                              set("reservations", { ...draft.reservations, [row.id]: value });
-                          }}
-                        >
-                          <NativeSelectOption value="">
-                            {t(($) => $.memberProfile.choose)}
-                          </NativeSelectOption>
-                          <NativeSelectOption value="keep">
-                            {t(($) => $.memberProfile.keepReservation)}
-                          </NativeSelectOption>
-                          <NativeSelectOption value="cancel">
-                            {t(($) => $.memberProfile.cancelReservation)}
-                          </NativeSelectOption>
-                        </NativeSelect>
-                      </Field>
-                    ))
-                  )}
-                  <FieldError>{errors?.reservations}</FieldError>
-                </FieldSet>
-              )}
-              {reason && (
-                <Field data-invalid={Boolean(errors?.reason)}>
-                  <FieldLabel htmlFor="member-reason">
-                    {t(($) => $.memberProfile.reason)}
-                  </FieldLabel>
-                  <Textarea
-                    id="member-reason"
-                    name="reason"
-                    required
-                    value={draft.reason}
-                    disabled={pending || readOnly}
-                    aria-invalid={Boolean(errors?.reason)}
-                    aria-describedby={
-                      errors?.reason
-                        ? "member-reason-hint member-reason-error"
-                        : "member-reason-hint"
-                    }
-                    onChange={(event) => set("reason", event.target.value)}
-                  />
-                  <FieldDescription id="member-reason-hint">
-                    {t(($) => $.memberProfile.reasonHint)}
-                  </FieldDescription>
-                  <FieldError id="member-reason-error">{errors?.reason}</FieldError>
-                </Field>
-              )}
-              {sale && (
-                <FieldSet>
-                  <FieldLegend>{t(($) => $.memberProfile.paymentPlan)}</FieldLegend>
-                  <RadioGroup
-                    aria-label={t(($) => $.memberProfile.paymentPlan)}
-                    value={draft.collectAfterSale ? "collect" : "debt"}
-                    isDisabled={pending || readOnly}
-                    onChange={(value) => set("collectAfterSale", value === "collect")}
-                  >
-                    {(canCollect ? (["debt", "collect"] as const) : (["debt"] as const)).map(
-                      (key) => (
-                        <Field key={key} orientation="horizontal">
-                          <RadioGroupItem
-                            id={`member-payment-${key}`}
-                            value={key}
-                            aria-labelledby={`member-payment-label-${key}`}
-                          />
-                          <div>
-                            <FieldLabel
-                              id={`member-payment-label-${key}`}
-                              htmlFor={`member-payment-${key}`}
-                            >
-                              {t(($) => $.memberProfile.paymentChoices[key])}
-                            </FieldLabel>
-                            <FieldDescription>
-                              {t(($) => $.memberProfile.paymentDetails[key])}
-                            </FieldDescription>
-                          </div>
-                        </Field>
-                      ),
-                    )}
-                  </RadioGroup>
-                </FieldSet>
-              )}
-              <p className="text-xs text-muted-foreground">
-                {t(($) => $.memberProfile.nativeEffectsHint)}
-              </p>
-            </FieldGroup>
-          </form>
-        ) : (
-          <>
-            <section aria-label={t(($) => $.memberProfile.effects)}>
-              <h3 ref={reviewHeading} tabIndex={-1} className="mb-3 text-sm font-semibold">
-                {t(($) => $.memberProfile.effects)}
-              </h3>
-              <ItemGroup>
-                {effects.map((row) => (
-                  <Item key={row.id} role="listitem" variant="outline">
-                    <ItemContent>
-                      <ItemTitle>{row.label}</ItemTitle>
-                      {row.detail && <ItemDescription>{row.detail}</ItemDescription>}
-                    </ItemContent>
-                    <span className="text-sm font-medium tabular-nums">{row.value}</span>
-                  </Item>
+                      </div>
+                    </Field>
+                  ))}
+                </RadioGroup>
+                {products.length === 0 && (
+                  <FieldDescription>{t(($) => $.memberProfile.noProducts)}</FieldDescription>
+                )}
+                <FieldError id="member-product-error">{errors?.productVersionId}</FieldError>
+              </FieldSet>
+            )}
+            {action === "allocate" && !packageTerms && (
+              <Field data-invalid={Boolean(errors?.netMinor)}>
+                <FieldLabel htmlFor="member-netMinor">
+                  {t(($) => $.memberProfile.netMinor)}
+                </FieldLabel>
+                <FieldDescription id="member-netMinor-hint">
+                  {t(($) => $.memberProfile.netMinorHint)}
+                </FieldDescription>
+                <Input
+                  id="member-netMinor"
+                  name="netMinor"
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={draft.netMinor}
+                  disabled={pending || readOnly}
+                  aria-invalid={Boolean(errors?.netMinor)}
+                  aria-describedby={`member-netMinor-hint${errors?.netMinor ? " member-netMinor-error" : ""}`}
+                  onChange={(event) => set("netMinor", event.target.value)}
+                  onBlur={(event) => {
+                    if (!priceCurrency) return;
+                    const normalized = formatMajorAmountInput(event.target.value, priceCurrency);
+                    if (normalized !== draft.netMinor) set("netMinor", normalized);
+                  }}
+                />
+                <FieldError id="member-netMinor-error">{errors?.netMinor}</FieldError>
+              </Field>
+            )}
+            {(dateStart || dateEnd) && (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {[
+                  ...(dateStart ? ["startDate" as const] : []),
+                  ...(dateEnd ? ["endDate" as const] : []),
+                ].map((key) => (
+                  <Field key={key} data-invalid={Boolean(errors?.[key])}>
+                    <FieldLabel htmlFor={`member-${key}`}>
+                      {t(($) => $.memberProfile.fields[key])}
+                    </FieldLabel>
+                    <Input
+                      id={`member-${key}`}
+                      name={key}
+                      type="date"
+                      required
+                      value={draft[key]}
+                      disabled={pending || readOnly}
+                      readOnly={packageTerms && key === "endDate"}
+                      aria-invalid={Boolean(errors?.[key])}
+                      aria-describedby={
+                        [
+                          packageTerms && key === "endDate" && "member-package-period",
+                          errors?.[key] && `member-${key}-error`,
+                        ]
+                          .filter(Boolean)
+                          .join(" ") || undefined
+                      }
+                      onChange={(event) => set(key, event.target.value)}
+                    />
+                    <FieldError id={`member-${key}-error`}>{errors?.[key]}</FieldError>
+                  </Field>
                 ))}
-              </ItemGroup>
-              {effects.length === 0 && (
-                <p className="text-sm text-muted-foreground">
-                  {t(($) => $.memberProfile.effectsRequired)}
-                </p>
-              )}
-            </section>
-            <Field orientation="horizontal">
-              <Checkbox
-                id="member-accepted"
-                name="accepted"
-                aria-labelledby="member-accepted-label"
-                isSelected={accepted}
-                isDisabled={pending || readOnly}
-                onChange={onAccepted}
-              />
-              <FieldLabel id="member-accepted-label" htmlFor="member-accepted">
-                {t(($) => $.memberProfile.accepted)}
-              </FieldLabel>
-            </Field>
-          </>
-        )}
+              </div>
+            )}
+            {dateEnd && (
+              <p
+                id={packageTerms ? "member-package-period" : undefined}
+                className="text-xs text-muted-foreground"
+              >
+                {t(($) =>
+                  packageTerms ? $.memberProfile.packagePeriodHint : $.memberProfile.dateHint,
+                )}
+              </p>
+            )}
+            {action === "negative" && showDiscipline && (
+              <Field data-invalid={Boolean(errors?.disciplineId)}>
+                <FieldLabel htmlFor="member-discipline">
+                  {t(($) => $.memberProfile.fields.disciplineId)}
+                </FieldLabel>
+                <NativeSelect
+                  id="member-discipline"
+                  name="disciplineId"
+                  value={draft.disciplineId}
+                  required
+                  disabled={pending || readOnly}
+                  aria-invalid={Boolean(errors?.disciplineId)}
+                  aria-describedby={errors?.disciplineId ? "member-discipline-error" : undefined}
+                  onChange={(event) => set("disciplineId", event.target.value)}
+                >
+                  <NativeSelectOption value="">
+                    {t(($) => $.memberProfile.choose)}
+                  </NativeSelectOption>
+                  {disciplines.map((row) => (
+                    <NativeSelectOption key={row.id} value={row.id}>
+                      {row.name}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+                <FieldError id="member-discipline-error">{errors?.disciplineId}</FieldError>
+              </Field>
+            )}
+            {action === "adjust" && (
+              <FieldSet>
+                <FieldLegend>{t(($) => $.memberProfile.direction)}</FieldLegend>
+                <ToggleGroup
+                  variant="segmented"
+                  aria-label={t(($) => $.memberProfile.direction)}
+                  selectionMode="single"
+                  disallowEmptySelection
+                  selectedKeys={new Set([draft.direction])}
+                  isDisabled={pending || readOnly}
+                  onSelectionChange={(keys) => {
+                    const key = [...keys][0];
+                    if (key === "increase" || key === "decrease") set("direction", key);
+                  }}
+                >
+                  <ToggleGroupItem id="increase">
+                    {t(($) => $.memberProfile.addCredit)}
+                  </ToggleGroupItem>
+                  <ToggleGroupItem id="decrease">
+                    {t(($) => $.memberProfile.removeCredit)}
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </FieldSet>
+            )}
+            {(action === "adjust" || action === "negative") && (
+              <Field data-invalid={Boolean(errors?.quantity)}>
+                <FieldLabel htmlFor="member-quantity">
+                  {t(($) =>
+                    action === "negative"
+                      ? $.memberProfile.limitLabel
+                      : $.memberProfile.quantityLabel,
+                  )}
+                </FieldLabel>
+                <Input
+                  id="member-quantity"
+                  name="quantity"
+                  required
+                  inputMode="numeric"
+                  value={draft.quantity}
+                  disabled={pending || readOnly}
+                  aria-invalid={Boolean(errors?.quantity)}
+                  aria-describedby={errors?.quantity ? "member-quantity-error" : undefined}
+                  onChange={(event) => set("quantity", event.target.value)}
+                />
+                <FieldError id="member-quantity-error">{errors?.quantity}</FieldError>
+              </Field>
+            )}
+            {action === "change" && (
+              <FieldSet>
+                <FieldLegend>{t(($) => $.memberProfile.reservationChoices)}</FieldLegend>
+                {!inventoryAvailable ? (
+                  <FieldDescription>{t(($) => $.memberProfile.inventoryRequired)}</FieldDescription>
+                ) : reservations.length === 0 ? (
+                  <FieldDescription>
+                    {t(($) => $.memberProfile.noFutureReservations)}
+                  </FieldDescription>
+                ) : (
+                  reservations.map((row) => (
+                    <Field key={row.id}>
+                      <FieldLabel htmlFor={`member-reservation-${row.id}`}>{row.label}</FieldLabel>
+                      <NativeSelect
+                        id={`member-reservation-${row.id}`}
+                        value={draft.reservations[row.id] ?? ""}
+                        required
+                        disabled={pending || readOnly}
+                        onChange={(event) => {
+                          const value = event.target.value;
+                          if (value === "keep" || value === "cancel")
+                            set("reservations", { ...draft.reservations, [row.id]: value });
+                        }}
+                      >
+                        <NativeSelectOption value="">
+                          {t(($) => $.memberProfile.choose)}
+                        </NativeSelectOption>
+                        <NativeSelectOption value="keep">
+                          {t(($) => $.memberProfile.keepReservation)}
+                        </NativeSelectOption>
+                        <NativeSelectOption value="cancel">
+                          {t(($) => $.memberProfile.cancelReservation)}
+                        </NativeSelectOption>
+                      </NativeSelect>
+                    </Field>
+                  ))
+                )}
+                <FieldError>{errors?.reservations}</FieldError>
+              </FieldSet>
+            )}
+            {reason && (
+              <Field data-invalid={Boolean(errors?.reason)}>
+                <FieldLabel htmlFor="member-reason">{t(($) => $.memberProfile.reason)}</FieldLabel>
+                <Textarea
+                  id="member-reason"
+                  name="reason"
+                  required
+                  value={draft.reason}
+                  disabled={pending || readOnly}
+                  aria-invalid={Boolean(errors?.reason)}
+                  aria-describedby={
+                    errors?.reason ? "member-reason-hint member-reason-error" : "member-reason-hint"
+                  }
+                  onChange={(event) => set("reason", event.target.value)}
+                />
+                <FieldDescription id="member-reason-hint">
+                  {t(($) => $.memberProfile.reasonHint)}
+                </FieldDescription>
+                <FieldError id="member-reason-error">{errors?.reason}</FieldError>
+              </Field>
+            )}
+            {sale && (
+              <FieldSet>
+                <FieldLegend>{t(($) => $.memberProfile.paymentPlan)}</FieldLegend>
+                <RadioGroup
+                  aria-label={t(($) => $.memberProfile.paymentPlan)}
+                  value={draft.collectAfterSale ? "collect" : "debt"}
+                  isDisabled={pending || readOnly}
+                  onChange={(value) => set("collectAfterSale", value === "collect")}
+                >
+                  {(canCollect ? (["debt", "collect"] as const) : (["debt"] as const)).map(
+                    (key) => (
+                      <Field key={key} orientation="horizontal">
+                        <RadioGroupItem
+                          id={`member-payment-${key}`}
+                          value={key}
+                          aria-labelledby={`member-payment-label-${key}`}
+                        />
+                        <div>
+                          <FieldLabel
+                            id={`member-payment-label-${key}`}
+                            htmlFor={`member-payment-${key}`}
+                          >
+                            {t(($) => $.memberProfile.paymentChoices[key])}
+                          </FieldLabel>
+                          <FieldDescription>
+                            {t(($) => $.memberProfile.paymentDetails[key])}
+                          </FieldDescription>
+                        </div>
+                      </Field>
+                    ),
+                  )}
+                </RadioGroup>
+              </FieldSet>
+            )}
+            {summary.length > 0 && (
+              <section aria-label={t(($) => $.memberProfile.effects)} aria-live="polite">
+                <h3 className="mb-2 text-sm font-medium">{t(($) => $.memberProfile.effects)}</h3>
+                <FactList facts={summary} />
+              </section>
+            )}
+          </FieldGroup>
+        </form>
       </div>
       <SheetFooter className="flex-wrap">
-        <Button
-          variant="outline"
-          isDisabled={pending}
-          onPress={stage === "review" ? onBack : onClose}
-        >
-          {t(($) => (stage === "review" ? $.memberProfile.backToEdit : $.memberProfile.cancel))}
+        <Button variant="outline" isDisabled={pending} onPress={onClose}>
+          {t(($) => $.memberProfile.cancel)}
         </Button>
-        {stage === "edit" ? (
-          <PendingButton
-            type="submit"
-            form="member-lifecycle-form"
-            pending={busy}
-            isDisabled={
-              !onReview || pending || readOnly || (action === "change" && !inventoryAvailable)
-            }
-          >
-            {t(($) => $.memberProfile.review)}
-          </PendingButton>
-        ) : (
-          <PendingButton
-            pending={busy}
-            onPress={onConfirm}
-            isDisabled={!onConfirm || !accepted || pending || readOnly}
-          >
-            {t(($) => $.memberProfile.confirm)}
-          </PendingButton>
-        )}
+        <PendingButton
+          type="submit"
+          form="member-lifecycle-form"
+          variant={action === "terminate" ? "destructive" : "default"}
+          pending={busy}
+          isDisabled={
+            !onSubmit || pending || readOnly || (action === "change" && !inventoryAvailable)
+          }
+        >
+          {submitLabel}
+        </PendingButton>
       </SheetFooter>
+      <AlertDialog
+        isOpen={Boolean(affected)}
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+        onOpenChange={(open) => {
+          if (!open) onDismiss();
+        }}
+      >
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+        </AlertDialogHeader>
+        <Text slot="description" elementType="div">
+          <FactList facts={affected ?? []} />
+        </Text>
+        <AlertDialogFooter>
+          <AlertDialogCancel autoFocus>{t(($) => $.memberProfile.cancel)}</AlertDialogCancel>
+          <Button variant={action === "terminate" ? "destructive" : "default"} onPress={onConfirm}>
+            {submitLabel}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialog>
     </Sheet>
   );
 }
@@ -564,7 +508,7 @@ export function MemberStateDialog({
   onClose,
   onConfirm,
 }: {
-  action: "activate" | "deactivate" | "cancelReservation" | "endMembership";
+  action: "activate" | "deactivate" | "cancelReservation" | "cancelEvent" | "endMembership";
   name: string;
   reason: string;
   notice?: ReactNode;
@@ -651,7 +595,10 @@ export function MemberStateDialog({
           isDisabled={
             !onConfirm ||
             pending ||
-            (action !== "activate" && action !== "cancelReservation" && !reason.trim())
+            (action !== "activate" &&
+              action !== "cancelReservation" &&
+              action !== "cancelEvent" &&
+              !reason.trim())
           }
           type="submit"
           form="member-state-form"

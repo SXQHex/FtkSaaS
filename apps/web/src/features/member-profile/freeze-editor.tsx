@@ -1,18 +1,18 @@
+import { CommandRecovery } from "./command-recovery";
 import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
-import { formatDisplayDay, formatDisplayDateRange } from "../../lib/display-date-time";
+import { formatDisplayDay, formatDisplayDateRange, localDay } from "../../lib/display-date-time";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { BackendError } from "../../lib/backend";
 import type { PlanLimitRejection } from "@ftksaas/api-contracts";
-import { MemberActionSheet, type MemberEffect } from "@/components/member-action-sheet";
-import { emptyMemberDraft, type MemberDraft } from "./member-draft";
+import { MemberActionSheet } from "@/components/member-action-sheet";
+import { affectedReservations, emptyMemberDraft, type MemberDraft } from "./member-draft";
 import { previewFreeze, freezeIntent, type FreezeReview, type FreezeResult } from "./freeze";
 import { useCompletion } from "@/lib/completion-notice";
 import { useMemberCommand } from "./use-member-command";
 import { writeFreeze, readFreezeReceipt, readFreezeResult } from "./freeze";
 import type { ClientScope } from "../../lib/scoped-backend";
-import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { PlanLimitMessage } from "../states/plan-limit-state";
 export function FreezeEditor({
@@ -23,8 +23,8 @@ export function FreezeEditor({
   saleId,
   freezeId,
   sourceLabel,
-  endDate,
   timezone,
+  reservations,
   sourceAvailable,
   onClose,
   onRefresh,
@@ -38,8 +38,9 @@ export function FreezeEditor({
   saleId: string;
   freezeId?: string;
   sourceLabel: string;
-  endDate: string;
   timezone: string;
+  /** Reservations the page already shows; an affected one is named from here. */
+  reservations: { id: string; label: string }[];
   sourceAvailable: boolean;
   onClose: () => void;
   onRefresh: (result: FreezeResult, assertCurrent: () => void) => Promise<void>;
@@ -50,12 +51,12 @@ export function FreezeEditor({
   const { t } = useTranslation();
   const [draft, setDraft] = useState<MemberDraft>(() => ({
       ...emptyMemberDraft(),
-      endDate,
+      ...(action === "freeze" ? { startDate: localDay(new Date(), timezone) } : {}),
+      ...(action === "unfreeze" ? { endDate: localDay(new Date(), timezone) } : {}),
     })),
     [review, setReview] = useState<FreezeReview>(),
     [preparing, setPreparing] = useState(false),
     [startsLater, setStartsLater] = useState(false),
-    [accepted, setAccepted] = useState(false),
     [error, setError] = useState<string | PlanLimitRejection>(),
     [errors, setErrors] = useState<Partial<Record<keyof MemberDraft, string>>>({});
   const mounted = useRef(true),
@@ -79,21 +80,27 @@ export function FreezeEditor({
     return () => onLockChange(false);
   }, [locked, onLockChange]);
   async function prepare() {
-    if (!sourceAvailable || locked || command.state !== "ready") return;
+    if (!sourceAvailable || locked || !["ready", "stale", "rejected"].includes(command.state))
+      return;
+    command.reset();
+    setReview(undefined);
     setPreparing(true);
     setErrors({});
     setError(undefined);
     try {
       const next = await previewFreeze(scope, personId, saleId, action, draft, freezeId);
-      if (mounted.current) {
+      if (!mounted.current) return;
+      setStartsLater(
+        "dates" in next.request && next.request.dates.start_date > localDay(new Date(), timezone),
+      );
+      // Cancelling can also shorten the right itself, which the form does not show.
+      if (
+        next.bindings.length ||
+        next.cancellation?.removed_extension_days ||
+        next.preview.blockers.length
+      )
         setReview(next);
-        setStartsLater(
-          "dates" in next.request &&
-            next.request.dates.start_date >
-              new Intl.DateTimeFormat("sv-SE", { timeZone: timezone }).format(new Date()),
-        );
-        setAccepted(false);
-      }
+      else void command.start(freezeIntent(next));
     } catch (failure) {
       if (!mounted.current) return;
       if (failure instanceof z.ZodError) {
@@ -150,55 +157,21 @@ export function FreezeEditor({
       : command.planLimit
     : undefined;
   const message = typeof error === "string" ? error : stateMessage;
-  const formatInstant = (value: string) =>
-    displayDateTime({
-      timeZone: timezone,
-      dateStyle: "short",
-      timeStyle: "short",
-    }).format(new Date(value));
-  const effects: MemberEffect[] = review
-    ? [
-        { id: "source", label: t(($) => $.memberProfile.product), value: sourceLabel },
-        {
-          id: "dates",
-          label: t(($) => $.memberProfile.freezePeriods),
-          value:
-            "dates" in review.request
-              ? formatDisplayDateRange(
-                  review.request.dates.start_date,
-                  review.request.dates.end_date,
-                )
-              : "end_date" in review.request
-                ? review.request.end_date
-                : `${formatInstant(review.freeze!.starts_at)} – ${formatInstant(review.freeze!.planned_end)}`,
-          detail: timezone,
-        },
-        {
-          id: "validity",
-          label: t(($) => $.memberProfile.freezeValidity),
-          value: review.cancellation
-            ? `${formatDisplayDay(review.cancellation.previous_end_date)} → ${formatDisplayDay(review.cancellation.end_date)}`
-            : review.before.end_date,
-          detail: review.cancellation
-            ? t(($) => $.memberProfile.freezeCancelImpact, {
-                days: review.cancellation.removed_extension_days,
-                until: displayDateTime({
-                  dateStyle: "short",
-                  timeStyle: "short",
-                  timeZone: timezone,
-                }).format(new Date(review.cancellation.valid_until)),
-              })
-            : t(($) => $.memberProfile.freezeValidityHint),
-        },
-        { id: "reason", label: t(($) => $.memberProfile.reason), value: review.request.reason },
-        {
-          id: "protection",
-          label: t(($) => $.memberProfile.negativeProtection),
-          value: String(review.bindings.length),
-          detail: t(($) => $.memberProfile.negativeProtectionHint),
-        },
-      ]
-    : [];
+  const days =
+    action === "freeze"
+      ? (Date.parse(draft.endDate) - Date.parse(draft.startDate)) / 86_400_000
+      : 0;
+  const summary =
+    days > 0
+      ? [
+          {
+            label: t(($) => $.memberProfile.freezePeriods),
+            value: t(($) => $.memberProfile.dayCount, { count: days }),
+            detail: formatDisplayDateRange(draft.startDate, draft.endDate),
+          },
+        ]
+      : [];
+  const cancellation = review?.cancellation;
   return (
     <MemberActionSheet
       action={action}
@@ -209,9 +182,40 @@ export function FreezeEditor({
       disciplines={[]}
       reservations={[]}
       inventoryAvailable={true}
-      stage={review ? "review" : "edit"}
-      effects={effects}
-      accepted={accepted}
+      summary={summary}
+      affected={
+        review && !review.preview.blockers.length
+          ? [
+              ...summary,
+              ...(cancellation
+                ? [
+                    {
+                      label: t(($) => $.memberProfile.saleDates),
+                      value: `${formatDisplayDay(cancellation.previous_end_date)} → ${formatDisplayDay(cancellation.end_date)}`,
+                      detail: t(($) => $.memberProfile.freezeCancelImpact, {
+                        days: cancellation.removed_extension_days,
+                        until: displayDateTime({
+                          dateStyle: "short",
+                          timeStyle: "short",
+                          timeZone: timezone,
+                        }).format(new Date(cancellation.valid_until)),
+                      }),
+                    },
+                  ]
+                : []),
+              ...(review.bindings.length
+                ? [
+                    affectedReservations(
+                      t,
+                      review.bindings.map(
+                        ({ id }) => reservations.find((row) => row.id === id) ?? { id },
+                      ),
+                    ),
+                  ]
+                : []),
+            ]
+          : undefined
+      }
       errors={errors}
       pending={locked}
       busy={preparing || command.busy}
@@ -219,40 +223,23 @@ export function FreezeEditor({
       onDraft={(value) => {
         setDraft(value);
         setErrors({});
-        setAccepted(false);
         setReview(undefined);
       }}
       onClose={() => {
         if (!locked) onClose();
       }}
-      onReview={() => {
+      onSubmit={() => {
         void prepare();
       }}
-      onBack={() => {
-        if (!locked) {
-          command.reset();
-          setReview(undefined);
-          setAccepted(false);
-          setError(undefined);
+      onDismiss={() => setReview(undefined)}
+      onConfirm={() => {
+        try {
+          if (review && sourceAvailable) void command.start(freezeIntent(review));
+        } catch {
+          setError(t(($) => $.memberProfile.freezeStale));
         }
+        setReview(undefined);
       }}
-      onAccepted={setAccepted}
-      onConfirm={
-        review &&
-        sourceAvailable &&
-        accepted &&
-        !review.preview.blockers.length &&
-        command.state === "ready"
-          ? () => {
-              try {
-                void command.start(freezeIntent(review));
-              } catch {
-                setError(t(($) => $.memberProfile.freezeStale));
-                setAccepted(false);
-              }
-            }
-          : undefined
-      }
       notice={
         <>
           {(message || planLimit) && (
@@ -267,31 +254,7 @@ export function FreezeEditor({
               <AlertDescription>{t(($) => $.memberProfile.negativeBlocked)}</AlertDescription>
             </Alert>
           ))}
-          {preparing && <p role="status">{t(($) => $.memberProfile.freezeReading)}</p>}
-          {["unknown", "pending", "saved-unread"].includes(command.state) && (
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                isDisabled={command.busy}
-                onPress={() => {
-                  void command.readReceipt();
-                }}
-              >
-                {t(($) => $.finance.readResult)}
-              </Button>
-              {command.state === "unknown" && (
-                <Button
-                  variant="outline"
-                  isDisabled={command.busy}
-                  onPress={() => {
-                    void command.retry();
-                  }}
-                >
-                  {t(($) => $.finance.retrySame)}
-                </Button>
-              )}
-            </div>
-          )}
+          <CommandRecovery command={command} />
         </>
       }
     />

@@ -100,7 +100,7 @@ test("student self finance remains readable when people and center directory dis
     exact: true,
   });
   await expect(
-    collection.getByRole("button", { name: "Etkiyi incele", exact: true }),
+    collection.getByRole("button", { name: "Tahsilatı kaydet", exact: true }),
   ).toBeDisabled();
   await activate(collection.getByRole("button", { name: common.finance.cancel, exact: true }));
   await expect.poll(() => state.reads.length).toBe(1);

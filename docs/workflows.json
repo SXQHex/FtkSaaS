@@ -380,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "4c8aaec1da7bbbb63a0406944264e93932b3ca0913dde7b9d4524173bc47b6fe",
-        "reason": "Frontend nightly 01:05 UTC için planlanır. Kalite kaydı yalnız değişen cron beklentisini kapsar. WF00 ürün akışı ve API sözleşmesi korunur."
+        "fingerprint": "7f53ac3b5f99eb694b4b4431722b916c54a807d689e4a3bba395117eb1d03f8e",
+        "reason": "Üye Profili pencerelerinin kaldırılan inceleme adımlarına bağlı kalite istisnaları eklendi; CI davranışı değişmedi."
       }
     },
     {

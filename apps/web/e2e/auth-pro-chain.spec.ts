@@ -134,9 +134,7 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
     await activate(panel.getByRole("radio", { name: f.product.terms.name, exact: true }), "Space");
     await panel.getByLabel("Başlangıç", { exact: true }).fill("2026-11-01");
     await panel.getByLabel("Bitiş", { exact: true }).fill("2026-11-30");
-    await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-    await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-    await activate(panel.getByRole("button", { name: "Uygula", exact: true }));
+    await activate(panel.getByRole("button", { name: "Tahsis et", exact: true }));
     await expectCompletion(page, "Hak tahsis edildi", panel);
     expect(f.rights()[0]?.available).toBe(8);
     expect(f.debt()).toBe("100000");
@@ -167,8 +165,6 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
     await activate(panel.getByRole("radio", { name: "Havale", exact: true }));
     await panel.getByLabel("İşlem referansı", { exact: true }).fill("SYNTHETIC-PRO-CHAIN");
     await panel.getByLabel("İşlem tarihi ve saati", { exact: true }).fill("2026-11-17T11:00");
-    await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-    await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
     await activate(panel.getByRole("button", { name: "Tahsilatı kaydet", exact: true }));
     await expectCompletion(page, "Tahsilat kaydedildi", panel);
     expect(f.cash).toMatchObject({

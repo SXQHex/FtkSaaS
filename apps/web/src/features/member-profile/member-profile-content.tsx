@@ -104,12 +104,12 @@ export function MemberProfileContent({
       freezeId?: string;
       label: string;
       timezone: string;
-      endDate: string;
     }>(),
     [rightTarget, setRightTarget] = useState<{
       action: "adjust" | "extend";
       saleId: string;
       label: string;
+      available: number;
       endDate: string;
       timezone: string;
     }>(),
@@ -177,13 +177,13 @@ export function MemberProfileContent({
     )
       ? soleDiscipline
       : undefined;
-  const reservationKey = (cursor?: ProfileReservationCursor) => [
+  const reservationKey = (cursor?: ProfileReservationCursor, time = filter) => [
     "profile-reservations",
     scope.accountId,
     scope.orgId,
     scope.centerId,
     personId,
-    filter,
+    time,
     cursor,
     person.data?.linked_person_ids,
   ];
@@ -200,6 +200,26 @@ export function MemberProfileContent({
       ),
     enabled: Boolean(center && person.data && !person.isError && tab === "reservations"),
     placeholderData: keepPreviousData,
+    ...temporaryReadRetry,
+  });
+  // Freezing or ending a right names the reservations it touches in its confirmation.
+  const upcoming = useQuery({
+    queryKey: reservationKey(undefined, "upcoming"),
+    queryFn: (readContext) =>
+      readProfileReservations(
+        scope,
+        person.data!,
+        undefined,
+        "upcoming",
+        profileReservationOptions,
+        readContext,
+      ),
+    enabled: Boolean(
+      center &&
+      person.data &&
+      !person.isError &&
+      (freezeTarget || lifecycle?.action === "terminate"),
+    ),
     ...temporaryReadRetry,
   });
   const negativeLimit = useQuery({
@@ -421,9 +441,8 @@ export function MemberProfileContent({
                           action: future ? "cancelFreeze" : "unfreeze",
                           saleId: row.id,
                           freezeId: freeze.id,
-                          label: row.name,
+                          label: `${row.name} · ${period(freeze.starts_at)} – ${period(freeze.planned_end)}`,
                           timezone: source.timezone,
-                          endDate: "",
                         }),
                     },
                   }
@@ -441,7 +460,6 @@ export function MemberProfileContent({
                       saleId: row.id,
                       label: row.name,
                       timezone: source.timezone,
-                      endDate: "",
                     }),
                 }
               : action.kind === "adjust" || action.kind === "extend"
@@ -461,6 +479,7 @@ export function MemberProfileContent({
                         action: action.kind as "adjust" | "extend",
                         saleId: row.id,
                         label: row.name,
+                        available: source.available,
                         endDate: source.end_date,
                         timezone: source.timezone,
                       }),
@@ -548,6 +567,15 @@ export function MemberProfileContent({
           };
         })
       : null;
+  const reservationLabels =
+    center && upcoming.data
+      ? memberReservationRows(
+          upcoming.data.items,
+          displayTimeZone ?? center.timezone,
+          disciplineData ?? [],
+          t,
+        ).map((row) => ({ id: row.id, label: `${row.lesson} · ${row.date}` }))
+      : [];
   return (
     <>
       <MemberProfileView
@@ -915,7 +943,7 @@ export function MemberProfileContent({
           saleId={freezeTarget.saleId}
           freezeId={freezeTarget.freezeId}
           sourceLabel={freezeTarget.label}
-          endDate={freezeTarget.endDate}
+          reservations={reservationLabels}
           timezone={freezeTarget.timezone}
           sourceAvailable={sourceAvailable}
           onClose={() => setFreezeTarget(undefined)}
@@ -941,6 +969,7 @@ export function MemberProfileContent({
           action={rightTarget.action}
           saleId={rightTarget.saleId}
           sourceLabel={rightTarget.label}
+          available={rightTarget.available}
           endDate={rightTarget.endDate}
           timezone={rightTarget.timezone}
           sourceAvailable={sourceAvailable}
@@ -1148,6 +1177,8 @@ export function MemberProfileContent({
                   (row) => lifecycle.action === "renew" || row.sale_state === "active",
                 )
           }
+          sourceNames={Object.fromEntries((presentedRights ?? []).map((row) => [row.id, row.name]))}
+          reservations={reservationLabels}
           products={catalog.isError ? [] : (catalog.data ?? [])}
           productNames={{
             centers: workspace.isError ? [] : (workspace.data?.centers ?? []),

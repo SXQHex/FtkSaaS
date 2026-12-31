@@ -21,7 +21,13 @@ const sale = "019a7b00-0000-7000-8000-000000000070",
   reservation = "019a7b00-0000-7000-8000-000000000074";
 async function setup(
   page: Page,
-  options: { denied?: boolean; unknown?: boolean; unread?: boolean; stale?: boolean } = {},
+  options: {
+    denied?: boolean;
+    unknown?: boolean;
+    unread?: boolean;
+    stale?: boolean;
+    unbound?: boolean;
+  } = {},
 ) {
   const studio = await mockStudio(page),
     writes: RequestFreezeCancelApply[] = [],
@@ -76,6 +82,7 @@ async function setup(
             error: { code, retryable: code === "TEMPORARY_FAILURE", trace_id: I.role },
           },
         });
+    if (op === "reservation_list_v1") return fail("FORBIDDEN");
     if (op === "products_list_v1")
       return send({ items: [], next_cursor: null, as_of: "2026-11-16T10:00:00Z" });
     if (op === "entitlements_get_v1") {
@@ -128,7 +135,14 @@ async function setup(
         effects: [
           { entity: { type: "freezes", id: freezeId }, action: "cancel" },
           { entity: { type: "sales", id: sale }, action: "adjust", quantity: 2 },
-          { entity: { type: "reservations", id: reservation }, action: "adjust" },
+          ...(options.unbound
+            ? []
+            : [
+                {
+                  entity: { type: "reservations" as const, id: reservation },
+                  action: "adjust" as const,
+                },
+              ]),
         ],
         blockers: [],
         expires_at: "2099-01-01T00:00:00Z",
@@ -198,17 +212,12 @@ async function setup(
   await panel.getByLabel(common.memberProfile.reason, { exact: true }).fill("Sentetik plan iptali");
   return { studio, writes, previews, receipts, shortening, row, panel, record };
 }
+const cancelButton = { name: common.memberProfile.submit.cancelFreeze, exact: true };
 async function review(state: Awaited<ReturnType<typeof setup>>) {
-  await activate(
-    state.panel.getByRole("button", { name: common.memberProfile.review, exact: true }),
-  );
+  await activate(state.panel.getByRole("button", cancelButton));
 }
-async function approve(state: Awaited<ReturnType<typeof setup>>) {
-  await activate(
-    state.panel.getByRole("checkbox", { name: common.memberProfile.accepted, exact: true }),
-    "Space",
-  );
-  await activate(state.panel.getByRole("button", { name: "Uygula", exact: true }));
+async function approve(page: Page) {
+  await activate(page.getByRole("alertdialog").getByRole("button", cancelButton));
 }
 test("mobile planned freeze cancellation reviews exact native extension removal and preserves interval and booked rights", async ({
   page,
@@ -218,12 +227,12 @@ test("mobile planned freeze cancellation reviews exact native extension removal 
   await expect(state.panel.getByLabel("Bitiş", { exact: true })).toHaveCount(0);
   await expect(state.panel.getByLabel("Başlangıç", { exact: true })).toHaveCount(0);
   await review(state);
-  await expect(state.panel.getByText("31 Oca 2099 → 29 Oca 2099", { exact: true })).toBeVisible();
-  await expect(state.panel.getByText(/Kaldırılan uzatma: 2 gün/)).toBeVisible();
-  await expect(state.panel.getByRole("button", { name: "Uygula", exact: true })).toBeDisabled();
+  const effects = page.getByRole("alertdialog");
+  await expect(effects.getByText("31 Oca 2099 → 29 Oca 2099", { exact: true })).toBeVisible();
+  await expect(effects.getByText(/Kaldırılan uzatma: 2 gün/)).toBeVisible();
   expect(state.writes).toHaveLength(0);
   expect((await scanAccessibility(page, "freeze-cancel-review")).violations).toEqual([]);
-  await approve(state);
+  await approve(page);
   await expect(page.getByText(common.memberProfile.freezeCancelled, { exact: true })).toBeVisible();
   await expect(state.panel).toHaveCount(0);
   expect(state.writes).toHaveLength(1);
@@ -260,7 +269,7 @@ test("unknown freeze cancellation keeps the intent across receipt failure and re
 }) => {
   const state = await setup(page, { unknown: true });
   await review(state);
-  await approve(state);
+  await approve(page);
   await expect(state.panel.getByText(common.finance.unknownWrite, { exact: true })).toBeVisible();
   await attemptOutsideDismissal(state.panel);
   await expect(state.panel).toBeVisible();
@@ -279,7 +288,7 @@ test("acknowledged freeze cancellation recovers current rights without another w
 }) => {
   const state = await setup(page, { unread: true });
   await review(state);
-  await approve(state);
+  await approve(page);
   await expect(
     state.panel.getByText(common.memberProfile.freezeUnread, { exact: true }),
   ).toBeVisible();
@@ -297,11 +306,24 @@ test("stale freeze cancellation requires a new explicit review and never falls t
 }) => {
   const state = await setup(page, { stale: true });
   await review(state);
-  await approve(state);
+  await approve(page);
   await expect(
     state.panel.getByText(common.memberProfile.freezeStale, { exact: true }),
   ).toBeVisible();
-  await expect(state.panel.getByRole("button", { name: "Uygula", exact: true })).toBeDisabled();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   expect(state.writes).toHaveLength(1);
   expect(state.shortening).toHaveLength(0);
+});
+test("cancelling a freeze that shortens the right waits for confirmation without any reservation", async ({
+  page,
+}) => {
+  const state = await setup(page, { unbound: true });
+  await review(state);
+  const effects = page.getByRole("alertdialog");
+  await expect(effects.getByText("31 Oca 2099 → 29 Oca 2099", { exact: true })).toBeVisible();
+  await expect(effects.getByText(/rezervasyon$/)).toHaveCount(0);
+  expect(state.writes).toHaveLength(0);
+  await approve(page);
+  await expect(page.getByText(common.memberProfile.freezeCancelled, { exact: true })).toBeVisible();
+  expect(state.writes).toHaveLength(1);
 });

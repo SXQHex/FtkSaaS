@@ -502,7 +502,7 @@ export function FinanceActionSheet({
             pending={busy}
             isDisabled={!onReview || pending || readOnly}
           >
-            {t(($) => $.finance.review)}
+            {collect ? submitLabel : t(($) => $.finance.review)}
           </PendingButton>
         ) : (
           <PendingButton

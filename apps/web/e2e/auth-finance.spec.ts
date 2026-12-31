@@ -482,7 +482,7 @@ test("mobile collection uses explicit authority, reference and timezone then rer
   await panel.getByLabel("İşlem tarihi ve saati", { exact: true }).fill("2026-11-15T14:30");
   const amount = panel.getByRole("textbox", { name: "Tutar (₺)", exact: true });
   await amount.fill("0");
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
+  await activate(panel.getByRole("button", { name: "Tahsilatı kaydet", exact: true }));
   await expect(amount).toHaveAttribute("aria-invalid", "true");
   await expect(amount).toBeFocused();
   await expect(
@@ -492,18 +492,11 @@ test("mobile collection uses explicit authority, reference and timezone then rer
   await amount.fill("400");
   await expect(amount).toHaveAttribute("aria-invalid", "false");
   await reference.clear();
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
+  await activate(panel.getByRole("button", { name: "Tahsilatı kaydet", exact: true }));
   await expect(reference).toBeFocused();
-  await expect(panel.getByRole("button", { name: "Tahsilatı kaydet", exact: true })).toHaveCount(0);
   expect(state.writes).toHaveLength(0);
   await reference.fill("SYNTHETIC-REF");
   expect((await scanAccessibility(page, "collection-editor")).violations).toEqual([]);
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await expect(panel.getByRole("button", { name: "Tahsilatı kaydet", exact: true })).toBeDisabled();
-  expect(state.writes).toHaveLength(0);
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-  await expect(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true })).toBeChecked();
-  expect((await scanAccessibility(page, "collection-review")).violations).toEqual([]);
   await activate(panel.getByRole("button", { name: "Tahsilatı kaydet", exact: true }));
   await expectCompletion(page, "Tahsilat kaydedildi", panel);
   expect(state.writes).toHaveLength(1);
@@ -541,8 +534,6 @@ test("an unknown collection keeps the frozen key after receipt validation failur
 }) => {
   const state = await setup(page, { unknown: true });
   const panel = await fillCollection(page);
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(panel.getByRole("button", { name: "Tahsilatı kaydet", exact: true }));
   await expect(
     panel.getByRole("button", { name: "Aynı işlemi tekrar dene", exact: true }),
@@ -818,8 +809,6 @@ test("personal collection verifies the directory first page before returning to 
   });
   const state = await setup(page, { directoryReadback: () => readback });
   const panel = await fillCollection(page);
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(panel.getByRole("button", { name: "Tahsilatı kaydet", exact: true }));
   try {
     await expect.poll(() => state.directoryReads.length).toBe(2);
