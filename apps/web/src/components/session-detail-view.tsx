@@ -609,11 +609,11 @@ export function SessionAttendance({
   onResult,
   onSaveRow,
   savingRow,
-  previewing = false,
+  saving = false,
   onBlock,
   onEdit,
   onCancel,
-  onPreview,
+  onSave,
   onClose,
   notice,
   locked,
@@ -634,11 +634,11 @@ export function SessionAttendance({
   onSaveRow?: (id: string) => void;
   /** Sonucu kaydedilen satır. */
   savingRow?: string;
-  previewing?: boolean;
+  saving?: boolean;
   onBlock?: (id: string) => void;
   onEdit?: () => void;
   onCancel?: () => void;
-  onPreview?: () => void;
+  onSave?: () => void;
   onClose?: () => void;
   notice?: ReactNode;
   locked?: boolean;
@@ -829,11 +829,11 @@ export function SessionAttendance({
                   {t(($) => $.sessionDetail.cancel)}
                 </Button>
                 <PendingButton
-                  pending={previewing}
-                  isDisabled={locked || !onPreview || !reason.trim()}
-                  onPress={onPreview}
+                  pending={saving}
+                  isDisabled={locked || !onSave || !reason.trim()}
+                  onPress={onSave}
                 >
-                  {t(($) => $.sessionDetail.previewCorrection)}
+                  {t(($) => $.sessionDetail.saveCorrection)}
                 </PendingButton>
               </>
             ) : onEdit ? (

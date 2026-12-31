@@ -11,17 +11,15 @@ const initialDraft: SessionBookingDraft = {
   category: "",
   override: false,
   reason: "",
-  reviewed: false,
 };
 
-const reviewedSelection = z.object({
+const selection = z.object({
   query: z.string(),
   personId: z.uuid(),
   category: z.enum(["", ...bookingCategories]),
-  reviewed: z.literal(true),
 });
 
-const reservation = reviewedSelection
+const reservation = selection
   .extend({
     saleId: z.uuid(),
     mode: z.enum(["flexible", "priority"]),
@@ -30,7 +28,7 @@ const reservation = reviewedSelection
   })
   .refine(({ override, reason }) => !override || reason.trim().length > 0, { path: ["reason"] });
 
-const waitlist = reviewedSelection.extend({
+const waitlist = selection.extend({
   saleId: z.literal(""),
   mode: z.literal("flexible"),
   override: z.literal(false),

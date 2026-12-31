@@ -33,13 +33,6 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
     await activate(panel.getByRole("button", { name: "Ara", exact: true }));
     await panel.getByLabel("Üye", { exact: true }).selectOption(I.self);
     await panel.getByLabel("Hak kaynağı", { exact: true }).selectOption(S.sale);
-    await activate(
-      panel.getByRole("checkbox", {
-        name: "Seçili kişi, ders ve hak kaynağını kontrol ettim.",
-        exact: true,
-      }),
-      "Space",
-    );
     await activate(panel.getByRole("button", { name: "Rezervasyon oluştur", exact: true }));
     return panel;
   }
@@ -188,10 +181,6 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
     await activate(page.getByRole("button", { name: "Yoklamayı başlat", exact: true }));
     panel = page.getByRole("alertdialog");
     await panel.getByLabel("Gerekçe", { exact: true }).fill("Seans şimdi başladı");
-    await activate(
-      panel.getByRole("checkbox", { name: "Seansın şu an başladığını onaylıyorum.", exact: true }),
-      "Space",
-    );
     await activate(panel.getByRole("button", { name: "Yoklamayı başlat", exact: true }));
     await expectCompletion(page, "Yoklama başladı", panel);
     await activate(page.getByRole("tab", { name: "Yoklama", exact: true }));
@@ -212,13 +201,6 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
       "Space",
     );
     await activate(panel.getByRole("checkbox", { name: "Örnek Eğitmen", exact: true }), "Space");
-    await activate(
-      panel.getByRole("checkbox", {
-        name: "Yoklama sonuçlarını ve gerçekleşen eğitmenleri kontrol ettim.",
-        exact: true,
-      }),
-      "Space",
-    );
     await activate(panel.getByRole("button", { name: "Yoklamayı kapat", exact: true }));
     await expectCompletion(page, "Yoklama kapatıldı", panel);
     expect(f.rights()[0]).toMatchObject({

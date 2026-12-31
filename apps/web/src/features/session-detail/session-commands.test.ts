@@ -89,7 +89,6 @@ const draft = () => ({
   category: "" as const,
   override: false,
   reason: "",
-  reviewed: true,
 });
 beforeEach(() => vi.resetAllMocks());
 it("pins an explicit eligible sale and keeps override a separate native authority/reasoned command", () => {
@@ -107,7 +106,7 @@ it("pins an explicit eligible sale and keeps override a separate native authorit
     ),
   ).toThrow("SESSION_BOOKING_OVERRIDE_UNAVAILABLE");
   expect(() =>
-    sessionBookingIntent(scope, session.id, { ...draft(), reviewed: false }, sale, true),
+    sessionBookingIntent(scope, session.id, { ...draft(), saleId: id(9) }, sale, true),
   ).toThrow("SESSION_BOOKING_SOURCE_UNAVAILABLE");
   const override = sessionBookingIntent(
     scope,

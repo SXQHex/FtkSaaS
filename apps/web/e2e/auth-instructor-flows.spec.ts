@@ -28,13 +28,6 @@ async function begin(page: Page) {
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText(time);
   await dialog.getByLabel("Gerekçe", { exact: true }).fill("Seans şimdi başladı");
-  await activate(
-    dialog.getByRole("checkbox", {
-      name: "Seçtiğim fiilî başlangıç zamanını onaylıyorum.",
-      exact: true,
-    }),
-    "Space",
-  );
   await activate(dialog.getByRole("button", { name: "Yoklamayı başlat", exact: true }));
   return { dialog, time };
 }
@@ -275,13 +268,6 @@ test("a closed lesson allows only its center manager to correct the native atten
   const close = page.getByRole("alertdialog");
   await activate(close.getByRole("checkbox", { name: "Seans gerçekleşti", exact: true }), "Space");
   await activate(close.getByRole("checkbox", { name: "Örnek Eğitmen", exact: true }), "Space");
-  await activate(
-    close.getByRole("checkbox", {
-      name: "Yoklama sonuçlarını ve gerçekleşen eğitmenleri kontrol ettim.",
-      exact: true,
-    }),
-    "Space",
-  );
   await activate(close.getByRole("button", { name: "Yoklamayı kapat", exact: true }));
   await expectCompletion(page, "Yoklama kapatıldı", close);
   const closedRevision = state.attendance.revision;
@@ -341,11 +327,10 @@ test("a closed lesson allows only its center manager to correct the native atten
     await panel
       .getByLabel("Düzeltme gerekçesi", { exact: true })
       .fill("Sentetik yoklama düzeltmesi");
-    await activate(panel.getByRole("button", { name: "Düzeltmeyi incele", exact: true }));
-    const review = manager.getByRole("dialog");
+    await activate(panel.getByRole("button", { name: "Düzeltmeyi kaydet", exact: true }));
+    const review = manager.getByRole("alertdialog");
     await expect(review.getByText("Serbest bırakma", { exact: true })).toBeVisible();
     expect(management.writes).toHaveLength(0);
-    await activate(review.getByRole("checkbox"), "Space");
     await activate(review.getByRole("button", { name: "Düzeltmeyi kaydet", exact: true }));
     await expectCompletion(manager, "Yoklama düzeltildi, gerekçe geçmişe yazıldı", review);
     expect(management.writes).toEqual([

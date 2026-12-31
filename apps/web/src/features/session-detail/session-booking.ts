@@ -99,7 +99,6 @@ export function sessionBookingIntent(
   canOverride: boolean,
 ): SessionBookingIntent {
   if (
-    !draft.reviewed ||
     sale.person_id !== draft.personId ||
     sale.sale_id !== draft.saleId ||
     sale.state !== "active" ||

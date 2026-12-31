@@ -97,22 +97,6 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 <a id="uye-profili-cizim-uyumu"></a>
 
 <details>
-<summary><strong>Seans Detayı</strong> · <code>sessions/$sessionId</code></summary>
-
-- [ ] Katılımcı ayrıntısı diyaloğu
-- [ ] Rezervasyon iptali
-- [ ] Rezervasyon ekleme
-- [ ] Bekleme listesine ekleme
-- [ ] Bekleme listesi işlem onayı
-- [ ] Seans teklifi
-- [ ] Yoklama kapatma
-- [ ] Düzeltme isteği
-- [ ] Yoklama düzeltme onayı
-- [ ] İşlem sonucunu kurtarma diyaloğu
-
-</details>
-
-<details>
 <summary><strong>Adaylar</strong> · <code>leads</code></summary>
 
 - [ ] Ana görünüm

@@ -380,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "db77a31d39fe91612e6ad387197abae1d33c88ca84937c26ec18a536d0e9b772",
-        "reason": "Seans Detayı bekleme listesi testinin beklenti değişikliği için süreli kalite istisnası eklendi, iş akışı anlatımı değişmedi."
+        "fingerprint": "602b277b49ba8eb66fc1e9fcc7e1b17f8400f4252b7577a5bc9826e8a1284894",
+        "reason": "Seans Detayı pencerelerinin kaldırılan onay adımlarına bağlı iki süreli kalite istisnası eklendi, iş akışı anlatımı değişmedi."
       }
     },
     {

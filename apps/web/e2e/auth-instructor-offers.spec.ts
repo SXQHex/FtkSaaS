@@ -173,7 +173,6 @@ test("a manager sends and withdraws a real session offer without assigning the i
   await expect(sheet.getByText("Yanıt bekliyor")).toBeVisible();
   expect(session.assignments).toEqual([]);
   await activate(sheet.getByRole("button", { name: "Teklifi geri çek" }));
-  await activate(sheet.getByRole("button", { name: "Tüm seanslar için onayla" }));
   await expect(sheet.getByText("Geçersiz")).toBeVisible();
   expect(writes).toHaveLength(2);
   await activate(sheet.getByRole("button", { name: "Kapat", exact: true }).first());
@@ -189,8 +188,6 @@ for (const accept of [true, false])
       await activate(
         sheet.getByRole("button", { name: accept ? "Kabul et" : "Reddet", exact: true }),
       );
-      expect(writes).toHaveLength(0);
-      await activate(sheet.getByRole("button", { name: "Tüm seanslar için onayla" }));
       await expect(sheet.getByText(accept ? "Kabul edildi" : "Reddedildi")).toBeVisible();
       expect(writes).toHaveLength(1);
       expect(session.instructor_required).toBe(!accept);
@@ -232,7 +229,6 @@ test("a stale offer requires a new read and cannot be accepted twice", async ({ 
     });
   });
   await activate(sheet.getByRole("button", { name: "Kabul et", exact: true }));
-  await activate(sheet.getByRole("button", { name: "Tüm seanslar için onayla" }));
   await expect(sheet.getByText(/Teklif veya seans değişti/)).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Kabul et", exact: true })).toHaveCount(0);
   await activate(sheet.getByRole("button", { name: /Güncel/i }));
