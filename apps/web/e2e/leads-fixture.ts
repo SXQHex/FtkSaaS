@@ -204,6 +204,9 @@ export async function mockLeads(
       });
       return send(list([]));
     }
+    // Sign-in opens the schedule first; its pending work belongs to that page's own fixture.
+    if (operation === "management_work_list_v1" && req.kind === "all" && req.page.limit === 20)
+      return route.fallback();
     if (operation === "management_work_list_v1") {
       expect(req).toMatchObject({ org_id: I.org, center_id: I.center });
       expect(req.page.limit).toBe(req.kind === "all" ? 1 : 200);
@@ -641,6 +644,8 @@ export async function mockLeads(
     await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
     await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
     await expect(page).toHaveURL(`${origin}/o/${I.org}/c/${I.center}/schedule`);
+    // Leaving while the schedule still loads aborts its reads and its lazy calendar.
+    await expect(page.getByRole("button", { name: "Sonraki dönem", exact: true })).toBeVisible();
     await page.goto(`${origin}/account`);
     await expect(page).toHaveURL(`${origin}/account`);
     await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();

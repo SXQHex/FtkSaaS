@@ -99,10 +99,6 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 <details>
 <summary><strong>Seans Detayı</strong> · <code>sessions/$sessionId</code></summary>
 
-- [ ] Ana görünüm
-- [ ] Katılımcılar
-- [ ] Yoklama
-- [ ] Bekleme listesi
 - [ ] Katılımcı ayrıntısı diyaloğu
 - [ ] Rezervasyon iptali
 - [ ] Rezervasyon ekleme

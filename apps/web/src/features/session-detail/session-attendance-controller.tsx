@@ -14,7 +14,8 @@ import type {
 import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
 import { formatMinorAmount } from "../../lib/money";
-import { SessionAttendance } from "@/components/session-detail-view";
+import { SectionLoading, SessionAttendance } from "@/components/session-detail-view";
+import { ReadRetryButton } from "@/components/read-retry-button";
 import { AttendanceCorrectionRequestDialog } from "@/components/attendance-correction-request-dialog";
 import { AttendanceCorrectionRequests } from "./attendance-correction-requests";
 import {
@@ -58,6 +59,8 @@ export function SessionAttendanceController({
   startTime,
   session,
   attendance,
+  loading = false,
+  unread = false,
   names,
   instructors,
   timezone,
@@ -79,6 +82,9 @@ export function SessionAttendanceController({
   startTime?: string;
   session: SessionView;
   attendance?: AttendanceView;
+  loading?: boolean;
+  /** The last read failed; an earlier verified attendance may still be shown. */
+  unread?: boolean;
   names: Map<string, string>;
   instructors: { id: string; name: string }[];
   timezone?: string;
@@ -356,15 +362,12 @@ export function SessionAttendanceController({
             : ""}
         </p>
       )}
-      {!attendance && (
-        <Alert>
-          <AlertDescription>
-            <p>{t(($) => $.sessionDetail.readFailed)}</p>
-            <Button variant="outline" size="sm" onPress={onRetry}>
-              {t(($) => $.sessionDetail.retry)}
-            </Button>
-          </AlertDescription>
-        </Alert>
+      {!attendance && loading && <SectionLoading />}
+      {!loading && (!attendance || unread) && (
+        <div className="flex items-center gap-1 text-[0.8125rem] text-muted-foreground">
+          <p>{t(($) => $.sessionDetail.attendanceUnread)}</p>
+          <ReadRetryButton onPress={onRetry} />
+        </div>
       )}
       {notice}
       {recovery}
