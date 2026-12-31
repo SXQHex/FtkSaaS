@@ -93,15 +93,6 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 </details>
 
 <details>
-<summary><strong>Üyeler</strong> · <code>people</code></summary>
-
-**Ek kabul koşulları** · [Hedef](../design-reference/index.html#uyeler)
-
-- [ ] **Davet kabulünde üyelik.** Hedefteki "Davet kabul edilince üyeyi etkinleştir" seçeneğini [XREQ-125](../../../docs/requests.md#xreq-125) gelince Üye davet et paneline ekle. O zamana kadar panel üyeliğin profilden başlatıldığını yazar. [Davet testi](../e2e/auth-people-summary.spec.ts)
-
-</details>
-
-<details>
 <summary><strong>Genel Bakış</strong> · <code>overview</code></summary>
 
 - [ ] Ana görünüm

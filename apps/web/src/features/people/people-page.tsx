@@ -602,6 +602,7 @@ function PeopleContent({
           onLockChange={publishLock}
           onCreated={created}
           canInvite={can("invite.student")}
+          canActivate={can("person.activate")}
           onInvitationReadback={() => invalidateAccessDirectories(queries, scope)}
           profileHref={(personId) => router.buildLocation(profileLocation(personId)).href}
         />

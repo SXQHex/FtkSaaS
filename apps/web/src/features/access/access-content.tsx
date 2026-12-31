@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { clearCompletionNotice, showCompletionNotice } from "../../lib/completion-notice";
 import { BackendError } from "../../lib/backend";
 import type { ClientScope, AccountReadContext } from "../../lib/scoped-backend";
+import { hasCenterPermission } from "../workspace/workspace";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { PersonEntry } from "../people/person-entry";
 import { AccessActionController } from "./access-controller";
@@ -274,6 +275,7 @@ export function AccessContent({
           onCreated={refresh}
           onInvitationReadback={refresh}
           canInvite
+          canActivate={hasCenterPermission(workspace.data, scope.centerId, "person.activate")}
         />
       )}
     </>

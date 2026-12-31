@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from "react";
+import { v7 as uuidv7 } from "uuid";
 import { useBlocker, useRouter } from "@tanstack/react-router";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useTranslation } from "react-i18next";
 import { BackendError } from "../../lib/backend";
 import { useCompletion } from "@/lib/completion-notice";
 import { formatInvitationJobStatus } from "../access/access";
+import { PlanLimitMessage } from "../states/plan-limit-state";
 import type { JobRef, JobStatusView, PersonView } from "@ftksaas/api-contracts";
 import { Button, LinkButton } from "@ftksaas/ui/components/button";
 import { PeopleEntrySheet } from "@/components/people-entry-sheet";
 import {
+  activateStudent,
   readPeoplePage,
   createPerson,
   readPerson,
@@ -45,6 +48,7 @@ export function PersonEntry({
   onInvitationReadback,
   profileHref,
   canInvite,
+  canActivate,
 }: {
   scope: PeopleScope;
   open: boolean;
@@ -55,6 +59,8 @@ export function PersonEntry({
   profileHref?: (personId: string) => string;
   /** Submitting also sends the invitation; without the permission it only saves the person. */
   canInvite: boolean;
+  /** `person.activate`: the membership starts with the person, before any account exists. */
+  canActivate: boolean;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -63,6 +69,9 @@ export function PersonEntry({
   const [person, setPerson] = useState<PersonView>();
   const [job, setJob] = useState<JobRef>();
   const [jobStatus, setJobStatus] = useState<JobStatusView>();
+  const [membership, setMembership] = useState<"started" | BackendError>();
+  const activateIntent = useRef<PersonInvitationIntent | undefined>(undefined);
+  const membershipResult = useRef<"started" | "refused" | undefined>(undefined);
   const createIntent = useRef<PersonCreateIntent | undefined>(undefined);
   const inviteIntent = useRef<PersonInvitationIntent | undefined>(undefined);
   const createdId = useRef<string | undefined>(undefined);
@@ -141,12 +150,33 @@ export function PersonEntry({
     if (emails.length !== 1 || !emails[0]) throw new Error("PERSON_READ_UNAVAILABLE");
     form.setFieldValue("name", result.display_name);
     form.setFieldValue("email", emails[0].value);
+    if (
+      membershipResult.current === "started" &&
+      !result.relationships.some(
+        (row) =>
+          row.kind === "student" && row.center_id === scope.centerId && row.state === "active",
+      )
+    )
+      throw new Error("PERSON_READ_UNAVAILABLE");
     setPerson(result);
     await onCreated(result);
     if (mounted.current) setNotice("created");
     return result;
   }
-  /** One request from the member's side: an unsettled save stops before the invitation. */
+  /** Kesin ret kişiyi geri almaz; belirsiz sonuç aynı anahtarla yeniden denenir. */
+  async function startMembership(personId: string) {
+    activateIntent.current ??= { scope: { ...scope }, personId, key: uuidv7() };
+    try {
+      await activateStudent(activateIntent.current);
+      membershipResult.current = "started";
+      setMembership("started");
+    } catch (error) {
+      if (!(error instanceof BackendError) || !definiteRejection(error)) throw error;
+      membershipResult.current = "refused";
+      setMembership(error);
+    }
+  }
+  /** One request from the member's side: an unsettled save or a refused membership stops before the invitation. */
   async function runEntry() {
     const created = await runCreate();
     if (created && canInvite && mounted.current) await runInvite(created);
@@ -161,10 +191,14 @@ export function PersonEntry({
         createdId.current = await createPerson(createIntent.current);
       }
       if (!mounted.current) return undefined;
-      return await rereadCreated();
+      if (canActivate && !membershipResult.current) await startMembership(createdId.current);
+      if (!mounted.current) return undefined;
+      const created = await rereadCreated();
+      return membershipResult.current === "refused" ? undefined : created;
     } catch (error) {
       if (!mounted.current || identityLost(error)) return undefined;
-      if (createdId.current) setNotice("created-unread");
+      if (createdId.current && (membershipResult.current || !canActivate))
+        setNotice("created-unread");
       else if (definiteRejection(error)) {
         createIntent.current = undefined;
         setNotice("rejected");
@@ -282,7 +316,9 @@ export function PersonEntry({
   const profileLink =
     person && profileHref && !locked ? (
       <LinkButton variant="outline" href={profileHref(person.id)}>
-        {t(($) => $.people.openCreatedProfile)}
+        {t(($) =>
+          membership === "started" ? $.peopleMerge.openProfile : $.people.openCreatedProfile,
+        )}
       </LinkButton>
     ) : undefined;
   const recovery = [
@@ -338,12 +374,12 @@ export function PersonEntry({
                   onNameBlur={nameField.handleBlur}
                   onEmailBlur={emailField.handleBlur}
                   nameError={
-                    nameField.state.meta.isTouched
+                    nameField.state.meta.isBlurred || state.submissionAttempts > 0
                       ? nameField.state.meta.errors[0]?.message
                       : undefined
                   }
                   emailError={
-                    emailField.state.meta.isTouched
+                    emailField.state.meta.isBlurred || state.submissionAttempts > 0
                       ? emailField.state.meta.errors[0]?.message
                       : undefined
                   }
@@ -357,6 +393,16 @@ export function PersonEntry({
                   }
                   personCreated={Boolean(person)}
                   canInvite={canInvite}
+                  canActivate={canActivate}
+                  membershipStarted={membership === "started"}
+                  membershipNotice={
+                    membership instanceof BackendError ? (
+                      <>
+                        {t(($) => $.people.membershipRejected)}{" "}
+                        <PlanLimitMessage limit={membership.planLimit} />
+                      </>
+                    ) : undefined
+                  }
                   onSendInvitation={
                     canInvite && person && !job && notice === "created"
                       ? () => {

@@ -79,7 +79,7 @@ test("staff person.manage permits creation only while the native grant is active
   expect(
     native.people.filter((person) => person.display_name === "Geri alınan izinle taslak"),
   ).toHaveLength(0);
-  expect(native.effects).toEqual(["person_create_v1"]);
+  expect(native.effects).toEqual(["person_create_v1", "student_activate_v1"]);
   expect(state.attempts).toBe(3);
   await activate(form.getByRole("button", { name: "Vazgeç", exact: true }));
 });

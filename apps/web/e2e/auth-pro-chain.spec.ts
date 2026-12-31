@@ -87,7 +87,7 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
   await test.step("create one person and activate the native student relationship", async () => {
     await page.goto(`${base}/people`);
     await activate(page.getByRole("button", { name: "Üye davet et", exact: true }));
-    let panel = page.getByRole("dialog");
+    const panel = page.getByRole("dialog");
     await panel.locator("#people-name").fill(f.person.display_name);
     await panel.locator("#people-email").fill("pro-chain@example.invalid");
     await activate(panel.getByRole("button", { name: "Daveti gönder", exact: true }));
@@ -97,14 +97,13 @@ async function runStudioChain(page: Page, plan: "pro" | "starter") {
     await expect(
       page.getByRole("heading", { name: f.person.display_name, exact: true }),
     ).toBeVisible();
-    await activate(
+    // Davet üyeliği başlattı; profil yeniden başlatma sunmaz.
+    await expect(
+      page.getByRole("button", { name: common.memberProfile.actions.deactivate, exact: true }),
+    ).toBeVisible();
+    await expect(
       page.getByRole("button", { name: common.memberProfile.actions.activate, exact: true }),
-    );
-    panel = page.getByRole("alertdialog");
-    await activate(
-      panel.getByRole("button", { name: common.memberProfile.actions.activate, exact: true }),
-    );
-    await expectCompletion(page, common.memberProfile.studentSaved.activate, panel);
+    ).toHaveCount(0);
   });
   await test.step("preview and apply one program with that instructor and the real room", async () => {
     await page.goto(`${base}/schedule`);

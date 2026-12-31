@@ -229,17 +229,22 @@ test("Members: creation recovers one person, invitation acknowledgement only rer
   await expect(refresh).toBeVisible();
   await activate(refresh);
   await expect.poll(() => jobReads).toBe(2);
-  expect(state.effects).toEqual(["person_create_v1", "account_access_send_v1"]);
+  expect(state.effects).toEqual([
+    "person_create_v1",
+    "student_activate_v1",
+    "account_access_send_v1",
+  ]);
   expect(state.writes.filter((write) => write.operation === "account_access_send_v1")).toHaveLength(
     1,
   );
   expect(
     state.people.find((person) => person.display_name === "Yeni Fixture Üye")!.relationships,
-  ).toEqual([]);
+  ).toEqual([{ kind: "student", center_id: I.center, state: "active" }]);
   const createdPerson = state.people.find((person) => person.display_name === "Yeni Fixture Üye")!;
-  await expect(
-    dialog.getByRole("link", { name: "Profili aç ve üyeliği başlat", exact: true }),
-  ).toHaveAttribute("href", `/o/${I.org}/c/${I.center}/people/${createdPerson.id}`);
+  await expect(dialog.getByRole("link", { name: "Üye profilini aç", exact: true })).toHaveAttribute(
+    "href",
+    `/o/${I.org}/c/${I.center}/people/${createdPerson.id}`,
+  );
   await page.setViewportSize({ width: 320, height: 900 });
   await page.emulateMedia({ colorScheme: "dark" });
   expect(await page.evaluate<boolean>("document.documentElement.scrollWidth > innerWidth")).toBe(
@@ -250,6 +255,39 @@ test("Members: creation recovers one person, invitation acknowledgement only rer
   ).toEqual([]);
   await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
   await expect(dialog).toHaveCount(0);
+});
+
+test("Aktif üye sınırı doluysa kişi kaydı kalır, neden görünür ve davet ayrıca gönderilir", async ({
+  page,
+}) => {
+  const state = await mockStudio(page);
+  await page.route("**/functions/v1/backend-v1/student_activate_v1", (route) =>
+    route.fulfill({
+      status: 409,
+      json: {
+        ok: false,
+        error: {
+          code: "PLAN_LIMIT_REACHED",
+          retryable: false,
+          trace_id: I.org,
+          plan_limit: { key: "active_students", unit: "count", usage: 250, threshold: 250 },
+        },
+      },
+    }),
+  );
+  await openStudio(page);
+  await page.goto(`${origin}/o/${I.org}/c/${I.center}/people`);
+  await activate(page.getByRole("button", { name: "Üye davet et", exact: true }));
+  const dialog = page.getByRole("dialog");
+  await dialog.locator("#people-name").fill("Yeni Fixture Üye");
+  await dialog.locator("#people-email").fill("new-member@example.invalid");
+  // Ad alanından çıkmak henüz bitmemiş e-postayı hatalı göstermez.
+  await expect(dialog.getByText("Geçerli bir e-posta adresi gir.")).toHaveCount(0);
+  await activate(dialog.getByRole("button", { name: "Daveti gönder", exact: true }));
+  await expect(dialog.getByText(/Üyelik başlatılamadı\..*250/)).toBeVisible();
+  expect(state.effects).toEqual(["person_create_v1"]);
+  await activate(dialog.getByRole("button", { name: "Daveti gönder", exact: true }));
+  await expect.poll(() => state.effects).toEqual(["person_create_v1", "account_access_send_v1"]);
 });
 
 test("Members: server status/cursor reset and exact scoped summaries, responsive AA", async ({
