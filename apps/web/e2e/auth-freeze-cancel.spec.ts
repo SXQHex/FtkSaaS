@@ -21,7 +21,13 @@ const sale = "019a7b00-0000-7000-8000-000000000070",
   reservation = "019a7b00-0000-7000-8000-000000000074";
 async function setup(
   page: Page,
-  options: { denied?: boolean; unknown?: boolean; unread?: boolean; stale?: boolean } = {},
+  options: {
+    denied?: boolean;
+    unknown?: boolean;
+    unread?: boolean;
+    stale?: boolean;
+    unbound?: boolean;
+  } = {},
 ) {
   const studio = await mockStudio(page),
     writes: RequestFreezeCancelApply[] = [],
@@ -129,7 +135,14 @@ async function setup(
         effects: [
           { entity: { type: "freezes", id: freezeId }, action: "cancel" },
           { entity: { type: "sales", id: sale }, action: "adjust", quantity: 2 },
-          { entity: { type: "reservations", id: reservation }, action: "adjust" },
+          ...(options.unbound
+            ? []
+            : [
+                {
+                  entity: { type: "reservations" as const, id: reservation },
+                  action: "adjust" as const,
+                },
+              ]),
         ],
         blockers: [],
         expires_at: "2099-01-01T00:00:00Z",
@@ -300,4 +313,17 @@ test("stale freeze cancellation requires a new explicit review and never falls t
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   expect(state.writes).toHaveLength(1);
   expect(state.shortening).toHaveLength(0);
+});
+test("cancelling a freeze that shortens the right waits for confirmation without any reservation", async ({
+  page,
+}) => {
+  const state = await setup(page, { unbound: true });
+  await review(state);
+  const effects = page.getByRole("alertdialog");
+  await expect(effects.getByText("31 Oca 2099 → 29 Oca 2099", { exact: true })).toBeVisible();
+  await expect(effects.getByText(/rezervasyon$/)).toHaveCount(0);
+  expect(state.writes).toHaveLength(0);
+  await approve(page);
+  await expect(page.getByText(common.memberProfile.freezeCancelled, { exact: true })).toBeVisible();
+  expect(state.writes).toHaveLength(1);
 });

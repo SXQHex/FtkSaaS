@@ -93,7 +93,13 @@ export function FreezeEditor({
       setStartsLater(
         "dates" in next.request && next.request.dates.start_date > localDay(new Date(), timezone),
       );
-      if (next.bindings.length || next.preview.blockers.length) setReview(next);
+      // Cancelling can also shorten the right itself, which the form does not show.
+      if (
+        next.bindings.length ||
+        next.cancellation?.removed_extension_days ||
+        next.preview.blockers.length
+      )
+        setReview(next);
       else void command.start(freezeIntent(next));
     } catch (failure) {
       if (!mounted.current) return;
@@ -197,12 +203,16 @@ export function FreezeEditor({
                     },
                   ]
                 : []),
-              affectedReservations(
-                t,
-                review.bindings.map(
-                  ({ id }) => reservations.find((row) => row.id === id) ?? { id },
-                ),
-              ),
+              ...(review.bindings.length
+                ? [
+                    affectedReservations(
+                      t,
+                      review.bindings.map(
+                        ({ id }) => reservations.find((row) => row.id === id) ?? { id },
+                      ),
+                    ),
+                  ]
+                : []),
             ]
           : undefined
       }
