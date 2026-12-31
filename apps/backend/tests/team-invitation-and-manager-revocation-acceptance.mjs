@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash,randomBytes} from 'node:crypto';
 import {lifecycleFixture} from './crm-lifecycle-fixture.mjs';
-import {authUser,must} from './api-client.mjs';
+import {authUser,must,call} from './api-client.mjs';
 import {newUuidV7 as key} from '../scripts/uuid.mjs';
 
 async function teamFixture(t){
@@ -27,6 +27,92 @@ async function teamFixture(t){
 }
 
 test('XREQ-083 and XREQ-085 preserve live team authority and assignment identity',{timeout:300000},async t=>{
+
+ await t.test('XREQ-125 activates a verified invitation exactly once, without bypassing the live quota',async scenario=>{
+  const {db,org,center,api}=await lifecycleFixture(scenario);
+  const operation='account_access_revoke_v1';
+  const read=k=>api('management_state_get_v1',{operation,selector:{operation,key:k},page:{}});
+  const status=async id=>(await read({invitation_id:id})).items[0].current.values.student_activation;
+  const count=async id=>(await db.query("select count(*)::int n from core.center_relationships where org_id=$1 and center_id=$2 and person_id=$3 and kind='student' and state='active'",[org,center,id])).rows[0].n;
+  async function send(personId,choice){
+   const {job_id}=await api('account_access_send_v1',{person_id:personId,...(choice===undefined?{}:{activate_student_on_accept:choice})});
+   const {invitation_id:id}=(await db.query('select invitation_id from private.invitation_deliveries where job_id=$1',[job_id])).rows[0];
+   const token=randomBytes(32).toString('hex');
+   await db.query('update core.invitations set token_hash=$2 where id=$1',[id,createHash('sha256').update(token).digest('hex')]);
+   return {id,token};
+  }
+  async function invite(label,choice){
+   const user=await authUser(label.replaceAll(' ','-'));
+   const {primary_id:personId}=await api('person_create_v1',{display_name:label,contacts:[{kind:'email',value:user.email}]});
+   return {user,personId,...await send(personId,choice)};
+  }
+  const accept=(i,opKey=key())=>must(i.user,'account_access_accept_v1',{token:i.token},opKey);
+  async function unavailable(i){
+   const {result}=await call(i.user,'account_access_accept_v1',{token:i.token},key());
+   assert.equal(result.ok,false,JSON.stringify(result));
+   assert.equal(result.error.code,'INVITATION_UNAVAILABLE');
+   assert.equal(await count(i.personId),0);
+  }
+  const chosen=await invite('chosen membership',true);
+  assert.equal(await count(chosen.personId),0);
+  assert.deepEqual(await status(chosen.id),{state:'pending',reason:null});
+  const wrong=await authUser('unrelated-invitee');
+  const {result:wrongResult}=await call(wrong,'account_access_accept_v1',{token:chosen.token},key());
+  assert.equal(wrongResult.ok,false);
+  assert.equal(await count(chosen.personId),0);
+  const opKey=key();
+  await accept(chosen,opKey);
+  assert.equal((await accept(chosen,opKey)).replayed,true);
+  assert.equal(await count(chosen.personId),1);
+  const activated={state:'activated',reason:null};
+  assert.deepEqual(await status(chosen.id),activated);
+  for(const selector of [{person_id:chosen.personId},{directory:'center',status:'accepted'}]){
+   const row=(await read(selector)).items.find(item=>item.entity.id===chosen.id);
+   assert.deepEqual(row.current.values.student_activation,activated);
+  }
+  for(const option of [undefined,false]){
+   const legacy=await invite('no membership choice',option);
+   await accept(legacy);
+   assert.equal(await count(legacy.personId),0);
+   assert.equal(await status(legacy.id),undefined);
+  }
+  const already=await invite('existing membership',true);
+  await api('student_activate_v1',{person_id:already.personId});
+  await accept(already);
+  assert.equal(await count(already.personId),1);
+  assert.deepEqual(await status(already.id),{state:'already_active',reason:null});
+  const notApplied={state:'not_applied',reason:null};
+  const replaced=await invite('replaced membership choice',true);
+  const replacement=await send(replaced.personId,false);
+  await unavailable(replaced);
+  assert.deepEqual(await status(replaced.id),notApplied);
+  await accept({...replaced,...replacement});
+  assert.equal(await count(replaced.personId),0);
+  const expired=await invite('expired membership choice',true);
+  await db.query("update core.invitations set expires_at=now()-interval '1 second' where id=$1",[expired.id]);
+  await unavailable(expired);
+  assert.deepEqual(await status(expired.id),notApplied);
+  const revoked=await invite('revoked membership choice',true);
+  await api(operation,{invitation_id:revoked.id,expected_version:1});
+  await unavailable(revoked);
+  assert.deepEqual(await status(revoked.id),notApplied);
+  const first=await invite('quota contender one',true);
+  const second=await invite('quota contender two',true);
+  const {used,capacity:limit}=(await db.query("select private.starter_student_count($1)::int used,private.plan_limit($1,'active_students')::int capacity",[org])).rows[0];
+  assert.ok(limit>used);
+  const personIds=Array.from({length:limit-used-1},()=>key());
+  const relationIds=personIds.map(()=>key());
+  await db.query("insert into core.people(id,org_id,display_name,state) select id,$1,'Synthetic quota fixture','active' from unnest($2::uuid[]) id",[org,personIds]);
+  await db.query("insert into core.center_relationships(id,org_id,center_id,person_id,kind,state,started_at) select rel,$1,$2,person,'student','active',now() from unnest($3::uuid[],$4::uuid[]) pair(rel,person)",[org,center,relationIds,personIds]);
+  await Promise.all([accept(first),accept(second)]);
+  const outcomes=await Promise.all([status(first.id),status(second.id)]);
+  assert.deepEqual(outcomes.map(x=>x.state).sort(),['activated','skipped']);
+  assert.equal(outcomes.find(x=>x.state==='skipped').reason,'PLAN_LIMIT_REACHED');
+  assert.equal(await count(first.personId)+await count(second.personId),1);
+  const links=(await db.query("select count(*)::int n from core.account_links where org_id=$1 and person_id=any($2::uuid[]) and state='active'",[org,[first.personId,second.personId]])).rows[0].n;
+  assert.equal(links,2);
+  assert.equal((await db.query('select private.starter_student_count($1)::int n',[org])).rows[0].n,limit);
+ });
 
  await t.test('XREQ-083 reads only exact open invitation roles through existing authorized selectors',async scenario=>{
   const {db,org,center,api,denied,otherCenter,linkedPerson,teamManager}=await teamFixture(scenario);
