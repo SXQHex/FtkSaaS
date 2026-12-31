@@ -1099,9 +1099,13 @@ test("signup validates policy, stops existing accounts and requests native confi
     name: "Ders programı",
     exact: true,
   });
+  // Leaving while the calendar still loads cancels its import in WebKit; the router then
+  // reloads the schedule over the next address.
+  const calendarLoaded = page.getByRole("button", { name: "Sonraki dönem", exact: true });
   await page.goto("/auth/callback?code=fixture-signup-confirmed");
   await expect(page).toHaveURL(`${origin}/o/${studioIds.org}/c/${studioIds.center}/schedule`);
   await expect(scheduleHeading).toBeVisible();
+  await expect(calendarLoaded).toBeVisible();
   await page.goto(`${origin}/account`);
   await expect(page).toHaveURL(`${origin}/account`);
   await activate(page.getByRole("button", { name: "Menüyü aç veya kapat", exact: true }));
@@ -1148,6 +1152,7 @@ test("signup validates policy, stops existing accounts and requests native confi
   await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
   await expect(page).toHaveURL(`${origin}/o/${studioIds.org}/c/${studioIds.center}/schedule`);
   await expect(scheduleHeading).toBeVisible();
+  await expect(calendarLoaded).toBeVisible();
   await page.goto(`${origin}/account`);
   await expect(page).toHaveURL(`${origin}/account`);
   await activate(page.getByRole("button", { name: "Menüyü aç veya kapat", exact: true }));

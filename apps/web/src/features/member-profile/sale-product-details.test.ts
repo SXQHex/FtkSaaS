@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
 import { i18n } from "../../i18n";
 import type { ProductView } from "@ftksaas/api-contracts";
-import { saleProductConditions, saleProductDetail } from "./sale-product-details";
+import { affectedReservations, emptyMemberDraft, followPackageLength } from "./member-draft";
+import { newSaleFacts, saleProductConditions, saleProductDetail } from "./sale-product-details";
 const product: ProductView = {
   id: "019a7b00-0000-7000-8000-000000000021",
   version_id: "019a7b00-0000-7000-8000-000000000022",
@@ -64,4 +65,31 @@ it("unknown restricted scope names remain restricted and organization scopes nev
     "Kuruluş genelinde · Tüm disiplinler · Atölye ve etkinlik · Belirli etkinlikle sınırlı",
   );
   expect(detail).not.toContain("Grup ve özel dersler");
+});
+it("a chosen package sets the end by its own length and a typed end date is kept", () => {
+  const products = [
+    { version_id: "a", terms: { suggested_validity_days: 30 } },
+    { version_id: "b", terms: {} },
+  ];
+  const start = { ...emptyMemberDraft(), startDate: "2027-01-15" };
+  const chosen = followPackageLength({ ...start, productVersionId: "a" }, start, products);
+  expect(chosen.endDate).toBe("2027-02-14");
+  const typed = followPackageLength({ ...chosen, endDate: "2027-03-01" }, chosen, products);
+  expect(typed.endDate).toBe("2027-03-01");
+  expect(followPackageLength({ ...typed, productVersionId: "b" }, typed, products).endDate).toBe(
+    "2027-03-01",
+  );
+});
+it("the sale summary charges the typed price and leaves an invalid one out", () => {
+  const draft = { ...emptyMemberDraft(), startDate: "2027-01-15", endDate: "2027-02-14" };
+  const values = (netMinor: string) =>
+    newSaleFacts(product, { ...draft, netMinor }, i18n.t).map((row) => row.value);
+  expect(values("")).toContain("₺90.071.992.547.409,93");
+  expect(values("750")).toContain("₺750,00");
+  expect(values("abc").join(" ")).not.toContain("₺");
+});
+it("affected reservations are named, and the unread ones are only counted", () => {
+  const rows = [{ id: "1", label: "15 Oca 12:00" }, { id: "2" }];
+  expect(affectedReservations(i18n.t, rows).items).toEqual(["15 Oca 12:00", "1 rezervasyon daha"]);
+  expect(affectedReservations(i18n.t, [{ id: "2" }]).items).toEqual([]);
 });

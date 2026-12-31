@@ -357,21 +357,17 @@ async function review(page: Page, options: Parameters<typeof setup>[1] = {}) {
   await panel.getByLabel("Bitiş", { exact: true }).fill("2026-11-22");
   if (options?.discounted)
     await panel.getByLabel("Satış bedeli (isteğe bağlı)", { exact: true }).fill("750");
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await expect(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true })).toBeVisible();
   return state;
 }
 async function approve(panel: ReturnType<Page["getByRole"]>) {
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-  await expect(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true })).toBeChecked();
-  await activate(panel.getByRole("button", { name: "Uygula", exact: true }));
+  await activate(panel.getByRole("button", { name: "Tahsis et", exact: true }));
 }
 test("mobile native sale reviews exact debt/rights even with empty effects then rereads the new sale", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 950 });
   const { panel, writes, previews } = await setup(page, { visitAccount: true });
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
+  await activate(panel.getByRole("button", { name: "Tahsis et", exact: true }));
   await expect(panel.getByText("Uygun bir paket sürümü seç.", { exact: true })).toBeVisible();
   expect(previews).toHaveLength(0);
   await expect(panel.getByRole("radio", { name: "Sentetik 8 ders", exact: true })).toBeFocused();
@@ -380,8 +376,6 @@ test("mobile native sale reviews exact debt/rights even with empty effects then 
   await panel.getByLabel("Başlangıç", { exact: true }).fill("2026-11-15");
   await panel.getByLabel("Bitiş", { exact: true }).fill("2026-11-22");
   expect((await scanAccessibility(page, "sale-editor")).violations).toEqual([]);
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await expect(panel.getByRole("button", { name: "Uygula", exact: true })).toBeDisabled();
   expect(writes).toHaveLength(0);
   await expect(panel.getByText("₺1.000,00", { exact: true })).toBeVisible();
   expect((await scanAccessibility(page, "sale-native-review")).violations).toEqual([]);
@@ -425,16 +419,16 @@ test("timed weekly quota is not presented as zero usable rights", async ({ page 
   await expectCompletion(page, "Hak tahsis edildi", panel);
   expect(writes).toHaveLength(1);
 });
-test("document-required preview cannot apply even after checking approval", async ({ page }) => {
+test("document-required preview cannot apply", async ({ page }) => {
   const { panel, writes } = await review(page, { blocked: true });
+  await approve(panel);
   await expect(
     panel.getByText(
-      "Üyenin gerekli belgeleri kendi hesabından kabul etmesi gerekiyor. Onaydan sonra yeni satış önizlemesi alınmalı.",
+      "Üyenin gerekli belgeleri kendi hesabından kabul etmesi gerekiyor. Kabulden sonra yeniden dene.",
       { exact: true },
     ),
   ).toBeVisible();
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-  await expect(panel.getByRole("button", { name: "Uygula", exact: true })).toBeDisabled();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   expect(writes).toHaveLength(0);
 });
 test("unknown sale preserves the reviewed key/capability after failed receipt read", async ({
@@ -466,20 +460,14 @@ test("an ACK with a failed finance reread recovers without another apply", async
   await expectCompletion(page, "Hak tahsis edildi", panel);
   expect(writes).toHaveLength(1);
 });
-test("stale sale needs a new native preview and a fresh explicit approval", async ({ page }) => {
+test("stale sale needs a new native preview before it is saved again", async ({ page }) => {
   const { panel, writes, previews } = await review(page, { stale: true });
   await approve(panel);
   await expect(
-    panel.getByText("Önizleme güncel değil veya süresi doldu. Yeni önizleme alıp yeniden onayla.", {
+    panel.getByText("Bilgiler bu sırada değişti. Kontrol edip yeniden kaydet.", {
       exact: true,
     }),
   ).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Uygula", exact: true })).toBeDisabled();
-  await activate(panel.getByRole("button", { name: "Geri", exact: true }));
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await expect(
-    panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }),
-  ).not.toBeChecked();
   await approve(panel);
   await expectCompletion(page, "Hak tahsis edildi", panel);
   expect(previews).toHaveLength(2);
@@ -487,7 +475,7 @@ test("stale sale needs a new native preview and a fresh explicit approval", asyn
   expect(writes[0]!.preview).not.toEqual(writes[1]!.preview);
 });
 
-test("discounted timed sale reviews native debt, resets approval on edit and displays immutable quota without buckets", async ({
+test("discounted timed sale shows its debt, checks the price and displays immutable quota without buckets", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 950 });
@@ -496,42 +484,33 @@ test("discounted timed sale reviews native debt, resets approval on edit and dis
     discounted: true,
     scoped: true,
   });
-  await expect(panel.getByText("₺1.000,00", { exact: true })).toBeVisible();
   await expect(panel.getByText("₺750,00", { exact: true })).toBeVisible();
   await expect(
     panel.getByText(
-      "Esnek; 2 · Haftalık kullanım sınırı; Fixture Center · Tango · Grup ve özel dersler",
+      "₺1.000,00 · Esnek; 2 · Haftalık kullanım sınırı; Fixture Center · Tango · Grup ve özel dersler",
       { exact: true },
     ),
   ).toBeVisible();
   await expect(panel.getByText("2 · Haftalık", { exact: true })).toBeVisible();
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-  await expect(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true })).toBeChecked();
-  await activate(panel.getByRole("button", { name: "Geri", exact: true }));
   const price = panel.getByLabel("Satış bedeli (isteğe bağlı)", { exact: true });
   await price.fill("-1");
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
+  await activate(panel.getByRole("button", { name: "Tahsis et", exact: true }));
   await expect(price).toBeFocused();
   await expect(price).toHaveAttribute("aria-invalid", "true");
   await expect(price).toHaveAttribute(
     "aria-describedby",
     "member-netMinor-hint member-netMinor-error",
   );
-  expect(previews).toHaveLength(1);
+  expect(previews).toHaveLength(0);
   expect(writes).toHaveLength(0);
   await price.fill("750");
   await expect(price).toHaveAttribute("aria-invalid", "false");
   await expect(price).toHaveAttribute("aria-describedby", "member-netMinor-hint");
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await expect(
-    panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }),
-  ).not.toBeChecked();
-  await expect(panel.getByRole("button", { name: "Uygula", exact: true })).toBeDisabled();
   expect((await scanAccessibility(page, "discounted-timed-review")).violations).toEqual([]);
   await approve(panel);
   await expectCompletion(page, "Hak tahsis edildi", panel);
   expect(writes).toHaveLength(1);
-  expect(previews).toHaveLength(2);
+  expect(previews).toHaveLength(1);
   await expect(page.getByText("2 · Haftalık kullanım sınırı", { exact: true })).toBeVisible();
   await expect(
     page.locator("[data-profile-metrics]").getByText("₺750,00", { exact: true }),
@@ -553,13 +532,12 @@ test("a native forbidden custom price cannot become an apply or bypass the provi
   await panel.getByLabel("Başlangıç", { exact: true }).fill("2026-11-15");
   await panel.getByLabel("Bitiş", { exact: true }).fill("2026-11-22");
   await panel.getByLabel("Satış bedeli (isteğe bağlı)", { exact: true }).fill("750");
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
+  await activate(panel.getByRole("button", { name: "Tahsis et", exact: true }));
   await expect(
     panel.getByText("Bu kişi için satış yetkisi doğrulanamadı.", { exact: true }),
   ).toBeVisible();
   expect(previews).toHaveLength(1);
   expect(writes).toHaveLength(0);
-  await expect(panel.getByRole("button", { name: "Uygula", exact: true })).toHaveCount(0);
   await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
   await expect(page.getByRole("heading", { name: "Örnek Eğitmen", exact: true })).toBeVisible();
 });
@@ -1004,7 +982,7 @@ test("reservation cancellation needs a fresh source and explicit confirmation af
       exact: true,
     }),
   ).toBeVisible();
-  await activate(dialog.getByRole("button", { name: "İptal bilgisini yeniden oku", exact: true }));
+  await activate(dialog.getByRole("button", { name: "Yeniden dene", exact: true }));
   const confirm = dialog.getByRole("button", { name: "İptal et", exact: true });
   await expect(confirm).toBeEnabled();
   expect(cancelWrites).toHaveLength(1);
@@ -1139,13 +1117,9 @@ async function reviewNegative(page: Page, options: Parameters<typeof negativeSet
   await activate(state.edit);
   await state.panel.getByLabel("Limit (ders, 0 kapalı)", { exact: true }).fill("2");
   await state.panel.getByLabel("Gerekçe", { exact: true }).fill("Synthetic personal limit reason");
-  await activate(state.panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await expect(
-    state.panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }),
-  ).toBeVisible();
   return state;
 }
-test("negative limit preserves native zero, validates fields, reviews effects and saves only after explicit approval", async ({
+test("negative limit preserves native zero, validates fields, shows the change and saves directly when no reservation is affected", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 700 });
@@ -1155,17 +1129,14 @@ test("negative limit preserves native zero, validates fields, reviews effects an
   await activate(edit);
   await expect(panel.getByLabel("Limit (ders, 0 kapalı)", { exact: true })).toHaveValue("0");
   await panel.getByLabel("Limit (ders, 0 kapalı)", { exact: true }).fill("1.5");
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
+  await activate(panel.getByRole("button", { name: "Limiti kaydet", exact: true }));
   await expect(panel.getByLabel("Limit (ders, 0 kapalı)", { exact: true })).toBeFocused();
   expect(previews).toHaveLength(0);
   await panel.getByLabel("Limit (ders, 0 kapalı)", { exact: true }).fill("2");
   await panel.getByLabel("Gerekçe", { exact: true }).fill("Synthetic personal limit reason");
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await expect(panel.getByRole("heading", { name: "Etki", exact: true })).toBeFocused();
-  const confirm = panel.getByRole("button", { name: "Uygula", exact: true });
-  await expect(confirm).toBeDisabled();
+  await expect(panel.getByText("0 → 2", { exact: true })).toBeVisible();
+  const confirm = panel.getByRole("button", { name: "Limiti kaydet", exact: true });
   expect(writes).toHaveLength(0);
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(confirm);
   await expect(page.getByText("Negatif limit kaydedildi", { exact: true })).toBeVisible();
   await expect(panel).toHaveCount(0);
@@ -1181,7 +1152,7 @@ test("an unconfirmed discipline can be chosen only in the negative limit editor"
   const { edit, panel, writes, previews } = await negativeSetup(page, { manual: true });
   await activate(edit);
   const scope = panel.getByRole("combobox", { name: "Disiplin", exact: true });
-  const review = panel.getByRole("button", { name: "Etkiyi incele", exact: true });
+  const review = panel.getByRole("button", { name: "Limiti kaydet", exact: true });
   await expect(scope).toBeVisible();
   await expect(review).toBeDisabled();
   await scope.selectOption(I.discipline);
@@ -1207,8 +1178,7 @@ for (const mode of ["unknown", "unread", "profileUnread"] as const)
     page,
   }) => {
     const { panel, writes } = await reviewNegative(page, { [mode]: true });
-    await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-    await activate(panel.getByRole("button", { name: "Uygula", exact: true }));
+    await activate(panel.getByRole("button", { name: "Limiti kaydet", exact: true }));
     await expect(
       panel.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }),
     ).toBeVisible();
@@ -1348,26 +1318,22 @@ async function rightReview(page: Page, options: Parameters<typeof rightSetup>[1]
     await panel.getByLabel("Bitiş", { exact: true }).fill("2026-11-25");
   else await panel.getByLabel("Ders sayısı", { exact: true }).fill("2");
   await panel.getByLabel("Gerekçe", { exact: true }).fill("Synthetic right adjustment reason");
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await expect(panel.getByRole("heading", { name: "Etki", exact: true })).toBeFocused();
   return state;
 }
-test("right adjustment rejects zero, reviews the native source and updates rights after explicit approval", async ({
+test("right adjustment rejects zero, shows the new total and saves directly when no reservation is affected", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   const { panel, writes, previews } = await rightSetup(page);
   await panel.getByLabel("Ders sayısı", { exact: true }).fill("0");
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
+  await activate(panel.getByRole("button", { name: "Düzeltmeyi kaydet", exact: true }));
   await expect(panel.getByLabel("Ders sayısı", { exact: true })).toBeFocused();
   expect(previews).toHaveLength(0);
   await panel.getByLabel("Ders sayısı", { exact: true }).fill("2");
   await panel.getByLabel("Gerekçe", { exact: true }).fill("Synthetic right adjustment reason");
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  const confirm = panel.getByRole("button", { name: "Uygula", exact: true });
-  await expect(confirm).toBeDisabled();
+  await expect(panel.getByText("8 → 10", { exact: true })).toBeVisible();
+  const confirm = panel.getByRole("button", { name: "Düzeltmeyi kaydet", exact: true });
   expect(writes).toHaveLength(0);
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(confirm);
   await expect(page.getByText("Hak düzeltmesi kaydedildi", { exact: true })).toBeVisible();
   expect(writes).toHaveLength(1);
@@ -1384,13 +1350,11 @@ test("right extension rejects the existing date and binds the new date to the na
 }) => {
   const { panel, writes, previews } = await rightSetup(page, { action: "extend" });
   await panel.getByLabel("Gerekçe", { exact: true }).fill("Synthetic extension reason");
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
+  await activate(panel.getByRole("button", { name: "Süreyi uzat", exact: true }));
   await expect(panel.getByLabel("Bitiş", { exact: true })).toBeFocused();
   expect(previews).toHaveLength(0);
   await panel.getByLabel("Bitiş", { exact: true }).fill("2026-11-25");
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-  await activate(panel.getByRole("button", { name: "Uygula", exact: true }));
+  await activate(panel.getByRole("button", { name: "Süreyi uzat", exact: true }));
   await expect(page.getByText("Süre uzatıldı", { exact: true })).toBeVisible();
   expect(writes).toHaveLength(1);
   expect(writes[0]).toMatchObject({ end_date: "2026-11-25", expected_version: 1 });
@@ -1404,8 +1368,12 @@ for (const mode of ["unknown", "unread"] as const)
       action: mode === "unread" ? "extend" : "adjust",
       [mode]: true,
     });
-    await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-    await activate(panel.getByRole("button", { name: "Uygula", exact: true }));
+    await activate(
+      panel.getByRole("button", {
+        name: mode === "unread" ? "Süreyi uzat" : "Düzeltmeyi kaydet",
+        exact: true,
+      }),
+    );
     await expect(
       panel.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }),
     ).toBeVisible();
@@ -1425,26 +1393,16 @@ for (const mode of ["unknown", "unread"] as const)
       expect(writes[0]!.request_id).not.toBe(writes[1]!.request_id);
     }
   });
-test("right extension conflict requires a fresh native version, preview and explicit confirmation", async ({
+test("right extension conflict requires a fresh native version, preview and another save", async ({
   page,
 }) => {
   const { panel, writes, previews } = await rightReview(page, { action: "extend", stale: true });
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-  await activate(panel.getByRole("button", { name: "Uygula", exact: true }));
+  await activate(panel.getByRole("button", { name: "Süreyi uzat", exact: true }));
   await expect(
-    panel.getByText(
-      "Hak veya önizleme değişti. Geri dönüp güncel kaynağı yeniden incele ve onayla.",
-      { exact: true },
-    ),
+    panel.getByText("Bilgiler bu sırada değişti. Kontrol edip yeniden kaydet.", { exact: true }),
   ).toBeVisible();
-  await activate(panel.getByRole("button", { name: "Geri", exact: true }));
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await expect(
-    panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }),
-  ).not.toBeChecked();
   expect(writes).toHaveLength(1);
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-  await activate(panel.getByRole("button", { name: "Uygula", exact: true }));
+  await activate(panel.getByRole("button", { name: "Süreyi uzat", exact: true }));
   await expect(page.getByText("Süre uzatıldı", { exact: true })).toBeVisible();
   expect(previews).toHaveLength(2);
   expect(writes).toHaveLength(2);
@@ -1603,6 +1561,10 @@ async function freezeSetup(
         next_cursor: null,
         as_of: "2026-11-16T08:00:00Z",
       });
+    if (op === "attendance_get_v1")
+      return route.fulfill({
+        json: { ok: false, error: { code: "FORBIDDEN", retryable: false, trace_id: I.role } },
+      });
     if (op === "session_get_v1")
       return send({
         id: freezeSessionId,
@@ -1675,8 +1637,6 @@ async function freezeReview(page: Page, options: Parameters<typeof freezeSetup>[
     await state.panel.getByLabel("Başlangıç", { exact: true }).fill("2026-11-18");
   await state.panel.getByLabel("Bitiş", { exact: true }).fill("2026-11-20");
   await state.panel.getByLabel("Gerekçe", { exact: true }).fill("Synthetic freeze reason");
-  await activate(state.panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await expect(state.panel.getByRole("heading", { name: "Etki", exact: true })).toBeFocused();
   return state;
 }
 test("Starter preview denials preserve existing package rights and prevent freeze or change writes", async ({
@@ -1692,18 +1652,21 @@ test("Starter preview denials preserve existing package rights and prevent freez
   await panel.getByLabel("Başlangıç", { exact: true }).fill("2026-11-18");
   await panel.getByLabel("Bitiş", { exact: true }).fill("2026-11-20");
   await panel.getByLabel("Gerekçe", { exact: true }).fill("Sentetik Starter testi");
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
+  await activate(panel.getByRole("button", { name: "Dondur", exact: true }));
   await expect(
-    panel.getByText(/Güncel dondurma kaynağı veya işlem önizlemesi okunamadı/),
+    panel.getByText(
+      "Dondurma koşulları okunamadı. Yetkini ve koşulları kontrol edip yeniden dene.",
+      { exact: true },
+    ),
   ).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Uygula", exact: true })).toHaveCount(0);
-  await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await activate(panel.getByRole("button", { name: "Vazgeç", exact: true }));
   await activate(page.getByRole("button", { name: "Paketi değiştir", exact: true }));
   await panel.locator("#lifecycle-sale").selectOption(saleId);
   await expect(
-    panel.getByText(/Gelecek rezervasyonlar yüklenmeden paket değişikliği incelenemez/),
+    panel.getByText(/Gelecek rezervasyonlar okunmadan paket değiştirilemez/),
   ).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Uygula", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   expect(previews).toHaveLength(2);
   expect(writes).toHaveLength(0);
   expect(changeWrites).toHaveLength(0);
@@ -1714,18 +1677,18 @@ test("freeze review validates dates and preserves native reserved rights and tim
   await page.setViewportSize({ width: 320, height: 700 });
   const { panel, writes, previews, row } = await freezeSetup(page, { binding: true });
   await activate(page.getByRole("button", { name: "Dondur", exact: true }));
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await expect(panel.getByLabel("Başlangıç", { exact: true })).toBeFocused();
+  await activate(panel.getByRole("button", { name: "Dondur", exact: true }));
+  await expect(panel.getByLabel("Bitiş", { exact: true })).toBeFocused();
   expect(previews).toHaveLength(0);
   await panel.getByLabel("Başlangıç", { exact: true }).fill("2026-11-18");
   await panel.getByLabel("Bitiş", { exact: true }).fill("2026-11-20");
   await panel.getByLabel("Gerekçe", { exact: true }).fill("Synthetic freeze reason");
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await expect(panel.getByText("Korunacak rezervasyonlar", { exact: true })).toBeVisible();
-  const confirm = panel.getByRole("button", { name: "Uygula", exact: true });
-  await expect(confirm).toBeDisabled();
+  await activate(panel.getByRole("button", { name: "Dondur", exact: true }));
+  const effects = page.getByRole("alertdialog", { name: "Hakkı dondur", exact: true });
+  await expect(effects.getByText("Kesin kalır", { exact: true })).toBeVisible();
+  await expect(effects.getByText("Tango · Grup dersi · Çar, 18 Kas 13:00")).toBeVisible();
+  const confirm = effects.getByRole("button", { name: "Dondur", exact: true });
   expect(writes).toHaveLength(0);
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(confirm);
   await expect(page.getByText("Dondurma planlandı", { exact: true })).toBeVisible();
   expect(writes).toHaveLength(1);
@@ -1762,8 +1725,7 @@ test("freeze early end reviews an exact started interval and reads its native en
   page,
 }) => {
   const { panel, writes, row } = await freezeReview(page, { existing: "active" });
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-  await activate(panel.getByRole("button", { name: "Uygula", exact: true }));
+  await activate(panel.getByRole("button", { name: "Dondurmayı bitir", exact: true }));
   await expect(page.getByText("Dondurma bitti", { exact: true })).toBeVisible();
   expect(writes).toHaveLength(1);
   expect(row.freezes![0]!.id).toBe(freezeRecordId);
@@ -1778,8 +1740,12 @@ for (const mode of ["unknown", "unread"] as const)
       ...(mode === "unread" ? { existing: "active" as const } : {}),
       [mode]: true,
     });
-    await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-    await activate(panel.getByRole("button", { name: "Uygula", exact: true }));
+    await activate(
+      panel.getByRole("button", {
+        name: mode === "unread" ? "Dondurmayı bitir" : "Dondur",
+        exact: true,
+      }),
+    );
     await expect(
       panel.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true }),
     ).toBeVisible();
@@ -1801,26 +1767,16 @@ for (const mode of ["unknown", "unread"] as const)
       expect(writes[0]!.request_id).not.toBe(writes[1]!.request_id);
     }
   });
-test("freeze stale review requires another native preview and explicit approval", async ({
+test("freeze stale review requires another native preview before it is saved again", async ({
   page,
 }) => {
   const { panel, writes, previews } = await freezeReview(page, { stale: true });
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-  await activate(panel.getByRole("button", { name: "Uygula", exact: true }));
+  await activate(panel.getByRole("button", { name: "Dondur", exact: true }));
   await expect(
-    panel.getByText(
-      "Dondurma kaynağı veya önizlemesi değişti. Geri dönüp yeniden incele ve onayla.",
-      { exact: true },
-    ),
+    panel.getByText("Bilgiler bu sırada değişti. Kontrol edip yeniden kaydet.", { exact: true }),
   ).toBeVisible();
-  await activate(panel.getByRole("button", { name: "Geri", exact: true }));
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await expect(
-    panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }),
-  ).not.toBeChecked();
   expect(writes).toHaveLength(1);
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-  await activate(panel.getByRole("button", { name: "Uygula", exact: true }));
+  await activate(panel.getByRole("button", { name: "Dondur", exact: true }));
   await expect(page.getByText("Dondurma planlandı", { exact: true })).toBeVisible();
   expect(previews).toHaveLength(2);
   expect(writes[0]!.operation_key).not.toBe(writes[1]!.operation_key);
@@ -1887,7 +1843,6 @@ test("a staff sale uses the package's own length and list price, and shows the d
   await expect(end).toHaveValue("2026-11-22");
   await expect(end).not.toBeEditable();
   await expect(panel.getByLabel("Satış bedeli (isteğe bağlı)", { exact: true })).toHaveCount(0);
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
   await approve(panel);
   await expect.poll(() => writes.length).toBe(1);
   expect(previews).toHaveLength(1);
@@ -1904,6 +1859,6 @@ test("staff cannot sell a package without a defined length", async ({ page }) =>
       { exact: true },
     ),
   ).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Etkiyi incele", exact: true })).toBeDisabled();
+  await expect(panel.getByRole("button", { name: "Tahsis et", exact: true })).toBeDisabled();
   expect(previews).toHaveLength(0);
 });

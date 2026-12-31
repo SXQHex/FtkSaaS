@@ -19,17 +19,16 @@ async function chooseProduct(page: Page) {
   await dialog.getByLabel(text.fields.startDate, { exact: true }).fill("2027-01-15");
   await dialog.getByLabel(text.fields.endDate, { exact: true }).fill("2027-02-15");
 }
-async function review(page: Page) {
-  const dialog = page.getByRole("dialog");
-  await activate(dialog.getByRole("button", { name: text.review, exact: true }));
-  await expect(dialog.getByRole("checkbox", { name: text.accepted, exact: true })).toBeVisible();
-  return dialog;
+async function submit(page: Page, action: "renew" | "change" | "terminate") {
+  await activate(
+    page.getByRole("dialog").getByRole("button", { name: text.submit[action], exact: true }),
+  );
 }
-async function apply(page: Page) {
-  const dialog = page.getByRole("dialog");
-  await activate(dialog.getByRole("checkbox", { name: text.accepted, exact: true }), "Space");
-  await activate(dialog.getByRole("button", { name: text.confirm, exact: true }));
-  return dialog;
+/** Changing or ending a package closes a right, so the save waits for this confirmation. */
+async function confirm(page: Page, action: "change" | "terminate") {
+  await activate(
+    page.getByRole("alertdialog").getByRole("button", { name: text.submit[action], exact: true }),
+  );
 }
 test("mobile renewal explicitly selects its source and dates, creates a linked sale and leaves old rights intact", async ({
   page,
@@ -39,10 +38,9 @@ test("mobile renewal explicitly selects its source and dates, creates a linked s
   const before = structuredClone(state.rights[0]);
   const dialog = await open(page, "renew");
   await chooseProduct(page);
-  await review(page);
-  await expect(dialog.getByText("31", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("31 gün", { exact: true })).toBeVisible();
   expect(state.writes).toHaveLength(0);
-  await apply(page);
+  await submit(page, "renew");
   await expectCompletion(page, text.lifecycle.saved.renew, dialog);
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]!.operation).toBe("sale_renew_apply_v1");
@@ -76,8 +74,12 @@ test("change confirms the transfer to the new sale after separately reviewed kee
   await expect(choices).toHaveCount(2);
   await choices.nth(0).selectOption("keep");
   await choices.nth(1).selectOption("cancel");
-  await review(page);
-  await apply(page);
+  await submit(page, "change");
+  const effects = page.getByRole("alertdialog");
+  await expect(effects.getByText(text.cancelledReservations, { exact: true })).toBeVisible();
+  await expect(effects.getByText(text.keptReservations, { exact: true })).toBeVisible();
+  expect(state.writes).toHaveLength(0);
+  await confirm(page, "change");
   await expect(
     dialog.getByText(text.lifecycle.states["saved-unread"], { exact: true }),
   ).toBeVisible();
@@ -104,8 +106,9 @@ test("termination preserves confirmed obligations and does not create a refund o
   const state = await mockMemberLifecycle(page, { reservations: true });
   const dialog = await open(page, "terminate");
   await dialog.getByLabel(text.reason, { exact: true }).fill("Sentetik hak sonlandırma");
-  await review(page);
-  await apply(page);
+  await submit(page, "terminate");
+  expect(state.writes).toHaveLength(0);
+  await confirm(page, "terminate");
   await expectCompletion(page, text.lifecycle.saved.terminate, dialog);
   expect(state.writes.map((row) => row.operation)).toEqual(["sale_terminate_apply_v1"]);
   expect(state.rights).toHaveLength(1);
@@ -123,8 +126,7 @@ test("unknown lifecycle apply recovers its exact receipt without another writer"
   const state = await mockMemberLifecycle(page, { studentActive: true, unknown: true });
   const dialog = await open(page, "renew");
   await chooseProduct(page);
-  await review(page);
-  await apply(page);
+  await submit(page, "renew");
   await expect(dialog.getByText(text.lifecycle.states.unknown, { exact: true })).toBeVisible();
   await activate(dialog.getByRole("button", { name: common.finance.readResult, exact: true }));
   await expectCompletion(page, text.lifecycle.saved.renew, dialog);
@@ -134,8 +136,7 @@ test("ACK with unread rights only rereads the confirmed lifecycle result", async
   const state = await mockMemberLifecycle(page, { studentActive: true, unread: true });
   const dialog = await open(page, "renew");
   await chooseProduct(page);
-  await review(page);
-  await apply(page);
+  await submit(page, "renew");
   await expect(
     dialog.getByText(text.lifecycle.states["saved-unread"], { exact: true }),
   ).toBeVisible();
@@ -151,42 +152,38 @@ for (const mode of ["denied", "blocked"] as const)
     const state = await mockMemberLifecycle(page, { studentActive: true, [mode]: true });
     const dialog = await open(page, "renew");
     await chooseProduct(page);
-    if (mode === "denied") {
-      await activate(dialog.getByRole("button", { name: text.review, exact: true }));
-      await expect(dialog.getByText(text.lifecycle.sourceError, { exact: true })).toBeVisible();
-    } else {
-      await review(page);
-      await activate(dialog.getByRole("checkbox", { name: text.accepted, exact: true }), "Space");
-      await expect(dialog.getByRole("button", { name: text.confirm, exact: true })).toBeDisabled();
-    }
+    await submit(page, "renew");
+    await expect(
+      dialog.getByText(mode === "denied" ? text.lifecycle.sourceError : text.saleBlocked),
+    ).toBeVisible();
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
     expect(state.writes).toHaveLength(0);
   });
-test("a future event registration is cancelled with separate reason and approval before change inventory can be reviewed", async ({
+test("a future event registration is cancelled with its own reason before the package can be changed", async ({
   page,
 }) => {
   const state = await mockMemberLifecycle(page, { studentActive: true, event: true });
   const dialog = await open(page, "change");
   await chooseProduct(page);
   await expect(dialog.getByText(text.lifecycle.eventsBlock, { exact: true })).toBeVisible();
-  await expect(dialog.getByRole("button", { name: text.review, exact: true })).toBeDisabled();
+  await expect(
+    dialog.getByRole("button", { name: text.submit.change, exact: true }),
+  ).toBeDisabled();
   await activate(
     dialog.getByRole("button", { name: new RegExp(text.lifecycle.eventCancellation) }),
   );
-  await dialog.locator('textarea[id^="event-cancel-"]').fill("Sentetik ayrı etkinlik iptali");
-  await activate(
-    dialog.getByRole("checkbox", { name: text.lifecycle.eventConfirm, exact: true }),
-    "Space",
-  );
-  await activate(
-    dialog.getByRole("button", { name: text.lifecycle.eventCancellation, exact: true }),
-  );
+  const cancellation = page.getByRole("alertdialog", {
+    name: text.titles.cancelEvent,
+    exact: true,
+  });
+  await cancellation.getByLabel(text.reason, { exact: true }).fill("Sentetik ayrı etkinlik iptali");
+  await activate(cancellation.getByRole("button", { name: text.actions.cancelEvent, exact: true }));
   await expectCompletion(page, text.lifecycle.eventCancelled);
   expect(state.writes.map((row) => row.operation)).toEqual(["event_registration_cancel_v1"]);
-  await activate(dialog.getByRole("button", { name: text.lifecycle.readInventory, exact: true }));
   await expect(dialog.getByText(text.lifecycle.eventsBlock, { exact: true })).toHaveCount(0);
   await dialog.getByLabel(text.reason, { exact: true }).fill("Sentetik paket değişimi");
-  await review(page);
-  await apply(page);
+  await submit(page, "change");
+  await confirm(page, "change");
   await expectCompletion(page, text.lifecycle.saved.change, dialog);
   expect(state.writes.map((row) => row.operation)).toEqual([
     "event_registration_cancel_v1",
@@ -198,11 +195,9 @@ test("student activation and reasoned deactivation use the native center relatio
 }) => {
   const state = await mockMemberLifecycle(page);
   await activate(page.getByRole("button", { name: text.actions.activate, exact: true }));
-  let dialog = page.getByRole("alertdialog");
-  await activate(dialog.getByRole("button", { name: text.actions.activate, exact: true }));
+  const dialog = page.getByRole("alertdialog");
   await expectCompletion(page, text.studentSaved.activate, dialog);
   await activate(page.getByRole("button", { name: text.actions.deactivate, exact: true }));
-  dialog = page.getByRole("alertdialog");
   await dialog.getByLabel(text.reason, { exact: true }).fill("Sentetik merkez pasifleştirme");
   await activate(dialog.getByRole("button", { name: text.actions.deactivate, exact: true }));
   await expectCompletion(page, text.studentSaved.deactivate, dialog);

@@ -20,6 +20,7 @@ import {
 import { useCompletion } from "@/lib/completion-notice";
 import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
+import { ReadRetryButton } from "@/components/read-retry-button";
 import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 
@@ -356,8 +357,7 @@ export function CancelReservation({
             </div>
           )}
           {!recoveryOnly && ["stale", "rejected"].includes(state) && (
-            <Button
-              variant="outline"
+            <ReadRetryButton
               isDisabled={!sourceAvailable}
               onPress={() => {
                 setState("reading");
@@ -366,9 +366,7 @@ export function CancelReservation({
                 setReasonError(undefined);
                 void load();
               }}
-            >
-              {t(($) => $.memberProfile.cancelReload)}
-            </Button>
+            />
           )}
         </>
       }

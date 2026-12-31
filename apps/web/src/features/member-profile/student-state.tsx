@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { CommandRecovery } from "./command-recovery";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
@@ -8,7 +9,6 @@ import { profilePersonOptions } from "./profile-read";
 import { useCompletion } from "@/lib/completion-notice";
 import { useMemberCommand } from "./use-member-command";
 import { MemberStateDialog } from "@/components/member-action-sheet";
-import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { PlanLimitMessage } from "../states/plan-limit-state";
 interface StudentStateIntent {
@@ -139,6 +139,16 @@ export function StudentStateEditor({
       setBusy(false);
     }
   }
+  // Activation affects nothing else, so it starts at once; the dialog opens only for its problem.
+  const started = useRef(false);
+  const start = useEffectEvent(() => void submit());
+  useEffect(() => {
+    if (action !== "activate" || started.current) return;
+    started.current = true;
+    start();
+  }, [action]);
+  if (action === "activate" && !error && ["ready", "writing", "saved"].includes(commandState))
+    return null;
   return (
     <MemberStateDialog
       action={action}
@@ -179,28 +189,7 @@ export function StudentStateEditor({
               />
             </p>
           )}
-          {["unknown", "pending", "saved-unread"].includes(command.state) && (
-            <Button
-              variant="outline"
-              isDisabled={command.busy}
-              onPress={() => {
-                void command.readReceipt();
-              }}
-            >
-              {t(($) => $.finance.readResult)}
-            </Button>
-          )}
-          {command.state === "unknown" && (
-            <Button
-              variant="outline"
-              isDisabled={command.busy}
-              onPress={() => {
-                void command.retry();
-              }}
-            >
-              {t(($) => $.finance.retrySame)}
-            </Button>
-          )}
+          <CommandRecovery command={command} />
         </>
       }
     />

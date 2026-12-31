@@ -11,7 +11,7 @@ test("owner updates and clears the tax profile and downloads unchanged original 
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 900 });
-  await mockSettingsCompletion(page, { billingOwner: true });
+  await mockSettingsCompletion(page, { billingOwner: true, startUrl: null });
   const pdf = Buffer.from("%PDF-1.4\nSynthetic invoice fixture\n%%EOF");
   const zip = Buffer.from([0x50, 0x4b, 0x05, 0x06, ...new Array<number>(18).fill(0)]);
   const invoices = [
@@ -150,7 +150,7 @@ test("owner updates and clears the tax profile and downloads unchanged original 
 test("organization manager settings do not expose owner invoice data or call owner endpoints", async ({
   page,
 }) => {
-  await mockSettingsCompletion(page);
+  await mockSettingsCompletion(page, { startUrl: null });
   const ownerCalls: string[] = [];
   await page.route("**/functions/v1/backend-v1/**", (route) => {
     const op = new URL(route.request().url()).pathname.split("/").at(-1) ?? "";

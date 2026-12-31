@@ -1,15 +1,17 @@
-import { formatDisplayDateRange } from "../../lib/display-date-time";
+import { CommandRecovery } from "./command-recovery";
+import { localDay } from "../../lib/display-date-time";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { MemberActionSheet, type MemberEffect } from "@/components/member-action-sheet";
-import { emptyMemberDraft, operatorSaleDraft, type MemberDraft } from "./member-draft";
-import { previewSale, saleIntent, type SaleReview, type SaleResult } from "./sale";
+import { MemberActionSheet } from "@/components/member-action-sheet";
 import {
-  saleProductDetail,
-  saleProductConditions,
-  type SaleProductNames,
-} from "./sale-product-details";
+  emptyMemberDraft,
+  followPackageLength,
+  operatorSaleDraft,
+  type MemberDraft,
+} from "./member-draft";
+import { previewSale, saleIntent, type SaleReview, type SaleResult } from "./sale";
+import { saleProductDetail, newSaleFacts, type SaleProductNames } from "./sale-product-details";
 import { readProfileCatalog } from "./profile-read";
 import { useCompletion } from "@/lib/completion-notice";
 import { useMemberCommand } from "./use-member-command";
@@ -17,8 +19,7 @@ import { writeSale, readSaleReceipt, readSaleResult } from "./sale";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { ProductView } from "@ftksaas/api-contracts";
 import { BackendError } from "../../lib/backend";
-import { formatMinorAmount, parseMajorAmount } from "../../lib/money";
-import { Button } from "@ftksaas/ui/components/button";
+import { parseMajorAmount } from "../../lib/money";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 export function SaleEditor({
   scope,
@@ -52,10 +53,13 @@ export function SaleEditor({
   onAccessLost: (error: unknown) => boolean;
 }) {
   const { t } = useTranslation(),
-    [enteredDraft, setDraft] = useState(emptyMemberDraft),
+    [enteredDraft, setDraft] = useState<MemberDraft>(() => ({
+      ...emptyMemberDraft(),
+      startDate: localDay(new Date(), timezone),
+    })),
     [review, setReview] = useState<SaleReview>(),
+    [collects, setCollects] = useState(false),
     [preparing, setPreparing] = useState(false),
-    [accepted, setAccepted] = useState(false),
     [error, setError] = useState<string>(),
     [errors, setErrors] = useState<Partial<Record<keyof MemberDraft, string>>>({});
   const selected = products.find((row) => row.version_id === enteredDraft.productVersionId);
@@ -84,11 +88,18 @@ export function SaleEditor({
     return () => onLockChange(false);
   }, [locked, onLockChange]);
   async function prepare() {
-    if (executing.current || command.locked || !sourceAvailable || undefinedPeriod) return;
+    if (
+      executing.current ||
+      command.locked ||
+      !sourceAvailable ||
+      undefinedPeriod ||
+      !["ready", "stale", "rejected"].includes(command.state)
+    )
+      return;
+    command.reset();
     executing.current = true;
     setPreparing(true);
     setReview(undefined);
-    setAccepted(false);
     setErrors({});
     setError(undefined);
     try {
@@ -122,8 +133,8 @@ export function SaleEditor({
           next.preview.blockers.some((blocker) => blocker.code === "DOCUMENT_REQUIRED")
             ? next
             : undefined;
-        setReview(next);
-        setAccepted(false);
+        if (next.preview.sale.deficits.length || next.preview.blockers.length) setReview(next);
+        else apply(next);
       }
     } catch (failure) {
       if (!mounted.current) return;
@@ -155,93 +166,21 @@ export function SaleEditor({
       if (mounted.current) setPreparing(false);
     }
   }
-  function apply() {
-    if (!review || !accepted || !sourceAvailable || command.state !== "ready") return;
+  function apply(value: SaleReview) {
+    setReview(undefined);
+    if (!sourceAvailable) return;
     try {
-      void command.start(saleIntent(review));
+      const intent = saleIntent(value);
+      setCollects(value.collectAfterSale);
+      void command.start(intent);
     } catch {
-      setReview(undefined);
-      setAccepted(false);
       setError(t(($) => $.memberProfile.saleStale));
     }
   }
-  const effects: MemberEffect[] = review
-    ? [
-        {
-          id: "product",
-          label: t(($) => $.memberProfile.product),
-          value: review.product.terms.name,
-        },
-        {
-          id: "conditions",
-          label: t(($) => $.products.scopes),
-          value: saleProductConditions(review.product, productNames, t),
-        },
-        {
-          id: "dates",
-          label: t(($) => $.memberProfile.saleDates),
-          value: formatDisplayDateRange(
-            review.preview.sale.start_date,
-            review.preview.sale.end_date,
-          ),
-          detail: review.preview.sale.timezone,
-        },
-        ...(review.request.net_minor != null
-          ? [
-              {
-                id: "list-price",
-                label: t(($) => $.memberProfile.saleListPrice),
-                value: formatMinorAmount(
-                  review.product.terms.price_minor,
-                  review.product.terms.currency,
-                ),
-              },
-            ]
-          : []),
-        {
-          id: "debt",
-          label: t(($) => $.memberProfile.saleDebt),
-          value: formatMinorAmount(review.preview.sale.debt_minor, review.preview.sale.currency),
-        },
-        ...(review.preview.sale.kind === "credits"
-          ? (["granted", "available", "reserved", "consumed"] as const).map((key) => ({
-              id: key,
-              label: t(($) => $.memberProfile.saleCounts[key]),
-              value: String(review.preview.sale[key]),
-            }))
-          : [
-              {
-                id: "timed",
-                label: t(($) => $.memberProfile.saleTimed),
-                value: review.preview.sale.quota
-                  ? `${review.preview.sale.quota.limit} · ${t(($) => $.products[review.preview.sale.quota!.period])}`
-                  : t(($) => $.memberProfile.saleUnlimited),
-              },
-            ]),
-        ...review.preview.sale.deficits.map((row, index) => ({
-          id: `deficit-${index}`,
-          label: t(($) =>
-            row.state === "consumed"
-              ? $.memberProfile.saleConsumedDeficit
-              : $.memberProfile.saleReservedDeficit,
-          ),
-          value: `${row.quantity} · ${t(($) => (row.settles ? $.memberProfile.saleSettles : $.memberProfile.saleUnsettled))}`,
-        })),
-        ...review.preview.effects.map((row, index) => ({
-          id: `native-${index}`,
-          label: t(($) => $.memberProfile.saleSourceEffect),
-          value:
-            row.amount_minor != null && row.currency
-              ? formatMinorAmount(row.amount_minor, row.currency)
-              : row.quantity != null
-                ? String(row.quantity)
-                : t(($) => $.memberProfile.saleSourceChanged),
-        })),
-      ]
-    : [];
+  const summary = selected ? newSaleFacts(selected, draft, t) : [];
   const state = command.state;
   useCompletion(state === "saved" ? t(($) => $.memberProfile.saleSaved) : undefined, () => {
-    if (review?.collectAfterSale && onCollect) onCollect(review.preview.sale.currency);
+    if (collects && selected && onCollect) onCollect(selected.terms.currency);
     else onClose();
   });
   const message =
@@ -271,9 +210,23 @@ export function SaleEditor({
       disciplines={[]}
       reservations={[]}
       inventoryAvailable={false}
-      stage={review ? "review" : "edit"}
-      effects={effects}
-      accepted={accepted}
+      summary={summary}
+      affected={
+        review && !review.preview.blockers.length
+          ? [
+              ...summary,
+              ...review.preview.sale.deficits.map((row) => ({
+                id: row.deficit_id,
+                label: t(($) =>
+                  row.state === "consumed"
+                    ? $.memberProfile.saleConsumedDeficit
+                    : $.memberProfile.saleReservedDeficit,
+                ),
+                value: `${row.quantity} · ${t(($) => (row.settles ? $.memberProfile.saleSettles : $.memberProfile.saleUnsettled))}`,
+              })),
+            ]
+          : undefined
+      }
       errors={errors}
       pending={command.locked}
       busy={preparing || command.busy}
@@ -282,7 +235,6 @@ export function SaleEditor({
       canCollect={canCollect}
       notice={
         <>
-          {preparing && <p role="status">{t(($) => $.memberProfile.salePreparing)}</p>}
           {undefinedPeriod && (
             <Alert>
               <AlertDescription role="status">
@@ -314,20 +266,6 @@ export function SaleEditor({
                     )}
                   </p>
                 ))}
-                {review.preview.blockers.some(
-                  (blocker) => blocker.code === "DOCUMENT_REQUIRED",
-                ) && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    isDisabled={locked || !sourceAvailable || state !== "ready"}
-                    onPress={() => {
-                      void prepare();
-                    }}
-                  >
-                    {t(($) => $.memberProfile.saleRecheckDocuments)}
-                  </Button>
-                )}
               </AlertDescription>
             </Alert>
           )}
@@ -336,30 +274,7 @@ export function SaleEditor({
               <AlertDescription>{message}</AlertDescription>
             </Alert>
           )}
-          {["unknown", "pending", "saved-unread"].includes(state) && (
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                isDisabled={command.busy}
-                onPress={() => {
-                  void command.readReceipt();
-                }}
-              >
-                {t(($) => $.finance.readResult)}
-              </Button>
-              {state === "unknown" && (
-                <Button
-                  variant="outline"
-                  isDisabled={command.busy}
-                  onPress={() => {
-                    void command.retry();
-                  }}
-                >
-                  {t(($) => $.finance.retrySame)}
-                </Button>
-              )}
-            </div>
-          )}
+          <CommandRecovery command={command} />
         </>
       }
       onClose={() => {
@@ -367,34 +282,23 @@ export function SaleEditor({
       }}
       onDraft={(value) => {
         if (!locked) {
-          setDraft(value);
+          setDraft(followPackageLength(value, enteredDraft, products));
           setReview(undefined);
-          setAccepted(false);
           setErrors({});
           setError(undefined);
         }
       }}
-      onReview={
+      onSubmit={
         sourceAvailable && !undefinedPeriod
           ? () => {
               void prepare();
             }
           : undefined
       }
-      onBack={() => {
-        if (!locked) {
-          command.reset();
-          setReview(undefined);
-          setAccepted(false);
-          setError(undefined);
-        }
+      onDismiss={() => setReview(undefined)}
+      onConfirm={() => {
+        if (review) apply(review);
       }}
-      onConfirm={
-        review && !review.preview.blockers.length && state === "ready" && sourceAvailable
-          ? apply
-          : undefined
-      }
-      onAccepted={setAccepted}
     />
   );
 }
