@@ -2,15 +2,17 @@ import { useDisplayTimeZone } from "../../lib/display-time-zone";
 import { invalidateAccessDirectories } from "../access/access-query";
 import { peopleKeys } from "./people-query";
 import { cacheVerifiedReadback, invalidateAndReadFirstPage } from "../../lib/cache-invalidation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useAccountProjection } from "../auth/use-account-projection";
 import { WorkspaceLayout, type WorkspaceSelection } from "../workspace/workspace-layout";
 import { useAccountAppearance } from "../account/use-account-appearance";
 import { getSupabaseClient } from "../../lib/supabase";
-import { BackendError } from "../../lib/backend";
+import { BackendError, keepsReadContent } from "../../lib/backend";
+import { formatDisplayNumber } from "../../lib/display-number";
+import { sharedStaleTime } from "../auth/account-query";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Card } from "@ftksaas/ui/components/card";
 import { LinkButton } from "@ftksaas/ui/components/button";
@@ -38,11 +40,23 @@ import { reachedPlanLimit, settingsSubscriptionQuery } from "../settings/setting
 import { routeErrorState } from "../states/route-state";
 import { PlanLimitState } from "../states/plan-limit-state";
 import { PlanLimitActions } from "../states/plan-limit-actions";
-import type { AccountView, Permission, PersonView } from "@ftksaas/api-contracts";
+import type { AccountView, Permission, PersonSummary, PersonView } from "@ftksaas/api-contracts";
 
 import { peopleRow, selectedPackageLabel } from "./people-summary";
 import { readMergeDirectory } from "./merge-directory";
 
+const noMembers: PersonSummary[] = [];
+
+/** Repeats only the failed reads; absent while none has failed. */
+function retryOf(
+  ...reads: Pick<UseQueryResult<unknown, unknown>, "isError" | "isFetching" | "refetch">[]
+) {
+  const failed = reads.filter((read) => read.isError && !read.isFetching);
+  if (!failed.length) return undefined;
+  return () => {
+    for (const read of failed) void read.refetch();
+  };
+}
 export function PeopleRoutePage() {
   const account = useAccountProjection();
   const { orgId, centerId } = useParams({ from: "/o/$orgId/c/$centerId/people" });
@@ -184,7 +198,6 @@ function PeopleContent({
       setQueryText(nextQuery);
       setCursors([undefined]);
       setIndex(0);
-      setSelectedId(undefined);
     }, 300);
     return () => clearTimeout(timer);
   }, [search, queryText]);
@@ -208,7 +221,9 @@ function PeopleContent({
         context.signal,
         context,
       ),
-    retry: false,
+    // A filter, search or page change keeps the readable rows until its own arrive.
+    placeholderData: (previous, last) =>
+      last && keepsReadContent(last.state) ? previous : undefined,
   });
   const workspace = useWorkspaceQuery(scope.accountId, scope.orgId, false);
   const center =
@@ -234,10 +249,16 @@ function PeopleContent({
   const activeUsage = subscriptionData?.usage.entries.find(
     (entry) => entry.key === "active_students",
   );
-  const canRenderRows = query.isSuccess && search.trim() === queryText;
-  const members = canRenderRows ? (query.data.items ?? []) : [];
+  const typing = search.trim() !== queryText;
+  const readable = keepsReadContent(query);
+  const members = (readable && query.data?.items) || noMembers;
+  const replacing = readable && (typing || query.isPlaceholderData);
+  // An empty answer to the previous filter says nothing about the new one.
+  const canRenderRows = readable && !(replacing && !members.length);
+  const listUnread = query.isError && !query.isFetching && !typing;
   const selectedMember = members.find((member) => member.id === selectedId) ?? members[0];
   const selectedMemberId = selectedMember?.id ?? "";
+  const rightsStatus = selectedMember?.member_summary?.rights.status;
   const selectedIsActive = selectedMember?.relationships.some(
     (relationship) =>
       relationship.center_id === scope.centerId &&
@@ -250,34 +271,26 @@ function PeopleContent({
     enabled: Boolean(
       showMemberSummary &&
       center &&
-      (selectedIsActive || selectedMember?.member_summary?.rights.status === "available"),
+      (rightsStatus ? rightsStatus === "available" : selectedIsActive),
     ),
-    retry: false,
   });
   const catalog = useQuery({
     queryKey: ["profile-catalog", scope.accountId, scope.orgId, scope.centerId],
     queryFn: (context) => readProfileCatalog(scope, context),
-    enabled: Boolean(
-      center &&
-      can("product.read") &&
-      (allocation ||
-        (showMemberSummary &&
-          rights.data?.length !== undefined &&
-          (selectedIsActive ||
-            rights.data.some(
-              (right) => right.state === "active" && right.sale_state === "active",
-            )))),
-    ),
-    retry: false,
+    enabled: Boolean(center && can("product.read") && (allocation || showMemberSummary)),
+    staleTime: sharedStaleTime,
   });
   const disciplines = useQuery({
     queryKey: ["profile-disciplines", scope.accountId, scope.orgId, scope.centerId],
     queryFn: (context) => readProfileDisciplines(scope, context),
     enabled: Boolean(center && allocation),
-    retry: false,
   });
   const packageLabel =
-    selectedMember && !rights.isError && rights.data && !catalog.isError && catalog.data
+    selectedMember &&
+    keepsReadContent(rights) &&
+    rights.data &&
+    keepsReadContent(catalog) &&
+    catalog.data
       ? selectedPackageLabel(selectedMember, rights.data, catalog.data, t)
       : undefined;
   const mergeCount = useQuery({
@@ -285,7 +298,6 @@ function PeopleContent({
     queryFn: async (context) =>
       (await readMergeDirectory(scope, "suggested", "", undefined, 1, context)).summary.filtered,
     enabled: manages,
-    retry: false,
   });
   useEffect(() => {
     for (const error of [
@@ -347,8 +359,11 @@ function PeopleContent({
     },
     [queries, scope, queryText, filter],
   );
-  const rows = members.map((person) =>
-    peopleRow(person, scope.centerId, t, displayTimeZone ?? center?.timezone),
+  const rowTimeZone = displayTimeZone ?? center?.timezone;
+  // Table rows keep their identity, so a filter tap dims them without drawing each one again.
+  const rows = useMemo(
+    () => members.map((person) => peopleRow(person, scope.centerId, t, rowTimeZone)),
+    [members, scope.centerId, t, rowTimeZone],
   );
   const params = { orgId: scope.orgId, centerId: scope.centerId };
   const profileLocation = (personId: string) => ({
@@ -358,8 +373,8 @@ function PeopleContent({
   const capacity =
     activeUsage && activeLimit && "value" in activeLimit
       ? t(($) => $.people.activeCapacity, {
-          used: activeUsage.value.toLocaleString("tr-TR"),
-          limit: activeLimit.value.toLocaleString("tr-TR"),
+          used: formatDisplayNumber(activeUsage.value),
+          limit: formatDisplayNumber(activeLimit.value),
         })
       : undefined;
   const activeMemberLimit = reachedPlanLimit(subscriptionData, "active_students");
@@ -420,15 +435,9 @@ function PeopleContent({
     <>
       <PeopleView
         rows={rows}
-        state={
-          query.isError && !query.isFetching && search.trim() === queryText
-            ? "error"
-            : canRenderRows
-              ? "ready"
-              : "loading"
-        }
+        state={canRenderRows ? "ready" : listUnread ? "error" : "loading"}
         refreshing={query.isFetching}
-        traceId={listError?.traceId}
+        replacing={replacing}
         search={search}
         filter={filter}
         onFilter={(value) => {
@@ -436,7 +445,6 @@ function PeopleContent({
           setFilter(value);
           setCursors([undefined]);
           setIndex(0);
-          setSelectedId(undefined);
         }}
         onSearch={(value) => {
           if (!locked) setSearch(value);
@@ -464,7 +472,10 @@ function PeopleContent({
               }
             : undefined
         }
+        onPackageRetry={retryOf(rights, catalog)}
         activeSummary={capacity}
+        onCapacityRetry={retryOf(subscription)}
+        onMergeCountRetry={retryOf(mergeCount)}
         noticeContent={
           subscriptionData && activeMemberLimit ? (
             <Card className="py-0">
@@ -489,19 +500,21 @@ function PeopleContent({
         onPrevious={() => {
           if (!locked) {
             setIndex((value) => Math.max(0, value - 1));
-            setSelectedId(undefined);
           }
         }}
         onNext={() => {
           if (!locked && query.data?.next_cursor) {
             setCursors((previous) => [...previous.slice(0, index + 1), query.data.next_cursor!]);
             setIndex((value) => value + 1);
-            setSelectedId(undefined);
           }
         }}
-        onRetry={() => {
-          void query.refetch();
-        }}
+        onRetry={
+          listUnread
+            ? () => {
+                void query.refetch();
+              }
+            : undefined
+        }
         actions={{
           ...(can("invite.student")
             ? {
@@ -588,6 +601,7 @@ function PeopleContent({
           }}
           onLockChange={publishLock}
           onCreated={created}
+          canInvite={can("invite.student")}
           onInvitationReadback={() => invalidateAccessDirectories(queries, scope)}
           profileHref={(personId) => router.buildLocation(profileLocation(personId)).href}
         />

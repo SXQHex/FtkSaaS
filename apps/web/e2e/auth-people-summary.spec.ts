@@ -215,7 +215,7 @@ test("Members: creation recovers one person, invitation acknowledgement only rer
   await dialog.locator("#people-name").fill("Yeni Fixture Üye");
   await dialog.locator("#people-email").fill("new-member@example.invalid");
   state.nextWrite = "unknown";
-  await activate(dialog.getByRole("button", { name: "Kişiyi oluştur", exact: true }));
+  await activate(dialog.getByRole("button", { name: "Daveti gönder", exact: true }));
   await expect(dialog.getByRole("button", { name: "Vazgeç", exact: true })).toBeDisabled();
   await activate(dialog.getByRole("button", { name: "Aynı isteği yeniden dene", exact: true }));
   await expect(dialog.locator("#people-name")).toHaveAttribute("readonly", "");
@@ -225,8 +225,6 @@ test("Members: creation recovers one person, invitation acknowledgement only rer
   expect(state.people.filter((person) => person.display_name === "Yeni Fixture Üye")).toHaveLength(
     1,
   );
-  expect(state.effects).toEqual(["person_create_v1"]);
-  await activate(dialog.getByRole("button", { name: "Daveti gönder", exact: true }));
   const refresh = dialog.getByRole("button", { name: "Güncel durumu oku", exact: true });
   await expect(refresh).toBeVisible();
   await activate(refresh);
@@ -408,4 +406,123 @@ test("Members: a stale return keeps the rows until the new read settles and hide
   await returnToStalePage(page);
   await expect(current).toHaveCount(0);
   expect(state.writes).toEqual([]);
+});
+
+test("Members: the opening reads travel together and a filter keeps the rows until its own arrive", async ({
+  page,
+}) => {
+  await mockStudio(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openStudio(page);
+  let held: Promise<void> | undefined;
+  await page.route("**/functions/v1/backend-v1/people_list_v1", async (route) => {
+    const request = route.request().postDataJSON() as RequestPeopleList;
+    if (!request.include_member_summary) return route.fallback();
+    if (request.student_status === "inactive") await held;
+    return route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: {
+          items: request.student_status
+            ? []
+            : [
+                {
+                  id: I.instructor,
+                  display_name: "İlk üye",
+                  relationships: [{ kind: "student", center_id: I.center, state: "active" }],
+                },
+              ],
+          next_cursor: null,
+          as_of: "2026-11-04T11:00:00Z",
+        } satisfies SuccessPeopleList["data"],
+      },
+    });
+  });
+  const batches: string[][] = [];
+  const alone: string[] = [];
+  page.on("request", (request) => {
+    const operation = request.url().split("/backend-v1/")[1];
+    if (request.method() !== "POST" || !operation) return;
+    if (operation === "page_reads_get_v1")
+      batches.push(
+        request.postDataJSON().reads.map((read: { operation: string }) => read.operation),
+      );
+    else alone.push(operation);
+  });
+  await page.goto(`${origin}/o/${I.org}/c/${I.center}/people`);
+  const grid = page.getByRole("grid", { name: "Üyeler", exact: true });
+  const row = grid.getByRole("rowheader", { name: "İlk üye" });
+  await expect(row).toBeVisible();
+  expect(batches.find((operations) => operations.includes("people_list_v1"))).toEqual(
+    expect.arrayContaining(["people_list_v1", "products_list_v1", "management_state_get_v1"]),
+  );
+  for (const operation of ["people_list_v1", "products_list_v1", "management_state_get_v1"])
+    expect(alone).not.toContain(operation);
+
+  let release!: () => void;
+  held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const filter = page.getByRole("radiogroup", { name: "Durum", exact: true });
+  await activate(filter.getByRole("radio", { name: "Pasif", exact: true }));
+  await expect(grid).toHaveCSS("opacity", "0.6");
+  await expect(row).toBeVisible();
+  release();
+  await expect(row).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Bu filtreye uyan kayıt yok" })).toBeVisible();
+  await expect(grid).toHaveCSS("opacity", "1");
+});
+
+test("Members: an unread package repeats from its own row and the list stays", async ({ page }) => {
+  await mockStudio(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openStudio(page);
+  let unavailable = true;
+  let rightsReads = 0;
+  await page.route("**/functions/v1/backend-v1/people_list_v1", (route) => {
+    if (!(route.request().postDataJSON() as RequestPeopleList).include_member_summary)
+      return route.fallback();
+    return route.fulfill({
+      json: {
+        ok: true,
+        trace_id: I.role,
+        data: {
+          items: [
+            {
+              id: I.instructor,
+              display_name: "Örnek Eğitmen",
+              relationships: [{ kind: "student", center_id: I.center, state: "active" }],
+            },
+          ],
+          next_cursor: null,
+          as_of: "2026-11-04T11:00:00Z",
+        } satisfies SuccessPeopleList["data"],
+      },
+    });
+  });
+  await page.route("**/functions/v1/backend-v1/entitlements_get_v1", (route) => {
+    rightsReads++;
+    return route.fulfill(
+      unavailable
+        ? {
+            status: 503,
+            json: {
+              ok: false,
+              error: { code: "TEMPORARY_FAILURE", retryable: true, trace_id: I.role },
+            },
+          }
+        : { json: { ok: true, trace_id: I.role, data: [] } },
+    );
+  });
+  await page.goto(`${origin}/o/${I.org}/c/${I.center}/people`);
+  const summary = page.getByRole("complementary", { name: "Üye özeti", exact: true });
+  const retry = summary.getByRole("button", { name: "Yeniden dene", exact: true });
+  await expect(retry).toBeVisible();
+  expect(rightsReads).toBe(2);
+  await expect(page.getByRole("row", { name: /Örnek Eğitmen/ })).toBeVisible();
+  unavailable = false;
+  await activate(retry);
+  await expect(retry).toHaveCount(0);
+  expect(rightsReads).toBe(3);
 });

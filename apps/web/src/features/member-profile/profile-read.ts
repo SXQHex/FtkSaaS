@@ -1,5 +1,6 @@
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
+import { gatheringBackend } from "../../lib/page-reads";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import type { EntitlementView, ProductView, DisciplineView } from "@ftksaas/api-contracts";
 import { getTemporal } from "../../lib/temporal";
@@ -143,7 +144,7 @@ export async function readProfileDisciplines(
   scope: ClientScope,
   readContext?: AccountReadContext,
 ): Promise<DisciplineView[]> {
-  const backend = await scopedBackend(scope, undefined, readContext),
+  const backend = await gatheringBackend(scope, undefined, readContext),
     rows: DisciplineView[] = [],
     ids = new Set<string>(),
     cursors = new Set<string>();

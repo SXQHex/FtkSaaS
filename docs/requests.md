@@ -121,6 +121,7 @@ Bu dosya alanlar arası talep ve teslim kabulünün tek kaydıdır. Sohbet devri
 | XREQ-122 | Backend · Hesap tercihleri | Frontend | [Yalnız etkin arayüz dillerini seçebilme](#xreq-122) · [Ayarlar](settings.md) · `settings_get_v1`, `settings_update_v1` | Hesabım’da yalnız Otomatik ve Türkçe seçilebilir. Etkin olmayan diller kaydedilemez, mevcut tercihler kendiliğinden değişmez. | Açık | [Kapsam ve kabul](#xreq-122) |
 | XREQ-123 | Frontend · Belgeler | Backend | [Belge yöneticisinin yayındaki dosyayı açması](#xreq-123) · [WF11](workflows.md#wf11) · `document_directory_get_v1`, `document_requirements_get_v1` | Belgeyi yöneten kişi güncel ve eski sürümün dosyasını, bir üyenin işlemine bağlı olmadan okur | Backend adayı hazır · CI/canlı ve frontend kabulü açık | [İhtiyaç ve kabul](#xreq-123) |
 | XREQ-124 | Frontend · Ortak belgeler | Backend | [Ortak belgenin merkezde okunması ve tek sürüm kuralı](#xreq-124) · [WF11](workflows.md#wf11) · `document_directory_get_v1`, `document_version_publish_v1` | Merkez yöneticisi ortak belgeleri okur, onların yerine geçen merkez belgesi yayınlayamaz | Backend adayı hazır · CI/canlı ve frontend kabulü açık | [İhtiyaç ve kabul](#xreq-124) |
+| XREQ-125 | Frontend · Üyeler | Backend | [Davet kabulünde üyeliği başlatma](#xreq-125) · [WF04](workflows.md#wf04) · `account_access_send_v1` | Yönetici isterse davet kabul edilince üyelik kendiliğinden başlar | Açık | [İhtiyaç ve kabul](#xreq-125) |
 
 Alanların kendi planlarındaki bağımlılık gözlemleri otomatik olarak talep, onay veya işe başlama yetkisi sayılmaz; somut talep bu tabloya kaydedildiğinde `XREQ-001` biçiminde sabit bir kimlik alır.
 
@@ -2429,3 +2430,17 @@ Yetkili belge yönetimi okuması, kişi işlem bağlamı olmadan seçili yayıml
 ### Backend değerlendirmesi — XREQ-124
 
 31 Aralık kullanıcı kararı: dört sabit ortak tür KVKK aydınlatma metni, açık rıza, pazarlama iletişimi izni ve üyelik sözleşmesidir. Tür serbest başlıktan tahmin edilmez. [WF11](workflows.md#wf11) typed tür ve scope kuralı, org başına tek belge kimliği, bütün merkezde güncel içerik okuması sunar. Diğer belgeler custom türüdür. Mevcut dört development test belgesi kullanıcı tarafından merkeze özgü olarak sınıflandırıldı; sürüm/kabul kapsamı korunur. Bu seçim migration uygulandıktan sonra doğrulanarak işlenir. Frontend yeni yayın/önizlemede türü açık seçmeli, mevcut sürümde türü korumalı ve içerik seçicisini tüketmelidir; aday CI, main, development ve gerçek ekran kabulü ayrı.
+
+<a id="xreq-125"></a>
+
+## XREQ-125
+
+**İhtiyaç.** [Hedef çizimdeki](../apps/web/design-reference/index.html#uyeler) Üye davet et panelinde "Davet kabul edilince üyeyi etkinleştir" seçeneği var. `account_access_send_v1` bu tercihi almıyor. Yönetici üyeliği bugün ayrıca kişinin profilinden `student_activate_v1` ile başlatıyor.
+
+**Beklenen davranış.** Davet isteği, kabul edildiğinde kişinin seçili merkezde öğrenci üyeliğini başlatma tercihini taşır. Alan adı ve yöntem backend kararıdır.
+
+**Kabul.**
+
+- Doğrulanmış kabul üyeliği bir kez başlatır. Tercih verilmezse bugünkü davranış değişmez.
+- Aktif üye sınırı kabul anında denetlenir. Sınır doluysa davet kabul edilir, üyelik başlamaz ve yönetici nedeni görür.
+- İptal edilen, süresi dolan veya yenilenen davetin tercihi uygulanmaz.

@@ -24,7 +24,9 @@ import {
   PaginationPrevious,
 } from "@ftksaas/ui/components/pagination";
 import { cn } from "@ftksaas/ui/lib/utils";
+import { formatDisplayNumber } from "../lib/display-number";
 import { StateView } from "../features/states/state-view";
+import { ReadRetryButton } from "./read-retry-button";
 
 export interface PeopleRow {
   id: string;
@@ -63,8 +65,7 @@ function PeopleRightsCell({ row }: { row: PeopleRow }) {
 
   const limit = BigInt(total);
   const percentage = Number((BigInt(available) * 100n + limit / 2n) / limit);
-  const format = new Intl.NumberFormat("tr-TR");
-  const ratio = `${format.format(BigInt(available))} / ${format.format(limit)}`;
+  const ratio = `${formatDisplayNumber(BigInt(available))} / ${formatDisplayNumber(limit)}`;
   return (
     <>
       <div className="flex items-center gap-2 leading-normal tabular-nums">
@@ -92,12 +93,15 @@ export function PeopleView({
   rows,
   state,
   refreshing = false,
+  replacing = false,
   search,
   filter,
   showMemberSummary,
   selectedId,
   packageLabel,
+  onPackageRetry,
   activeSummary,
+  onCapacityRetry,
   hasPrevious,
   hasNext,
   onSearch,
@@ -106,10 +110,10 @@ export function PeopleView({
   onPrevious,
   onNext,
   onRetry,
-  traceId,
   actions,
   onInvite,
   mergeCount,
+  onMergeCountRetry,
   onProfile,
   profileHref,
   allocation,
@@ -121,12 +125,19 @@ export function PeopleView({
   state: "loading" | "ready" | "error";
   /** Rows stay visible while a background read replaces them. */
   refreshing?: boolean;
+  /** The rows still answer the previous filter, search or page. */
+  replacing?: boolean;
   search: string;
   filter: PeopleFilter;
   showMemberSummary: boolean;
   selectedId?: string;
   activeSummary?: string;
   packageLabel?: string;
+  /** Each present only while its own value could not be read. */
+  onPackageRetry?: () => void;
+  onCapacityRetry?: () => void;
+  onMergeCountRetry?: () => void;
+  onRetry?: () => void;
   hasPrevious: boolean;
   hasNext: boolean;
   onSearch: (value: string) => void;
@@ -134,8 +145,6 @@ export function PeopleView({
   onSelect: (id: string) => void;
   onPrevious: () => void;
   onNext: () => void;
-  onRetry: () => void;
-  traceId?: string;
   /** Only the actions this person may use are present. */
   actions: { invitations?: string; merge?: string; import?: () => void };
   onInvite?: () => void;
@@ -151,7 +160,7 @@ export function PeopleView({
   const { t } = useTranslation();
   const mergeCountId = useId();
   const searchInput = useRef<HTMLInputElement>(null);
-  const mergeCountLabel = mergeCount?.toLocaleString("tr-TR");
+  const mergeCountLabel = mergeCount === undefined ? undefined : formatDisplayNumber(mergeCount);
   const selected = rows.find((row) => row.id === selectedId);
   const filtersApplied = Boolean(search.trim()) || filter !== "all";
   const listState =
@@ -182,7 +191,10 @@ export function PeopleView({
       </div>
       <dl className="mt-4 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm leading-normal [&_dt]:text-muted-foreground [&_dd]:min-w-0 [&_dd]:wrap-break-word">
         <dt>{t(($) => $.people.entitlement)}</dt>
-        <dd>{packageLabel ?? selected.entitlement?.label ?? unknown}</dd>
+        <dd className="flex items-center gap-1 *:data-[slot=button]:-my-1.5">
+          {packageLabel ?? selected.entitlement?.label ?? unknown}
+          {onPackageRetry && <ReadRetryButton onPress={onPackageRetry} />}
+        </dd>
         <dt>{t(($) => $.people.nextShort)}</dt>
         <dd className="tabular-nums" title={selected.nextSession ?? undefined}>
           {selected.nextLabel ?? selected.nextSession ?? unknown}
@@ -257,6 +269,7 @@ export function PeopleView({
               )}
             </LinkButton>
           )}
+          {onMergeCountRetry && <ReadRetryButton onPress={onMergeCountRetry} />}
           {actions.import && (
             <Button variant="outline-subtle" onPress={actions.import}>
               <UploadIcon />
@@ -310,6 +323,16 @@ export function PeopleView({
                 {t(($) => $.people.states.inactive)}
               </ToggleGroupItem>
             </ToggleGroup>
+            {onRetry && (
+              <ReadRetryButton
+                isDisabled={interactionLocked}
+                onPress={() => {
+                  // The icon leaves once the list is read; the filter keeps the focus.
+                  searchInput.current?.focus();
+                  onRetry();
+                }}
+              />
+            )}
           </CardHeader>
           <CardContent
             className="min-w-0 px-0 pb-1 *:data-[slot=table-container]:@container *:data-[slot=table-container]:px-(--card-spacing)"
@@ -317,7 +340,7 @@ export function PeopleView({
           >
             <Table
               aria-label={t(($) => $.people.title)}
-              className="min-w-136 table-fixed"
+              className={cn("min-w-136 table-fixed", replacing && "opacity-60")}
               scrollRegionLabel={t(($) => $.people.title)}
               selectionMode={showMemberSummary ? "single" : "none"}
               selectionBehavior="replace"
@@ -348,65 +371,56 @@ export function PeopleView({
               </TableHeader>
               <TableBody
                 items={state === "ready" ? rows : []}
-                renderEmptyState={() => (
-                  <div className="sticky inset-s-0 w-[100cqi] max-w-full">
-                    <StateView
-                      kind={listState}
-                      compact
-                      showLoadingHeading={false}
-                      loadingDelayMs={400}
-                      traceId={traceId}
-                      title={
-                        listState === "empty"
-                          ? t(($) => $.people.emptyDirectoryTitle)
-                          : listState === "loading"
-                            ? t(($) => $.people.loading)
+                renderEmptyState={() =>
+                  listState === "error" ? (
+                    <p role="alert" className="py-5 text-center text-muted-foreground">
+                      {t(($) => $.people.readError)}
+                    </p>
+                  ) : (
+                    <div className="sticky inset-s-0 w-[100cqi] max-w-full">
+                      <StateView
+                        kind={listState}
+                        compact
+                        showLoadingHeading={false}
+                        loadingDelayMs={400}
+                        title={
+                          listState === "empty"
+                            ? t(($) => $.people.emptyDirectoryTitle)
+                            : listState === "loading"
+                              ? t(($) => $.people.loading)
+                              : undefined
+                        }
+                        description={
+                          listState === "empty"
+                            ? t(($) => $.people.emptyDirectoryDescription)
                             : undefined
-                      }
-                      description={
-                        listState === "empty"
-                          ? t(($) => $.people.emptyDirectoryDescription)
-                          : listState === "error"
-                            ? t(($) => $.people.readError)
-                            : undefined
-                      }
-                      actions={
-                        listState === "error" ? (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            isDisabled={interactionLocked}
-                            onPress={() => {
-                              searchInput.current?.focus();
-                              onRetry();
-                            }}
-                          >
-                            {t(($) => $.states.retry)}
-                          </Button>
-                        ) : listState === "noResults" ? (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            isDisabled={interactionLocked}
-                            onPress={() => {
-                              searchInput.current?.focus();
-                              if (filtersApplied) {
-                                onSearch("");
-                                onFilter?.("all");
-                              } else onPrevious();
-                            }}
-                          >
-                            {t(($) => (filtersApplied ? $.states.clear : $.people.previous))}
-                          </Button>
-                        ) : listState === "empty" && onInvite ? (
-                          <Button size="sm" isDisabled={interactionLocked} onPress={onInvite}>
-                            {t(($) => $.people.invite)}
-                          </Button>
-                        ) : undefined
-                      }
-                    />
-                  </div>
-                )}
+                        }
+                        actions={
+                          listState === "noResults" ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              isDisabled={interactionLocked}
+                              onPress={() => {
+                                searchInput.current?.focus();
+                                if (filtersApplied) {
+                                  onSearch("");
+                                  onFilter?.("all");
+                                } else onPrevious();
+                              }}
+                            >
+                              {t(($) => (filtersApplied ? $.states.clear : $.people.previous))}
+                            </Button>
+                          ) : listState === "empty" && onInvite ? (
+                            <Button size="sm" isDisabled={interactionLocked} onPress={onInvite}>
+                              {t(($) => $.people.invite)}
+                            </Button>
+                          ) : undefined
+                        }
+                      />
+                    </div>
+                  )
+                }
               >
                 {(row) => (
                   <TableRow
@@ -471,9 +485,14 @@ export function PeopleView({
               className="text-[0.8125rem] leading-normal text-muted-foreground tabular-nums max-[420px]:basis-full"
               role="status"
             >
-              {t(($) => $.people.shown, { count: state === "ready" ? rows.length : 0 })}
-              {activeSummary && `, ${activeSummary}`}
+              {[
+                state === "ready" && t(($) => $.people.shown, { count: rows.length }),
+                activeSummary,
+              ]
+                .filter(Boolean)
+                .join(", ")}
             </p>
+            {onCapacityRetry && <ReadRetryButton onPress={onCapacityRetry} />}
             <Pagination aria-label={t(($) => $.people.pagination)} className="m-0 w-auto">
               <PaginationContent className="gap-2">
                 <PaginationItem>

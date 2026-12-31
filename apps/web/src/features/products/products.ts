@@ -1,6 +1,7 @@
 import { majorAmountForInput, parseMajorAmount } from "../../lib/money";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
+import { gatheringBackend } from "../../lib/page-reads";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import type {
   ProductView,
@@ -60,7 +61,7 @@ export async function readProductsPage(
   cursor?: string,
   context?: AccountReadContext,
 ) {
-  const backend = await scopedBackend(scope, undefined, context);
+  const backend = await gatheringBackend(scope, undefined, context);
   const result = await backend.call("products_list_v1", {
     client_api_version: 1,
     request_id: uuidv7(),

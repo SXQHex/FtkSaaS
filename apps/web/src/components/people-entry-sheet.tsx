@@ -20,7 +20,6 @@ import {
   FieldError,
 } from "@ftksaas/ui/components/field";
 import { Input } from "@ftksaas/ui/components/input";
-import { Switch } from "@ftksaas/ui/components/switch";
 
 export function PeopleEntrySheet({
   open,
@@ -33,6 +32,7 @@ export function PeopleEntrySheet({
   busy = false,
   pending = false,
   personCreated = false,
+  canInvite,
   invitationNotice,
   onSendInvitation,
   locked = false,
@@ -53,6 +53,7 @@ export function PeopleEntrySheet({
   busy?: boolean;
   pending?: boolean;
   personCreated?: boolean;
+  canInvite: boolean;
   invitationNotice?: string;
   onSendInvitation?: () => void;
   locked?: boolean;
@@ -85,7 +86,9 @@ export function PeopleEntrySheet({
           <XIcon />
         </SheetClose>
         <SheetTitle>{t(($) => $.people.invite)}</SheetTitle>
-        <SheetDescription>{t(($) => $.people.entryDescription)}</SheetDescription>
+        <SheetDescription>
+          {t(($) => (canInvite ? $.people.inviteDescription : $.people.entryDescription))}
+        </SheetDescription>
       </SheetHeader>
       <form
         id="people-entry"
@@ -103,7 +106,9 @@ export function PeopleEntrySheet({
         <FieldGroup>
           {personCreated && (
             <Alert role="status">
-              <AlertDescription>{t(($) => $.people.personCreated)}</AlertDescription>
+              <AlertDescription>
+                {t(($) => (canInvite ? $.people.personCreated : $.people.personSaved))}
+              </AlertDescription>
             </Alert>
           )}
           {invitationNotice && (
@@ -156,22 +161,8 @@ export function PeopleEntrySheet({
             />
             {emailError && <FieldError id="people-email-error">{emailError}</FieldError>}
             <FieldDescription id="people-entry-hint">
-              {t(($) => $.people.entryHint)}
+              {t(($) => (canInvite ? $.people.inviteHint : $.people.entryHint))}
             </FieldDescription>
-          </Field>
-          <Field orientation="horizontal">
-            <div className="min-w-0 flex-1">
-              <FieldLabel htmlFor="people-activate-later">
-                {t(($) => $.people.activateAfterAccept)}
-              </FieldLabel>
-              <FieldDescription>{t(($) => $.people.activationSeparate)}</FieldDescription>
-            </div>
-            <Switch
-              id="people-activate-later"
-              aria-label={t(($) => $.people.activateAfterAccept)}
-              isSelected={false}
-              isDisabled
-            />
           </Field>
         </FieldGroup>
       </form>
@@ -180,7 +171,7 @@ export function PeopleEntrySheet({
         <Button variant="outline" isDisabled={busy || locked} onPress={onClose}>
           {t(($) => $.people.cancel)}
         </Button>
-        {personCreated ? (
+        {personCreated && canInvite ? (
           <PendingButton
             id="people-send-invitation"
             pending={pending}
@@ -189,14 +180,14 @@ export function PeopleEntrySheet({
           >
             {t(($) => $.people.sendInvitation)}
           </PendingButton>
-        ) : (
+        ) : personCreated ? null : (
           <PendingButton
             pending={pending}
             type="submit"
             form="people-entry"
             isDisabled={busy || locked || !onSubmit}
           >
-            {t(($) => $.people.createPerson)}
+            {t(($) => (canInvite ? $.people.sendInvitation : $.people.createPerson))}
           </PendingButton>
         )}
       </SheetFooter>

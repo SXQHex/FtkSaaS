@@ -380,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "568fa01e341fb318c44da022601597818a7104237d3063b7099bcb1cbe512e2c",
-        "reason": "API test envanterinde XREQ-123/124 ek kabul testlerinin güncel kaynak hashleri bağlandı; önceki assertion ve CI politikası korundu."
+        "fingerprint": "323401684cd88d9d2008b64c8a57440c953742de4b301b3fff7f8682d7b33f40",
+        "reason": "PR 784: üye daveti tek adıma indi ve okunamayan üye listesi yineleme ikonu gösterir. Beş test istisnası kaydı kullanıcı onayıyla eklendi. main'deki XREQ-123/124 test envanteriyle birleştirildi. Ortak protokol, kaynak ve yetki sınırı değişmedi."
       }
     },
     {
