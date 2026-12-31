@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { clickWorkspaceLink } from "./auth-fixture.js";
 import { activate, closeWithDevice } from "./device-input.js";
 import { digitalDocument, mockDocumentsTarget } from "./documents-fixture.js";
 import { lockShots } from "./lock-shot.js";
@@ -178,8 +179,7 @@ test("ortak belge merkezde salt okunur görünür, yeni sürümü yalnız Ortak 
   await activate(page.getByRole("tab", { name: "İçerik kataloğu", exact: true }));
   await expect(row(page, "Gizlilik bildirimi")).toHaveCount(0);
 
-  const link = page.getByRole("link", { name: "Ortak belgeler", exact: true, includeHidden: true });
-  await page.goto((await link.getAttribute("href"))!);
+  await clickWorkspaceLink(page, "Ortak belgeler");
   await expect(page.getByRole("heading", { name: "Ortak belgeler", level: 1 })).toBeVisible();
   await expect(row(page, "Gizlilik bildirimi")).toContainText("Yayında");
   await expect(row(page, "Kayıt ve katılım şartları")).toHaveCount(0);
