@@ -1771,8 +1771,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "451dfab076cd6facfa0ec6e16576d5b37262989e58a0a60011750ac6817953a8",
-        "reason": "Yetkili belge içeriği ve ortak tür kuralı; eski assertionlar aynen korunarak dosya ve ortak belge negatif kabulleri genişletildi."
+        "fingerprint": "8da8f3fd0287655011266ace22a7a556391ac4c37e80c74eb8075329d32ffca0",
+        "reason": "Henüz dağıtılmamış XREQ-123/124 migrationında PL/pgSQL IF koşulundaki CASE ifadesi paranteze alındı; PostgreSQL 17.11 sözdizimi deneyi beş fonksiyon gövdesinde geçti, davranış ve testler değişmedi."
       }
     },
     {

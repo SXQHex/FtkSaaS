@@ -45,7 +45,7 @@ begin
   if f.checksum is distinct from v.content_hash then perform private.fail('INTEGRITY_VIOLATION');end if;
  elsif s?'draft_file_id' and not(s?'version_id') and not(r?'document_id') then
   f:=private.p05_file_access(p_org,case when org_scope then null else p_center end,p_actor,p_account,(s->>'draft_file_id')::uuid);
-  if f.center_id is distinct from case when org_scope then null else p_center end or exists(select 1 from core.document_versions z where z.org_id=p_org and z.file_id=f.id) then perform private.fail('NOT_FOUND');end if;
+  if f.center_id is distinct from (case when org_scope then null else p_center end) or exists(select 1 from core.document_versions z where z.org_id=p_org and z.file_id=f.id) then perform private.fail('NOT_FOUND');end if;
  else perform private.fail('VALIDATION_FAILED');end if;
  if f.id is null or f.purpose<>'document' then perform private.fail('NOT_FOUND');end if;
  if f.state<>'ready' then perform private.fail('NOT_FOUND');end if;
