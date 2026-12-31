@@ -128,7 +128,7 @@ async function setup(
   return { panel, writes, authorities };
 }
 for (const action of ["offset", "adjust"] as const)
-  test(`mobile ${action} reviews native debt and rereads its newer projection without cash history`, async ({
+  test(`mobile ${action} saves in one step and rereads its newer projection without cash history`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 950 });
@@ -138,17 +138,16 @@ for (const action of ["offset", "adjust"] as const)
       await expect(panel.getByLabel("Gerekçe", { exact: true })).toHaveCount(0);
     }
     expect((await scanAccessibility(page, `debt-${action}-editor`)).violations).toEqual([]);
-    await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-    const apply = panel.getByRole("button", {
-      name: action === "offset" ? "Mahsup et" : "Düzeltmeyi kaydet",
-      exact: true,
-    });
-    await expect(apply).toBeDisabled();
+    await expect(
+      panel.getByText(action === "offset" ? "Üye alacağı" : "Güncel kalan borç", { exact: true }),
+    ).toBeVisible();
     expect(writes).toHaveLength(0);
-    await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-    await expect(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true })).toBeChecked();
-    expect((await scanAccessibility(page, `debt-${action}-review`)).violations).toEqual([]);
-    await activate(apply);
+    await activate(
+      panel.getByRole("button", {
+        name: action === "offset" ? "Mahsup et" : "Düzeltmeyi kaydet",
+        exact: true,
+      }),
+    );
     await expectCompletion(
       page,
       action === "offset" ? "Üye alacağı borca mahsup edildi" : "Borç düzeltmesi kaydedildi",
@@ -170,19 +169,17 @@ for (const action of ["offset", "adjust"] as const)
   });
 test("debt action denial never becomes an enabled approval from finance read", async ({ page }) => {
   const { panel, writes } = await setup(page, "adjust", { denied: true });
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
+  await activate(panel.getByRole("button", { name: "Düzeltmeyi kaydet", exact: true }));
   await expect(
     panel.getByText("Bu borç işlemi için yetki doğrulanamadı.", { exact: true }),
   ).toBeVisible();
-  await expect(panel.getByRole("checkbox")).toHaveCount(0);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   expect(writes).toHaveLength(0);
 });
 test("unknown offset preserves frozen version and key after receipt read fails", async ({
   page,
 }) => {
   const { panel, writes } = await setup(page, "offset", { unknown: true });
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(panel.getByRole("button", { name: "Mahsup et", exact: true }));
   const retry = panel.getByRole("button", { name: "Aynı işlemi tekrar dene", exact: true });
   await expect(retry).toBeVisible();
@@ -197,24 +194,32 @@ test("unknown offset preserves frozen version and key after receipt read fails",
   expect({ ...a, request_id: null }).toEqual({ ...b, request_id: null });
   expect(a!.request_id).not.toBe(b!.request_id);
 });
-test("stale offset requires a fresh debt version and a new explicit approval", async ({ page }) => {
+test("stale offset is saved again only with a fresh debt version", async ({ page }) => {
   const { panel, writes, authorities } = await setup(page, "offset", { stale: true });
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(panel.getByRole("button", { name: "Mahsup et", exact: true }));
   await expect(
-    panel.getByText("Borç işlemi uygulanamadı. Güncel kaydı yeniden incele.", { exact: true }),
+    panel.getByText("İşlem kaydedilemedi. Güncel borcu kontrol edip yeniden dene.", {
+      exact: true,
+    }),
   ).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Mahsup et", exact: true })).toBeDisabled();
-  await activate(panel.getByRole("button", { name: "Geri", exact: true }));
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await expect(
-    panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }),
-  ).not.toBeChecked();
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
+  expect(writes).toHaveLength(1);
   await activate(panel.getByRole("button", { name: "Mahsup et", exact: true }));
   await expectCompletion(page, "Üye alacağı borca mahsup edildi", panel);
   expect(authorities).toHaveLength(2);
   expect(writes.map((x) => x.expected_version)).toEqual([2, 3]);
   expect(writes[0]!.operation_key).not.toBe(writes[1]!.operation_key);
+});
+test("a decrease beyond the remaining debt names the member credit before saving", async ({
+  page,
+}) => {
+  const { panel, writes } = await setup(page, "adjust");
+  await panel.getByLabel("Tutar", { exact: true }).fill("700");
+  await activate(panel.getByRole("button", { name: "Düzeltmeyi kaydet", exact: true }));
+  const confirmation = page.getByRole("alertdialog", { name: "Borcu düzelt", exact: true });
+  await expect(confirmation.getByText("₺100,00 artar", { exact: true })).toBeVisible();
+  expect((await scanAccessibility(page, "debt-adjust-confirmation")).violations).toEqual([]);
+  await activate(confirmation.getByRole("button", { name: "Vazgeç", exact: true }));
+  await expect(confirmation).toBeHidden();
+  await expect(panel.getByLabel("Tutar", { exact: true })).toHaveValue("700,00");
+  expect(writes).toHaveLength(0);
 });

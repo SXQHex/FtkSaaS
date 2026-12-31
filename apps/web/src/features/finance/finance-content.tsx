@@ -15,6 +15,7 @@ import { CreditRefundEditor } from "./credit-refund-editor";
 import { CorrectionEditor } from "./correction-editor";
 import { FinanceActionSheet } from "@/components/finance-action-sheet";
 import { ProfilePagination } from "@/components/profile-pagination";
+import { FactList } from "@/components/fact-list";
 import { UnreadRow } from "@/components/unread-row";
 import { PreparationPicker } from "../settings/preparation-picker";
 import {
@@ -232,6 +233,33 @@ export function FinanceContent({
     await onDirectoryReadback?.();
     setCursors([undefined]);
     setPageIndex(0);
+  };
+  const balance = (credit: boolean, debtId?: string) => {
+    const debt = source?.debts.find((row) => row.id === debtId);
+    const facts = [
+      ...(debt ? [{ label: t(($) => $.finance.currentDebt), minor: debt.remaining_minor }] : []),
+      ...(source && credit
+        ? [{ label: t(($) => $.finance.memberCredit), minor: source.credit_available_minor }]
+        : []),
+    ];
+    if (source)
+      return (
+        facts.length > 0 && (
+          <FactList
+            facts={facts.map(({ label, minor }) => ({
+              label,
+              value: formatMinorAmount(minor, source.currency),
+            }))}
+          />
+        )
+      );
+    return (
+      finance.isError && (
+        <UnreadRow isDisabled={finance.isFetching} onRetry={() => void finance.refetch()}>
+          {t(($) => $.finance.unread)}
+        </UnreadRow>
+      )
+    );
   };
   const formatDate = (value: string) =>
     displayDateTime({
@@ -572,6 +600,7 @@ export function FinanceContent({
           id={debtAction.id}
           action={debtAction.action}
           debtLabel={debtAction.label}
+          balance={balance(debtAction.action === "offset", debtAction.id)}
           personLabel={personLabel}
           sourceAvailable={!workspace.isError}
           onClose={onExitAction ?? (() => setDebtAction(undefined))}
@@ -587,6 +616,7 @@ export function FinanceContent({
           selection={selection}
           timezone={center.timezone}
           personLabel={personLabel}
+          balance={balance(true)}
           sourceAvailable={!workspace.isError}
           onClose={onExitAction ?? (() => setCreditRefund(false))}
           onRefresh={refreshFinance}
@@ -768,9 +798,6 @@ export function CollectionEditor({
       }}
       people={[{ id: selection.personId, label: personLabel }]}
       debts={[]}
-      effects={[]}
-      stage="edit"
-      accepted={false}
       pending={locked}
       busy={preparing || command.busy}
       readOnly={!canWrite || status === "saved"}
@@ -841,11 +868,7 @@ export function CollectionEditor({
           setErrors({});
         }
       }}
-      onReview={() => {
-        void prepare();
-      }}
-      onBack={onClose}
-      onAccepted={() => {}}
+      onSubmit={() => void prepare()}
     />
   );
 }

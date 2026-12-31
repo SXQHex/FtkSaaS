@@ -138,14 +138,14 @@ async function setup(
   return { ...state, writes, previews, receipts, panel };
 }
 async function prepare(state: Awaited<ReturnType<typeof setup>>) {
-  await activate(state.panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
+  await activate(state.panel.getByRole("button", { name: "İadeyi kaydet", exact: true }));
 }
-async function approve(state: Awaited<ReturnType<typeof setup>>) {
+async function approve(page: Page) {
   await activate(
-    state.panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }),
-    "Space",
+    page
+      .getByRole("alertdialog", { name: "Satışı iade et", exact: true })
+      .getByRole("button", { name: "İadeyi kaydet", exact: true }),
   );
-  await activate(state.panel.getByRole("button", { name: "İadeyi uygula", exact: true }));
 }
 test("mobile sale refund uses the actual sale and provider amount, then reads finance without fabricating cash or rights", async ({
   page,
@@ -155,13 +155,10 @@ test("mobile sale refund uses the actual sale and provider amount, then reads fi
   await expect(state.panel.getByLabel("Tutar", { exact: true })).toHaveCount(0);
   await expect(state.panel.getByLabel("İşlem tarihi ve saati", { exact: true })).toHaveCount(0);
   await prepare(state);
-  await expect(state.panel.getByText("₺100,00", { exact: true })).toBeVisible();
-  await expect(
-    state.panel.getByRole("button", { name: "İadeyi uygula", exact: true }),
-  ).toBeDisabled();
+  await expect(page.getByRole("alertdialog").getByText("₺100,00", { exact: true })).toBeVisible();
   expect(state.writes).toHaveLength(0);
   expect((await scanAccessibility(page, "sale-refund-native-review")).violations).toEqual([]);
-  await approve(state);
+  await approve(page);
   await expectCompletion(page, "İade kaydedildi", state.panel);
   expect(state.writes).toHaveLength(1);
   expect(state.previews).toHaveLength(1);
@@ -189,7 +186,7 @@ test("unknown sale refund preserves its capability and key after receipt failure
 }) => {
   const state = await setup(page, { unknown: true });
   await prepare(state);
-  await approve(state);
+  await approve(page);
   await expect(
     state.panel.getByText(copy.unknownWrite, {
       exact: true,
@@ -210,12 +207,9 @@ test("acknowledged sale refund permits read recovery only after finance reading 
 }) => {
   const state = await setup(page, { unread: true });
   await prepare(state);
-  await approve(state);
+  await approve(page);
   await expect(
-    state.panel.getByText(
-      "İade komutu alındı; güncel finans henüz okunamadı. Yalnız sonucu yeniden oku.",
-      { exact: true },
-    ),
+    state.panel.getByText("İade kaydedildi, güncel finans okunamadı.", { exact: true }),
   ).toBeVisible();
   await expect(state.panel.getByRole("button", { name: copy.retrySame, exact: true })).toHaveCount(
     0,
@@ -234,7 +228,7 @@ test("M05 sale refund reads current first page, then reopens an old cursor witho
   const cachedSecond = state.requests.filter((row) => row.page.cursor === "native-next").length;
   expect(cachedSecond).toBe(1);
   await prepare(state);
-  await approve(state);
+  await approve(page);
   await expectCompletion(page, "İade kaydedildi", state.panel);
   const duringRefresh = state.requests.slice(before);
   expect(duringRefresh.filter((row) => row.page.cursor)).toHaveLength(0);
