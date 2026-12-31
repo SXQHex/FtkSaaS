@@ -22,7 +22,7 @@ export function workspaceHome(view: Workspace | undefined, centerId?: string) {
   if (!center) return undefined;
   const roles = workspaceRoles(view, center.id);
   if (roles.some((role) => ["owner", "org_manager", "center_manager", "staff"].includes(role)))
-    return `/o/${encodeURIComponent(selected.id)}/c/${encodeURIComponent(center.id)}/overview`;
+    return `/o/${encodeURIComponent(selected.id)}/c/${encodeURIComponent(center.id)}/schedule`;
   if (roles.includes("instructor"))
     return workspacePersonalHref("/instructor/today", selected.id, center.id);
   if (selected.self_context?.centers.some((row) => row.center_id === center.id && row.student))

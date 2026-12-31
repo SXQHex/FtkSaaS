@@ -12,13 +12,13 @@ async function signIn(page: Page) {
   await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
   await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
   // A fixture without a studio signs in to the account page itself.
-  await expect(page).toHaveURL(/\/(overview|account)$/);
+  await expect(page).toHaveURL(/\/(schedule|account)$/);
   await page.goto(`${origin}/account`);
   await expect(page).toHaveURL(`${origin}/account`);
   await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeVisible();
 }
 
-test("a missing center page keeps the verified management shell and returns to its overview", async ({
+test("a missing center page keeps the verified management shell and returns to its schedule", async ({
   page,
 }) => {
   await mockStudio(page);
@@ -34,13 +34,11 @@ test("a missing center page keeps the verified management shell and returns to i
   ).toBeVisible();
   await expect(placeholder.getByRole("link")).toHaveCount(1);
   const toolbar = await page.locator(".workspace-topbar").elementHandle();
-  const back = content.getByRole("link", { name: "Genel bakışa dön", exact: true });
-  await expect(back).toHaveAttribute("href", `${scopePath}/overview`);
+  const back = content.getByRole("link", { name: "Ders programına dön", exact: true });
+  await expect(back).toHaveAttribute("href", `${scopePath}/schedule`);
   await activate(back);
-  await expect(page).toHaveURL(`${origin}${scopePath}/overview`);
-  await expect(
-    content.getByRole("heading", { name: "Bugünün programı", exact: true }),
-  ).toBeVisible();
+  await expect(page).toHaveURL(`${origin}${scopePath}/schedule`);
+  await expect(content.getByRole("heading", { name: "Ders programı", exact: true })).toBeVisible();
   expect(
     await toolbar.evaluate(
       (node) => node === node.ownerDocument.querySelector(".workspace-topbar"),
@@ -58,7 +56,7 @@ test("a missing page in an unverified center exposes only the account exit", asy
   await expect(
     page.getByRole("heading", { name: "Bu sayfaya erişimin yok", exact: true }),
   ).toBeFocused();
-  await expect(page.getByRole("link", { name: "Genel bakışa dön", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Ders programına dön", exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Hesabıma dön", exact: true })).toHaveAttribute(
     "href",
     "/account",

@@ -1,12 +1,8 @@
-import { workspacePanel, PanelError, panelLoading } from "../features/workspace/panel-routes";
-import { createFileRoute } from "@tanstack/react-router";
-import { requireAccountSession, loadScopedAccount } from "../features/auth/account-guard";
-import { OverviewRoutePage } from "../features/overview/overview-page";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+
+/** The earlier first page: a saved address opens the schedule, which now lists the pending work. */
 export const Route = createFileRoute("/o/$orgId/c/$centerId/overview")({
-  staticData: workspacePanel,
-  ...panelLoading,
-  beforeLoad: requireAccountSession,
-  loader: ({ context, params }) => loadScopedAccount(context, params.orgId),
-  component: OverviewRoutePage,
-  errorComponent: PanelError,
+  beforeLoad: ({ params }) => {
+    throw redirect({ to: "/o/$orgId/c/$centerId/schedule", params, replace: true });
+  },
 });

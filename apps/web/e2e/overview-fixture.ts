@@ -3,22 +3,22 @@ import { origin } from "./auth-fixture.js";
 import { mockSessionDetail } from "./session-detail-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
 
-const overviewUrl = `${origin}/o/${I.org}/c/${I.center}/overview`;
+const scheduleUrl = `${origin}/o/${I.org}/c/${I.center}/schedule`;
 
-/** Overview scenarios need an isolated authorized session, not a login or an
+/** Schedule scenarios need an isolated authorized session, not a login or an
  * unrelated session-detail navigation before their actual starting route. */
-export async function mockOverviewSession(page: Page) {
+export async function mockScheduleSession(page: Page) {
   const state = await mockSessionDetail(page, {
     existing: true,
     allowEditor: true,
     signIn: false,
     openDetail: false,
   });
-  await state.studio.native.seedSession(overviewUrl);
+  await state.studio.native.seedSession(scheduleUrl);
   return state;
 }
 
-export async function gotoOverview(page: Page) {
-  await page.goto(overviewUrl);
-  await expect(page).toHaveURL(overviewUrl);
+export async function gotoSchedule(page: Page) {
+  await page.goto(scheduleUrl);
+  await expect(page).toHaveURL(scheduleUrl);
 }

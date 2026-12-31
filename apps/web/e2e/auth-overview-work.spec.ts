@@ -1,17 +1,18 @@
 import { expectCompletion } from "./completion.js";
+import { scanAccessibility } from "./accessibility.js";
 import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import type { Page } from "@playwright/test";
 import type { ManagementWorkView } from "@ftksaas/api-contracts";
 import { sessionIds as S } from "./session-detail-fixture.js";
-import { gotoOverview, mockOverviewSession } from "./overview-fixture.js";
+import { gotoSchedule, mockScheduleSession } from "./overview-fixture.js";
 import { studioIds as I } from "./studio-fixture.js";
 const id = (n: number) => `019ab7b0-0000-7000-8000-${String(n).padStart(12, "0")}`;
 const at = "2026-11-16T12:00:00Z",
   activityId = id(790),
   applicationId = id(791);
 async function setup(page: Page, mode: "normal" | "retry" | "receipt" | "ackUnread" = "normal") {
-  const native = await mockOverviewSession(page);
+  const native = await mockScheduleSession(page);
   await page.clock.setFixedTime(new Date(at));
   native.session.starts_at = "2026-11-16T13:00:00Z";
   native.session.ends_at = "2026-11-16T14:00:00Z";
@@ -221,14 +222,18 @@ async function setup(page: Page, mode: "normal" | "retry" | "receipt" | "ackUnre
     }
     return route.fallback();
   });
-  await gotoOverview(page);
-  const card = page
-    .locator('[data-slot="card"]')
-    .filter({ has: page.getByRole("heading", { name: "Bekleyen işler", exact: true }) });
-  await expect(card.getByText("Merkez takip kaydı", { exact: true })).toBeVisible();
+  await gotoSchedule(page);
+  const line = page.getByRole("button", { name: /^Bekleyen işler/ });
+  await expect(line).toHaveText(
+    "Bekleyen işler3Ders yoklaması 1 · CRM takibi 1 · Başvuru incelemesi 1",
+  );
+  await activate(line);
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: /Merkez takip kaydı/ })).toBeVisible();
   return {
     native,
-    card,
+    line,
+    dialog,
     tasks,
     lists,
     writes,
@@ -245,33 +250,21 @@ async function setup(page: Page, mode: "normal" | "retry" | "receipt" | "ackUnre
     },
   };
 }
-test("center work uses real global counts, cursor back navigation and a real attendance source", async ({
+test("the work line opens its list, pages it and leads to the attendance page", async ({
   page,
 }) => {
   const state = await setup(page);
-  await expect(state.card.getByRole("status")).toHaveText("Seçili merkezde 3 yetkili bekleyen iş");
-  const pagination = state.card.getByRole("navigation", { name: "Bekleyen işler", exact: true });
-  const previous = pagination.getByRole("button", { name: "Önceki", exact: true });
-  const next = pagination.getByRole("button", { name: "Sonraki", exact: true });
-  await expect(previous).toBeDisabled();
-  await activate(next, "Enter");
+  expect((await scanAccessibility(page, "schedule-work-list")).violations).toEqual([]);
+  await page.emulateMedia({ colorScheme: "dark" });
+  expect((await scanAccessibility(page, "schedule-work-list-dark")).violations).toEqual([]);
+  const pages = state.dialog.getByRole("navigation", { name: "Bekleyen işler", exact: true });
+  await expect(pages.getByRole("button", { name: "Önceki sayfa", exact: true })).toHaveCount(0);
+  await activate(pages.getByRole("button", { name: "Sonraki sayfa", exact: true }), "Enter");
   await expect(
-    state.card.getByText("Bu sayfada bekleyen yönetim işi yok.", { exact: true }),
+    state.dialog.getByText("Bu sayfada bekleyen iş yok.", { exact: true }),
   ).toBeVisible();
-  await expect(
-    state.card.getByText("Bu kapsamda bekleyen yönetim işi yok.", { exact: true }),
-  ).toHaveCount(0);
-  await expect(next).toBeDisabled();
-  await activate(previous, "Space");
-  await activate(
-    state.card
-      .getByRole("listitem")
-      .filter({ hasText: "Açık ders yoklaması" })
-      .getByRole("button", { name: "İşi aç", exact: true }),
-  );
-  await activate(
-    page.getByRole("dialog").getByRole("link", { name: "İlgili akışı aç", exact: true }),
-  );
+  await activate(pages.getByRole("button", { name: "Önceki sayfa", exact: true }), "Space");
+  await activate(state.dialog.getByRole("button", { name: /Açık ders yoklaması/ }));
   await expect(page).toHaveURL(new RegExp(`/sessions/${S.session}\\?tab=attendance$`));
   await expect(page.getByRole("tab", { name: "Yoklama", exact: true })).toHaveAttribute(
     "aria-selected",
@@ -280,38 +273,18 @@ test("center work uses real global counts, cursor back navigation and a real att
   expect(state.writes).toHaveLength(0);
   expect(state.lists.some((r) => (r.page as { cursor?: string }).cursor === "second")).toBe(true);
 });
-test("denied work source hides its old details and reload distinguishes denial from actual emptiness", async ({
-  page,
-}) => {
+test("a refused followup shows no details and its retry reads the list again", async ({ page }) => {
   const state = await setup(page);
   state.setSourceDenied();
-  await activate(
-    state.card
-      .getByRole("listitem")
-      .filter({ hasText: "Merkez takip kaydı" })
-      .getByRole("button", { name: "İşi aç", exact: true }),
-  );
-  const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("alert")).toContainText("İş kaynağı okunamadı");
-  await expect(dialog.getByText("Özgün takip notu", { exact: true })).toHaveCount(0);
-  state.setDenied();
-  const readsBeforeClose = state.lists.length;
-  await activate(dialog.getByRole("button", { name: "Vazgeç", exact: true }));
-  await expect(dialog).toHaveCount(0);
-  await expect(state.card.getByText("Merkez takip kaydı", { exact: true })).toBeVisible();
-  expect(state.lists).toHaveLength(readsBeforeClose);
-  await activate(
-    state.card.getByRole("button", { name: "İş listesini yeniden oku", exact: true }).last(),
-  );
-  await expect(state.card.getByRole("alert")).toBeVisible();
-  await expect(state.card.getByText("Merkez takip kaydı", { exact: true })).toHaveCount(0);
+  await activate(state.dialog.getByRole("button", { name: /Merkez takip kaydı/ }));
+  await expect(state.dialog.getByRole("status")).toHaveText("Bu iş değişti. Listeyi yeniden oku.");
+  await expect(state.dialog.getByText("Özgün takip notu", { exact: true })).toHaveCount(0);
+  await expect(state.dialog.getByRole("button", { name: "Takibi tamamla" })).toHaveCount(0);
   state.setEmpty();
-  await activate(
-    state.card.getByRole("button", { name: "İş listesini yeniden oku", exact: true }).last(),
-  );
-  await expect(
-    state.card.getByText("Bu kapsamda bekleyen yönetim işi yok.", { exact: true }),
-  ).toBeVisible();
+  await activate(state.dialog.getByRole("button", { name: "Yeniden dene", exact: true }));
+  await expect(state.dialog.getByText("Bekleyen iş kalmadı.", { exact: true })).toBeVisible();
+  await activate(state.dialog.getByRole("button", { name: "Kapat", exact: true }));
+  await expect(state.line).toHaveCount(0);
   expect(state.writes).toHaveLength(0);
 });
 for (const mode of ["retry", "receipt", "ackUnread"] as const)
@@ -319,22 +292,10 @@ for (const mode of ["retry", "receipt", "ackUnread"] as const)
     await page.emulateMedia({ colorScheme: "dark" });
     await page.setViewportSize({ width: 320, height: 950 });
     const state = await setup(page, mode);
-    await activate(
-      state.card
-        .getByRole("listitem")
-        .filter({ hasText: "Merkez takip kaydı" })
-        .getByRole("button", { name: "İşi aç", exact: true }),
-    );
-    let dialog = page.getByRole("dialog");
-    await dialog
-      .getByRole("textbox", { name: "Takip sonucunu kaydet", exact: true })
-      .fill("Görüşüldü");
-    await activate(dialog.getByRole("button", { name: "Sonucu incele", exact: true }));
-    dialog = page.getByRole("dialog");
-    await activate(dialog.getByRole("checkbox"), "Space");
-    await activate(
-      dialog.getByRole("button", { name: "Onaylanan değişiklikleri uygula", exact: true }),
-    );
+    const { dialog } = state;
+    await activate(dialog.getByRole("button", { name: /Merkez takip kaydı/ }));
+    await dialog.getByRole("textbox", { name: "Takip sonucu", exact: true }).fill("Görüşüldü");
+    await activate(dialog.getByRole("button", { name: "Takibi tamamla", exact: true }));
     if (mode === "ackUnread") {
       await expect(
         dialog.getByText(
@@ -352,18 +313,18 @@ for (const mode of ["retry", "receipt", "ackUnread"] as const)
           { exact: true },
         ),
       ).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Vazgeç", exact: true })).toBeDisabled();
+    await expect(dialog.getByRole("button", { name: "Geri", exact: true })).toBeDisabled();
     await activate(
       dialog.getByRole("button", {
         name: mode === "retry" ? "Aynı isteği yeniden dene" : "İşlem sonucunu kontrol et",
         exact: true,
       }),
     );
-    await expectCompletion(page, "Takip tamamlandı", dialog);
-    await expect(state.card.getByText("Merkez takip kaydı", { exact: true })).toHaveCount(0);
-    await expect(state.card.getByRole("status")).toHaveText(
-      "Seçili merkezde 2 yetkili bekleyen iş",
-    );
+    await expectCompletion(page, "Takip tamamlandı");
+    await expect(dialog.getByRole("button", { name: /Açık ders yoklaması/ })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: /Merkez takip kaydı/ })).toHaveCount(0);
+    await activate(dialog.getByRole("button", { name: "Kapat", exact: true }));
+    await expect(state.line).toHaveText("Bekleyen işler2Ders yoklaması 1 · Başvuru incelemesi 1");
     expect(state.writes).toHaveLength(mode === "retry" ? 2 : 1);
     expect(new Set(state.writes.map((r) => r.operation_key)).size).toBe(1);
     expect(state.native.writes).toHaveLength(0);
@@ -372,21 +333,17 @@ test("application work opens the existing review writer and rereads the queue af
   page,
 }) => {
   const state = await setup(page);
-  await activate(
-    state.card
-      .getByRole("listitem")
-      .filter({ hasText: "Bekleyen örnek başvuru" })
-      .getByRole("button", { name: "İşi aç", exact: true }),
-  );
-  const dialog = page.getByRole("dialog");
+  const { dialog } = state;
+  await activate(dialog.getByRole("button", { name: /Bekleyen örnek başvuru/ }));
   await dialog.getByLabel("Başvuru işlemi", { exact: true }).selectOption("close");
   await activate(
     dialog.getByRole("checkbox", { name: "İşlemi ve etkilerini inceledim.", exact: true }),
     "Space",
   );
   await activate(dialog.getByRole("button", { name: "Kaydet", exact: true }));
-  await expectCompletion(page, "Başvuru kapatıldı", dialog);
-  await expect(state.card.getByText("Bekleyen örnek başvuru", { exact: true })).toHaveCount(0);
+  await expectCompletion(page, "Başvuru kapatıldı");
+  await expect(dialog.getByRole("button", { name: /Merkez takip kaydı/ })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /Bekleyen örnek başvuru/ })).toHaveCount(0);
   expect(state.applicationResultReads()).toBe(1);
   expect(state.writes).toHaveLength(1);
 });

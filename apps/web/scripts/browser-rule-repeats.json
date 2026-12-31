@@ -41,7 +41,7 @@
     "title": "native leadless followup retry recovers without a new work record",
     "representative": "native leadless followup receipt recovers without a new work record",
     "evidence": ["src/features/overview/overview-work.test.ts"],
-    "reason": "Same dark narrow followup dialog; both recoveries use the same frozen intent, and retry, receipt and ACK variants have integration coverage."
+    "reason": "Same dark narrow followup panel; both recoveries use the same frozen intent, and retry, receipt and ACK variants have integration coverage."
   },
   {
     "file": "auth-earnings.spec.ts",

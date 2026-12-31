@@ -46,7 +46,7 @@ const view = (selected?: OrganizationView, centers: CenterView[] = [center(first
   selected,
   centers: selected ? centers : [],
 });
-const overview = (id: string) => `/o/${org}/c/${id}/overview`;
+const overview = (id: string) => `/o/${org}/c/${id}/schedule`;
 
 it("opens the first page of each role's own panel", () => {
   expect(workspaceHome(view(studio({ self_management_scope: owner })))).toBe(overview(first));

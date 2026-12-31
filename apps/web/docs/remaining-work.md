@@ -88,16 +88,9 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 
 **Ek kabul koşulları** · [Hedef](../design-reference/index.html#program)
 
+31 Aralık 2026 kullanıcı kararı: hedefteki Genel Bakış sayfası Ders Programı ile birleşti. Bekleyen işler takvimin üstünde tek satırda sayılır ve listesi yan panelde açılır. İş yoksa satır görünmez. Ders Programı girişten sonraki ilk sayfadır, eski `overview` adresi buraya yönlenir.
+
 - [ ] **Yoğun haftada takvim hızı.** Haftada 98 seansla Hafta görünümüne geçiş, Seans ekle ve klavyeyle taşıma masaüstünde 62–75 ms işlemci işi oluşturuyor. 390 px genişlik ve 4 kat işlemci yavaşlatmasında ilk tepki 135–497 ms sürüyor. [D1 ve B1](#sayfa-akicilik-kontrolu) sınırlarını bu yoğunlukta sağla. Kullanıcı kararıyla bu aşım diğer görünüm satırlarını açık tutmaz. [Ölçüm](https://github.com/SXQHex/FtkSaaS/pull/733)
-
-</details>
-
-<details>
-<summary><strong>Genel Bakış</strong> · <code>overview</code></summary>
-
-- [ ] Ana görünüm
-- [ ] Bekleyen iş ayrıntısı
-- [ ] İşlem onayı
 
 </details>
 
@@ -754,7 +747,7 @@ Bileşenler [Belgeler](#belgeler-kabulu) ile ortaktır. Her görünüm organizas
 **Ek kabul koşulları** · [Hedef](../design-reference/index.html#a-alan)
 
 - [ ] Stüdyo seçimi, merkez seçimi ve Erişimin yok görünümlerini, seçeneklerin durumunu, Devam et/Geri/Merkezi aç eylemlerini ve girişe dönüşü karşılaştır.
-- [ ] Tek açık merkezde yönetici Genel Bakış’a gider. Birden çok seçenek varsa seçici açılır. Stüdyosuz, kurulumdaki veya aboneliği kapalı hesap Hesabım’da kalır. Canlı `platform_scope.organizations` yetkisi olan operatör her durumda seçiciden Platform’a erişir.
+- [ ] Tek açık merkezde yönetici Ders Programı’na gider. Birden çok seçenek varsa seçici açılır. Stüdyosuz, kurulumdaki veya aboneliği kapalı hesap Hesabım’da kalır. Canlı `platform_scope.organizations` yetkisi olan operatör her durumda seçiciden Platform’a erişir.
 - [ ] Doğrudan Hesabım bağlantısını, eski bağlantıyı ve rol değişimini sınayarak seçimin yetki vermediğini doğrula. Seçimden sonra organizasyonu yeniden oku. Erişilemeyen merkezin yerine kendiliğinden başka merkez açılmamalı. [WF02](../../../docs/workflows.md#wf02) · [Kapsam testi](../e2e/auth-workspace.spec.ts) · [Operatör testi](../e2e/auth-platform.spec.ts)
 
 </details>

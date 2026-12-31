@@ -8,8 +8,6 @@ import type {
   ManagementWorkKind,
   ManagementWorkView,
   ManagementStateView,
-  EventView,
-  SessionView,
   LessonRequestView,
 } from "@ftksaas/api-contracts";
 import {
@@ -106,48 +104,6 @@ function management(work: ManagementWorkView, version = 2, completed = false): M
           : null,
   };
 }
-const session: SessionView = {
-  id: id(4),
-  class_id: null,
-  discipline_id: id(6),
-  format: "group",
-  starts_at: at,
-  ends_at: "2026-11-16T13:00:00Z",
-  state: "planned",
-  attendance_state: "open",
-  assignments: [],
-  version: 2,
-  capacity: {
-    total: 10,
-    held: 2,
-    remaining: 8,
-    category_held: null,
-    category_remaining: null,
-    room_capacity: 10,
-  },
-};
-const event: EventView = {
-  id: id(4),
-  name: "Etkinlik",
-  center_id: scope.centerId,
-  interval: { starts_at: at, ends_at: "2026-11-16T13:00:00Z" },
-  timezone: "Europe/Istanbul",
-  venue: { kind: "external", name: "Salon", timezone: "Europe/Istanbul" },
-  state: "published",
-  attendance_state: "open",
-  capacity: { kind: "unlimited" },
-  assignments: [],
-  discipline_ids: [],
-  version: 2,
-  terms: {
-    fee_minor: "0",
-    currency: "TRY",
-    full_payment_required: false,
-    allowed_product_version_ids: [],
-    cancellation: { before_cutoff: "release", after_cutoff: "consume", no_show: "consume" },
-    refund: { method: "none" },
-  },
-};
 const summary = {
   total: 10,
   lesson_request: 2,
@@ -198,35 +154,13 @@ it.each(["duplicate", "count", "cursor", "target"])(
     await expect(readOverviewWork(scope, mode === "cursor" ? "same" : undefined)).rejects.toThrow();
   },
 );
-it.each([
-  "lesson_request",
-  "lesson_attendance",
-  "event_attendance",
-  "crm_followup",
-  "application_review",
-] as const)("rereads the exact %s source without any writer", async (kind) => {
-  const row = task(kind);
-  call.mockImplementation(async (operation) =>
-    operation === "session_get_v1"
-      ? session
-      : operation === "event_get_v1"
-        ? event
-        : { items: [management(row)], next_cursor: null, as_of: at },
-  );
-  const source = await readOverviewWorkSource(scope, row);
-  expect(source.task.id).toBe(row.id);
-  expect(call).toHaveBeenCalledTimes(1);
-  expect(call.mock.calls[0][1]).toMatchObject({ org_id: scope.orgId, center_id: scope.centerId });
-  if (source.kind === "flow")
-    expect(source.href).toContain(`/o/${scope.orgId}/c/${scope.centerId}/`);
-});
-it("does not open stale or closed lesson work and never infers occurrence from a past clock", async () => {
-  call.mockResolvedValue({ ...session, version: 3 });
-  await expect(readOverviewWorkSource(scope, task("lesson_attendance"))).rejects.toThrow(
-    "WORK_SOURCE_CHANGED",
-  );
-  call.mockResolvedValue({ ...session, attendance_state: "closed" });
-  await expect(readOverviewWorkSource(scope, task("lesson_attendance"))).rejects.toThrow(
+it("does not open a followup whose source version changed", async () => {
+  call.mockResolvedValue({
+    items: [management(task("crm_followup"), 3)],
+    next_cursor: null,
+    as_of: at,
+  });
+  await expect(readOverviewWorkSource(scope, task("crm_followup"))).rejects.toThrow(
     "WORK_SOURCE_CHANGED",
   );
 });
@@ -235,7 +169,6 @@ it("reuses native CRM outcome editing for a known leadless followup, preserving 
     page = { items: [management(row)], next_cursor: null, as_of: at };
   call.mockResolvedValue(page);
   const source = await readOverviewWorkSource(scope, row);
-  if (source.kind !== "followup") throw Error("TEST_SOURCE");
   const intent = await overviewFollowupIntent(source, " Görüşüldü ");
   call.mockResolvedValue({
     primary_id: row.id,
@@ -274,7 +207,6 @@ it("preflight stops after followup source version changes without creating a rep
   const row = task("crm_followup");
   call.mockResolvedValue({ items: [management(row)], next_cursor: null, as_of: at });
   const source = await readOverviewWorkSource(scope, row);
-  if (source.kind !== "followup") throw Error("TEST_SOURCE");
   call.mockResolvedValue({ items: [management(row, 3)], next_cursor: null, as_of: at });
   await expect(overviewFollowupIntent(source, "Görüşüldü")).rejects.toThrow();
   expect(call.mock.calls.every(([operation]) => operation === "management_state_get_v1")).toBe(
@@ -288,7 +220,6 @@ it.each(["retry", "receipt", "ackUnread"] as const)(
     const row = task("crm_followup");
     call.mockResolvedValue({ items: [management(row)], next_cursor: null, as_of: at });
     const source = await readOverviewWorkSource(scope, row);
-    if (source.kind !== "followup") throw Error("TEST_SOURCE");
     const intent = await overviewFollowupIntent(source, "Görüşüldü");
     const writes: Record<string, unknown>[] = [];
     const receipts: Record<string, unknown>[] = [];

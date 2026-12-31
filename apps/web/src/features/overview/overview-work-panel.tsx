@@ -4,7 +4,12 @@ import { useTranslation } from "react-i18next";
 import { Text } from "react-aria-components";
 import type { ManagementWorkView } from "@ftksaas/api-contracts";
 import type { ClientScope } from "../../lib/scoped-backend";
-import { BackendError } from "../../lib/backend";
+import {
+  BackendError,
+  isTemporaryFailure,
+  keepsReadContent,
+  temporaryReadRetry,
+} from "../../lib/backend";
 import {
   Sheet,
   SheetHeader,
@@ -12,15 +17,16 @@ import {
   SheetDescription,
   SheetFooter,
 } from "@ftksaas/ui/components/sheet";
-import { Button, LinkButton } from "@ftksaas/ui/components/button";
+import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Field, FieldLabel } from "@ftksaas/ui/components/field";
+import { Skeleton } from "@ftksaas/ui/components/skeleton";
 import { Textarea } from "@ftksaas/ui/components/textarea";
-import { ApplicationEditor } from "../leads/application-editor";
+import { PendingButton } from "@/components/completion-notice";
+import { ReadRetryButton } from "@/components/read-retry-button";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { useCompletion } from "@/lib/completion-notice";
 import { EventCommandNotice } from "../events/event-command-notice";
-import { SettingsReviewDialog } from "../settings/settings-review-dialog";
 import {
   readOverviewWorkSource,
   overviewFollowupIntent,
@@ -29,6 +35,7 @@ import {
   readOverviewFollowupResult,
 } from "./overview-work";
 
+/** Records the outcome of one followup from the pending work list. */
 export function OverviewWorkPanel({
   scope,
   task,
@@ -48,8 +55,6 @@ export function OverviewWorkPanel({
 }) {
   const { t } = useTranslation();
   const [outcome, setOutcome] = useState(""),
-    [review, setReview] = useState(false),
-    [accepted, setAccepted] = useState(false),
     [preparing, setPreparing] = useState(false),
     [error, setError] = useState<string>();
   const busy = useRef(false),
@@ -71,10 +76,8 @@ export function OverviewWorkPanel({
       task.version,
     ],
     queryFn: (context) => readOverviewWorkSource(scope, task, context),
-    retry: false,
+    ...temporaryReadRetry,
     refetchOnMount: "always",
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
   });
   useEffect(() => {
     if (query.error) onAccessLost(query.error);
@@ -97,19 +100,10 @@ export function OverviewWorkPanel({
     command.state === "saved" ? t(($) => $.leads.completed.followup.complete) : undefined,
     onClose,
   );
-  const source =
-    !query.isError && !query.isFetching && query.isFetchedAfterMount && !command.unavailable
-      ? query.data
-      : undefined;
+  const source = keepsReadContent(query) && !command.unavailable ? query.data : undefined;
+  const temporary = isTemporaryFailure(query.error);
   async function apply() {
-    if (
-      source?.kind !== "followup" ||
-      !accepted ||
-      busy.current ||
-      locked ||
-      command.state !== "ready"
-    )
-      return;
+    if (!source || !outcome.trim() || busy.current || locked || command.state !== "ready") return;
     busy.current = true;
     setPreparing(true);
     setError(undefined);
@@ -119,67 +113,15 @@ export function OverviewWorkPanel({
     } catch (cause) {
       if (active.current && !onAccessLost(cause))
         setError(
-          cause instanceof BackendError && cause.code === "VERSION_CONFLICT"
-            ? t(($) => $.overview.workChanged)
-            : t(($) => $.overview.workReadError),
+          cause instanceof BackendError && isTemporaryFailure(cause)
+            ? t(($) => $.schedule.work.unread)
+            : t(($) => $.schedule.work.changed),
         );
     } finally {
       busy.current = false;
       if (active.current) setPreparing(false);
     }
   }
-  if (source?.kind === "application")
-    return (
-      <ApplicationEditor
-        scope={scope}
-        id={task.id}
-        canReview
-        onClose={onClose}
-        onSaved={onSaved}
-        onLockChange={onLockChange}
-      />
-    );
-  if (review)
-    return (
-      <SettingsReviewDialog
-        open
-        title={t(($) => $.overview.workOutcome)}
-        description={t(($) => $.overview.workOutcomeHint)}
-        rows={
-          source?.kind === "followup"
-            ? [{ id: "source", title: source.task.title, detail: outcome.trim() }]
-            : null
-        }
-        accepted={accepted}
-        onAccepted={setAccepted}
-        locked={locked}
-        pending={preparing || command.busy}
-        blockers={error ? [{ id: "error", text: error }] : []}
-        onClose={() => {
-          if (!locked) {
-            if (command.state === "ready") setReview(false);
-            else onClose();
-          }
-        }}
-        onApply={
-          source?.kind === "followup" && command.state === "ready"
-            ? () => {
-                void apply();
-              }
-            : undefined
-        }
-        recoveryActions={
-          <>
-            {error && !locked && (
-              <Button type="button" variant="outline" onPress={onReload}>
-                {t(($) => $.overview.workReload)}
-              </Button>
-            )}
-            <EventCommandNotice command={command} onReload={onReload} />
-          </>
-        }
-      />
-    );
   return (
     <Sheet
       isOpen
@@ -191,79 +133,81 @@ export function OverviewWorkPanel({
       }}
     >
       <SheetHeader>
-        <SheetTitle>{t(($) => $.overview.workDetail)}</SheetTitle>
+        <SheetTitle>{task.title}</SheetTitle>
         <Text slot="description" elementType="div">
-          <SheetDescription>{t(($) => $.overview.workDetailHint)}</SheetDescription>
+          <SheetDescription>
+            {[t(($) => $.schedule.work.kinds[task.kind]), task.person_name]
+              .filter(Boolean)
+              .join(" · ")}
+          </SheetDescription>
         </Text>
       </SheetHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-        {query.isError || command.unavailable ? (
-          <Alert role="alert" variant="destructive">
-            <AlertDescription>
-              {t(($) => $.overview.workReadError)}{" "}
-              <Button variant="outline" onPress={onClose}>
-                {t(($) => $.overview.workReload)}
-              </Button>
-            </AlertDescription>
-          </Alert>
-        ) : !source ? (
-          <p>{t(($) => $.overview.tasksUnread)}</p>
-        ) : (
-          <div className="flex flex-col gap-4">
-            <p className="font-medium wrap-anywhere">{source.task.title}</p>
-            {source.task.person_name && <p>{source.task.person_name}</p>}
-            {source.kind === "flow" ? (
-              <LinkButton variant="outline" href={source.href}>
-                {t(($) => $.overview.workFlow)}
-              </LinkButton>
-            ) : (
-              <>
-                {source.values.note && (
-                  <p className="whitespace-pre-wrap wrap-anywhere">{source.values.note}</p>
-                )}
-                <form
-                  id="overview-followup-result"
-                  method="post"
-                  aria-label={t(($) => $.overview.workOutcome)}
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    if (!locked && outcome.trim()) {
-                      setAccepted(false);
-                      setReview(true);
-                    }
-                  }}
-                >
-                  <Field>
-                    <FieldLabel htmlFor="overview-followup-outcome">
-                      {t(($) => $.overview.workOutcome)}
-                    </FieldLabel>
-                    <Textarea
-                      id="overview-followup-outcome"
-                      name="outcome"
-                      value={outcome}
-                      required
-                      readOnly={locked}
-                      onChange={(event) => setOutcome(event.target.value)}
-                    />
-                  </Field>
-                </form>
-              </>
-            )}
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
+        {(query.isError || command.unavailable) && (
+          <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+            <p role="status">
+              {t(($) => (temporary ? $.schedule.work.unread : $.schedule.work.changed))}
+            </p>
+            <ReadRetryButton
+              isDisabled={query.isFetching}
+              onPress={() => {
+                if (temporary) void query.refetch();
+                else onReload();
+              }}
+            />
           </div>
         )}
+        {query.isPending && <Skeleton className="h-24" />}
+        {source && (
+          <>
+            {source.values.note && (
+              <p className="text-sm whitespace-pre-wrap wrap-anywhere">{source.values.note}</p>
+            )}
+            <form
+              id="overview-followup-result"
+              method="post"
+              aria-label={t(($) => $.schedule.work.outcome)}
+              onSubmit={(event) => {
+                event.preventDefault();
+                void apply();
+              }}
+            >
+              <Field>
+                <FieldLabel htmlFor="overview-followup-outcome">
+                  {t(($) => $.schedule.work.outcome)}
+                </FieldLabel>
+                <Textarea
+                  id="overview-followup-outcome"
+                  name="outcome"
+                  value={outcome}
+                  required
+                  readOnly={locked}
+                  onChange={(event) => setOutcome(event.target.value)}
+                />
+              </Field>
+            </form>
+          </>
+        )}
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        <EventCommandNotice command={command} onReload={onReload} />
       </div>
       <SheetFooter className="flex-wrap">
         <Button type="button" variant="outline" isDisabled={locked} onPress={onClose}>
-          {t(($) => $.settings.discard)}
+          {t(($) => $.schedule.back)}
         </Button>
-        {source?.kind === "followup" && (
-          <Button
+        {source && (
+          <PendingButton
             type="submit"
             form="overview-followup-result"
-            isDisabled={locked || !outcome.trim()}
+            pending={preparing || command.busy}
+            isDisabled={locked || !outcome.trim() || command.state !== "ready"}
           >
-            {t(($) => $.overview.workReview)}
-          </Button>
+            {t(($) => $.schedule.work.save)}
+          </PendingButton>
         )}
       </SheetFooter>
     </Sheet>

@@ -277,7 +277,7 @@ function BusinessCenterPanels({
                         >
                           {t(($) => $.businessCenters.edit)}
                         </LinkButton>
-                        <LinkButton href={root(row.id) + "/overview"} size="sm" variant="ghost">
+                        <LinkButton href={root(row.id) + "/schedule"} size="sm" variant="ghost">
                           {t(($) => $.businessCenters.open)}
                         </LinkButton>
                       </TableCell>

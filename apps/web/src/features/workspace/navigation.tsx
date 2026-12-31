@@ -102,7 +102,6 @@ export function workspaceNavigation(
     {
       key: "general",
       items: [
-        { key: "overview", url: scoped("overview"), icon: <LayoutDashboardIcon /> },
         { key: "schedule", url: scoped("schedule"), icon: <CalendarDaysIcon /> },
         { key: "events", url: scoped("events"), icon: <SparklesIcon /> },
         { key: "people", url: scoped("people"), icon: <UsersIcon /> },

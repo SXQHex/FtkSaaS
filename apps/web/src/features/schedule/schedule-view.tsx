@@ -133,11 +133,12 @@ function ScheduleHeader({
 }
 
 /** The page's own frame while its center and resources are read. */
-export function ScheduleLoading({ offersAdd }: { offersAdd: boolean }) {
+export function ScheduleLoading({ offersAdd, work }: { offersAdd: boolean; work?: ReactNode }) {
   const { t } = useTranslation();
   return (
     <div className="schedule-page flex w-full min-w-0 max-w-304 flex-col gap-4">
       <ScheduleHeader offersAdd={offersAdd} />
+      {work}
       <Card className="rounded-[0.75rem] py-0">
         <LoadingProgress
           className="h-136 items-start px-5 py-4"
@@ -181,6 +182,7 @@ export function ScheduleView({
   onRetry,
   onRetrySources,
   unread,
+  work,
 }: {
   events: ScheduleEvent[];
   /** Listed apart, because a replaced cancellation has no card. */
@@ -227,6 +229,8 @@ export function ScheduleView({
   onRetrySources?: () => void;
   /** The row whose details could not be read; pressing it again reads them. */
   unread?: string;
+  /** Pending work, above the calendar. */
+  work?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
@@ -428,6 +432,7 @@ export function ScheduleView({
         offersAdd={offersAdd}
         onAdd={locked ? undefined : onAdd}
       />
+      {work}
       <Card className="min-w-0 gap-0 rounded-[0.75rem] pt-0">
         <CardContent className="relative px-0" aria-busy={state === "loading" || refreshing}>
           {state === "error" && (

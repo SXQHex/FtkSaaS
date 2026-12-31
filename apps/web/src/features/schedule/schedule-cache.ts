@@ -12,12 +12,6 @@ export const scheduleCacheKeys = {
     ["schedule-availability", scope.accountId, scope.orgId, scope.centerId] as const,
   editor: (scope: ClientScope) =>
     ["schedule-editor", scope.accountId, scope.orgId, scope.centerId] as const,
-  overview: (scope: ClientScope) =>
-    ["overview", scope.accountId, scope.orgId, scope.centerId] as const,
-  overviewLabels: (scope: ClientScope) =>
-    ["overview-labels", scope.accountId, scope.orgId, scope.centerId] as const,
-  overviewParticipants: (scope: ClientScope) =>
-    ["overview-participants", scope.accountId, scope.orgId, scope.centerId] as const,
   instructorCalendar: (scope: ClientScope) =>
     ["instructor-calendar", scope.accountId, scope.orgId, scope.centerId] as const,
   instructorSession: (scope: ClientScope) =>
@@ -31,9 +25,6 @@ export function sessionScheduleFamilies(scope: ClientScope) {
     scheduleCacheKeys.range(scope),
     scheduleCacheKeys.draftMembers(scope),
     scheduleCacheKeys.draftSeries(scope),
-    scheduleCacheKeys.overview(scope),
-    scheduleCacheKeys.overviewLabels(scope),
-    scheduleCacheKeys.overviewParticipants(scope),
     scheduleCacheKeys.instructorCalendar(scope),
     scheduleCacheKeys.instructorAttendance(scope),
     ...reportSessionMetricsFamilies(scope),

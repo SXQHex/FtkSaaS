@@ -73,6 +73,8 @@ import {
 } from "./schedule-time";
 import { useScheduleCommand } from "./use-schedule-command";
 import { useCompletion } from "@/lib/completion-notice";
+import { OverviewWorkList } from "../overview/overview-work-list";
+import { ScheduleParticipants } from "./schedule-participants";
 import { ScheduleRoster, type RosterAddState } from "./schedule-roster";
 import { ScheduleReplacements } from "./schedule-replacements";
 
@@ -151,7 +153,8 @@ export function ScheduleContent({
     [completion, setCompletion] = useState<{ message: string; keepsPanel: boolean }>();
   const draftRows = Object.values(drafts);
   const firstDraft = draftRows[0];
-  const [rosterLocked, setRosterLocked] = useState(false);
+  const [rosterLocked, setRosterLocked] = useState(false),
+    [workLocked, setWorkLocked] = useState(false);
   const [rosterAdd, setRosterAdd] = useState<RosterAddState>("idle");
   const afterDiscard = useRef<(() => void) | undefined>(undefined);
   const reading = useRef(false),
@@ -208,6 +211,12 @@ export function ScheduleContent({
       return true;
     },
     [queries, router, scope.accountId, scope.orgId, scope.centerId],
+  );
+  // Losing the work list alone leaves the program as it is.
+  const workAccessLost = useCallback(
+    (failure: unknown) =>
+      failure instanceof BackendError && failure.code === "FORBIDDEN" ? true : accessLost(failure),
+    [accessLost],
   );
   const workspace = useWorkspaceQuery(scope.accountId, scope.orgId, false);
   const center =
@@ -343,6 +352,8 @@ export function ScheduleContent({
   const calendar = useQuery({
     ...calendarOptions,
     enabled: Boolean(sources.data && range),
+    // The page stays open at the desk all day.
+    refetchInterval: 60_000,
     // Another room or instructor, or a day of the shown week, keeps the rows until its own arrive.
     placeholderData: (previous, query) =>
       range &&
@@ -577,7 +588,7 @@ export function ScheduleContent({
     if (!lost.current && calendar.error && accessLost(calendar.error, calendarOptions.queryKey))
       abandon();
   }, [calendar.error, calendarOptions.queryKey, accessLost, abandon]);
-  const locked = busy || command.locked || rosterLocked;
+  const locked = busy || command.locked || rosterLocked || workLocked;
   const dirty = Object.keys(drafts).length > 0;
   const blocker = useBlocker({
     shouldBlockFn: () => !lost.current && dirty && !command.locked,
@@ -942,21 +953,33 @@ export function ScheduleContent({
               ? t(($) => $.schedule.receiptPending)
               : notice;
   const source = sources.data;
-  if (sources.isPending) return <ScheduleLoading offersAdd={canPlan} />;
+  const work = center && (
+    <OverviewWorkList
+      scope={scope}
+      timezone={displayTimeZone ?? center.timezone}
+      isDisabled={locked}
+      onLockChange={setWorkLocked}
+      onAccessLost={workAccessLost}
+    />
+  );
+  if (sources.isPending) return <ScheduleLoading offersAdd={canPlan} work={work} />;
   if (!source || !keepsReadContent(sources))
     return (
-      <Card>
-        <CardContent>
-          <Empty>
-            <EmptyDescription>{t(($) => $.schedule.sourceUnavailable)}</EmptyDescription>
-            <ReadRetryButton
-              onPress={() => {
-                void sources.refetch();
-              }}
-            />
-          </Empty>
-        </CardContent>
-      </Card>
+      <>
+        {work}
+        <Card>
+          <CardContent>
+            <Empty>
+              <EmptyDescription>{t(($) => $.schedule.sourceUnavailable)}</EmptyDescription>
+              <ReadRetryButton
+                onPress={() => {
+                  void sources.refetch();
+                }}
+              />
+            </Empty>
+          </CardContent>
+        </Card>
+      </>
     );
   const allEvents = scheduleEvents(calendar.data?.entries ?? [], source, clock).map((event) => {
     const draft = drafts[event.id.replace(/^session:/, "")];
@@ -1015,6 +1038,18 @@ export function ScheduleContent({
     const date = new Date(value);
     return `${shortDate.format(date)} ${shortTime.format(date)}`;
   };
+  const dayOf = displayDateTime({
+    timeZone: displayTimeZone ?? source.center.timezone,
+    dateStyle: "short",
+  });
+  function openDetail(tab?: "participants" | "attendance") {
+    if (locked || !selected) return;
+    void navigate({
+      to: "/o/$orgId/c/$centerId/sessions/$sessionId",
+      params: { orgId: scope.orgId, centerId: scope.centerId, sessionId: selected.session.id },
+      search: tab ? { tab } : {},
+    });
+  }
   const newIntervals = newSession
     ? newInterval.data
       ? [newInterval.data]
@@ -1219,6 +1254,7 @@ export function ScheduleContent({
             : undefined
         }
         unread={unread?.id}
+        work={work}
         availability={
           teacher && {
             name: teacher.label,
@@ -1293,18 +1329,24 @@ export function ScheduleContent({
           onDetail={
             past && selected.session.state === "cancelled"
               ? undefined
-              : () => {
-                  if (locked) return;
-                  void navigate({
-                    to: "/o/$orgId/c/$centerId/sessions/$sessionId",
-                    params: {
-                      orgId: scope.orgId,
-                      centerId: scope.centerId,
-                      sessionId: selected.session.id,
-                    },
-                    search: readOnly ? { tab: "attendance" } : {},
-                  });
-                }
+              : () => openDetail(readOnly ? "attendance" : undefined)
+          }
+          onAttendance={
+            upcoming &&
+            dayOf.format(new Date(selected.session.starts_at)) === dayOf.format(new Date(clock))
+              ? () => openDetail("attendance")
+              : undefined
+          }
+          participantsContent={
+            selected.session.state !== "cancelled" && (
+              <ScheduleParticipants
+                scope={scope}
+                sessionId={selected.session.id}
+                besideGroup={!readOnly && canRoster}
+                isDisabled={locked}
+                onAll={() => openDetail("participants")}
+              />
+            )
           }
           recoveryActions={recovery}
           open

@@ -20,6 +20,7 @@ import {
   writeMembership,
 } from "./group-membership";
 import { Checkbox } from "@ftksaas/ui/components/checkbox";
+import { reservationRight, useSessionParticipants } from "./session-participants";
 import { ReadRetryButton } from "../../components/read-retry-button";
 import { MemberRightOption } from "../../components/member-right-option";
 import { Input } from "@ftksaas/ui/components/input";
@@ -123,6 +124,14 @@ export function ScheduleRoster({
       readGroupStudents(scope, session.class_id, interval, "", cursors[page], readContext),
     ...temporaryReadRetry,
   });
+  const participants = useSessionParticipants(scope, session.id);
+  // shortcut: rights cover the first page of reservations; later members keep the reservation text alone.
+  const memberRights = new Map(
+    participants.data?.items.map(({ reservation }) => [
+      reservation.id,
+      reservationRight(reservation, t),
+    ]),
+  );
   async function refreshRoster() {
     await invalidateAndReadFirstPage({
       queries,
@@ -676,6 +685,9 @@ export function ScheduleRoster({
                           reservation.weekly
                             ? $.scheduleRoster.weekly.reserved
                             : $.scheduleRoster.reserved,
+                        )}
+                        {memberRights.has(reservation.id) && (
+                          <span className="block">{memberRights.get(reservation.id)}</span>
                         )}
                       </ItemDescription>
                     </ItemContent>

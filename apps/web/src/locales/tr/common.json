@@ -490,7 +490,6 @@
       "personal": "Kişisel"
     },
     "links": {
-      "overview": "Genel bakış",
       "schedule": "Ders programı",
       "events": "Etkinlikler",
       "people": "Üyeler",
@@ -1700,6 +1699,32 @@
       "credits_other": "{{count}} hak",
       "reservations_one": "{{count}} kayıt",
       "reservations_other": "{{count}} kayıt"
+    },
+    "work": {
+      "title": "Bekleyen işler",
+      "description": "Tamamlanınca listeden çıkar.",
+      "kinds": {
+        "lesson_request": "Özel ders talebi",
+        "lesson_attendance": "Ders yoklaması",
+        "event_attendance": "Etkinlik yoklaması",
+        "crm_followup": "CRM takibi",
+        "application_review": "Başvuru incelemesi"
+      },
+      "due": "Son tarih: {{date}}",
+      "unread": "Bekleyen işler okunamadı",
+      "empty": "Bekleyen iş kalmadı.",
+      "pageEmpty": "Bu sayfada bekleyen iş yok.",
+      "changed": "Bu iş değişti. Listeyi yeniden oku.",
+      "outcome": "Takip sonucu",
+      "save": "Takibi tamamla"
+    },
+    "participants": {
+      "title": "Kayıtlı üyeler",
+      "others": "Diğer kayıtlı üyeler",
+      "empty": "Kayıtlı üye yok.",
+      "all": "Tümünü gör",
+      "allWithCount_one": "Tümünü gör ({{count}})",
+      "allWithCount_other": "Tümünü gör ({{count}})"
     }
   },
   "settings": {
@@ -6074,69 +6099,6 @@
       }
     }
   },
-  "overview": {
-    "title": "Bugünün programı",
-    "timeline": "Bugünün dersleri",
-    "openProgram": "Programı aç",
-    "addLesson": "Ders ekle",
-    "now": "Şu an {{time}}",
-    "startsIn": "{{minutes}} dk sonra",
-    "unread": "Bugünün programı okunamadı.",
-    "empty": "Bugün görünür ders yok.",
-    "nextLesson": "Sıradaki ders",
-    "noNextLesson": "Sıradaki ders yok.",
-    "capacity": "Kontenjan",
-    "capacityValue": "{{held}} / {{total}}, {{remaining}} yer boş",
-    "capacityProgress": "{{name}} kontenjanı",
-    "members": "Kayıtlı üyeler",
-    "participantsUnread": "Kayıtlı üyeler okunamadı.",
-    "noParticipants": "Görünür kayıtlı üye yok.",
-    "allParticipants": "Tümünü gör",
-    "allParticipantsWithCount_one": "Tümünü gör ({{count}})",
-    "allParticipantsWithCount_other": "Tümünü gör ({{count}})",
-    "openSession": "Seansı aç",
-    "openAttendance": "Yoklamayı aç",
-    "instructor": "Eğitmen",
-    "room": "Salon",
-    "loading": "Program okunuyor…",
-    "selectedLesson": "Seçili ders",
-    "labelsUnread": "Dersin eğitmen veya salon etiketi okunamadı.",
-    "memberNameUnavailable": "Üye adı paylaşılmıyor",
-    "sourceUnavailable": "Paket kaynağı paylaşılmıyor",
-    "remainingRights": "{{amount}} hak kaldı",
-    "states": {
-      "planned": "Planlandı",
-      "occurred": "Tamamlandı",
-      "cancelled": "İptal edildi"
-    },
-    "tasksTitle": "Bekleyen işler",
-    "tasksDescription": "Seçili merkezde yetkin kapsamındaki yönetim işleri. İşlemi kendi ekranında tamamla.",
-    "tasksUnread": "Bekleyen yönetim işleri şu anda okunamıyor.",
-    "tasksEmpty": "Bu kapsamda bekleyen yönetim işi yok.",
-    "workKinds": {
-      "lesson_request": "Özel ders talebi",
-      "lesson_attendance": "Ders yoklaması",
-      "event_attendance": "Etkinlik yoklaması",
-      "crm_followup": "CRM takibi",
-      "application_review": "Başvuru incelemesi"
-    },
-    "workPending": "Bekliyor",
-    "workDue": "Son tarih: {{date}}",
-    "workOpen": "İşi aç",
-    "workTotal_one": "Seçili merkezde {{count}} yetkili bekleyen iş",
-    "workTotal_other": "Seçili merkezde {{count}} yetkili bekleyen iş",
-    "workPage": "Sayfa {{page}}",
-    "workReload": "İş listesini yeniden oku",
-    "workReadError": "İş kaynağı okunamadı veya erişim değişti. Listeyi yeniden oku.",
-    "workChanged": "İş kaynağı değişti. Listeyi yeniden oku.",
-    "workDetail": "Bekleyen iş ayrıntısı",
-    "workDetailHint": "Güncel kaynak ve sürüm okunur. İşlem kendi akışındaki gerçek kaydı değiştirir.",
-    "workOutcome": "Takip sonucunu kaydet",
-    "workOutcomeHint": "Bu işlem mevcut CRM faaliyetini sonuçlandırır; ayrı bir görev kaydı oluşturmaz.",
-    "workFlow": "İlgili akışı aç",
-    "workPageEmpty": "Bu sayfada bekleyen yönetim işi yok.",
-    "workReview": "Sonucu incele"
-  },
   "earnings": {
     "offers": {
       "title": "Eğitmen teklifleri",
@@ -7617,7 +7579,6 @@
     "reload": "Güncel kaydı yükle",
     "retry": "Tekrar dene",
     "home": "Hesabıma dön",
-    "backToOverview": "Genel bakışa dön",
     "backToMemberClasses": "Derslere dön",
     "backToInstructorToday": "Bugünkü derslerime dön",
     "missingPageHint": "Bağlantı eski ya da yanlış olabilir.",
@@ -7637,7 +7598,8 @@
     "checkResult": "Sonucu kontrol et",
     "exampleFeedback": "Yerel örnek eylemi çalıştı; gerçek kayıt değiştirilmedi.",
     "pauseMotion": "Animasyonu durdur",
-    "resumeMotion": "Animasyonu sürdür"
+    "resumeMotion": "Animasyonu sürdür",
+    "backToSchedule": "Ders programına dön"
   },
   "businessCenters": {
     "mergeSuggestions": {
