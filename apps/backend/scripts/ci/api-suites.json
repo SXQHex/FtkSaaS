@@ -395,7 +395,7 @@
         {
           "line": 565,
           "path": "apps/backend/tests/document-directory-acceptance.mjs",
-          "sha256": "ebad4be5de5104f289d979de456e19114834922d2de8781e83da548bd29d81f8"
+          "sha256": "47594ec5e81be942a7f31f88daeedfaf571db6ba7d61d1c96a735ae979221124"
         },
         {
           "line": 566,
@@ -855,7 +855,7 @@
         {
           "line": 10,
           "path": "apps/backend/tests/starter-document-acceptance.mjs",
-          "sha256": "d035eca44ab6980ec1c149c825f8124d8854e329cfa64c07fffab3729fbf564e"
+          "sha256": "e6b36efaae22f86cb74900c8c3b6030371ed874ef96b1c006c4b89335ae78b38"
         },
         {
           "line": 11,

@@ -1204,6 +1204,8 @@ ST-03 manuel tahsilat adayı cash/bank_transfer/card_pos yöntemini ve banka/kar
 
 ##### FD08 — belge onay dış görünürlük (kabul edildi)
 
+31 Aralık 2026 kullanıcı kararı: KVKK aydınlatma, açık rıza, pazarlama iletişimi izni ve üyelik sözleşmesi sistemin sabit organizasyon ortak belge türleridir; merkez bunları salt okunur görür ve kendi adına yayımlayamaz. Her tür organizasyon başına tek belge kimliği ve değişmez sürümlerle yönetilir. Diğer belgeler merkeze özgü kalabilir. Önceki kapsam ve kabul kanıtı değiştirilmez; tür eski başlıktan çıkarılmaz. Yönetim içeriği ve yayın sözleşmesinin sahibi [WF11](../workflows.md#wf11).
+
 17 Kasım public program kararı: doluluk ve eğitmen adı yayın başına iki ayrı açık izinle gösterilir; ikisi de varsayılan kapalıdır ve mevcut yayınlar kendiliğinden açılmaz. Genel başvuru keşfi yalnız ilgili public sayfaya açıkça bağlanan etkin web formunu ve onun gerçek yayımlanmış onay kaynağını kullanır. Form/bağ/kaynak eksik veya geçersizse açık başvuru gibi sunulmaz; metin, sürüm veya onay amacı tahmin edilmez. Kesin tüketim [WF09](../workflows.md#wf09) sahibindedir.
 
 
