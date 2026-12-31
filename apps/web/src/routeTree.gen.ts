@@ -63,6 +63,7 @@ import { Route as OOrgIdCCenterIdRequestsRouteImport } from './routes/o.$orgId.c
 import { Route as OOrgIdCCenterIdRoomsRouteImport } from './routes/o.$orgId.c.$centerId.rooms'
 import { Route as OOrgIdCCenterIdScheduleRouteImport } from './routes/o.$orgId.c.$centerId.schedule'
 import { Route as OOrgIdCCenterIdSettingsRouteImport } from './routes/o.$orgId.c.$centerId.settings'
+import { Route as OOrgIdCCenterIdSharedDocumentsRouteImport } from './routes/o.$orgId.c.$centerId.shared-documents'
 import { Route as OOrgIdCCenterIdStudioRouteImport } from './routes/o.$orgId.c.$centerId.studio'
 import { Route as OOrgIdCCenterIdTeamRouteImport } from './routes/o.$orgId.c.$centerId.team'
 import { Route as OOrgIdCCenterIdEventsEventIdRouteImport } from './routes/o.$orgId.c.$centerId.events_.$eventId'
@@ -347,6 +348,12 @@ const OOrgIdCCenterIdSettingsRoute = OOrgIdCCenterIdSettingsRouteImport.update({
   path: '/o/$orgId/c/$centerId/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OOrgIdCCenterIdSharedDocumentsRoute =
+  OOrgIdCCenterIdSharedDocumentsRouteImport.update({
+    id: '/o/$orgId/c/$centerId/shared-documents',
+    path: '/o/$orgId/c/$centerId/shared-documents',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const OOrgIdCCenterIdStudioRoute = OOrgIdCCenterIdStudioRouteImport.update({
   id: '/o/$orgId/c/$centerId/studio',
   path: '/o/$orgId/c/$centerId/studio',
@@ -437,6 +444,7 @@ export interface FileRoutesByFullPath {
   '/o/$orgId/c/$centerId/rooms': typeof OOrgIdCCenterIdRoomsRoute
   '/o/$orgId/c/$centerId/schedule': typeof OOrgIdCCenterIdScheduleRoute
   '/o/$orgId/c/$centerId/settings': typeof OOrgIdCCenterIdSettingsRoute
+  '/o/$orgId/c/$centerId/shared-documents': typeof OOrgIdCCenterIdSharedDocumentsRoute
   '/o/$orgId/c/$centerId/studio': typeof OOrgIdCCenterIdStudioRoute
   '/o/$orgId/c/$centerId/team': typeof OOrgIdCCenterIdTeamRoute
   '/o/$orgId/c/$centerId/events/$eventId': typeof OOrgIdCCenterIdEventsEventIdRoute
@@ -499,6 +507,7 @@ export interface FileRoutesByTo {
   '/o/$orgId/c/$centerId/rooms': typeof OOrgIdCCenterIdRoomsRoute
   '/o/$orgId/c/$centerId/schedule': typeof OOrgIdCCenterIdScheduleRoute
   '/o/$orgId/c/$centerId/settings': typeof OOrgIdCCenterIdSettingsRoute
+  '/o/$orgId/c/$centerId/shared-documents': typeof OOrgIdCCenterIdSharedDocumentsRoute
   '/o/$orgId/c/$centerId/studio': typeof OOrgIdCCenterIdStudioRoute
   '/o/$orgId/c/$centerId/team': typeof OOrgIdCCenterIdTeamRoute
   '/o/$orgId/c/$centerId/events/$eventId': typeof OOrgIdCCenterIdEventsEventIdRoute
@@ -562,6 +571,7 @@ export interface FileRoutesById {
   '/o/$orgId/c/$centerId/rooms': typeof OOrgIdCCenterIdRoomsRoute
   '/o/$orgId/c/$centerId/schedule': typeof OOrgIdCCenterIdScheduleRoute
   '/o/$orgId/c/$centerId/settings': typeof OOrgIdCCenterIdSettingsRoute
+  '/o/$orgId/c/$centerId/shared-documents': typeof OOrgIdCCenterIdSharedDocumentsRoute
   '/o/$orgId/c/$centerId/studio': typeof OOrgIdCCenterIdStudioRoute
   '/o/$orgId/c/$centerId/team': typeof OOrgIdCCenterIdTeamRoute
   '/o/$orgId/c/$centerId/events_/$eventId': typeof OOrgIdCCenterIdEventsEventIdRoute
@@ -626,6 +636,7 @@ export interface FileRouteTypes {
     | '/o/$orgId/c/$centerId/rooms'
     | '/o/$orgId/c/$centerId/schedule'
     | '/o/$orgId/c/$centerId/settings'
+    | '/o/$orgId/c/$centerId/shared-documents'
     | '/o/$orgId/c/$centerId/studio'
     | '/o/$orgId/c/$centerId/team'
     | '/o/$orgId/c/$centerId/events/$eventId'
@@ -688,6 +699,7 @@ export interface FileRouteTypes {
     | '/o/$orgId/c/$centerId/rooms'
     | '/o/$orgId/c/$centerId/schedule'
     | '/o/$orgId/c/$centerId/settings'
+    | '/o/$orgId/c/$centerId/shared-documents'
     | '/o/$orgId/c/$centerId/studio'
     | '/o/$orgId/c/$centerId/team'
     | '/o/$orgId/c/$centerId/events/$eventId'
@@ -750,6 +762,7 @@ export interface FileRouteTypes {
     | '/o/$orgId/c/$centerId/rooms'
     | '/o/$orgId/c/$centerId/schedule'
     | '/o/$orgId/c/$centerId/settings'
+    | '/o/$orgId/c/$centerId/shared-documents'
     | '/o/$orgId/c/$centerId/studio'
     | '/o/$orgId/c/$centerId/team'
     | '/o/$orgId/c/$centerId/events_/$eventId'
@@ -813,6 +826,7 @@ export interface RootRouteChildren {
   OOrgIdCCenterIdRoomsRoute: typeof OOrgIdCCenterIdRoomsRoute
   OOrgIdCCenterIdScheduleRoute: typeof OOrgIdCCenterIdScheduleRoute
   OOrgIdCCenterIdSettingsRoute: typeof OOrgIdCCenterIdSettingsRoute
+  OOrgIdCCenterIdSharedDocumentsRoute: typeof OOrgIdCCenterIdSharedDocumentsRoute
   OOrgIdCCenterIdStudioRoute: typeof OOrgIdCCenterIdStudioRoute
   OOrgIdCCenterIdTeamRoute: typeof OOrgIdCCenterIdTeamRoute
   OOrgIdCCenterIdEventsEventIdRoute: typeof OOrgIdCCenterIdEventsEventIdRoute
@@ -1201,6 +1215,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OOrgIdCCenterIdSettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/o/$orgId/c/$centerId/shared-documents': {
+      id: '/o/$orgId/c/$centerId/shared-documents'
+      path: '/o/$orgId/c/$centerId/shared-documents'
+      fullPath: '/o/$orgId/c/$centerId/shared-documents'
+      preLoaderRoute: typeof OOrgIdCCenterIdSharedDocumentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/o/$orgId/c/$centerId/studio': {
       id: '/o/$orgId/c/$centerId/studio'
       path: '/o/$orgId/c/$centerId/studio'
@@ -1301,6 +1322,7 @@ const rootRouteChildren: RootRouteChildren = {
   OOrgIdCCenterIdRoomsRoute: OOrgIdCCenterIdRoomsRoute,
   OOrgIdCCenterIdScheduleRoute: OOrgIdCCenterIdScheduleRoute,
   OOrgIdCCenterIdSettingsRoute: OOrgIdCCenterIdSettingsRoute,
+  OOrgIdCCenterIdSharedDocumentsRoute: OOrgIdCCenterIdSharedDocumentsRoute,
   OOrgIdCCenterIdStudioRoute: OOrgIdCCenterIdStudioRoute,
   OOrgIdCCenterIdTeamRoute: OOrgIdCCenterIdTeamRoute,
   OOrgIdCCenterIdEventsEventIdRoute: OOrgIdCCenterIdEventsEventIdRoute,

@@ -185,12 +185,16 @@ function publicationRequest(target: PublicationTarget) {
       return existing?.length
         ? existing.map((row) => ({
             ...structuredClone(row),
+            // Ortak belge bütün merkezlerde geçerlidir, tek merkeze daraltılmaz.
+            ...(target.level === "organization"
+              ? { scope: { ...structuredClone(row.scope), center_ids: undefined } }
+              : {}),
             renewed_acceptance: target.renewedAcceptance,
           }))
         : [
             {
               gate,
-              scope: { center_ids: [target.scope.centerId] },
+              scope: target.level === "organization" ? {} : { center_ids: [target.scope.centerId] },
               renewed_acceptance: target.renewedAcceptance,
             },
           ];

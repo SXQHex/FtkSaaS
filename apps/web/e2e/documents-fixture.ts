@@ -40,6 +40,7 @@ interface TargetDocument {
   versions: [published: string, renewed: boolean][];
   exceptions: Partial<Record<string, Acceptance>>;
   text?: string;
+  shared?: boolean;
 }
 const versionId = (document: number, version: number) => uid(700 + document * 10 + version);
 const targetDocuments: TargetDocument[] = [
@@ -142,7 +143,7 @@ function documentRow(document: TargetDocument): DocumentDirectoryDocument {
     created_at: document.versions[0]![0],
     expires_at: null,
     state: "published",
-    scope: "center",
+    scope: document.shared ? "organization" : "center",
     read_only: false,
     latest_version: versions.at(-1)!,
     version_count: versions.length,
@@ -170,9 +171,17 @@ const draftRow: DocumentDirectoryDocument = {
 };
 
 /** Hedef çizimin belgeleri, üyeleri ve tarihleri, yayımlanmış yanıt biçiminde. */
-export async function mockDocumentsTarget(page: Page, options: { digital?: boolean } = {}) {
+export async function mockDocumentsTarget(
+  page: Page,
+  options: { digital?: boolean; shared?: boolean } = {},
+) {
   const documents = [...targetDocuments, ...(options.digital ? [digitalDocument] : [])].map(
-    (document) => ({ ...document, versions: [...document.versions] }),
+    (document) => ({
+      ...document,
+      versions: [...document.versions],
+      // Dijital belge istenirse organizasyonun ortak belgesi olur.
+      shared: !!options.shared && document === digitalDocument,
+    }),
   );
   const texts = new Map(
     documents.flatMap((document) => (document.text ? [[document.id, document.text] as const] : [])),
@@ -196,14 +205,18 @@ export async function mockDocumentsTarget(page: Page, options: { digital?: boole
         requirements: DocumentDirectoryVersion["requirements"];
       }
     | undefined;
-  const pendingNames = () =>
-    members.filter((name) => documents.some((document) => stateOf(document, name) !== "valid"));
+  const pendingNames = (rows: typeof documents) =>
+    members.filter((name) => rows.some((document) => stateOf(document, name) !== "valid"));
   const fixture = await mockCompletion(page, async ({ op, r, send }) => {
     if (op === "document_directory_get_v1") {
       const document = documents.find(({ id }) => id === r.document_id);
+      const listed = r.scope === "organization" ? documents.filter((row) => row.shared) : documents;
       const items =
         r.view === "documents"
-          ? [...documents.map(documentRow), ...(publishedDraft ? [] : [draftRow])]
+          ? [
+              ...listed.map(documentRow),
+              ...(publishedDraft || r.scope === "organization" ? [] : [draftRow]),
+            ]
           : r.view === "versions"
             ? versionRows(document!)
             : requirementRows(document!).filter(
@@ -216,11 +229,11 @@ export async function mockDocumentsTarget(page: Page, options: { digital?: boole
         next_cursor: null,
         history_available: true,
         summary: {
-          published_documents: documents.length,
-          unpublished_files: publishedDraft ? 0 : 1,
-          pending_members: pendingNames().length,
+          published_documents: listed.length,
+          unpublished_files: publishedDraft || r.scope === "organization" ? 0 : 1,
+          pending_members: pendingNames(listed).length,
           total_members: members.length,
-          last_publication: documents
+          last_publication: listed
             .map((row) => row.versions.at(-1)![0])
             .sort()
             .at(-1)!,
@@ -249,8 +262,8 @@ export async function mockDocumentsTarget(page: Page, options: { digital?: boole
           ? versions.map((version) => ({
               id: version.version_id,
               org_id: I.org,
-              center_id: I.center,
-              scope_key: `center:${I.org}:${I.center}`,
+              center_id: document?.shared ? null : I.center,
+              scope_key: document?.shared ? `organization:${I.org}` : `center:${I.org}:${I.center}`,
               code,
               channel: "document" as const,
               language: "tr",
@@ -280,6 +293,8 @@ export async function mockDocumentsTarget(page: Page, options: { digital?: boole
           center_id: I.center,
         })),
         preserves_reservations: true,
+        // Ortak belgede sunucu bütün merkezlerin üyelerini sayar.
+        ...(r.scope.kind === "organization" ? { pending_members: 34, active_members: 40 } : {}),
       });
     if (op === "preview_get_v1") await send(preview);
     if (op === "document_version_publish_v1") {
@@ -304,6 +319,7 @@ export async function mockDocumentsTarget(page: Page, options: { digital?: boole
           id: uid(605),
           name: draftFile.name,
           gates: r.requirements.map(({ gate }) => gate),
+          shared: false,
           versions: [[documentsNow, true]],
           exceptions: Object.fromEntries(members.map((name) => [name, "missing"])),
         });

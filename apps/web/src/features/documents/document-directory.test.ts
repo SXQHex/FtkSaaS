@@ -149,7 +149,7 @@ it("rejects cross-document evidence, duplicate rows and a repeating cursor", asy
     readDocumentDirectory(scope, { view: "documents", documentId: id(11) }),
   ).rejects.toThrow();
 });
-it("new versions preserve exact old gate scopes and apply newly added gates only to the selected center", async () => {
+it("a shared document applies to every center and keeps the other old gate scopes", async () => {
   call.mockResolvedValue({
     preview: { id: id(15), token: "synthetic", expires_at: "2099-01-01T00:00:00Z" },
     affected: [],
@@ -177,10 +177,10 @@ it("new versions preserve exact old gate scopes and apply newly added gates only
   expect(request.requirements).toEqual([
     {
       gate: "sale",
-      scope: { product_version_ids: [id(11)], center_ids: [id(12)] },
+      scope: { product_version_ids: [id(11)] },
       renewed_acceptance: false,
     },
-    { gate: "reservation", scope: { center_ids: [scope.centerId] }, renewed_acceptance: false },
+    { gate: "reservation", scope: {}, renewed_acceptance: false },
   ]);
 });
 it("reads every version page in its own scope and lists the newest first", async () => {

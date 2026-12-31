@@ -2563,12 +2563,10 @@ export default interface Resources {
       "requiredDigitalText": "En az 20 karakter yaz. Metin en çok 256 KiB olabilir.",
       "review": "Etkiyi okudum",
       "reviewHint": "Yayınlayınca bu etki uygulanır.",
-      "scope": "Kapsam",
-      "scopes": {
-        "center": "Merkez",
-        "organization": "Organizasyon"
-      },
       "selfOnly": "Kabulü yalnızca üyenin kendisi verir, yönetici adına onaylanamaz.",
+      "sharedBadge": "Organizasyon",
+      "sharedDescription": "Bütün merkezlerde geçerli metinler, merkezler değiştiremez. Kabul sayıları seçili merkeze aittir.",
+      "sharedTitle": "Ortak belgeler",
       "stale": "Bilgiler değişti. Etkiyi yeniden göster.",
       "states": {
         "draft": "Taslak",
@@ -8570,6 +8568,7 @@ export default interface Resources {
         "requests": "Talepler",
         "rooms": "Salonlar ve dersler",
         "schedule": "Ders programı",
+        "sharedDocuments": "Ortak belgeler",
         "team": "Ekip",
         "today": "Bugün"
       },
