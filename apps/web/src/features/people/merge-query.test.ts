@@ -58,7 +58,6 @@ it("invalidates identity-dependent finance, product sales and earnings views acr
     ["event-choices", ...tenant, "people"],
     ["lesson-requests", ...tenant, "pending", "cursor-2"],
     ["member-private-lessons", ...tenant, "person-b", "instructors"],
-    ["overview-participants", ...tenant, "session", 3],
     ["settings-team-directory", centerB, "center", "instructor"],
     ["earnings-directory", centerB, "instructors", "person-a"],
     ["report-view", centerB, "collections", "collection_breakdown", "person"],

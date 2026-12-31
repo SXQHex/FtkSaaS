@@ -103,7 +103,7 @@ async function openReadyWorkspace(page: Page, colorScheme: "light" | "dark") {
   await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
   await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
   await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
-  await expect(page).toHaveURL(`${origin}/o/${org}/c/${center}/overview`);
+  await expect(page).toHaveURL(`${origin}/o/${org}/c/${center}/schedule`);
   await page.goto(`${origin}/account`);
   await expect(page).toHaveURL(`${origin}/account`);
   await expect(page.getByRole("button", { name: /Fixture Studio Fixture Center/ })).toContainText(
@@ -276,7 +276,7 @@ test("Starter self management opens the native owner navigation and removes it a
   await page.getByLabel("E-posta", { exact: true }).fill("fixture@example.invalid");
   await page.getByLabel("Parola", { exact: true }).fill("Fixture123");
   await activate(page.getByRole("button", { name: "Giriş yap", exact: true }));
-  await expect(page).toHaveURL(`${origin}/o/${org}/c/${center}/overview`);
+  await expect(page).toHaveURL(`${origin}/o/${org}/c/${center}/schedule`);
   await page.goto(`${origin}/account`);
   await expect(page).toHaveURL(`${origin}/account`);
   await openWorkspaceNavigation(page);
@@ -392,7 +392,7 @@ test("workspace entry offers authorized studios and keeps the selected center on
   expect((await scanAccessibility(page, "workspace-entry-center")).violations).toEqual([]);
   assertLayoutFit(await readLayoutFit(page));
   await activate(page.getByRole("button", { name: "Merkezi aç" }), "Enter");
-  await expect(page).toHaveURL(`${origin}/o/${org}/c/${otherCenter}/overview`);
+  await expect(page).toHaveURL(`${origin}/o/${org}/c/${otherCenter}/schedule`);
   await page.goto(`${origin}/account?org=${org}&center=${otherCenter}&personal=true`);
   await expect(page.getByRole("heading", { name: "Hesabım", exact: true })).toBeFocused();
   await activate(page.getByRole("button", { name: "Menüyü aç veya kapat" }));
@@ -531,7 +531,7 @@ test("workspace entry rereads a selected center and rejects a removed studio add
 });
 
 for (const { role, centers, destination } of [
-  { role: "owner", centers: [center], destination: `/o/${org}/c/${center}/overview` },
+  { role: "owner", centers: [center], destination: `/o/${org}/c/${center}/schedule` },
   {
     role: "instructor",
     centers: [center],

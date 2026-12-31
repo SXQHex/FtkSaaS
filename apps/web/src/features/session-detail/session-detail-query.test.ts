@@ -19,26 +19,32 @@ it.each([
 ] as const)("marks all affected schedule projections stale after a %s", async (_, invalidate) => {
   const queries = new QueryClient();
   const tenant = [scope.accountId, scope.orgId, scope.centerId];
-  const overview = ["overview", ...tenant, "Europe/Istanbul"];
-  const participants = ["overview-participants", ...tenant, session, 1];
-  const labels = ["overview-labels", ...tenant, [[session, 1]]];
+  const range = ["schedule-range", ...tenant, "from", "to"];
+  const participants = sessionDetailKeys.participants(scope, session);
   const instructor = ["instructor-session", ...tenant, "person", session, ["instructor"]];
   const report = ["report-view", scope, "sessions", "session_metrics", "month"];
   const otherReport = ["report-view", other, "sessions", "session_metrics", "month"];
-  const otherCenter = ["overview", other.accountId, other.orgId, other.centerId, "Europe/Istanbul"];
+  const otherCenter = [
+    "schedule-range",
+    other.accountId,
+    other.orgId,
+    other.centerId,
+    "from",
+    "to",
+  ];
   const reader = vi.fn(async () => ({ next: "previous session" }));
-  await queries.fetchQuery({ queryKey: overview, queryFn: reader, staleTime: Infinity });
+  await queries.fetchQuery({ queryKey: range, queryFn: reader, staleTime: Infinity });
   const unsubscribe = new QueryObserver(queries, {
-    queryKey: overview,
+    queryKey: range,
     queryFn: reader,
     staleTime: Infinity,
   }).subscribe(() => {});
-  for (const key of [participants, labels, instructor, report, otherReport, otherCenter])
+  for (const key of [participants, instructor, report, otherReport, otherCenter])
     queries.setQueryData(key, {});
 
   await invalidate(queries);
 
-  for (const key of [overview, participants, labels, instructor, report])
+  for (const key of [range, participants, instructor, report])
     expect(queries.getQueryState(key)?.isInvalidated).toBe(true);
   expect(queries.getQueryState(otherCenter)?.isInvalidated).toBe(false);
   expect(queries.getQueryState(otherReport)?.isInvalidated).toBe(false);

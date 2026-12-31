@@ -380,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "716dffd3fd4dde2788efe42359457ba2b0a7f080e6741f2343041b11d35eaff3",
-        "reason": "Üyelik davetle birlikte başlar; üç frontend test beklentisi istisnası kullanıcı onayına bağlıdır."
+        "fingerprint": "0dcf5e23e187b7e7c477704c4167ee6fcd40abcbc7284f055205f2fbc06fef6c",
+        "reason": "Genel Bakış Ders programı ile birleşti; değişen test beklentilerinin istisnaları işlendi, iş akışı ve makine sözleşmesi değişmedi."
       }
     },
     {

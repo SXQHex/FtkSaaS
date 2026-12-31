@@ -5053,67 +5053,6 @@ export default interface Resources {
       "waitingHint": "Yer açılınca sıradaki üyeye süreli teklif gider.",
       "waitlistChanged": "Bekleme kaydı veya teklif değişti. Güncel listeyi yeniden oku."
     },
-    "overview": {
-      "addLesson": "Ders ekle",
-      "allParticipants": "Tümünü gör",
-      "allParticipantsWithCount": "Tümünü gör ({{count}})" | "Tümünü gör ({{count}})",
-      "capacity": "Kontenjan",
-      "capacityProgress": "{{name}} kontenjanı",
-      "capacityValue": "{{held}} / {{total}}, {{remaining}} yer boş",
-      "empty": "Bugün görünür ders yok.",
-      "instructor": "Eğitmen",
-      "labelsUnread": "Dersin eğitmen veya salon etiketi okunamadı.",
-      "loading": "Program okunuyor…",
-      "memberNameUnavailable": "Üye adı paylaşılmıyor",
-      "members": "Kayıtlı üyeler",
-      "nextLesson": "Sıradaki ders",
-      "noNextLesson": "Sıradaki ders yok.",
-      "noParticipants": "Görünür kayıtlı üye yok.",
-      "now": "Şu an {{time}}",
-      "openAttendance": "Yoklamayı aç",
-      "openProgram": "Programı aç",
-      "openSession": "Seansı aç",
-      "participantsUnread": "Kayıtlı üyeler okunamadı.",
-      "remainingRights": "{{amount}} hak kaldı",
-      "room": "Salon",
-      "selectedLesson": "Seçili ders",
-      "sourceUnavailable": "Paket kaynağı paylaşılmıyor",
-      "startsIn": "{{minutes}} dk sonra",
-      "states": {
-        "cancelled": "İptal edildi",
-        "occurred": "Tamamlandı",
-        "planned": "Planlandı"
-      },
-      "tasksDescription": "Seçili merkezde yetkin kapsamındaki yönetim işleri. İşlemi kendi ekranında tamamla.",
-      "tasksEmpty": "Bu kapsamda bekleyen yönetim işi yok.",
-      "tasksTitle": "Bekleyen işler",
-      "tasksUnread": "Bekleyen yönetim işleri şu anda okunamıyor.",
-      "timeline": "Bugünün dersleri",
-      "title": "Bugünün programı",
-      "unread": "Bugünün programı okunamadı.",
-      "workChanged": "İş kaynağı değişti. Listeyi yeniden oku.",
-      "workDetail": "Bekleyen iş ayrıntısı",
-      "workDetailHint": "Güncel kaynak ve sürüm okunur. İşlem kendi akışındaki gerçek kaydı değiştirir.",
-      "workDue": "Son tarih: {{date}}",
-      "workFlow": "İlgili akışı aç",
-      "workKinds": {
-        "application_review": "Başvuru incelemesi",
-        "crm_followup": "CRM takibi",
-        "event_attendance": "Etkinlik yoklaması",
-        "lesson_attendance": "Ders yoklaması",
-        "lesson_request": "Özel ders talebi"
-      },
-      "workOpen": "İşi aç",
-      "workOutcome": "Takip sonucunu kaydet",
-      "workOutcomeHint": "Bu işlem mevcut CRM faaliyetini sonuçlandırır; ayrı bir görev kaydı oluşturmaz.",
-      "workPage": "Sayfa {{page}}",
-      "workPageEmpty": "Bu sayfada bekleyen yönetim işi yok.",
-      "workPending": "Bekliyor",
-      "workReadError": "İş kaynağı okunamadı veya erişim değişti. Listeyi yeniden oku.",
-      "workReload": "İş listesini yeniden oku",
-      "workReview": "Sonucu incele",
-      "workTotal": "Seçili merkezde {{count}} yetkili bekleyen iş" | "Seçili merkezde {{count}} yetkili bekleyen iş"
-    },
     "passwordChange": {
       "code": "Güvenlik kodu",
       "codeDescription": "Güvenlik kodunu kayıtlı e-posta veya telefonuna gönderebilirsin. Kod mevcut parolanın yerine geçmez.",
@@ -6444,6 +6383,13 @@ export default interface Resources {
         "roster": "Sabit gruba üye ekle",
         "view": "Seans ayrıntıları"
       },
+      "participants": {
+        "all": "Tümünü gör",
+        "allWithCount": "Tümünü gör ({{count}})" | "Tümünü gör ({{count}})",
+        "empty": "Kayıtlı üye yok.",
+        "others": "Diğer kayıtlı üyeler",
+        "title": "Kayıtlı üyeler"
+      },
       "partnerLimitsOptional": "Boş bırakırsan toplam {{total}} kişilik kontenjan korunur.",
       "past": "Geçmiş",
       "pastReadOnly": "Geçmiş seans değiştirilemez.",
@@ -6549,6 +6495,24 @@ export default interface Resources {
       "weeklySeriesBadge": "Haftalık seri · {{position}} / {{total}}",
       "weeks": "Hafta",
       "whichDays": "Hangi günler",
+      "work": {
+        "changed": "Bu iş değişti. Listeyi yeniden oku.",
+        "description": "Tamamlanınca listeden çıkar.",
+        "due": "Son tarih: {{date}}",
+        "empty": "Bekleyen iş kalmadı.",
+        "kinds": {
+          "application_review": "Başvuru incelemesi",
+          "crm_followup": "CRM takibi",
+          "event_attendance": "Etkinlik yoklaması",
+          "lesson_attendance": "Ders yoklaması",
+          "lesson_request": "Özel ders talebi"
+        },
+        "outcome": "Takip sonucu",
+        "pageEmpty": "Bu sayfada bekleyen iş yok.",
+        "save": "Takibi tamamla",
+        "title": "Bekleyen işler",
+        "unread": "Bekleyen işler okunamadı"
+      },
       "writeUnknown": "İşlem sonucu bilinmiyor. Aynı isteği yeniden dene veya işlem durumunu oku."
     },
     "scheduleRoster": {
@@ -7810,7 +7774,7 @@ export default interface Resources {
       "backToHelp": "Yardım’a dön",
       "backToInstructorToday": "Bugünkü derslerime dön",
       "backToMemberClasses": "Derslere dön",
-      "backToOverview": "Genel bakışa dön",
+      "backToSchedule": "Ders programına dön",
       "cancel": "Vazgeç",
       "catalog": {
         "conflict": {
@@ -8614,7 +8578,6 @@ export default interface Resources {
         "myEarnings": "Hakedişim",
         "mySchedule": "Programım",
         "organization": "Organizasyon",
-        "overview": "Genel bakış",
         "people": "Üyeler",
         "plan": "Plan ve ödeme",
         "products": "Paketler",

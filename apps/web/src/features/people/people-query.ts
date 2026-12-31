@@ -27,8 +27,6 @@ const personDirectories = new Set([
   "access-accounts",
   "access-invitations",
   "event-detail",
-  "overview-labels",
-  "overview-participants",
   "instructor-session",
   "lesson-requests",
   "schedule-group",

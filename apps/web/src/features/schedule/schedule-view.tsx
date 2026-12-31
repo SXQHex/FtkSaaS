@@ -99,12 +99,13 @@ export interface ScheduleDraftChange {
   start: string;
   end: string;
 }
-function ScheduleHeader({
+export function ScheduleHeader({
   retry,
   offersAdd,
   onAdd,
 }: {
   retry?: ReactNode;
+  /** False hides the button from someone who may not add, instead of disabling it. */
   offersAdd?: boolean;
   onAdd?: () => void;
 }) {
@@ -132,19 +133,16 @@ function ScheduleHeader({
   );
 }
 
-/** The page's own frame while its center and resources are read. */
-export function ScheduleLoading({ offersAdd }: { offersAdd: boolean }) {
+/** The calendar's frame while its center and resources are read. */
+export function ScheduleLoading() {
   const { t } = useTranslation();
   return (
-    <div className="schedule-page flex w-full min-w-0 max-w-304 flex-col gap-4">
-      <ScheduleHeader offersAdd={offersAdd} />
-      <Card className="rounded-[0.75rem] py-0">
-        <LoadingProgress
-          className="h-136 items-start px-5 py-4"
-          label={t(($) => $.schedule.loadingSources)}
-        />
-      </Card>
-    </div>
+    <Card className="rounded-[0.75rem] py-0">
+      <LoadingProgress
+        className="h-136 items-start px-5 py-4"
+        label={t(($) => $.schedule.loadingSources)}
+      />
+    </Card>
   );
 }
 
@@ -170,8 +168,6 @@ export function ScheduleView({
   onRetryAvailability,
   onRoom,
   onInstructor,
-  onAdd,
-  offersAdd = true,
   onEvent,
   onRange,
   onDraftChange,
@@ -212,9 +208,6 @@ export function ScheduleView({
   onRetryAvailability?: () => void;
   onRoom?: (id: string) => void;
   onInstructor?: (id: string) => void;
-  onAdd?: () => void;
-  /** False hides the button from someone who may not add, instead of disabling it. */
-  offersAdd?: boolean;
   onEvent?: (id: string) => void;
   onRange?: (range: { start: string; end: string; timezone: string }) => void;
   onDraftChange?: (change: ScheduleDraftChange) => void;
@@ -412,22 +405,11 @@ export function ScheduleView({
   );
   return (
     <div
-      className="schedule-page flex w-full min-w-0 max-w-304 flex-col gap-4"
+      className="flex min-w-0 flex-col gap-4"
       onKeyDownCapture={(event) => {
         void moveWithKeyboard(event).catch(() => onDraftMoveRejected?.());
       }}
     >
-      <ScheduleHeader
-        // A session opened by its address may lie outside the shown period.
-        retry={
-          unread &&
-          !lookup.has(unread) && (
-            <ReadRetryButton onPress={() => onEvent?.(unread)} isDisabled={locked} />
-          )
-        }
-        offersAdd={offersAdd}
-        onAdd={locked ? undefined : onAdd}
-      />
       <Card className="min-w-0 gap-0 rounded-[0.75rem] pt-0">
         <CardContent className="relative px-0" aria-busy={state === "loading" || refreshing}>
           {state === "error" && (

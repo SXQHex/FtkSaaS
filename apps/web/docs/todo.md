@@ -33,6 +33,7 @@ Bağlantılar [sabit kayıttaki](https://github.com/SXQHex/FtkSaaS/blob/5e1a89c3
 - [Davetler ve Adaylar](https://github.com/SXQHex/FtkSaaS/blob/5e1a89c3b3d12faf57a32849b1d941589288b828/apps/web/docs/remaining-work.md?plain=1#L299-L305) · [Gelen kutusu ve özel ders talepleri](https://github.com/SXQHex/FtkSaaS/blob/5e1a89c3b3d12faf57a32849b1d941589288b828/apps/web/docs/remaining-work.md?plain=1#L312-L324) · [Otomasyon](https://github.com/SXQHex/FtkSaaS/blob/5e1a89c3b3d12faf57a32849b1d941589288b828/apps/web/docs/remaining-work.md?plain=1#L326-L335) · [Paketler](https://github.com/SXQHex/FtkSaaS/blob/5e1a89c3b3d12faf57a32849b1d941589288b828/apps/web/docs/remaining-work.md?plain=1#L337-L345)
 
 - [Üyeler, davet kabulünde üyelik](https://github.com/SXQHex/FtkSaaS/blob/6cb002bbd1f3198b8b4f9351da37c3075e0daa40/apps/web/docs/remaining-work.md?plain=1#L100) · [Davet testi](../e2e/auth-people-summary.spec.ts)
+- [Genel Bakış](https://github.com/SXQHex/FtkSaaS/blob/dd05c45ee799fb8c7f54c0b02aebd60780a7ff6f/apps/web/docs/remaining-work.md?plain=1#L95-L102) Ders Programı ile birleşti · [Bekleyen işler testi](../e2e/auth-overview-work.spec.ts) · [Seans paneli testi](../e2e/auth-schedule-members.spec.ts)
 
 <a id="gorsel-gecmisi"></a>
 

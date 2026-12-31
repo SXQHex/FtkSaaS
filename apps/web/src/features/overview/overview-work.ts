@@ -1,10 +1,9 @@
 import { z } from "zod";
 import { v7 as uuidv7 } from "uuid";
 import { BackendError, queryBackendRead } from "../../lib/backend";
+import { gatheringBackend } from "../../lib/page-reads";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import type { ManagementWorkView } from "@ftksaas/api-contracts";
-import { requestDetail } from "../lesson-requests/lesson-requests-read";
-import { readEvent } from "../events/events-read";
 
 export const overviewWorkKey = (scope: ClientScope) =>
   ["overview-work", scope.accountId, scope.orgId, scope.centerId] as const;
@@ -117,7 +116,7 @@ async function readManagement(
   if (task.target.operation !== "management_state_get_v1") throw Error("WORK_SOURCE_UNAVAILABLE");
   const selector = task.target.selector;
   const page = await (
-    await scopedBackend(scope, undefined, context)
+    await gatheringBackend(scope, undefined, context)
   ).call("management_state_get_v1", {
     client_api_version: 1,
     request_id: uuidv7(),
@@ -128,12 +127,7 @@ async function readManagement(
     page: { limit: 1 },
   });
   const row = page.items[0],
-    type =
-      task.kind === "lesson_request"
-        ? "lesson_requests"
-        : task.kind === "crm_followup"
-          ? "crm_activities"
-          : "public_applications";
+    type = "crm_activities";
   if (
     page.items.length !== 1 ||
     page.next_cursor ||
@@ -147,64 +141,14 @@ async function readManagement(
   if (versions.length !== 1) throw Error("WORK_SOURCE_UNAVAILABLE");
   return { row, version: positive.parse(versions[0]!.version), selector };
 }
+/** The current followup behind a listed task. */
 export async function readOverviewWorkSource(
   scope: ClientScope,
   task: ManagementWorkView,
   context?: AccountReadContext,
 ) {
-  checkTask(task);
-  const base = `/o/${scope.orgId}/c/${scope.centerId}`;
-  if (task.target.operation === "session_get_v1") {
-    const session = await (
-      await scopedBackend(scope, undefined, context)
-    ).call("session_get_v1", {
-      client_api_version: 1,
-      request_id: uuidv7(),
-      org_id: scope.orgId,
-      center_id: scope.centerId,
-      session_id: task.id,
-    });
-    if (
-      session.id !== task.id ||
-      session.version !== task.version ||
-      session.attendance_state === "closed" ||
-      session.state === "cancelled"
-    )
-      throw Error("WORK_SOURCE_CHANGED");
-    return {
-      kind: "flow" as const,
-      href: `${base}/sessions/${task.id}?tab=attendance`,
-      scope: { ...scope },
-      task,
-    };
-  }
-  if (task.target.operation === "event_get_v1") {
-    const event = await readEvent(scope, task.id, undefined, context);
-    if (
-      event.version !== task.version ||
-      event.attendance_state === "closed" ||
-      !["published", "occurred"].includes(event.state)
-    )
-      throw Error("WORK_SOURCE_CHANGED");
-    return { kind: "flow" as const, href: `${base}/events/${task.id}`, scope: { ...scope }, task };
-  }
   const source = await readManagement(scope, task, context);
   if (source.version !== task.version) throw Error("WORK_SOURCE_CHANGED");
-  if (task.kind === "lesson_request") {
-    const detail = requestDetail(source.row, scope, source.selector.operation, task.id);
-    if (!["pending", "alternative_offered"].includes(detail.state))
-      throw Error("WORK_SOURCE_CHANGED");
-    return {
-      kind: "flow" as const,
-      href: `${base}/requests?request=${task.id}`,
-      scope: { ...scope },
-      task,
-    };
-  }
-  if (task.kind === "application_review") {
-    if (source.row.state !== "pending") throw Error("WORK_SOURCE_CHANGED");
-    return { kind: "application" as const, scope: { ...scope }, task };
-  }
   if (
     source.row.current?.operation !== "crm_activity_save_v1" ||
     source.selector.operation !== "crm_activity_save_v1" ||
@@ -219,16 +163,13 @@ export async function readOverviewWorkSource(
     (source.selector.key.person_id && values.person_id !== source.selector.key.person_id)
   )
     throw Error("WORK_SOURCE_UNAVAILABLE");
-  return { kind: "followup" as const, scope: { ...scope }, task, values, version: source.version };
+  return { scope: { ...scope }, task, values, version: source.version };
 }
 export type OverviewWorkSource = Awaited<ReturnType<typeof readOverviewWorkSource>>;
-export async function overviewFollowupIntent(
-  before: Extract<OverviewWorkSource, { kind: "followup" }>,
-  outcome: string,
-) {
+export async function overviewFollowupIntent(before: OverviewWorkSource, outcome: string) {
   const text = z.string().trim().min(1).parse(outcome);
   const current = await readOverviewWorkSource(before.scope, before.task);
-  if (current.kind !== "followup" || current.version !== before.version)
+  if (current.version !== before.version)
     throw new BackendError({ code: "VERSION_CONFLICT", retryable: false, trace_id: uuidv7() });
   return { before: structuredClone(before), outcome: text, key: uuidv7() };
 }

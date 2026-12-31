@@ -88,7 +88,7 @@ function VerifiedWorkspaceMissingPage({
     await router.invalidate();
   }
   const home = router.buildLocation({
-    to: "/o/$orgId/c/$centerId/overview",
+    to: "/o/$orgId/c/$centerId/schedule",
     params: { orgId, centerId },
   }).href;
   const title = t(($) => $.states.placeholder.title);
@@ -116,7 +116,7 @@ function VerifiedWorkspaceMissingPage({
         title={title}
         description={t(($) => $.states.placeholder.description)}
         href={home}
-        label={t(($) => $.states.backToOverview)}
+        label={t(($) => $.states.backToSchedule)}
         pageGutter={false}
       />
     </WorkspaceLayout>

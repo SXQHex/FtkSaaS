@@ -130,6 +130,8 @@ export function ScheduleSessionSheet({
   pendingMove = false,
   onReplacement,
   rosterContent,
+  participantsContent,
+  onAttendance,
   canRoster = true,
   historyContent,
   canOperate = true,
@@ -174,6 +176,9 @@ export function ScheduleSessionSheet({
   pendingMove?: boolean;
   onReplacement?: (value: ScheduleSessionDraft) => Promise<void>;
   rosterContent?: ReactNode;
+  participantsContent?: ReactNode;
+  /** Offered before the start only on the day of the session. */
+  onAttendance?: () => void;
   canRoster?: boolean;
   historyContent?: ReactNode;
   /** Moving a session and changing its instructor. */
@@ -455,21 +460,35 @@ export function ScheduleSessionSheet({
                   ))}
               </section>
             )}
+            {participantsContent}
             {upcoming && (pendingMove || panel.scopeHint) && (
               <p className="text-xs text-muted-foreground">
                 {pendingMove ? t(($) => $.schedule.pendingInstructorMove) : panel.scopeHint}
               </p>
             )}
             {upcoming && onDetail && (
-              <Button
-                variant="muted-link"
-                size="sm"
-                className="self-start px-0"
-                onPress={onDetail}
-                isDisabled={locked}
-              >
-                {t(($) => $.schedule.openDetail)}
-              </Button>
+              <div className="flex flex-wrap gap-x-4">
+                <Button
+                  variant="muted-link"
+                  size="sm"
+                  className="px-0"
+                  onPress={onDetail}
+                  isDisabled={locked}
+                >
+                  {t(($) => $.schedule.openDetail)}
+                </Button>
+                {onAttendance && (
+                  <Button
+                    variant="muted-link"
+                    size="sm"
+                    className="px-0"
+                    onPress={onAttendance}
+                    isDisabled={locked}
+                  >
+                    {t(($) => $.schedule.openAttendance)}
+                  </Button>
+                )}
+              </div>
             )}
           </div>
         ) : mode === "roster" && rosterContent ? (

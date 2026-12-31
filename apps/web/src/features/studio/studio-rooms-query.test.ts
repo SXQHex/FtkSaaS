@@ -14,7 +14,6 @@ it("refreshes the room catalogue once and marks each scoped room label consumer 
     studioRoomQuery(queries, scope, "room-a").queryKey,
     ["instructor-calendar", ...tenant, "teacher", "week"],
     ["instructor-session", ...tenant, "teacher", "session"],
-    ["overview-labels", ...tenant, [["session", 1]]],
     ["session-detail", ...tenant, "session", "rooms", 1],
     ["member-classes", ...tenant, "student"],
     ["member-reservations", ...tenant, "student"],

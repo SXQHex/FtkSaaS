@@ -2,12 +2,12 @@ import { bookingCategories } from "@/lib/booking-categories";
 import { v7 as uuidv7 } from "uuid";
 import { readScheduleSession } from "../schedule/schedule-read";
 import { z } from "zod";
+import { gatheringBackend } from "../../lib/page-reads";
 import { scopedBackend, type ClientScope, type AccountReadContext } from "../../lib/scoped-backend";
 import { BackendError, queryBackendRead } from "../../lib/backend";
 import type {
   AttendanceView,
   PersonView,
-  ReservationView,
   WaitlistEntryView,
   SessionView,
   ResourceRef,
@@ -85,11 +85,10 @@ export async function readSessionParticipants(
   personId?: string,
   cursor?: string,
   readContext?: AccountReadContext,
-  select?: (reservations: ReservationView[]) => ReservationView[],
 ) {
   z.uuid().parse(sessionId);
   if (personId) z.uuid().parse(personId);
-  const backend = await scopedBackend(scope, undefined, readContext);
+  const backend = await gatheringBackend(scope, undefined, readContext);
   const page = await queryBackendRead(
     backend,
     "reservation_list_v1",
@@ -98,7 +97,7 @@ export async function readSessionParticipants(
       request_id: uuidv7(),
       session_id: sessionId,
       include_source_summary: true,
-      ...(!select ? { include_person_display_names: true } : {}),
+      include_person_display_names: true,
       ...(personId ? { person_id: personId } : {}),
       page: { limit: 20, sort: "created_at_asc", ...(cursor ? { cursor } : {}) },
     },
@@ -118,33 +117,13 @@ export async function readSessionParticipants(
       throw new Error("SESSION_DETAIL_RESERVATIONS_UNAVAILABLE");
     ids.add(row.id);
   }
-  if (!select) {
-    return {
-      items: page.items.map((reservation) => ({
-        reservation,
-        person:
-          reservation.person_display_name === undefined
-            ? undefined
-            : { display_name: reservation.person_display_name },
-      })),
-      next_cursor: page.next_cursor,
-      as_of: page.as_of,
-    };
-  }
-  // The overview selects at most three eligible rows before requesting any names.
-  const people = new Map<string, PersonView | undefined>();
-  const reservations = select(page.items);
-  const personIds = [...new Set(reservations.map((row) => row.person_id))];
-  for (let i = 0; i < personIds.length; i += 4)
-    await Promise.all(
-      personIds
-        .slice(i, i + 4)
-        .map(async (id) => people.set(id, await visiblePerson(backend, scope, id))),
-    );
   return {
-    items: reservations.map((reservation) => ({
+    items: page.items.map((reservation) => ({
       reservation,
-      person: people.get(reservation.person_id),
+      person:
+        reservation.person_display_name === undefined
+          ? undefined
+          : { display_name: reservation.person_display_name },
     })),
     next_cursor: page.next_cursor,
     as_of: page.as_of,

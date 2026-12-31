@@ -313,6 +313,18 @@ export async function mockStudio(page: Page, origins?: Parameters<typeof mockNat
         supported_kinds: ["lessons", "duties"],
       });
     }
+    if (op === "management_work_list_v1")
+      return send(route, {
+        ...list([]),
+        summary: {
+          total: 0,
+          lesson_request: 0,
+          lesson_attendance: 0,
+          event_attendance: 0,
+          crm_followup: 0,
+          application_review: 0,
+        },
+      });
     if (
       ![
         "calendar_get_v1",

@@ -468,6 +468,8 @@ async function scheduleFixture(
         next_cursor: null,
         as_of: new Date().toISOString(),
       });
+    if (!managed && operation === "reservation_list_v1")
+      return send({ items: [], next_cursor: null, as_of: new Date().toISOString() });
     if (managed && operation === "reservation_list_v1")
       return send({
         items: group.effects
@@ -738,10 +740,13 @@ test("opening an upcoming session reads its detail and edit projection in one re
   await expect(
     page.getByRole("dialog").getByRole("button", { name: "Seansı düzenle", exact: true }),
   ).toBeVisible();
-  // The opened panel then reads its replacement sessions once.
+  // The opened panel then reads its fixed group and members in one more request.
   await expect
     .poll(() => opened)
-    .toEqual([["session_get_v1", "management_state_get_v1"], ["management_state_get_v1"]]);
+    .toEqual([
+      ["session_get_v1", "management_state_get_v1"],
+      ["management_state_get_v1", "reservation_list_v1"],
+    ]);
 });
 
 /** Answers one operation with a temporary failure until it is told to stop. */

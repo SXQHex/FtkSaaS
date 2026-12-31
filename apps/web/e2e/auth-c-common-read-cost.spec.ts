@@ -390,18 +390,14 @@ test("C-ortak measures scoped SPA reads, cursor and single-write readback", asyn
   await clickWorkspaceLink(page, "Ders programı");
   await expect(page.getByText("Sentetik seans", { exact: true })).toBeVisible();
   await measure.finish("schedule");
-  await clickWorkspaceLink(page, "Genel bakış");
-  const overview = page.getByRole("region", { name: "Sıradaki ders", exact: true });
-  await expect(overview.getByText("Sentetik seans", { exact: true })).toBeVisible();
-  await measure.finish("overview");
   await clickWorkspaceLink(page, "Ayarlar");
   const address = page.getByRole("textbox", { name: "Adres", exact: true });
   await expect(address).toBeEditable();
   await measure.finish("settings");
 
   await page.goBack();
-  await expect(overview.getByText("Sentetik seans", { exact: true })).toBeVisible();
-  await measure.finish("back-to-overview");
+  await expect(page.getByText("Sentetik seans", { exact: true })).toBeVisible();
+  await measure.finish("back-to-schedule");
   await page.goForward();
   await expect(address).toBeEditable();
   await measure.finish("forward-to-settings");

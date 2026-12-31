@@ -186,26 +186,17 @@ test("production artifact reads the center calendar in its own timezone after a 
   await page.clock.setFixedTime(new Date("2026-11-16T12:00:00Z"));
   state.session.starts_at = "2026-11-16T13:00:00Z";
   state.session.ends_at = "2026-11-16T14:00:00Z";
-  await page.route("**/functions/v1/backend-v1/management_work_list_v1", (route) =>
-    route.fulfill({
-      json: {
-        ok: true,
-        data: { items: [], next_cursor: null, as_of: "2026-11-16T12:00:00Z" },
-        trace_id: I.role,
-      },
-    }),
-  );
-  const path = `${artifact.origin}/o/${I.org}/c/${I.center}/overview`;
+  const path = `${artifact.origin}/o/${I.org}/c/${I.center}/schedule`;
   const [result] = await Promise.all([page.goto(path), readAppearance()]);
   expect(result?.status()).toBe(200);
-  const next = page.getByRole("region", { name: "Sıradaki ders", exact: true });
+  const next = page.getByRole("button", { name: /Sentetik seans/ });
   await expect(next).toContainText("Sentetik seans");
   await expect(next).toContainText("16:00");
   expect(state.calendarReads).toContainEqual(
     expect.objectContaining({
       org_id: I.org,
       center_id: I.center,
-      interval: { starts_at: "2026-11-15T21:00:00Z", ends_at: "2026-11-16T21:00:00Z" },
+      interval: { starts_at: "2026-11-15T21:00:00.000Z", ends_at: "2026-11-22T21:00:00.000Z" },
     }),
   );
   await page.reload();
