@@ -6480,6 +6480,7 @@ Success_series_membership_preview?: SuccessSeriesMembershipPreview
 Success_series_membership_apply?: SuccessSeriesMembershipApply
 DocumentManagementContent?: DocumentManagementContent
 ManagedDocumentType?: ManagedDocumentType
+InvitationStudentActivation?: InvitationStudentActivation
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -13244,6 +13245,10 @@ person_id: string
  * Items: Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
  */
 instructor_class_ids?: [string, ...(string)[]]
+/**
+ * Optional opt-in: activate the student in the selected center upon verified acceptance; requires live person.activate authority.
+ */
+activate_student_on_accept?: boolean
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -18428,6 +18433,8 @@ token_hash: Text
 inviter_account_id: string
 expires_at: Instant
 state: InviteState
+student_activation_state?: (("pending" | "activated" | "already_active" | "skipped") | null)
+student_activation_error?: (("FORBIDDEN" | "NOT_FOUND" | "PLAN_LIMIT_REACHED" | "PLAN_FEATURE_UNAVAILABLE" | "BILLING_OPERATION_RESTRICTED" | "POLICY_NOT_CONFIGURED" | "SUBSCRIPTION_NOT_STARTED" | "SERVICE_UNAVAILABLE" | "OPERATION_IN_PROGRESS") | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -21857,7 +21864,16 @@ actionable?: boolean
  */
 center_id?: string
 expires_at?: Instant
+student_activation?: InvitationStudentActivation
 }
+}
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "InvitationStudentActivation".
+ */
+export interface InvitationStudentActivation {
+state: ("pending" | "activated" | "already_active" | "skipped" | "not_applied")
+reason: (("FORBIDDEN" | "NOT_FOUND" | "PLAN_LIMIT_REACHED" | "PLAN_FEATURE_UNAVAILABLE" | "BILLING_OPERATION_RESTRICTED" | "POLICY_NOT_CONFIGURED" | "SUBSCRIPTION_NOT_STARTED" | "SERVICE_UNAVAILABLE" | "OPERATION_IN_PROGRESS") | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema

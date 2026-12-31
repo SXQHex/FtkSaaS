@@ -10472,6 +10472,10 @@
           "minItems": 1,
           "maxItems": 200,
           "uniqueItems": true
+        },
+        "activate_student_on_accept": {
+          "type": "boolean",
+          "description": "Optional opt-in: activate the student in the selected center upon verified acceptance; requires live person.activate authority."
         }
       },
       "required": [
@@ -22809,6 +22813,43 @@
         },
         "state": {
           "$ref": "#/$defs/InviteState"
+        },
+        "student_activation_state": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "pending",
+                "activated",
+                "already_active",
+                "skipped"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "student_activation_error": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "FORBIDDEN",
+                "NOT_FOUND",
+                "PLAN_LIMIT_REACHED",
+                "PLAN_FEATURE_UNAVAILABLE",
+                "BILLING_OPERATION_RESTRICTED",
+                "POLICY_NOT_CONFIGURED",
+                "SUBSCRIPTION_NOT_STARTED",
+                "SERVICE_UNAVAILABLE",
+                "OPERATION_IN_PROGRESS"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -37457,6 +37498,9 @@
             },
             "expires_at": {
               "$ref": "#/$defs/Instant"
+            },
+            "student_activation": {
+              "$ref": "#/$defs/InvitationStudentActivation"
             }
           },
           "required": [],
@@ -77315,6 +77359,47 @@
         "marketing_consent",
         "membership_agreement"
       ]
+    },
+    "InvitationStudentActivation": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "activated",
+            "already_active",
+            "skipped",
+            "not_applied"
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "FORBIDDEN",
+                "NOT_FOUND",
+                "PLAN_LIMIT_REACHED",
+                "PLAN_FEATURE_UNAVAILABLE",
+                "BILLING_OPERATION_RESTRICTED",
+                "POLICY_NOT_CONFIGURED",
+                "SUBSCRIPTION_NOT_STARTED",
+                "SERVICE_UNAVAILABLE",
+                "OPERATION_IN_PROGRESS"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "reason"
+      ],
+      "additionalProperties": false
     }
   },
   "x-contract": {
@@ -130042,7 +130127,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 447,
+      "migration_count": 448,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {
