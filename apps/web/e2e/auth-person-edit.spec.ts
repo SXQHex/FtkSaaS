@@ -126,22 +126,11 @@ async function setup(
     originalDisciplines,
   };
 }
-async function review(
-  page: import("@playwright/test").Page,
-  panel: import("@playwright/test").Locator,
-) {
+async function rename(panel: import("@playwright/test").Locator) {
   await panel
     .getByRole("textbox", { name: common.people.fullName, exact: true })
     .fill("Yeni sentetik kişi");
-  await activate(panel.getByRole("button", { name: text.review, exact: true }));
-  const dialog = page.getByRole("dialog", { name: text.review, exact: true });
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("button", { name: text.apply, exact: true })).toBeDisabled();
-  await activate(
-    dialog.getByRole("checkbox", { name: common.settings.acceptReview, exact: true }),
-    "Space",
-  );
-  return dialog;
+  return panel;
 }
 test("person details preserve native/unknown fields and save local name/contact separately from student status", async ({
   page,
@@ -158,10 +147,8 @@ test("person details preserve native/unknown fields and save local name/contact 
   await f.panel.getByRole("textbox", { name: "E-posta 2", exact: true }).fill("");
   await activate(f.panel.getByRole("button", { name: text.addEmail, exact: true }));
   await f.panel.getByRole("textbox", { name: "E-posta 4", exact: true }).fill("new@example.test");
-  const dialog = await review(page, f.panel);
+  const dialog = await rename(f.panel);
   expect(f.writes).toHaveLength(0);
-  await expect(dialog).toContainText("local@example.test");
-  await expect(dialog).toContainText("new@example.test");
   await activate(dialog.getByRole("button", { name: text.apply, exact: true }));
   await expectCompletion(page, text.saved, dialog);
   expect(f.writes).toHaveLength(1);
@@ -190,18 +177,18 @@ test("person details preserve native/unknown fields and save local name/contact 
     f.panel.getByRole("button", { name: "Takvim bağlantısı oluştur", exact: true }),
   ).toHaveCount(0);
   expect(f.calendarCalls).toEqual([]);
-  await activate(f.panel.getByRole("button", { name: common.memberProfile.close, exact: true }));
+  await activate(f.panel.getByRole("button", { name: common.memberProfile.cancel, exact: true }));
   await expect(f.panel).toBeHidden();
 });
 test("lost person update reply recovers its receipt without repeating the mutation", async ({
   page,
 }) => {
   const f = await setup(page, { unknown: true });
-  const dialog = await review(page, f.panel);
+  const dialog = await rename(f.panel);
   await activate(dialog.getByRole("button", { name: text.apply, exact: true }));
   await expect(dialog.getByRole("status")).toContainText(text.states.unknown);
   await expect(
-    dialog.getByRole("button", { name: common.settings.discard, exact: true }),
+    dialog.getByRole("button", { name: common.memberProfile.cancel, exact: true }),
   ).toBeDisabled();
   await activate(dialog.getByRole("button", { name: common.finance.readResult, exact: true }));
   await expectCompletion(page, text.saved, dialog);
@@ -213,7 +200,7 @@ test("ACK read failure rereads only the person; it never rewrites or asks for an
   page,
 }) => {
   const f = await setup(page, { unread: true });
-  const dialog = await review(page, f.panel);
+  const dialog = await rename(f.panel);
   await activate(dialog.getByRole("button", { name: text.apply, exact: true }));
   await expect(dialog.getByRole("status")).toContainText(text.states["saved-unread"]);
   await activate(dialog.getByRole("button", { name: common.finance.readResult, exact: true }));
@@ -221,17 +208,16 @@ test("ACK read failure rereads only the person; it never rewrites or asks for an
   expect(f.writes).toHaveLength(1);
   expect(f.receipts).toHaveLength(0);
 });
-test("stale person version requires closing and reviewing fresh fields before a new explicit write", async ({
+test("stale person version requires reopening with fresh fields before a new write", async ({
   page,
 }) => {
   const f = await setup(page, { stale: true });
-  let dialog = await review(page, f.panel);
+  let dialog = await rename(f.panel);
   await activate(dialog.getByRole("button", { name: text.apply, exact: true }));
   await expect(dialog.getByRole("status")).toContainText(text.states.stale);
-  await activate(dialog.getByRole("button", { name: common.settings.discard, exact: true }));
-  await activate(f.panel.getByRole("button", { name: common.memberProfile.close, exact: true }));
+  await activate(f.panel.getByRole("button", { name: common.memberProfile.cancel, exact: true }));
   await activate(page.getByRole("button", { name: text.title, exact: true }));
-  dialog = await review(page, page.getByRole("dialog", { name: text.title, exact: true }));
+  dialog = await rename(page.getByRole("dialog", { name: text.title, exact: true }));
   await activate(dialog.getByRole("button", { name: text.apply, exact: true }));
   await expectCompletion(page, text.saved, dialog);
   expect(f.writes).toHaveLength(2);
@@ -244,7 +230,7 @@ test("native write denial never reports saved person details or creates relation
 }) => {
   const f = await setup(page, { denied: true });
   const name = f.person.display_name;
-  const dialog = await review(page, f.panel);
+  const dialog = await rename(f.panel);
   await activate(dialog.getByRole("button", { name: text.apply, exact: true }));
   await expect(dialog.getByRole("status")).toContainText(text.states.rejected);
   await expect(page.getByText(text.saved, { exact: true })).toHaveCount(0);

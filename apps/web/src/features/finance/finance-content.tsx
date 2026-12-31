@@ -24,7 +24,6 @@ import {
   collectionAmountForInput,
   financeDraft,
   type FinanceSelection,
-  type CollectionIntent,
 } from "./finance";
 import { useFinanceCommand, type FinanceReadback } from "./use-finance-command";
 import type { ClientScope } from "../../lib/scoped-backend";
@@ -674,8 +673,6 @@ export function CollectionEditor({
       method: "cash" as const,
       amount: debtAmountMinor ? collectionAmountForInput(debtAmountMinor, selection.currency) : "",
     })),
-    [review, setReview] = useState<CollectionIntent>(),
-    [accepted, setAccepted] = useState(false),
     [prepareError, setPrepareError] = useState<string>(),
     [preparing, setPreparing] = useState(false),
     [errors, setErrors] = useState<Partial<Record<keyof ReturnType<typeof financeDraft>, string>>>(
@@ -691,7 +688,8 @@ export function CollectionEditor({
     return () => onLockChange(false);
   }, [locked, onLockChange]);
   async function prepare() {
-    if (locked || !canWrite) return;
+    if (locked || !canWrite || !["ready", "stale", "rejected"].includes(command.state)) return;
+    command.reset();
     setPreparing(true);
     setPrepareError(undefined);
     setErrors({});
@@ -702,8 +700,7 @@ export function CollectionEditor({
         ...draft,
         amount: collectionAmountInMinorUnits(draft.amount, selection.currency),
       };
-      setReview(await collectionIntent(scope, selection, timezone, input));
-      setAccepted(false);
+      void command.start(await collectionIntent(scope, selection, timezone, input));
     } catch (error) {
       if (!onAccessLost(error)) {
         setPrepareError(
@@ -773,30 +770,15 @@ export function CollectionEditor({
       }}
       people={[{ id: selection.personId, label: personLabel }]}
       debts={[]}
-      effects={
-        review
-          ? [
-              {
-                id: "amount",
-                label: t(($) => $.finance.amountReview),
-                detail: formatMinorAmount(review.request.amount_minor, review.request.currency),
-              },
-              {
-                id: "effect",
-                label: t(($) => $.finance.effects),
-                detail: t(($) => $.finance.collectionEffect),
-              },
-            ]
-          : []
-      }
-      stage={review ? "review" : "edit"}
-      accepted={accepted}
+      effects={[]}
+      stage="edit"
+      accepted={false}
       pending={locked}
       busy={preparing || command.busy}
       readOnly={!canWrite || status === "saved"}
       notice={
         <>
-          {!profileDescription && !review && canWrite && status === "ready" && (
+          {!profileDescription && canWrite && status === "ready" && (
             <PreparationPicker
               scope={scope}
               kind="collection"
@@ -857,30 +839,15 @@ export function CollectionEditor({
       onDraft={(value) => {
         if (!locked) {
           setDraft(value);
-          setReview(undefined);
           setPrepareError(undefined);
           setErrors({});
-          setAccepted(false);
         }
       }}
       onReview={() => {
         void prepare();
       }}
-      onConfirm={
-        review && canWrite && status === "ready"
-          ? () => {
-              if (accepted) void command.start(review);
-            }
-          : undefined
-      }
-      onBack={() => {
-        if (!locked) {
-          command.reset();
-          setReview(undefined);
-          setAccepted(false);
-        }
-      }}
-      onAccepted={setAccepted}
+      onBack={onClose}
+      onAccepted={() => {}}
     />
   );
 }

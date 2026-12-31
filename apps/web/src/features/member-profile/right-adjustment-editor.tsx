@@ -1,11 +1,13 @@
+import { CommandRecovery } from "./command-recovery";
 import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
-import { formatDisplayDateRange } from "../../lib/display-date-time";
+import { formatDisplayDay } from "../../lib/display-date-time";
+import { formatDisplayNumber } from "../../lib/display-number";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { BackendError } from "../../lib/backend";
-import { MemberActionSheet, type MemberEffect } from "@/components/member-action-sheet";
-import { emptyMemberDraft, type MemberDraft } from "./member-draft";
+import { MemberActionSheet } from "@/components/member-action-sheet";
+import { affectedReservations, emptyMemberDraft, type MemberDraft } from "./member-draft";
 import {
   previewRightAdjustment,
   rightAdjustmentIntent,
@@ -20,7 +22,6 @@ import {
   readRightAdjustmentResult,
 } from "./right-adjustment";
 import type { ClientScope } from "../../lib/scoped-backend";
-import { Button } from "@ftksaas/ui/components/button";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 export function RightAdjustmentEditor({
   scope,
@@ -29,6 +30,7 @@ export function RightAdjustmentEditor({
   action,
   saleId,
   sourceLabel,
+  available,
   endDate,
   timezone,
   sourceAvailable,
@@ -43,6 +45,7 @@ export function RightAdjustmentEditor({
   action: "adjust" | "extend";
   saleId: string;
   sourceLabel: string;
+  available: number;
   endDate: string;
   timezone: string;
   sourceAvailable: boolean;
@@ -59,7 +62,6 @@ export function RightAdjustmentEditor({
     })),
     [review, setReview] = useState<RightReview>(),
     [preparing, setPreparing] = useState(false),
-    [accepted, setAccepted] = useState(false),
     [error, setError] = useState<string>(),
     [errors, setErrors] = useState<Partial<Record<keyof MemberDraft, string>>>({});
   const mounted = useRef(true),
@@ -83,16 +85,18 @@ export function RightAdjustmentEditor({
     return () => onLockChange(false);
   }, [locked, onLockChange]);
   async function prepare() {
-    if (!sourceAvailable || locked || command.state !== "ready") return;
+    if (!sourceAvailable || locked || !["ready", "stale", "rejected"].includes(command.state))
+      return;
+    command.reset();
+    setReview(undefined);
     setPreparing(true);
     setErrors({});
     setError(undefined);
     try {
       const next = await previewRightAdjustment(scope, personId, saleId, action, draft);
-      if (mounted.current) {
-        setReview(next);
-        setAccepted(false);
-      }
+      if (!mounted.current) return;
+      if (next.affected.length || next.preview.preview.blockers.length) setReview(next);
+      else void command.start(rightAdjustmentIntent(next));
     } catch (failure) {
       if (!mounted.current) return;
       if (failure instanceof z.ZodError) {
@@ -132,47 +136,20 @@ export function RightAdjustmentEditor({
             : command.state === "rejected"
               ? t(($) => $.memberProfile.rightRejected)
               : undefined;
-  const effects: MemberEffect[] = review
-    ? [
-        { id: "source", label: t(($) => $.memberProfile.product), value: sourceLabel },
-        ...(review.change.kind === "credit_adjust"
-          ? [
-              {
-                id: "quantity",
-                label: t(($) =>
-                  review.change.kind === "credit_adjust" && review.change.direction === "increase"
-                    ? $.memberProfile.addCredit
-                    : $.memberProfile.removeCredit,
-                ),
-                value: String(review.change.quantity),
-              },
-            ]
-          : [
-              {
-                id: "end",
-                label: t(($) => $.memberProfile.fields.endDate),
-                value: review.change.end_date,
-                detail: formatDisplayDateRange(review.before.start_date, review.before.end_date),
-              },
-            ]),
-        { id: "reason", label: t(($) => $.memberProfile.reason), value: review.reason },
-        {
-          id: "protection",
-          label: t(($) => $.memberProfile.negativeProtection),
-          value: String(review.affected.length),
-          detail: t(($) => $.memberProfile.negativeProtectionHint),
-        },
-        ...review.affected.map((x) => ({
-          id: x.id,
-          label: t(($) => $.memberProfile.negativeProtectedReservation),
-          value: displayDateTime({
-            timeZone: timezone,
-            dateStyle: "medium",
-            timeStyle: "short",
-          }).format(new Date(x.startsAt)),
-        })),
-      ]
-    : [];
+  const quantity = /^[1-9]\d*$/.test(draft.quantity) ? Number(draft.quantity) : 0;
+  const summary =
+    action === "extend"
+      ? {
+          label: t(($) => $.memberProfile.fields.endDate),
+          value: `${formatDisplayDay(endDate)} → ${formatDisplayDay(draft.endDate)}`,
+        }
+      : {
+          label: t(($) => $.memberProfile.available),
+          value: `${formatDisplayNumber(available)} → ${formatDisplayNumber(
+            available + (draft.direction === "increase" ? quantity : -quantity),
+          )}`,
+        };
+  const blocked = Boolean(review?.preview.preview.blockers.length);
   return (
     <MemberActionSheet
       action={action}
@@ -183,9 +160,25 @@ export function RightAdjustmentEditor({
       disciplines={[]}
       reservations={[]}
       inventoryAvailable={true}
-      stage={review ? "review" : "edit"}
-      effects={effects}
-      accepted={accepted}
+      summary={(action === "extend" ? draft.endDate > endDate : quantity > 0) ? [summary] : []}
+      affected={
+        review && !blocked
+          ? [
+              summary,
+              affectedReservations(
+                t,
+                review.affected.map((row) => ({
+                  id: row.id,
+                  label: displayDateTime({
+                    timeZone: timezone,
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  }).format(new Date(row.startsAt)),
+                })),
+              ),
+            ]
+          : undefined
+      }
       errors={errors}
       pending={locked}
       busy={preparing || command.busy}
@@ -193,35 +186,19 @@ export function RightAdjustmentEditor({
       onDraft={(value) => {
         setDraft(value);
         setErrors({});
-        setAccepted(false);
         setReview(undefined);
       }}
       onClose={() => {
         if (!locked) onClose();
       }}
-      onReview={() => {
+      onSubmit={() => {
         void prepare();
       }}
-      onBack={() => {
-        if (!locked) {
-          command.reset();
-          setReview(undefined);
-          setAccepted(false);
-          setError(undefined);
-        }
+      onDismiss={() => setReview(undefined)}
+      onConfirm={() => {
+        if (review && sourceAvailable) void command.start(rightAdjustmentIntent(review));
+        setReview(undefined);
       }}
-      onAccepted={setAccepted}
-      onConfirm={
-        review &&
-        sourceAvailable &&
-        accepted &&
-        !review.preview.preview.blockers.length &&
-        command.state === "ready"
-          ? () => {
-              void command.start(rightAdjustmentIntent(review));
-            }
-          : undefined
-      }
       notice={
         <>
           {(error || stateMessage) && (
@@ -234,31 +211,7 @@ export function RightAdjustmentEditor({
               <AlertDescription>{t(($) => $.memberProfile.negativeBlocked)}</AlertDescription>
             </Alert>
           ))}
-          {preparing && <p role="status">{t(($) => $.memberProfile.rightReading)}</p>}
-          {["unknown", "pending", "saved-unread"].includes(command.state) && (
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                isDisabled={command.busy}
-                onPress={() => {
-                  void command.readReceipt();
-                }}
-              >
-                {t(($) => $.finance.readResult)}
-              </Button>
-              {command.state === "unknown" && (
-                <Button
-                  variant="outline"
-                  isDisabled={command.busy}
-                  onPress={() => {
-                    void command.retry();
-                  }}
-                >
-                  {t(($) => $.finance.retrySame)}
-                </Button>
-              )}
-            </div>
-          )}
+          <CommandRecovery command={command} />
         </>
       }
     />

@@ -97,31 +97,6 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 <a id="uye-profili-cizim-uyumu"></a>
 
 <details>
-<summary><strong>Üye Profili</strong> · <code>people/$personId</code></summary>
-
-- [ ] Kişi bilgilerini düzenle
-- [ ] Disiplin düzenle
-- [ ] Paket / hak tahsis et
-- [ ] Paketi yenile
-- [ ] Paketi değiştir
-- [ ] Hakkı dondur
-- [ ] Dondurmayı bitir
-- [ ] Süreyi uzat
-- [ ] Hakkı düzelt
-- [ ] Negatif limit
-- [ ] Hakkı sonlandır
-- [ ] Üyeyi etkinleştir
-- [ ] Üyeyi pasifleştir
-- [ ] Rezervasyonu iptal et
-- [ ] Planlanmış dondurmayı iptal et
-- [ ] Tahsilat için kapsam seçimi
-- [ ] Tahsilat al
-
-[Hedef](../design-reference/index.html#uye)
-
-</details>
-
-<details>
 <summary><strong>Seans Detayı</strong> · <code>sessions/$sessionId</code></summary>
 
 - [ ] Ana görünüm

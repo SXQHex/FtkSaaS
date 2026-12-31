@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next";
+import type { Fact } from "@/components/fact-list";
 export interface MemberDraft {
   productVersionId: string;
   startDate: string;
@@ -40,3 +42,39 @@ export const emptyMemberDraft = (): MemberDraft => ({
   collectAfterSale: false,
   reservations: {},
 });
+/** Choosing a package or its first day moves the end by the package's own length. */
+export function followPackageLength(
+  next: MemberDraft,
+  previous: MemberDraft,
+  products: { version_id: string; terms: { suggested_validity_days?: number | null } }[],
+): MemberDraft {
+  if (next.productVersionId === previous.productVersionId && next.startDate === previous.startDate)
+    return next;
+  const product = products.find((row) => row.version_id === next.productVersionId);
+  return {
+    ...next,
+    endDate: packageEndDate(next.startDate, product?.terms.suggested_validity_days) ?? next.endDate,
+  };
+}
+/** The reservations an operation touches; one the page has not read has no label. */
+export function affectedReservations(
+  t: TFunction,
+  rows: { id: string; label?: string }[],
+  kept = true,
+): Fact {
+  const named = rows.flatMap((row) => row.label ?? []);
+  const unnamed = rows.length - named.length;
+  return {
+    id: kept ? "kept" : "cancelled",
+    label: t(($) => $.memberProfile.affectedReservations, { count: rows.length }),
+    value: t(($) =>
+      kept ? $.memberProfile.keptReservations : $.memberProfile.cancelledReservations,
+    ),
+    items: [
+      ...named,
+      ...(named.length && unnamed
+        ? [t(($) => $.memberProfile.moreReservations, { count: unnamed })]
+        : []),
+    ],
+  };
+}

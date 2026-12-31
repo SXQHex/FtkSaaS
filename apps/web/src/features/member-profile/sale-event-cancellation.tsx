@@ -1,16 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { CommandRecovery } from "./command-recovery";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { v7 as uuidv7 } from "uuid";
 import type { ManagementStateView } from "@ftksaas/api-contracts";
 import { scopedBackend, type ClientScope } from "../../lib/scoped-backend";
 import { useCompletion } from "@/lib/completion-notice";
-import { PendingButton } from "@/components/completion-notice";
 import { useMemberCommand } from "./use-member-command";
-import { Item, ItemContent, ItemTitle, ItemDescription } from "@ftksaas/ui/components/item";
-import { Field, FieldLabel, FieldError } from "@ftksaas/ui/components/field";
-import { Textarea } from "@ftksaas/ui/components/textarea";
-import { Checkbox } from "@ftksaas/ui/components/checkbox";
-import { Button } from "@ftksaas/ui/components/button";
+import { MemberStateDialog } from "@/components/member-action-sheet";
 interface EventCancelIntent {
   scope: ClientScope;
   registrationId: string;
@@ -82,6 +78,7 @@ async function readEventCancelResult(intent: EventCancelIntent, id?: string) {
 export function SaleEventCancellation({
   scope,
   row,
+  label,
   disabled,
   onLockChange,
   onAccessLost,
@@ -90,6 +87,7 @@ export function SaleEventCancellation({
 }: {
   scope: ClientScope;
   row: ManagementStateView;
+  label: string;
   disabled: boolean;
   onLockChange: (value: boolean) => void;
   onAccessLost: (error: unknown) => boolean;
@@ -101,11 +99,9 @@ export function SaleEventCancellation({
 }) {
   const { t } = useTranslation(),
     [reason, setReason] = useState(""),
-    [accepted, setAccepted] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(false),
     [invalid, setInvalid] = useState(false);
-  const input = useRef<HTMLTextAreaElement>(null);
   const command = useMemberCommand({
     write: writeEventCancel,
     readReceipt: readEventCancelReceipt,
@@ -124,10 +120,9 @@ export function SaleEventCancellation({
     return () => onLockChange(false);
   }, [locked, onLockChange]);
   async function cancel() {
-    if (disabled || locked || !accepted || command.state === "saved") return;
+    if (disabled || locked || command.state === "saved") return;
     if (!reason.trim()) {
       setInvalid(true);
-      input.current?.focus();
       return;
     }
     setBusy(true);
@@ -165,82 +160,46 @@ export function SaleEventCancellation({
     }
   }
   return (
-    <Item variant="outline">
-      <ItemContent>
-        <ItemTitle>{t(($) => $.memberProfile.lifecycle.eventCancellation)}</ItemTitle>
-        <ItemDescription>
-          {row.sale_change_record?.starts_at} · {row.sale_change_record?.parent.id} ·{" "}
-          {row.entity?.id}
-        </ItemDescription>
-        <p className="text-sm">{t(($) => $.memberProfile.lifecycle.eventPolicy)}</p>
-        <Field data-invalid={invalid}>
-          <FieldLabel htmlFor={`event-cancel-${row.entity?.id}`}>
-            {t(($) => $.memberProfile.reason)}
-          </FieldLabel>
-          <Textarea
-            ref={input}
-            id={`event-cancel-${row.entity?.id}`}
-            name="reason"
-            value={reason}
-            disabled={disabled || locked || command.state === "saved"}
-            aria-invalid={invalid}
-            aria-describedby={invalid ? `event-error-${row.entity?.id}` : undefined}
-            onChange={(event) => {
-              setReason(event.target.value);
-              setInvalid(false);
-              setAccepted(false);
-            }}
-          />
-          <FieldError id={`event-error-${row.entity?.id}`}>
-            {invalid ? t(($) => $.memberProfile.lifecycle.required) : undefined}
-          </FieldError>
-        </Field>
-        <Checkbox
-          isSelected={accepted}
-          isDisabled={disabled || locked || command.state === "saved"}
-          onChange={setAccepted}
-        >
-          {t(($) => $.memberProfile.lifecycle.eventConfirm)}
-        </Checkbox>
-        <PendingButton
-          variant="outline"
-          pending={busy || command.busy}
-          isDisabled={
-            disabled || locked || !accepted || command.state === "saved" || command.unavailable
-          }
-          onPress={() => {
-            void cancel();
-          }}
-        >
-          {t(($) => $.memberProfile.lifecycle.eventCancellation)}
-        </PendingButton>
-        {error && <p role="alert">{t(($) => $.memberProfile.lifecycle.sourceError)}</p>}
-        {commandState !== "ready" && commandState !== "writing" && commandState !== "saved" && (
-          <p role="status">{t(($) => $.memberProfile.lifecycle.states[commandState])}</p>
-        )}
-        {["unknown", "pending", "saved-unread"].includes(command.state) && (
-          <Button
-            variant="outline"
-            isDisabled={command.busy}
-            onPress={() => {
-              void command.readReceipt();
-            }}
-          >
-            {t(($) => $.finance.readResult)}
-          </Button>
-        )}
-        {command.state === "unknown" && (
-          <Button
-            variant="outline"
-            isDisabled={command.busy}
-            onPress={() => {
-              void command.retry();
-            }}
-          >
-            {t(($) => $.finance.retrySame)}
-          </Button>
-        )}
-      </ItemContent>
-    </Item>
+    <MemberStateDialog
+      action="cancelEvent"
+      name={label}
+      reason={reason}
+      reasonError={invalid ? t(($) => $.memberProfile.lifecycle.required) : undefined}
+      pending={locked}
+      busy={busy || command.busy}
+      readOnly={disabled || command.state === "saved"}
+      onReason={(value) => {
+        setReason(value);
+        setInvalid(false);
+      }}
+      onClose={() => {
+        if (!locked) onClose();
+      }}
+      onConfirm={
+        disabled || command.unavailable || command.state === "saved"
+          ? undefined
+          : () => {
+              void cancel();
+            }
+      }
+      notice={
+        <>
+          <p className="text-sm text-muted-foreground">
+            {t(($) => $.memberProfile.lifecycle.eventPolicy)}
+          </p>
+          {error && (
+            <p role="alert" className="text-sm">
+              {t(($) => $.memberProfile.lifecycle.sourceError)}
+            </p>
+          )}
+          {commandState !== "ready" && commandState !== "writing" && commandState !== "saved" && (
+            <p role="status" className="text-sm">
+              {t(($) => $.memberProfile.lifecycle.states[commandState])}
+            </p>
+          )}
+          <CommandRecovery command={command} />
+        </>
+      }
+    />
   );
 }

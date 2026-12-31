@@ -1,11 +1,17 @@
+import { CommandRecovery } from "@/features/member-profile/command-recovery";
 import { useDisplayDateTimeFormat } from "../lib/display-time-zone";
+import { formatDisplayNumber } from "../lib/display-number";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { useQuery } from "@tanstack/react-query";
 import { BackendError } from "@/lib/backend";
-import { MemberActionSheet, type MemberEffect } from "./member-action-sheet";
-import { emptyMemberDraft, type MemberDraft } from "@/features/member-profile/member-draft";
+import { MemberActionSheet } from "./member-action-sheet";
+import {
+  affectedReservations,
+  emptyMemberDraft,
+  type MemberDraft,
+} from "@/features/member-profile/member-draft";
 import {
   previewNegativeLimit,
   negativeLimitIntent,
@@ -21,7 +27,8 @@ import {
   readNegativeLimitResult,
 } from "@/features/member-profile/negative-limit";
 import type { ClientScope } from "@/lib/scoped-backend";
-import { Button } from "@ftksaas/ui/components/button";
+import { ReadRetryButton } from "./read-retry-button";
+import { Skeleton } from "@ftksaas/ui/components/skeleton";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 export function NegativeLimitEditor({
   scope,
@@ -57,7 +64,6 @@ export function NegativeLimitEditor({
     })),
     [review, setReview] = useState<NegativeLimitReview>(),
     [preparing, setPreparing] = useState(false),
-    [accepted, setAccepted] = useState(false),
     [error, setError] = useState<string>(),
     [errors, setErrors] = useState<Partial<Record<keyof MemberDraft, string>>>({});
   const discipline = disciplines.find((row) => row.id === input.disciplineId);
@@ -99,7 +105,9 @@ export function NegativeLimitEditor({
     if (limit.error) onAccessLost(limit.error);
   }, [limit.error, onAccessLost]);
   async function prepare() {
-    if (!canReview || locked || command.state !== "ready") return;
+    if (!canReview || locked || !["ready", "stale", "rejected"].includes(command.state)) return;
+    command.reset();
+    setReview(undefined);
     setPreparing(true);
     setErrors({});
     setError(undefined);
@@ -107,10 +115,9 @@ export function NegativeLimitEditor({
       if (draft.disciplineId !== discipline?.id)
         throw new Error("PROFILE_NEGATIVE_SOURCE_UNAVAILABLE");
       const next = await previewNegativeLimit(scope, personId, draft);
-      if (mounted.current) {
-        setReview(next);
-        setAccepted(false);
-      }
+      if (!mounted.current) return;
+      if (next.affected.length || next.preview.preview.blockers.length) setReview(next);
+      else void command.start(negativeLimitIntent(next));
     } catch (failure) {
       if (!mounted.current) return;
       if (failure instanceof z.ZodError) {
@@ -152,39 +159,15 @@ export function NegativeLimitEditor({
             : command.state === "rejected"
               ? t(($) => $.memberProfile.negativeRejected)
               : undefined;
-  const effects: MemberEffect[] = review
-    ? [
-        {
-          id: "discipline",
-          label: t(($) => $.memberProfile.fields.disciplineId),
-          value: discipline?.name ?? "",
-        },
-        {
-          id: "limit",
-          label: t(($) => $.memberProfile.limitLabel),
-          value: String(review.value.quantity),
-          detail: t(($) => $.memberProfile.negativeBefore, {
-            value: review.before.effective_limit ?? t(($) => $.memberProfile.unknown),
-          }),
-        },
-        { id: "reason", label: t(($) => $.memberProfile.reason), value: review.value.reason },
-        {
-          id: "protection",
-          label: t(($) => $.memberProfile.negativeProtection),
-          value: String(review.affected.length),
-          detail: t(($) => $.memberProfile.negativeProtectionHint),
-        },
-        ...review.affected.map((x) => ({
-          id: x.id,
-          label: t(($) => $.memberProfile.negativeProtectedReservation),
-          value: displayDateTime({
-            timeZone: timezone,
-            dateStyle: "medium",
-            timeStyle: "short",
-          }).format(new Date(x.startsAt)),
-        })),
-      ]
-    : [];
+  const summary =
+    limit.data && /^\d+$/.test(draft.quantity)
+      ? [
+          {
+            label: t(($) => $.memberProfile.negative),
+            value: `${limit.data.effective_limit == null ? t(($) => $.memberProfile.unknown) : formatDisplayNumber(limit.data.effective_limit)} → ${formatDisplayNumber(Number(draft.quantity))}`,
+          },
+        ]
+      : [];
   return (
     <MemberActionSheet
       action="negative"
@@ -195,9 +178,25 @@ export function NegativeLimitEditor({
       disciplines={disciplines}
       reservations={[]}
       inventoryAvailable={true}
-      stage={review ? "review" : "edit"}
-      effects={effects}
-      accepted={accepted}
+      summary={summary}
+      affected={
+        review && !review.preview.preview.blockers.length
+          ? [
+              ...summary,
+              affectedReservations(
+                t,
+                review.affected.map((row) => ({
+                  id: row.id,
+                  label: displayDateTime({
+                    timeZone: timezone,
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  }).format(new Date(row.startsAt)),
+                })),
+              ),
+            ]
+          : undefined
+      }
       errors={errors}
       pending={locked}
       busy={preparing || command.busy}
@@ -214,44 +213,26 @@ export function NegativeLimitEditor({
                 : value.quantity,
         });
         setErrors({});
-        setAccepted(false);
         setReview(undefined);
       }}
       onClose={() => {
         if (!locked) onClose();
       }}
-      onReview={
+      onSubmit={
         canReview
           ? () => {
               void prepare();
             }
           : undefined
       }
-      onBack={() => {
-        if (!locked) {
-          command.reset();
-          setReview(undefined);
-          setAccepted(false);
-          setError(undefined);
-        }
+      onDismiss={() => setReview(undefined)}
+      onConfirm={() => {
+        if (review && canReview) void command.start(negativeLimitIntent(review));
+        setReview(undefined);
       }}
-      onAccepted={setAccepted}
-      onConfirm={
-        review &&
-        canReview &&
-        accepted &&
-        !review.preview.preview.blockers.length &&
-        command.state === "ready"
-          ? () => {
-              void command.start(negativeLimitIntent(review));
-            }
-          : undefined
-      }
       notice={
         <>
-          {discipline && limit.isFetching && !limit.data && (
-            <p role="status">{t(($) => $.memberProfile.negativeReading)}</p>
-          )}
+          {discipline && limit.isFetching && !limit.data && <Skeleton className="h-9 w-full" />}
           {limit.isSuccess && limit.data.personal_override_enabled === false && (
             <Alert>
               <AlertDescription>{t(($) => $.memberProfile.personalLimitDisabled)}</AlertDescription>
@@ -259,19 +240,15 @@ export function NegativeLimitEditor({
           )}
           {(limit.isError ||
             (limit.isSuccess && limit.data.personal_override_enabled === undefined)) && (
-            <Alert variant="destructive">
-              <AlertDescription>{t(($) => $.memberProfile.negativeReadError)}</AlertDescription>
-              <Button
-                variant="ghost"
-                size="sm"
+            <p className="flex items-center gap-1 text-sm">
+              {t(($) => $.memberProfile.negativeReadError)}
+              <ReadRetryButton
                 isDisabled={limit.isFetching}
                 onPress={() => {
                   void limit.refetch();
                 }}
-              >
-                {t(($) => $.finance.retry)}
-              </Button>
-            </Alert>
+              />
+            </p>
           )}
           {(error || stateMessage) && (
             <Alert variant={error ? "destructive" : "default"}>
@@ -283,31 +260,7 @@ export function NegativeLimitEditor({
               <AlertDescription>{t(($) => $.memberProfile.negativeBlocked)}</AlertDescription>
             </Alert>
           ))}
-          {preparing && <p role="status">{t(($) => $.memberProfile.negativeReading)}</p>}
-          {["unknown", "pending", "saved-unread"].includes(command.state) && (
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                isDisabled={command.busy}
-                onPress={() => {
-                  void command.readReceipt();
-                }}
-              >
-                {t(($) => $.finance.readResult)}
-              </Button>
-              {command.state === "unknown" && (
-                <Button
-                  variant="outline"
-                  isDisabled={command.busy}
-                  onPress={() => {
-                    void command.retry();
-                  }}
-                >
-                  {t(($) => $.finance.retrySame)}
-                </Button>
-              )}
-            </div>
-          )}
+          <CommandRecovery command={command} />
         </>
       }
     />

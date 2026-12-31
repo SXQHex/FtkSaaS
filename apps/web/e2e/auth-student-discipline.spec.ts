@@ -109,37 +109,30 @@ async function setup(
   const panel = page.getByRole("dialog", { name: text.title, exact: true });
   return { ...f, writes, receipts, committed, unrelated, panel };
 }
-async function review(
-  page: import("@playwright/test").Page,
-  panel: import("@playwright/test").Locator,
-  inactive = false,
-) {
+async function choose(panel: import("@playwright/test").Locator, inactive = false) {
   await panel.getByLabel(text.discipline, { exact: true }).selectOption(I.discipline);
   if (inactive)
     await activate(
       panel.getByRole("radio", { name: common.people.states.inactive, exact: true }),
       "Space",
     );
-  await activate(panel.getByRole("button", { name: text.review, exact: true }));
-  return page.getByRole("dialog", { name: text.review, exact: true });
+  return panel;
 }
 async function apply(dialog: import("@playwright/test").Locator) {
-  await activate(dialog.getByRole("checkbox"), "Space");
   await activate(dialog.getByRole("button", { name: text.apply, exact: true }));
 }
-test("student discipline requires an explicit choice/review and rereads a new native link without changing student or instructor roles", async ({
+test("student discipline requires an explicit choice and rereads a new native link without changing student or instructor roles", async ({
   page,
 }) => {
   const f = await setup(page),
     field = f.panel.getByLabel(text.discipline, { exact: true });
   await expect(field).toHaveValue("");
   await expect(field).toHaveAttribute("aria-invalid", "false");
-  await activate(f.panel.getByRole("button", { name: text.review, exact: true }));
+  await activate(f.panel.getByRole("button", { name: text.apply, exact: true }));
   await expect(field).toHaveAttribute("aria-invalid", "true");
   await expect(field).toBeFocused();
   expect(f.writes).toHaveLength(0);
-  const dialog = await review(page, f.panel);
-  await expect(dialog.getByRole("button", { name: text.apply, exact: true })).toBeDisabled();
+  const dialog = await choose(f.panel);
   await apply(dialog);
   await expectCompletion(page, text.saved, dialog);
   expect(f.committed.size).toBe(1);
@@ -151,7 +144,7 @@ test("student discipline requires an explicit choice/review and rereads a new na
   await activate(page.getByRole("button", { name: text.title, exact: true }));
   const editor = page.getByRole("dialog", { name: text.title, exact: true });
   await editor.getByLabel(text.discipline, { exact: true }).selectOption(I.discipline);
-  await activate(editor.getByRole("button", { name: text.review, exact: true }));
+  await activate(editor.getByRole("button", { name: text.apply, exact: true }));
   await expect(editor.getByRole("alert")).toContainText(text.same);
   expect(f.writes).toHaveLength(1);
 });
@@ -160,7 +153,7 @@ for (const recovery of ["retry", "receipt"] as const)
     page,
   }) => {
     const f = await setup(page, { existing: true, unknown: true }),
-      dialog = await review(page, f.panel, true);
+      dialog = await choose(f.panel, true);
     await apply(dialog);
     await expect(dialog.getByRole("status")).toContainText(text.states.unknown);
     await checkLockedWorkspaceScope(page, async () => {
@@ -192,7 +185,7 @@ test("student discipline ACK recovery only rereads the person, without dispatchi
   page,
 }) => {
   const f = await setup(page, { unread: true }),
-    dialog = await review(page, f.panel);
+    dialog = await choose(f.panel);
   await apply(dialog);
   await expect(dialog.getByRole("status")).toContainText(text.states["saved-unread"]);
   await expect(
@@ -203,17 +196,13 @@ test("student discipline ACK recovery only rereads the person, without dispatchi
   expect(f.writes).toHaveLength(1);
   expect(f.receipts).toHaveLength(0);
 });
-test("a changed student discipline version requires fresh review and explicit approval before writing the new version", async ({
+test("a changed student discipline version is read again before writing the new version", async ({
   page,
 }) => {
   const f = await setup(page, { existing: true, stale: true });
-  let dialog = await review(page, f.panel, true);
+  const dialog = await choose(f.panel, true);
   await apply(dialog);
   await expect(dialog.getByRole("status")).toContainText(text.states.stale);
-  await expect(dialog.getByRole("button", { name: text.apply, exact: true })).toBeDisabled();
-  await activate(dialog.getByRole("button", { name: common.settings.discard, exact: true }));
-  dialog = await review(page, f.panel, true);
-  await expect(dialog.getByRole("checkbox")).not.toBeChecked();
   await apply(dialog);
   await expectCompletion(page, text.saved, dialog);
   expect(f.writes.map((row) => row.expected_version)).toEqual([3, 4]);
@@ -224,7 +213,7 @@ test("native discipline write denial preserves all source relationships and neve
 }) => {
   const f = await setup(page, { denied: true }),
     before = structuredClone(f.person.discipline_relationships),
-    dialog = await review(page, f.panel);
+    dialog = await choose(f.panel);
   await apply(dialog);
   await expect(dialog.getByRole("status")).toContainText(text.states.rejected);
   expect(f.committed.size).toBe(0);
