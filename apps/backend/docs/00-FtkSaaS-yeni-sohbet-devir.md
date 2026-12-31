@@ -1,5 +1,11 @@
 # Güncel kaynak ve kabul
 
+## Belge yönetimi içeriği ve ortak tür
+
+XREQ-123/124 aynı adayda: yönetim dizini tek sürüm/hazır taslak içeriğini güvenli seçer; ortak belge keşfi aktif işlem gerektirmez. Sabit dört tür ve kapsam kuralı [WF11](../../../docs/workflows.md#wf11), kabul adımları [backend işi](remaining-work.md#xreq-123-124-backend). Kullanıcı development'taki Synthetic hosted consent, XREQ-042 · Sentetik Başvuru Formu, Bağlayıcı Olmayan Canlı Kabul Belgesi ve s05-live-nonbinding-notice.txt kayıtlarını merkeze özgü test belgesi seçti. Sınıflandırma migration sonrası kontrollü yapılır. Aday/main/development kanıtları ve tüketici kabulü ayrı kalır.
+
+[PR #783 ilk aday CI](https://github.com/SXQHex/FtkSaaS/actions/runs/52909897917): kalite ve runtime paketleme geçti; core ve 12 API shard migration açılışında durdu. İlk aday henüz development’a uygulanmadığı doğrulandı. PostgreSQL 17.11 üzerinde veri değiştirmeyen sözdizimi deneyi, IF koşulundaki parantezsiz CASE için 42601 üretti; parantezli ifade ve migrationın beş PL/pgSQL gövdesinin çalıştırılmayan blokları geçti. Yeni kaynak için tam CI ve çalışma zamanı kabulü bekleniyor; hiçbir test/kapı gevşetilmedi.
+
 ## Haftalık grup üyeliği ve tek teklife ait anlaşma
 
 `20261230100000_series_memberships` haftalık grup üyeliğini ([XREQ-120](../../../docs/workflows.md#xreq-120)) ve anlaşma listesine `session_only` alanını (XREQ-121, [WF14](../../../docs/workflows.md#wf14)) ekler. Yeni `private.series_memberships` tablosu yalnız kişinin programdaki aralığını tutar; yerler `core.reservations` satırlarıdır. Engelli haftaları P01 işçisinin iş keşfi saatte bir yeniden dener; ayrı iş türü veya yeni çalışan yoktur. Aday CI, main ve geliştirme ortamı teslimi ayrı doğrulanır.

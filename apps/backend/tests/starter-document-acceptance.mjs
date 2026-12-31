@@ -41,10 +41,23 @@ test('Starter private document lifecycle through native Auth and Storage',async 
  const publish=(file,label,document_id)=>api('document_version_publish_v1',{file_id:file.file_id,version_label:label,...(document_id?{document_id}:{}),scope:{kind:'center',center_id:center},requirements:[{gate:'reservation',scope:{center_ids:[center]},renewed_acceptance:true}]});
  let first,second,v1,v2,document,reservation;
  try{
-  await db.query("insert into private.p05_upload_configuration values($1,65536,array['text/plain'])",[org]);
+  await db.query("insert into private.p05_upload_configuration values($1,65536,array['text/plain','application/pdf'])",[org]);
   await step('published content comes from real private bytes; viewing never supplies consent',async()=>{
    first=await upload('Sürüm 1 — özgün şartlar.\n','Starter terms');
+   const manageContent=selector=>api('document_directory_get_v1',{view:'documents',page:{limit:1},content_selector:selector});
+   const draft=(await manageContent({draft_file_id:first.file_id})).selected_content;
+   assert.equal(draft.version_id,null);assert.equal(draft.checksum,first.checksum);assert.deepEqual(Buffer.from(draft.data,'base64'),first.bytes);
+   const pdfBytes=Buffer.from('%PDF-1.4\n%%EOF\n'),pdfChecksum=createHash('sha256').update(pdfBytes).digest('hex');
+   const pdf=await api('document_upload_prepare_v1',{name:'Synthetic PDF byte fixture',mime:'application/pdf',bytes:pdfBytes.length});files.push(pdf.file_id);
+   const pdfUpload=await fetch(new URL(pdf.upload_url,env.API_URL),{method:'PUT',headers:{apikey:env.ANON_KEY,'content-type':'application/pdf'},body:pdfBytes,signal:AbortSignal.timeout(15000)});assert.equal(pdfUpload.ok,true);
+   await api('file_upload_complete_v1',{file_id:pdf.file_id,checksum:pdfChecksum});
+   const pdfRead=(await manageContent({draft_file_id:pdf.file_id})).selected_content;
+   assert.equal(pdfRead.mime,'application/pdf');assert.equal(pdfRead.checksum,pdfChecksum);assert.deepEqual(Buffer.from(pdfRead.data,'base64'),pdfBytes);
    const result=await publish(first,'starter-v1');v1=result.primary_id;document=result.related.find(x=>x.type==='documents').id;
+   const file=(await manageContent({version_id:v1})).selected_content;assert.equal(file.version_id,v1);assert.equal(file.mime,'text/plain');assert.equal(file.checksum,first.checksum);assert.deepEqual(Buffer.from(file.data,'base64'),first.bytes);
+   await denied('document_directory_get_v1',{view:'documents',page:{},content_selector:{version_id:v1}},'FORBIDDEN',student);
+   await denied('document_directory_get_v1',{view:'documents',page:{},content_selector:{draft_file_id:first.file_id}},'NOT_FOUND',owner);
+
    const read=await requirements(sessions[0],{content_file_id:first.file_id});assert.equal(read.length,1);assert.equal(read[0].version_id,v1);assert.equal(read[0].content_hash,first.checksum);assert.deepEqual(Buffer.from(read[0].content.data,'base64'),first.bytes);assert.equal(read[0].accepted,false);
    const raw=await fetch(env.API_URL+'/storage/v1/object/authenticated/ftksaas-documents/'+org+'/'+first.file_id,{headers:{apikey:env.ANON_KEY,authorization:'Bearer '+student.jwt},signal:AbortSignal.timeout(15000)});assert.equal(raw.ok,false);await raw.arrayBuffer();
    await denied('document_requirements_get_v1',{person_id:person,context:ctx(sessions[0]),content_file_id:first.file_id},'NOT_FOUND',stranger);
@@ -59,6 +72,8 @@ test('Starter private document lifecycle through native Auth and Storage',async 
   await step('a new byte version retains history, preserves the old booking and gates a new booking',async()=>{
    second=await upload('Sürüm 2 — değiştirilmiş şartlar.\n','Starter amended terms');assert.notEqual(second.checksum,first.checksum);
    v2=(await publish(second,'starter-v2',document)).primary_id;
+   const original=(await api('document_directory_get_v1',{view:'documents',page:{limit:1},content_selector:{version_id:v1}})).selected_content;
+   assert.equal(original.checksum,first.checksum);assert.deepEqual(Buffer.from(original.data,'base64'),first.bytes);
    const read=await requirements(sessions[1],{content_file_id:second.file_id});assert.equal(read[0].version_id,v2);assert.equal(read[0].accepted,false);assert.equal(read[0].content_hash,second.checksum);assert.deepEqual(Buffer.from(read[0].content.data,'base64'),second.bytes);
    assert.equal((await rows('select state from core.reservations where id=$1',[reservation]))[0].state,'active');
    assert.deepEqual((await rows('select document_version_id from core.document_acceptances where org_id=$1',[org])).map(x=>x.document_version_id),[v1]);

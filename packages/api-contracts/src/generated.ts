@@ -2037,7 +2037,13 @@ requirements: DocumentRequirement[]
 scope: ConfigurationScope
 impact_approval?: DocumentImpactApproval
 digital_content?: DigitalDocumentContent
+document_type?: ManagedDocumentType
 } & RequestDocumentVersionPublish1)
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "ManagedDocumentType".
+ */
+export type ManagedDocumentType = ("custom" | "privacy_notice" | "explicit_consent" | "marketing_consent" | "membership_agreement")
 export type RequestDocumentVersionPublish1 = ({
 client_api_version: 1
 /**
@@ -2063,6 +2069,7 @@ requirements: DocumentRequirement[]
 scope: ConfigurationScope
 impact_approval?: DocumentImpactApproval
 digital_content?: never
+document_type?: ManagedDocumentType
 } | {
 client_api_version: 1
 /**
@@ -2085,6 +2092,7 @@ requirements: DocumentRequirement[]
 scope: ConfigurationScope
 impact_approval?: DocumentImpactApproval
 digital_content: DigitalDocumentContent
+document_type?: ManagedDocumentType
 })
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -2915,6 +2923,7 @@ version_label: Text
 requirements: DocumentRequirement[]
 scope: ConfigurationScope
 digital_content?: DigitalDocumentContent
+document_type?: ManagedDocumentType
 } & RequestDocumentPublicationPreview1)
 export type RequestDocumentPublicationPreview1 = ({
 client_api_version: 1
@@ -2936,6 +2945,7 @@ version_label: Text
 requirements: DocumentRequirement[]
 scope: ConfigurationScope
 digital_content?: never
+document_type?: ManagedDocumentType
 } | {
 client_api_version: 1
 /**
@@ -2953,6 +2963,7 @@ version_label: Text
 requirements: DocumentRequirement[]
 scope: ConfigurationScope
 digital_content: DigitalDocumentContent
+document_type?: ManagedDocumentType
 })
 /**
  * @minItems 1
@@ -4443,6 +4454,34 @@ event_id: string
 })
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
+ * via the `definition` "DocumentManagementContent".
+ */
+export type DocumentManagementContent = ({
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+file_id: string
+version_id: (string | null)
+checksum: string
+bytes: number
+mime: ("text/plain" | "application/pdf")
+format: "file"
+encoding: "base64"
+data: string
+} | {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+file_id: string
+version_id: (string | null)
+checksum: string
+bytes: number
+mime: ("text/plain" | "application/pdf")
+format: "digital"
+digital_content: DigitalDocumentContent
+})
+/**
+ * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
  * via the `definition` "Request_document_directory_get".
  */
 export type RequestDocumentDirectoryGet = {
@@ -4472,6 +4511,17 @@ version_id?: string
 acceptance_filter?: ("all" | "pending")
 query?: string
 page: Page
+content_selector?: ({
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+version_id: string
+} | {
+/**
+ * Domain/reference UUID. New FtkSaaS production MUST use UUIDv7; pre-existing UUID input is preserved.
+ */
+draft_file_id: string
+})
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -6428,6 +6478,8 @@ Request_series_membership_preview?: RequestSeriesMembershipPreview
 Request_series_membership_apply?: RequestSeriesMembershipApply
 Success_series_membership_preview?: SuccessSeriesMembershipPreview
 Success_series_membership_apply?: SuccessSeriesMembershipApply
+DocumentManagementContent?: DocumentManagementContent
+ManagedDocumentType?: ManagedDocumentType
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -20187,6 +20239,7 @@ org_id: string
 name: Text
 scope_center_id?: (string | null)
 state: RecordState
+document_type?: (ManagedDocumentType | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -35005,6 +35058,7 @@ pending_members: Count
 acceptance_records: (Count | null)
 format?: ("file" | "digital")
 draft_requirements?: (DocumentRequirement[] | null)
+document_type?: (ManagedDocumentType | null)
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema
@@ -35085,6 +35139,7 @@ total_members: Count
 last_publication: (Instant | null)
 acceptance_records: Count
 }
+selected_content?: DocumentManagementContent
 }
 /**
  * This interface was referenced by `FtkSaaSDomainAPIContract22AcceptedDisciplineAndUUIDv7Amendments`'s JSON-Schema

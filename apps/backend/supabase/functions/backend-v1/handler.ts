@@ -324,6 +324,17 @@ const handleRequest=async(req:Request):Promise<Response>=>{
     if(Date.parse(requireString(data.expires_at))<=Date.now())return failure('VALIDATION_FAILED');
     data.upload_url=await storage.upload(requireString(data.upload_url));
    }
+   if(operation==='document_directory_get_v1'&&request.content_selector){
+    if(!data||!isRecord(data.selected_content))return failure('INTEGRITY_VIOLATION',500);
+    const selected=data.selected_content;
+    if(selected.format==='file'){
+     const id=requireString(selected.file_id),bytes=requireInteger(selected.bytes),mime=requireString(selected.mime),checksum=requireString(selected.checksum);
+     if(bytes<1||bytes>2097152||!['text/plain','application/pdf'].includes(mime)||!/^[a-f0-9]{64}$/.test(checksum))return failure('INTEGRITY_VIOLATION',500);
+     const file=await storage.download(requireString(request.org_id)+'/'+id,{bytes,mime,checksum});
+     let raw='';for(let i=0;i<file.bytes.length;i+=8192)raw+=String.fromCharCode(...file.bytes.slice(i,i+8192));
+     selected.encoding='base64';selected.data=btoa(raw);
+    }else if(selected.format!=='digital')return failure('INTEGRITY_VIOLATION',500);
+   }
    if(operation==='document_requirements_get_v1'&&request.content_file_id){
     if(!isUnknownArray(result.data))return failure('INTEGRITY_VIOLATION',500);
     const item=result.data.find((x:unknown)=>isRecord(x)&&isRecord(x.file)&&x.file.id===request.content_file_id);

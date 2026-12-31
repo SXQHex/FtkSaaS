@@ -380,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "411f769dff6dcab27f363a1d65456b190b2377e4a39b1accf56a4c9226fef088",
-        "reason": "PR 779: eski Ayarlar sayfası kaldırılırken kullanıcı onaylı 12 test beklentisi istisna dosyasına eklendi. Ortak istemci protokolü, API ve backend davranışı değişmedi, rehber geçerli."
+        "fingerprint": "568fa01e341fb318c44da022601597818a7104237d3063b7099bcb1cbe512e2c",
+        "reason": "API test envanterinde XREQ-123/124 ek kabul testlerinin güncel kaynak hashleri bağlandı; önceki assertion ve CI politikası korundu."
       }
     },
     {
@@ -1272,8 +1272,8 @@
         "series_membership_apply_v1"
       ],
       "review": {
-        "fingerprint": "9bdb2aa102838590b96d0026adf08fe8c59bb4f7cc5e51493ac9aa1cea7834a8",
-        "reason": "Denetim etiketi düzeltildi; rezervasyon, haftalık üyelik ve tekrar deneme kuralları değişmedi."
+        "fingerprint": "bd7b6c118915e3fb88926b88aa2d7ae646b2696195e38aa232d1476046d6ea8f",
+        "reason": "Belge rezervasyon kapısı mevcut testleri aynen korur; ayrı yönetim okuması ve PDF bayt eşitliği kabulleri eklendi, rezervasyon davranışı değişmedi."
       }
     },
     {
@@ -1753,7 +1753,8 @@
         "apps/backend/supabase/migrations/20261201000340_index_pinned_document_versions.sql",
         "apps/backend/supabase/migrations/20261201001044_retire_covered_lookup_indexes.sql",
         "apps/backend/supabase/migrations/20261226174525_document_directory_studio.sql",
-        "apps/backend/supabase/migrations/20261229020000_document_publication_history_and_invoice_date.sql"
+        "apps/backend/supabase/migrations/20261229020000_document_publication_history_and_invoice_date.sql",
+        "apps/backend/supabase/migrations/20261231052024_document_management_content.sql"
       ],
       "operations": [
         "notifications_list_v1",
@@ -1770,8 +1771,8 @@
         "document_directory_get_v1"
       ],
       "review": {
-        "fingerprint": "d4719b2babb5e9a8627c807dee781a69e73daf188bbe73f06aa0c02f833fb941",
-        "reason": "Rapor içeriği doğrulama fonksiyonu tam SQL kaynağına taşındı; içerik katalog API ve belge doğrulaması korunur."
+        "fingerprint": "8da8f3fd0287655011266ace22a7a556391ac4c37e80c74eb8075329d32ffca0",
+        "reason": "Henüz dağıtılmamış XREQ-123/124 migrationında PL/pgSQL IF koşulundaki CASE ifadesi paranteze alındı; PostgreSQL 17.11 sözdizimi deneyi beş fonksiyon gövdesinde geçti, davranış ve testler değişmedi."
       }
     },
     {
@@ -2493,8 +2494,8 @@
         "platform_plan_sale_set_v1"
       ],
       "review": {
-        "fingerprint": "b40699e8581cab8b9e891230661e4f32e96e844cb329a3f2790fe687fb9e2967",
-        "reason": "Birleşik üretim çıktıları incelendi. Bu akışın çağrıları ve izinleri kendi kaynak ve rehberiyle eşleşiyor."
+        "fingerprint": "ac3ea8c942e7a7d87090e9314e8bc5c92ba708b28b7797616a4378b62a55c9de",
+        "reason": "Ortak Edge handler yalnız belge yönetimi seçici sonucunu işler; fatura indirme, kapatma ve platform davranışı değişmedi."
       }
     },
     {

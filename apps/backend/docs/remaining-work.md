@@ -2,6 +2,12 @@
 
 Bu dosya **Starter, Pro ve Business’ın tamamı için backend görevlerinin tek sahibidir**. [Sıra ve kontrol noktaları](production-queue.md), [kaynak/test/hosted kabulü](00-FtkSaaS-yeni-sohbet-devir.md), [ürün kapsamı](../../../docs/contracts/01-FtkSaaS-urun-kapsam-sozlesmesi.md), [domain davranışı](../../../docs/contracts/02-FtkSaaS-teknik-sozlesme.md) ve [P08](../../../docs/decisions/P08-accepted-scope.md) kendi sahiplerinde tutulur. Buradaki ölçülebilir kabul senaryoları yeni ürün kuralı değildir. F01–F33/14 modül kapsamı korunur; mevcut sağlam kod yeniden yazılmaz.
 
+<a id="xreq-123-124-backend"></a>
+## XREQ-123 ve XREQ-124 — Belge içeriği ve ortak tür
+
+- [ ] [WF11](../../../docs/workflows.md#wf11) kapsamında yetkili güncel/eski sürüm ve yükleyenin hazır taslak okuması; byte/MIME/SHA-256 eşliği, tenant/merkez/yetki retleri ve değişmez kabul sayıları. Ortak dört tür yalnız organizasyonda yayınlanır ve tek belge kimliğiyle yönetilir; merkezde güncel ortak içeriğin gereksinimsiz keşfi ve eski sürüm reddi. Aday CI, main ve development doğrulanır.
+- [ ] Development'ta kullanıcı tarafından elle merkeze özgü seçilen dört eski test kaydının custom sınıflandırması migration sonrası yerinde doğrulanır; kapsam, sürüm ve kabul satırları değiştirilmez. Frontend tüketimi [ortak kayıttadır](../../../docs/requests.md#xreq-124).
+
 <a id="xreq-079-backend"></a>
 ## XREQ-079 — Personel rolünü kaldırma
 
