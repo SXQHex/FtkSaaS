@@ -223,11 +223,24 @@ export async function mockSessionDetail(
                 ...(req.include_room_labels
                   ? { room_labels: [{ room_id: I.room, name: "Atanmış salon" }] }
                   : {}),
-                ...(req.include_management_labels && !options.instructor
+                // Management names come inside the summary, unlike an assigned teacher's own labels.
+                ...(req.include_session_summary && !options.instructor
                   ? {
-                      room_labels: studio.rooms
-                        .filter(({ id }) => id === I.room)
-                        .map(({ id, name }) => ({ room_id: id, name })),
+                      session_summary: {
+                        state: session.state,
+                        attendance_state: session.attendance_state,
+                        version: session.version,
+                        format: session.format,
+                        class_id: session.class_id,
+                        assignments: session.assignments,
+                        ...(req.include_management_labels
+                          ? {
+                              room_labels: studio.rooms
+                                .filter(({ id }) => id === I.room)
+                                .map(({ id, name }) => ({ room_id: id, name })),
+                            }
+                          : {}),
+                      },
                     }
                   : {}),
                 resources: [{ kind: "room", id: I.room }],

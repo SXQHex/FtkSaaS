@@ -151,7 +151,7 @@ export function SessionDetailContent({
           include_management_labels: true,
         }),
       );
-      return row.room_labels ?? null;
+      return row.session_summary?.room_labels ?? null;
     },
     enabled: Boolean(liveNative && !liveNative.room_labels && canReadRooms),
     ...temporaryReadRetry,
