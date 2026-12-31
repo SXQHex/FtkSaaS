@@ -4,7 +4,6 @@ import { origin } from "./auth-fixture.js";
 import type {
   FinanceDirectoryEntry,
   FinanceDirectoryView,
-  PageRead,
   RequestFinanceDirectoryGet,
   RequestFinanceGet,
 } from "@ftksaas/api-contracts";
@@ -15,6 +14,7 @@ export async function mockFinanceDirectory(
     malformed?: boolean;
     creditDenied?: boolean;
     creditBusyOnce?: boolean;
+    directoryBusy?: boolean;
     asOf?: string;
   } = {},
 ) {
@@ -76,6 +76,13 @@ export async function mockFinanceDirectory(
       expect(req.center_id).toBe(I.center);
       expect(req.page.limit).toBe(20);
       if (options.denied) return deny();
+      if (options.directoryBusy)
+        return route.fulfill({
+          json: {
+            ok: false,
+            error: { code: "TEMPORARY_FAILURE", retryable: true, trace_id: I.role },
+          },
+        });
       let items: FinanceDirectoryEntry[] = [];
       if (req.view === "movements")
         items = req.page.cursor
@@ -194,16 +201,6 @@ export async function mockFinanceDirectory(
       return { ok: true, data, trace_id: I.role };
     };
     if (op === "finance_get_v1") return route.fulfill({ json: personal(req) });
-    if (
-      op === "page_reads_get_v1" &&
-      req.reads.every((read: PageRead) => read.operation === "finance_get_v1")
-    )
-      return send({
-        results: req.reads.map((read: { operation: string; request: RequestFinanceGet }) => ({
-          operation: read.operation,
-          result: personal(read.request),
-        })),
-      });
     if (op === "management_state_get_v1" && req.operation === "collection_record_v1") return deny();
     return route.fallback();
   });
@@ -211,5 +208,5 @@ export async function mockFinanceDirectory(
   await studio.native.seedSession(destination);
   await page.goto(destination);
   await expect.poll(() => requests.length).toBeGreaterThan(0);
-  return { studio, requests, personalReads, totals };
+  return { studio, options, requests, personalReads, totals };
 }

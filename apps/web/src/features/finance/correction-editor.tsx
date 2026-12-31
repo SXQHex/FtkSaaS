@@ -1,13 +1,13 @@
 import { collectionAmountInMinorUnits } from "./finance";
 import { useDisplayDateTimeFormat, useDisplayTimeZone } from "../../lib/display-time-zone";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import {
   FinanceActionSheet,
   FinanceCancelDialog,
   type FinanceDraft,
-  type FinanceEffect,
 } from "@/components/finance-action-sheet";
 import {
   readCorrectionBase,
@@ -20,13 +20,15 @@ import {
 import { financeDraft, type FinanceSelection } from "./finance";
 import { useFinanceCommand, type FinanceReadback } from "./use-finance-command";
 import type { ClientScope } from "../../lib/scoped-backend";
-import { BackendError } from "../../lib/backend";
+import { BackendError, temporaryReadRetry } from "../../lib/backend";
 import { Button } from "@ftksaas/ui/components/button";
 import { useCompletion } from "@/lib/completion-notice";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
 import { formatMinorAmount } from "../../lib/money";
 import { TriangleAlertIcon } from "lucide-react";
+import type { Fact } from "@/components/fact-list";
+import { UnreadRow } from "@/components/unread-row";
 
 export function CorrectionEditor({
   scope,
@@ -58,89 +60,75 @@ export function CorrectionEditor({
   const displayDateTime = useDisplayDateTimeFormat();
   const timezone = useDisplayTimeZone() ?? centerTimezone;
   const { t } = useTranslation();
-  const [base, setBase] = useState<CorrectionBase>(),
+  const [current, setCurrent] = useState<CorrectionBase>(),
     [changeMethod, setChangeMethod] = useState(false),
     [draft, setDraft] = useState(() => financeDraft(selection)),
     [review, setReview] = useState<CorrectionReview>(),
-    [reading, setReading] = useState(true),
     [preparing, setPreparing] = useState(false),
-    [accepted, setAccepted] = useState(false),
     [error, setError] = useState<string>(),
     [errors, setErrors] = useState<Partial<Record<keyof FinanceDraft, string>>>({});
   const mounted = useRef(true);
-  const sourceFailure = useEffectEvent((failure: unknown) => {
-    if (failure instanceof BackendError && failure.code === "FORBIDDEN")
-      setError(t(($) => $.finance.authorityUnavailable));
-    else if (!onAccessLost(failure)) setError(t(($) => $.finance.sourceError));
-  });
   const command = useFinanceCommand({
     onAccessLost,
     onRefresh,
   });
+  const { accountId, orgId, centerId } = scope,
+    { personId, currency } = selection;
+  // Açık pencere yazdığı taslağı korur; güncel kayıt kaydetmeden önce yeniden okunur.
+  const source = useQuery({
+    queryKey: ["finance-correction-base", accountId, orgId, centerId, personId, currency, id],
+    queryFn: ({ signal }) => readCorrectionBase(scope, selection, id, signal),
+    staleTime: Infinity,
+    gcTime: 0,
+    ...temporaryReadRetry,
+  });
+  const base = current ?? source.data,
+    reading = source.isFetching;
+  const denied = source.error instanceof BackendError && source.error.code === "FORBIDDEN";
+  const sourceFailure = useEffectEvent(() => {
+    if (source.error && !denied) onAccessLost(source.error);
+  });
+  useEffect(() => sourceFailure(), [source.error]);
+  const payment =
+    base?.movement.current_payment === undefined
+      ? base?.movement.payment
+      : base.movement.current_payment;
   const locked = reading || preparing || command.locked;
   useEffect(() => {
     onLockChange(locked);
     return () => onLockChange(false);
   }, [locked, onLockChange]);
-  const { accountId, orgId, centerId } = scope,
-    { personId, currency } = selection;
   useEffect(() => {
     mounted.current = true;
-    const controller = new AbortController();
-    void readCorrectionBase(
-      { accountId, orgId, centerId },
-      { personId, currency },
-      id,
-      controller.signal,
-    )
-      .then((value) => {
-        if (controller.signal.aborted) return;
-        setBase(value);
-        setDraft({
-          ...financeDraft(value.selection),
-          method:
-            (value.movement.current_payment === undefined
-              ? value.movement.payment
-              : value.movement.current_payment
-            )?.method ?? "",
-        });
-      })
-      .catch((failure) => {
-        if (controller.signal.aborted) return;
-        sourceFailure(failure);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setReading(false);
-      });
     return () => {
-      controller.abort();
       mounted.current = false;
     };
-  }, [accountId, orgId, centerId, personId, currency, id]);
+  }, []);
   async function prepare() {
     if (!base || locked || !sourceAvailable) return;
+    command.reset();
+    setReview(undefined);
     setPreparing(true);
     setError(undefined);
     setErrors({});
     try {
-      const current = await readCorrectionBase(scope, selection, id);
+      const fresh = await readCorrectionBase(scope, selection, id);
       const next =
         cancel || changeMethod
           ? await previewCollectionAction(
-              current,
+              fresh,
               timezone,
               draft,
               cancel ? "cancel" : "change_method",
             )
-          : await previewCorrection(current, timezone, {
+          : await previewCorrection(fresh, timezone, {
               ...draft,
               amount: collectionAmountInMinorUnits(draft.amount, draft.currency),
             });
-      if (mounted.current) {
-        setBase(current);
-        setReview(next);
-        setAccepted(false);
-      }
+      if (!mounted.current) return;
+      setCurrent(fresh);
+      if (next.preview.blockers.length || affectedRecords(next).length) setReview(next);
+      else apply(next);
     } catch (failure) {
       if (!mounted.current) return;
       if (failure instanceof z.ZodError) {
@@ -171,14 +159,13 @@ export function CorrectionEditor({
       if (mounted.current) setPreparing(false);
     }
   }
-  function apply() {
-    if (!review || !accepted || !sourceAvailable || command.state !== "ready") return;
+  function apply(next: CorrectionReview) {
+    // The cancel dialog keeps its effects on screen while saving; the sheet returns to its form.
+    if (!cancel) setReview(undefined);
     try {
-      const intent = correctionIntent(review);
-      void command.start(intent);
+      void command.start(correctionIntent(next));
     } catch {
       setReview(undefined);
-      setAccepted(false);
       setError(t(($) => $.finance.previewStale));
     }
   }
@@ -240,67 +227,62 @@ export function CorrectionEditor({
   useEffect(() => {
     if (cancel && status === "rejected") rejectCancel();
   }, [cancel, status]);
-  const effects: FinanceEffect[] = impact
+  const change = (minor: bigint, money: string) =>
+    t(($) => (minor > 0n ? $.finance.rises : $.finance.falls), {
+      amount: formatMinorAmount((minor < 0n ? -minor : minor).toString(), money),
+    });
+  /** Debt, credit and refund records that move together with the collection. */
+  function affectedRecords({ collectionAction, correction, preview }: CorrectionReview): Fact[] {
+    const rows: { id: string; label: string; minor: bigint }[] = collectionAction
+      ? [
+          {
+            id: "debt",
+            label: t(($) => $.finance.memberDebt),
+            minor: -BigInt(collectionAction.debt_allocation_delta_minor),
+          },
+          {
+            id: "credit",
+            label: t(($) => $.finance.memberCredit),
+            minor: BigInt(collectionAction.member_credit_delta_minor),
+          },
+          {
+            id: "refund",
+            label: t(($) => $.finance.movementKinds.refund),
+            minor: BigInt(collectionAction.refund_delta_minor),
+          },
+        ]
+      : preview.effects
+          .filter((effect) => effect.entity.type !== "cash_movements")
+          .map((effect) => ({
+            id: effect.entity.id,
+            label: t(($) =>
+              effect.entity.type === "people" ? $.finance.memberCredit : $.finance.memberDebt,
+            ),
+            // Tahsilat azalınca borç artar, alacak azalır; artınca tersi olur.
+            minor:
+              BigInt(effect.amount_minor!) *
+              ((effect.entity.type === "debts") === (correction.direction === "decrease")
+                ? 1n
+                : -1n),
+          }));
+    return rows
+      .filter((row) => row.minor !== 0n)
+      .map(({ id, label, minor }) => ({ id, label, value: change(minor, correction.currency) }));
+  }
+  const effects: Fact[] = review
     ? [
         {
-          id: "remaining",
-          label: t(($) => $.finance.effectiveCollectionAmount),
-          detail: formatMinorAmount(impact.remaining_minor, impact.currency),
+          id: "collection",
+          label: t(($) => $.finance.collection),
+          value: change(
+            BigInt(review.correction.amount_minor) *
+              (review.correction.direction === "increase" ? 1n : -1n),
+            review.correction.currency,
+          ),
         },
-        {
-          id: "current",
-          label: t(($) => $.finance.effectivePaymentMethod),
-          detail: [methodLabel(impact.current_payment?.method), impact.current_payment?.reference]
-            .filter(Boolean)
-            .join(" · "),
-        },
-        ...(impact.new_payment
-          ? [
-              {
-                id: "new",
-                label: t(($) => $.finance.newPaymentMethod),
-                detail: [methodLabel(impact.new_payment.method), impact.new_payment.reference]
-                  .filter(Boolean)
-                  .join(" · "),
-              },
-            ]
-          : []),
-        {
-          id: "refund",
-          label: t(($) => $.finance.refundEffect),
-          detail: formatMinorAmount(impact.refund_delta_minor, impact.currency),
-        },
-        {
-          id: "debt",
-          label: t(($) => $.finance.debtAllocationEffect),
-          detail: formatMinorAmount(impact.debt_allocation_delta_minor, impact.currency),
-        },
-        {
-          id: "credit",
-          label: t(($) => $.finance.memberCredit),
-          detail: formatMinorAmount(impact.member_credit_delta_minor, impact.currency),
-        },
+        ...affectedRecords(review),
       ]
-    : review
-      ? review.preview.effects.map((effect, index) => ({
-          id: String(index),
-          label:
-            effect.entity.type === "cash_movements"
-              ? t(($) =>
-                  review.correction.direction === "increase"
-                    ? $.finance.increase
-                    : $.finance.decrease,
-                )
-              : effect.entity.type === "people"
-                ? t(($) => $.finance.memberCredit)
-                : t(($) =>
-                    effect.action === "reverse"
-                      ? $.finance.reverseAllocation
-                      : $.finance.allocateCorrection,
-                  ),
-          detail: formatMinorAmount(effect.amount_minor!, effect.currency!),
-        }))
-      : [];
+    : [];
   const recovery = ["unknown", "pending", "saved-unread"].includes(status);
   const cancellationWarning = cancel && (recovery || status === "stale");
   const notices = (
@@ -314,6 +296,12 @@ export function CorrectionEditor({
             ))}
           </AlertDescription>
         </Alert>
+      )}
+      {denied && <p>{t(($) => $.finance.authorityUnavailable)}</p>}
+      {source.isError && !denied && !base && (
+        <UnreadRow isDisabled={reading} onRetry={() => void source.refetch()}>
+          {t(($) => $.finance.collectionUnread)}
+        </UnreadRow>
       )}
       {error && (
         <Alert variant="destructive">
@@ -352,35 +340,28 @@ export function CorrectionEditor({
       )}
     </>
   );
-  const canReview = Boolean(base && sourceAvailable);
-  const canConfirm =
-    review && !review.preview.blockers.length && status === "ready" && sourceAvailable;
+  const canSubmit = Boolean(base && sourceAvailable);
+  const confirmed = review && !review.preview.blockers.length ? review : undefined;
   const readOnly = reading || preparing || !base || !sourceAvailable || status === "saved";
   function backToEdit() {
     if (locked) return;
     command.reset();
     setReview(undefined);
-    setAccepted(false);
     setError(undefined);
   }
   function updateDraft(value: FinanceDraft) {
     if (locked) return;
     setDraft(value);
     setReview(undefined);
-    setAccepted(false);
     setError(undefined);
     setErrors({});
   }
   function close() {
     if (!command.locked) onClose();
   }
-  function reviewEffect() {
-    void prepare();
-  }
+  const submit = canSubmit ? () => void prepare() : undefined;
   if (cancel) {
     const movement = base?.movement;
-    const payment =
-      movement?.current_payment === undefined ? movement?.payment : movement.current_payment;
     const sourceLabel = movement
       ? [
           personLabel,
@@ -403,17 +384,18 @@ export function CorrectionEditor({
         busy={preparing || command.busy}
         readOnly={readOnly}
         review={
-          review && {
-            effects,
-            accepted,
-            onAccepted: setAccepted,
-            onConfirm: canConfirm ? apply : undefined,
-            onBack: backToEdit,
-          }
+          confirmed && status !== "stale"
+            ? {
+                effects,
+                onConfirm:
+                  status === "ready" && sourceAvailable ? () => apply(confirmed) : undefined,
+                onBack: backToEdit,
+              }
+            : undefined
         }
         onReason={(reason) => updateDraft({ ...draft, reason })}
         onClose={close}
-        onReview={canReview ? reviewEffect : undefined}
+        onReview={submit}
         notice={
           <>
             {reading && <p role="status">{t(($) => $.finance.loading)}</p>}
@@ -428,12 +410,10 @@ export function CorrectionEditor({
       open
       action={changeMethod ? "change-method" : "correct"}
       sourceLabel={personLabel}
-      draft={draft}
+      draft={changeMethod ? draft : { ...draft, method: payment?.method ?? "" }}
       people={[]}
       debts={[]}
-      effects={effects}
-      stage={review ? "review" : "edit"}
-      accepted={accepted}
+      affected={confirmed && effects}
       errors={errors}
       pending={command.locked}
       busy={preparing || command.busy}
@@ -441,39 +421,32 @@ export function CorrectionEditor({
       pinnedSelection
       notice={
         <>
-          {!review && (
-            <ToggleGroup
-              variant="segmented"
-              size="segmented"
-              selectionMode="single"
-              disallowEmptySelection
-              className="max-w-full flex-wrap"
-              aria-label={t(($) => $.finance.correctionType)}
-              selectedKeys={new Set([changeMethod ? "method" : "amount"])}
-              isDisabled={locked || !base || !sourceAvailable}
-              onSelectionChange={(keys) => {
-                const change = keys.has("method");
-                setChangeMethod(change);
-                setDraft((current) => ({
-                  ...current,
-                  reference: "",
-                  method: change
-                    ? ""
-                    : ((base?.movement.current_payment === undefined
-                        ? base?.movement.payment
-                        : base.movement.current_payment
-                      )?.method ?? ""),
-                }));
-                setErrors({});
-                setError(undefined);
-              }}
-            >
-              <ToggleGroupItem id="amount">{t(($) => $.finance.correctAmount)}</ToggleGroupItem>
-              <ToggleGroupItem id="method">
-                {t(($) => $.finance.actions["change-method"])}
-              </ToggleGroupItem>
-            </ToggleGroup>
-          )}
+          <ToggleGroup
+            variant="segmented"
+            size="segmented"
+            selectionMode="single"
+            disallowEmptySelection
+            className="max-w-full flex-wrap"
+            aria-label={t(($) => $.finance.correctionType)}
+            selectedKeys={new Set([changeMethod ? "method" : "amount"])}
+            isDisabled={locked || !base || !sourceAvailable}
+            onSelectionChange={(keys) => {
+              setChangeMethod(keys.has("method"));
+              setDraft((current) => ({
+                ...current,
+                reference: "",
+                method: "",
+              }));
+              setReview(undefined);
+              setErrors({});
+              setError(undefined);
+            }}
+          >
+            <ToggleGroupItem id="amount">{t(($) => $.finance.correctAmount)}</ToggleGroupItem>
+            <ToggleGroupItem id="method">
+              {t(($) => $.finance.actions["change-method"])}
+            </ToggleGroupItem>
+          </ToggleGroup>
           {reading && <p role="status">{t(($) => $.finance.loading)}</p>}
           {base && (
             <p className="text-sm">
@@ -481,23 +454,16 @@ export function CorrectionEditor({
               {formatMinorAmount(base.movement.amount_minor, base.movement.currency)}
             </p>
           )}
-          {review && (
-            <>
-              <p>{t(($) => $.finance.linkedCorrectionHint)}</p>
-              <p>
-                {t(($) => $.finance.reason)}: {review.reason}
-              </p>
-            </>
-          )}
           {notices}
         </>
       }
       onClose={close}
       onDraft={updateDraft}
-      onReview={canReview ? reviewEffect : undefined}
-      onConfirm={canConfirm ? apply : undefined}
-      onBack={backToEdit}
-      onAccepted={setAccepted}
+      onSubmit={submit}
+      onDismiss={() => setReview(undefined)}
+      onConfirm={() => {
+        if (confirmed) apply(confirmed);
+      }}
     />
   );
 }

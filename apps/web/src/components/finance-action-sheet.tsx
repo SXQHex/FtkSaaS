@@ -25,20 +25,15 @@ import { Textarea } from "@ftksaas/ui/components/textarea";
 import { NativeSelect, NativeSelectOption } from "@ftksaas/ui/components/native-select";
 import { ToggleGroup, ToggleGroupItem } from "@ftksaas/ui/components/toggle-group";
 import {
-  ItemGroup,
-  Item,
-  ItemContent,
-  ItemTitle,
-  ItemDescription,
-} from "@ftksaas/ui/components/item";
-import {
   AlertDialog,
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogDescription,
   AlertDialogFooter,
+  AlertDialogCancel,
 } from "@ftksaas/ui/components/alert-dialog";
-import { Checkbox } from "@ftksaas/ui/components/checkbox";
+import { Text } from "react-aria-components";
+import { FactList, type Fact } from "./fact-list";
 import type { FinanceAction } from "@/features/finance/finance-view";
 
 export interface FinanceDraft {
@@ -53,11 +48,6 @@ export interface FinanceDraft {
   direction: "increase" | "decrease";
   debtId: string;
 }
-export interface FinanceEffect {
-  id: string;
-  label: string;
-  detail: string;
-}
 export function FinanceActionSheet({
   open,
   action,
@@ -65,9 +55,7 @@ export function FinanceActionSheet({
   draft,
   people,
   debts,
-  effects,
-  stage,
-  accepted,
+  affected,
   errors,
   notice,
   pending = false,
@@ -77,10 +65,9 @@ export function FinanceActionSheet({
   collectionDisplay,
   onClose,
   onDraft,
-  onReview,
+  onSubmit,
+  onDismiss,
   onConfirm,
-  onBack,
-  onAccepted,
 }: {
   open: boolean;
   action: Exclude<FinanceAction, "cancel">;
@@ -88,13 +75,12 @@ export function FinanceActionSheet({
   draft: FinanceDraft;
   people: { id: string; label: string }[];
   debts: { id: string; label: string }[];
-  effects: FinanceEffect[];
-  stage: "edit" | "review";
-  accepted: boolean;
+  /** Set only when other records change too: the save then waits for this confirmation. */
+  affected?: Fact[];
   errors?: Partial<Record<keyof FinanceDraft, string>>;
   notice?: ReactNode;
   pending?: boolean;
-  /** İnceleme veya yazma sürerken basılan düğmede bekleme işareti gösterilir. */
+  /** Hazırlık veya yazma sürerken basılan düğmede bekleme işareti gösterilir. */
   busy?: boolean;
   readOnly?: boolean;
   pinnedSelection?: boolean;
@@ -106,10 +92,9 @@ export function FinanceActionSheet({
   };
   onClose: () => void;
   onDraft: (draft: FinanceDraft) => void;
-  onReview?: () => void;
+  onSubmit?: () => void;
+  onDismiss?: () => void;
   onConfirm?: () => void;
-  onBack: () => void;
-  onAccepted: (value: boolean) => void;
 }) {
   const { t } = useTranslation();
   const formRef = useRef<HTMLFormElement>(null);
@@ -126,17 +111,13 @@ export function FinanceActionSheet({
     adjust = action === "adjust";
   const submitLabel = collect
     ? t(($) => $.finance.saveCollection)
-    : correction
-      ? t(($) => $.finance.applyCorrection)
-      : changeMethod
-        ? t(($) => $.finance.applyMethodChange)
-        : action === "sale-refund"
-          ? t(($) => $.finance.applyRefund)
-          : action === "credit-refund"
-            ? t(($) => $.finance.recordRefund)
-            : offset
-              ? t(($) => $.finance.applyOffset)
-              : t(($) => $.finance.saveAdjustment);
+    : changeMethod
+      ? t(($) => $.finance.applyMethodChange)
+      : action === "sale-refund" || action === "credit-refund"
+        ? t(($) => $.finance.recordRefund)
+        : offset
+          ? t(($) => $.finance.applyOffset)
+          : t(($) => $.finance.saveAdjustment);
   const invalid = (key: keyof FinanceDraft) => Boolean(errors?.[key]);
   return (
     <Sheet
@@ -172,348 +153,317 @@ export function FinanceActionSheet({
         className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring scrollbar-gutter-stable overscroll-contain"
       >
         {notice}
-        {stage === "edit" ? (
-          <form
-            id="finance-command"
-            ref={formRef}
-            aria-label={t(($) => $.finance.titles[action])}
-            method="post"
-            onSubmit={(event) => {
-              event.preventDefault();
-              onReview?.();
-            }}
-          >
-            <FieldGroup>
-              {collect && collectionDisplay?.showMember && (
-                <Field>
-                  <FieldLabel htmlFor="finance-person">{t(($) => $.finance.member)}</FieldLabel>
-                  <Input id="finance-person" value={sourceLabel} readOnly />
-                  {collectionDisplay.debtLabel && (
-                    <FieldDescription>{collectionDisplay.debtLabel}</FieldDescription>
-                  )}
-                </Field>
-              )}
-              {collect && !collectionDisplay && (
-                <Field data-invalid={invalid("personId")}>
-                  <FieldLabel htmlFor="finance-person">{t(($) => $.finance.member)}</FieldLabel>
-                  <NativeSelect
-                    id="finance-person"
-                    name="personId"
-                    required
-                    value={draft.personId}
-                    disabled={pending || readOnly || pinnedSelection}
-                    aria-invalid={invalid("personId")}
-                    aria-describedby={errors?.personId ? "finance-person-error" : undefined}
-                    onChange={(event) => set("personId", event.target.value)}
-                  >
-                    <NativeSelectOption value="">{t(($) => $.finance.choose)}</NativeSelectOption>
-                    {people.map((row) => (
-                      <NativeSelectOption key={row.id} value={row.id}>
-                        {row.label}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                  <FieldError id="finance-person-error">{errors?.personId}</FieldError>
-                </Field>
-              )}
-              {offset && (
-                <Field data-invalid={invalid("debtId")}>
-                  <FieldLabel htmlFor="finance-debt">{t(($) => $.finance.debtChoice)}</FieldLabel>
-                  <NativeSelect
-                    id="finance-debt"
-                    name="debtId"
-                    required
-                    value={draft.debtId}
-                    disabled={pending || readOnly}
-                    aria-invalid={invalid("debtId")}
-                    aria-describedby={errors?.debtId ? "finance-debt-error" : undefined}
-                    onChange={(event) => set("debtId", event.target.value)}
-                  >
-                    <NativeSelectOption value="">{t(($) => $.finance.choose)}</NativeSelectOption>
-                    {debts.map((row) => (
-                      <NativeSelectOption key={row.id} value={row.id}>
-                        {row.label}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                  <FieldError id="finance-debt-error">{errors?.debtId}</FieldError>
-                </Field>
-              )}
-              {action !== "sale-refund" && !changeMethod && (
-                <>
-                  <Field data-invalid={invalid("amount")}>
-                    <FieldLabel htmlFor="finance-amount" className="justify-between">
-                      {collectionDisplay ? (
-                        <>
-                          {t(($) => $.finance.amount)}
-                          <span
-                            aria-hidden="true"
-                            className="text-xs font-normal text-muted-foreground"
-                          >
-                            {collectionDisplay.amountSymbol}
-                          </span>
-                        </>
-                      ) : correction ? (
-                        t(($) => $.finance.correctionAmount)
-                      ) : (
-                        t(($) => $.finance.amountMinor)
-                      )}
-                    </FieldLabel>
-                    {!collectionDisplay && (
-                      <FieldDescription id="finance-money-hint">
-                        {correction
-                          ? t(($) => $.finance.correctionHint)
-                          : t(($) => $.finance.moneyHint)}
-                      </FieldDescription>
-                    )}
-                    <Input
-                      id="finance-amount"
-                      name="amount"
-                      aria-label={
-                        collectionDisplay
-                          ? t(($) => $.memberProfile.collectionAmount, {
-                              currency: collectionDisplay.amountSymbol,
-                            })
-                          : undefined
-                      }
-                      required
-                      inputMode="decimal"
-                      value={draft.amount}
-                      disabled={pending || readOnly}
-                      aria-invalid={invalid("amount")}
-                      aria-describedby={
-                        collectionDisplay
-                          ? errors?.amount
-                            ? "finance-amount-error"
-                            : undefined
-                          : errors?.amount
-                            ? "finance-money-hint finance-amount-error"
-                            : "finance-money-hint"
-                      }
-                      onChange={(event) => set("amount", event.target.value)}
-                      onBlur={() =>
-                        set("amount", formatMajorAmountInput(draft.amount, draft.currency))
-                      }
-                    />
-                    <FieldError id="finance-amount-error">{errors?.amount}</FieldError>
-                  </Field>
-                </>
-              )}
-              {!collectionDisplay && !changeMethod && (
-                <Field data-invalid={invalid("currency")}>
-                  <FieldLabel htmlFor="finance-currency">{t(($) => $.finance.currency)}</FieldLabel>
-                  <Input
-                    id="finance-currency"
-                    name="currency"
-                    required
-                    value={draft.currency}
-                    readOnly={!collect || pinnedSelection}
-                    disabled={pending || readOnly}
-                    autoComplete="off"
-                    aria-invalid={invalid("currency")}
-                    aria-describedby={errors?.currency ? "finance-currency-error" : undefined}
-                    onChange={(event) => set("currency", event.target.value)}
-                  />
-                  <FieldError id="finance-currency-error">{errors?.currency}</FieldError>
-                </Field>
-              )}
-              {(collect || correction || changeMethod) && (
-                <FieldSet>
-                  <FieldLegend>{t(($) => $.finance.method)}</FieldLegend>
-                  <ToggleGroup
-                    variant="segmented"
-                    size="segmented"
-                    selectionMode="single"
-                    selectedKeys={new Set(draft.method ? [draft.method] : [])}
-                    isDisabled={pending || readOnly || correction}
-                    className="w-full max-w-full flex-wrap"
-                    aria-label={t(($) => $.finance.method)}
-                    aria-invalid={invalid("method")}
-                    aria-describedby={errors?.method ? "finance-method-error" : undefined}
-                    onSelectionChange={(keys) =>
-                      set("method", String([...keys][0] ?? "") as FinanceDraft["method"])
-                    }
-                  >
-                    <ToggleGroupItem id="cash">{t(($) => $.finance.cash)}</ToggleGroupItem>
-                    <ToggleGroupItem id="card_pos">
-                      {t(($) =>
-                        collectionDisplay ? $.memberProfile.collectionCard : $.finance.card,
-                      )}
-                    </ToggleGroupItem>
-                    <ToggleGroupItem id="bank_transfer">{t(($) => $.finance.bank)}</ToggleGroupItem>
-                  </ToggleGroup>
-                  <FieldError id="finance-method-error">{errors?.method}</FieldError>
-                </FieldSet>
-              )}
-              {(collect || changeMethod) &&
-                (draft.method === "card_pos" || draft.method === "bank_transfer") && (
-                  <Field data-invalid={invalid("reference")}>
-                    <FieldLabel htmlFor="finance-reference">
-                      {t(($) => $.finance.reference)}
-                    </FieldLabel>
-                    <FieldDescription id="finance-reference-hint">
-                      {t(($) => $.finance.referenceHint)}
-                    </FieldDescription>
-                    <Input
-                      id="finance-reference"
-                      name="reference"
-                      required
-                      value={draft.reference}
-                      autoComplete="off"
-                      disabled={pending || readOnly}
-                      aria-invalid={invalid("reference")}
-                      aria-describedby={
-                        errors?.reference
-                          ? "finance-reference-hint finance-reference-error"
-                          : "finance-reference-hint"
-                      }
-                      onChange={(event) => set("reference", event.target.value)}
-                    />
-                    <FieldError id="finance-reference-error">{errors?.reference}</FieldError>
-                  </Field>
+        <form
+          id="finance-command"
+          ref={formRef}
+          aria-label={t(($) => $.finance.titles[action])}
+          method="post"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSubmit?.();
+          }}
+        >
+          <FieldGroup>
+            {collect && collectionDisplay?.showMember && (
+              <Field>
+                <FieldLabel htmlFor="finance-person">{t(($) => $.finance.member)}</FieldLabel>
+                <Input id="finance-person" value={sourceLabel} readOnly />
+                {collectionDisplay.debtLabel && (
+                  <FieldDescription>{collectionDisplay.debtLabel}</FieldDescription>
                 )}
-              {(collect || correction || changeMethod || action === "credit-refund") && (
-                <Field data-invalid={invalid("occurredAt")}>
-                  <FieldLabel htmlFor="finance-occurred">
-                    {t(($) => $.finance.occurredAt)}
-                  </FieldLabel>
-                  <Input
-                    id="finance-occurred"
-                    name="occurredAt"
-                    type="datetime-local"
-                    required
-                    value={draft.occurredAt}
-                    disabled={pending || readOnly}
-                    aria-invalid={invalid("occurredAt")}
-                    aria-describedby={errors?.occurredAt ? "finance-occurred-error" : undefined}
-                    onChange={(event) => set("occurredAt", event.target.value)}
-                  />
-                  <FieldError id="finance-occurred-error">{errors?.occurredAt}</FieldError>
-                </Field>
-              )}
-              {(adjust || correction) && (
-                <FieldSet>
-                  <FieldLegend>{t(($) => $.finance.direction)}</FieldLegend>
-                  <ToggleGroup
-                    variant="segmented"
-                    size="segmented"
-                    selectionMode="single"
-                    disallowEmptySelection
-                    selectedKeys={new Set([draft.direction])}
-                    isDisabled={pending || readOnly}
-                    aria-label={t(($) => $.finance.direction)}
-                    onSelectionChange={(keys) =>
-                      set("direction", [...keys][0] === "decrease" ? "decrease" : "increase")
-                    }
-                  >
-                    <ToggleGroupItem id="decrease">{t(($) => $.finance.decrease)}</ToggleGroupItem>
-                    <ToggleGroupItem id="increase">{t(($) => $.finance.increase)}</ToggleGroupItem>
-                  </ToggleGroup>
-                </FieldSet>
-              )}
-              {collect ? (
-                <Field>
-                  <FieldLabel htmlFor="finance-note" className="justify-between">
-                    {t(($) => $.finance.note)}
-                    <span aria-hidden="true" className="font-normal text-muted-foreground">
-                      {t(($) => $.finance.optional)}
-                    </span>
-                  </FieldLabel>
-                  <Input
-                    id="finance-note"
-                    name="note"
-                    value={draft.note}
-                    disabled={pending || readOnly}
-                    onChange={(event) => set("note", event.target.value)}
-                  />
-                </Field>
-              ) : !offset ? (
-                <Field data-invalid={invalid("reason")}>
-                  <FieldLabel htmlFor="finance-reason">{t(($) => $.finance.reason)}</FieldLabel>
-                  <Textarea
-                    id="finance-reason"
-                    name="reason"
-                    required
-                    value={draft.reason}
-                    disabled={pending || readOnly}
-                    aria-invalid={invalid("reason")}
-                    aria-describedby={
-                      errors?.reason
-                        ? "finance-reason-hint finance-reason-error"
-                        : "finance-reason-hint"
-                    }
-                    onChange={(event) => set("reason", event.target.value)}
-                  />
-                  <FieldDescription id="finance-reason-hint">
-                    {t(($) => $.finance.reasonHint)}
-                  </FieldDescription>
-                  <FieldError id="finance-reason-error">{errors?.reason}</FieldError>
-                </Field>
-              ) : null}
-            </FieldGroup>
-          </form>
-        ) : (
-          <>
-            <section aria-label={t(($) => $.finance.effects)} className="flex flex-col gap-3">
-              <h3 className="text-sm font-semibold">{t(($) => $.finance.effects)}</h3>
-              {effects.length > 0 ? (
-                <ItemGroup>
-                  {effects.map((effect) => (
-                    <Item key={effect.id} role="listitem" variant="outline" size="sm">
-                      <ItemContent>
-                        <ItemTitle>{effect.label}</ItemTitle>
-                        <ItemDescription>{effect.detail}</ItemDescription>
-                      </ItemContent>
-                    </Item>
+              </Field>
+            )}
+            {collect && !collectionDisplay && (
+              <Field data-invalid={invalid("personId")}>
+                <FieldLabel htmlFor="finance-person">{t(($) => $.finance.member)}</FieldLabel>
+                <NativeSelect
+                  id="finance-person"
+                  name="personId"
+                  required
+                  value={draft.personId}
+                  disabled={pending || readOnly || pinnedSelection}
+                  aria-invalid={invalid("personId")}
+                  aria-describedby={errors?.personId ? "finance-person-error" : undefined}
+                  onChange={(event) => set("personId", event.target.value)}
+                >
+                  <NativeSelectOption value="">{t(($) => $.finance.choose)}</NativeSelectOption>
+                  {people.map((row) => (
+                    <NativeSelectOption key={row.id} value={row.id}>
+                      {row.label}
+                    </NativeSelectOption>
                   ))}
-                </ItemGroup>
-              ) : (
-                <p className="text-sm text-muted-foreground">{t(($) => $.finance.noEffects)}</p>
+                </NativeSelect>
+                <FieldError id="finance-person-error">{errors?.personId}</FieldError>
+              </Field>
+            )}
+            {offset && (
+              <Field data-invalid={invalid("debtId")}>
+                <FieldLabel htmlFor="finance-debt">{t(($) => $.finance.debtChoice)}</FieldLabel>
+                <NativeSelect
+                  id="finance-debt"
+                  name="debtId"
+                  required
+                  value={draft.debtId}
+                  disabled={pending || readOnly}
+                  aria-invalid={invalid("debtId")}
+                  aria-describedby={errors?.debtId ? "finance-debt-error" : undefined}
+                  onChange={(event) => set("debtId", event.target.value)}
+                >
+                  <NativeSelectOption value="">{t(($) => $.finance.choose)}</NativeSelectOption>
+                  {debts.map((row) => (
+                    <NativeSelectOption key={row.id} value={row.id}>
+                      {row.label}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+                <FieldError id="finance-debt-error">{errors?.debtId}</FieldError>
+              </Field>
+            )}
+            {action !== "sale-refund" && !changeMethod && (
+              <>
+                <Field data-invalid={invalid("amount")}>
+                  <FieldLabel htmlFor="finance-amount" className="justify-between">
+                    {collectionDisplay ? (
+                      <>
+                        {t(($) => $.finance.amount)}
+                        <span
+                          aria-hidden="true"
+                          className="text-xs font-normal text-muted-foreground"
+                        >
+                          {collectionDisplay.amountSymbol}
+                        </span>
+                      </>
+                    ) : correction ? (
+                      t(($) => $.finance.correctionAmount)
+                    ) : (
+                      t(($) => $.finance.amountMinor)
+                    )}
+                  </FieldLabel>
+                  {!collectionDisplay && (
+                    <FieldDescription id="finance-money-hint">
+                      {correction
+                        ? t(($) => $.finance.correctionHint)
+                        : t(($) => $.finance.moneyHint)}
+                    </FieldDescription>
+                  )}
+                  <Input
+                    id="finance-amount"
+                    name="amount"
+                    aria-label={
+                      collectionDisplay
+                        ? t(($) => $.memberProfile.collectionAmount, {
+                            currency: collectionDisplay.amountSymbol,
+                          })
+                        : undefined
+                    }
+                    required
+                    inputMode="decimal"
+                    value={draft.amount}
+                    disabled={pending || readOnly}
+                    aria-invalid={invalid("amount")}
+                    aria-describedby={
+                      collectionDisplay
+                        ? errors?.amount
+                          ? "finance-amount-error"
+                          : undefined
+                        : errors?.amount
+                          ? "finance-money-hint finance-amount-error"
+                          : "finance-money-hint"
+                    }
+                    onChange={(event) => set("amount", event.target.value)}
+                    onBlur={() =>
+                      set("amount", formatMajorAmountInput(draft.amount, draft.currency))
+                    }
+                  />
+                  <FieldError id="finance-amount-error">{errors?.amount}</FieldError>
+                </Field>
+              </>
+            )}
+            {!collectionDisplay && !changeMethod && (
+              <Field data-invalid={invalid("currency")}>
+                <FieldLabel htmlFor="finance-currency">{t(($) => $.finance.currency)}</FieldLabel>
+                <Input
+                  id="finance-currency"
+                  name="currency"
+                  required
+                  value={draft.currency}
+                  readOnly={!collect || pinnedSelection}
+                  disabled={pending || readOnly}
+                  autoComplete="off"
+                  aria-invalid={invalid("currency")}
+                  aria-describedby={errors?.currency ? "finance-currency-error" : undefined}
+                  onChange={(event) => set("currency", event.target.value)}
+                />
+                <FieldError id="finance-currency-error">{errors?.currency}</FieldError>
+              </Field>
+            )}
+            {(collect || correction || changeMethod) && (
+              <FieldSet>
+                <FieldLegend>{t(($) => $.finance.method)}</FieldLegend>
+                <ToggleGroup
+                  variant="segmented"
+                  size="segmented"
+                  selectionMode="single"
+                  selectedKeys={new Set(draft.method ? [draft.method] : [])}
+                  isDisabled={pending || readOnly || correction}
+                  className="w-full max-w-full flex-wrap"
+                  aria-label={t(($) => $.finance.method)}
+                  aria-invalid={invalid("method")}
+                  aria-describedby={errors?.method ? "finance-method-error" : undefined}
+                  onSelectionChange={(keys) =>
+                    set("method", String([...keys][0] ?? "") as FinanceDraft["method"])
+                  }
+                >
+                  <ToggleGroupItem id="cash">{t(($) => $.finance.cash)}</ToggleGroupItem>
+                  <ToggleGroupItem id="card_pos">
+                    {t(($) =>
+                      collectionDisplay ? $.memberProfile.collectionCard : $.finance.card,
+                    )}
+                  </ToggleGroupItem>
+                  <ToggleGroupItem id="bank_transfer">{t(($) => $.finance.bank)}</ToggleGroupItem>
+                </ToggleGroup>
+                <FieldError id="finance-method-error">{errors?.method}</FieldError>
+              </FieldSet>
+            )}
+            {(collect || changeMethod) &&
+              (draft.method === "card_pos" || draft.method === "bank_transfer") && (
+                <Field data-invalid={invalid("reference")}>
+                  <FieldLabel htmlFor="finance-reference">
+                    {t(($) => $.finance.reference)}
+                  </FieldLabel>
+                  <FieldDescription id="finance-reference-hint">
+                    {t(($) => $.finance.referenceHint)}
+                  </FieldDescription>
+                  <Input
+                    id="finance-reference"
+                    name="reference"
+                    required
+                    value={draft.reference}
+                    autoComplete="off"
+                    disabled={pending || readOnly}
+                    aria-invalid={invalid("reference")}
+                    aria-describedby={
+                      errors?.reference
+                        ? "finance-reference-hint finance-reference-error"
+                        : "finance-reference-hint"
+                    }
+                    onChange={(event) => set("reference", event.target.value)}
+                  />
+                  <FieldError id="finance-reference-error">{errors?.reference}</FieldError>
+                </Field>
               )}
-            </section>
-            <Field orientation="horizontal">
-              <Checkbox
-                id="finance-accepted"
-                name="accepted"
-                aria-labelledby="finance-accepted-label"
-                isSelected={accepted}
-                isDisabled={pending || readOnly}
-                onChange={onAccepted}
-              />
-              <FieldLabel id="finance-accepted-label" htmlFor="finance-accepted">
-                {t(($) => $.finance.accepted)}
-              </FieldLabel>
-            </Field>
-          </>
-        )}
+            {(collect || correction || changeMethod || action === "credit-refund") && (
+              <Field data-invalid={invalid("occurredAt")}>
+                <FieldLabel htmlFor="finance-occurred">{t(($) => $.finance.occurredAt)}</FieldLabel>
+                <Input
+                  id="finance-occurred"
+                  name="occurredAt"
+                  type="datetime-local"
+                  required
+                  value={draft.occurredAt}
+                  disabled={pending || readOnly}
+                  aria-invalid={invalid("occurredAt")}
+                  aria-describedby={errors?.occurredAt ? "finance-occurred-error" : undefined}
+                  onChange={(event) => set("occurredAt", event.target.value)}
+                />
+                <FieldError id="finance-occurred-error">{errors?.occurredAt}</FieldError>
+              </Field>
+            )}
+            {(adjust || correction) && (
+              <FieldSet>
+                <FieldLegend>{t(($) => $.finance.direction)}</FieldLegend>
+                <ToggleGroup
+                  variant="segmented"
+                  size="segmented"
+                  selectionMode="single"
+                  disallowEmptySelection
+                  selectedKeys={new Set([draft.direction])}
+                  isDisabled={pending || readOnly}
+                  aria-label={t(($) => $.finance.direction)}
+                  onSelectionChange={(keys) =>
+                    set("direction", [...keys][0] === "decrease" ? "decrease" : "increase")
+                  }
+                >
+                  <ToggleGroupItem id="decrease">{t(($) => $.finance.decrease)}</ToggleGroupItem>
+                  <ToggleGroupItem id="increase">{t(($) => $.finance.increase)}</ToggleGroupItem>
+                </ToggleGroup>
+              </FieldSet>
+            )}
+            {collect ? (
+              <Field>
+                <FieldLabel htmlFor="finance-note" className="justify-between">
+                  {t(($) => $.finance.note)}
+                  <span aria-hidden="true" className="font-normal text-muted-foreground">
+                    {t(($) => $.finance.optional)}
+                  </span>
+                </FieldLabel>
+                <Input
+                  id="finance-note"
+                  name="note"
+                  value={draft.note}
+                  disabled={pending || readOnly}
+                  onChange={(event) => set("note", event.target.value)}
+                />
+              </Field>
+            ) : !offset ? (
+              <Field data-invalid={invalid("reason")}>
+                <FieldLabel htmlFor="finance-reason">{t(($) => $.finance.reason)}</FieldLabel>
+                <Textarea
+                  id="finance-reason"
+                  name="reason"
+                  required
+                  value={draft.reason}
+                  disabled={pending || readOnly}
+                  aria-invalid={invalid("reason")}
+                  aria-describedby={
+                    errors?.reason
+                      ? "finance-reason-hint finance-reason-error"
+                      : "finance-reason-hint"
+                  }
+                  onChange={(event) => set("reason", event.target.value)}
+                />
+                <FieldDescription id="finance-reason-hint">
+                  {t(($) => $.finance.reasonHint)}
+                </FieldDescription>
+                <FieldError id="finance-reason-error">{errors?.reason}</FieldError>
+              </Field>
+            ) : null}
+          </FieldGroup>
+        </form>
       </div>
       <SheetFooter className="flex-wrap">
-        <Button
-          variant="outline"
-          onPress={stage === "review" ? onBack : onClose}
-          isDisabled={pending}
-        >
-          {stage === "review" ? t(($) => $.finance.back) : t(($) => $.finance.cancel)}
+        <Button variant="outline" onPress={onClose} isDisabled={pending}>
+          {t(($) => $.finance.cancel)}
         </Button>
-        {stage === "edit" ? (
-          <PendingButton
-            type="submit"
-            form="finance-command"
-            pending={busy}
-            isDisabled={!onReview || pending || readOnly}
-          >
-            {collect ? submitLabel : t(($) => $.finance.review)}
-          </PendingButton>
-        ) : (
-          <PendingButton
-            pending={busy}
-            onPress={onConfirm}
-            isDisabled={!accepted || !onConfirm || pending || readOnly}
-          >
-            {submitLabel}
-          </PendingButton>
-        )}
+        <PendingButton
+          type="submit"
+          form="finance-command"
+          pending={busy}
+          isDisabled={!onSubmit || pending || readOnly}
+        >
+          {submitLabel}
+        </PendingButton>
       </SheetFooter>
+      <AlertDialog
+        isOpen={Boolean(affected)}
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+        onOpenChange={(value) => {
+          if (!value) onDismiss?.();
+        }}
+      >
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t(($) => $.finance.titles[action])}</AlertDialogTitle>
+        </AlertDialogHeader>
+        <Text slot="description" elementType="div">
+          <FactList facts={affected ?? []} />
+        </Text>
+        <AlertDialogFooter>
+          <AlertDialogCancel autoFocus>{t(($) => $.finance.cancel)}</AlertDialogCancel>
+          <Button isDisabled={pending || readOnly} onPress={onConfirm}>
+            {submitLabel}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialog>
     </Sheet>
   );
 }
@@ -537,9 +487,7 @@ export function FinanceCancelDialog({
   busy?: boolean;
   readOnly: boolean;
   review?: {
-    effects: FinanceEffect[];
-    accepted: boolean;
-    onAccepted: (value: boolean) => void;
+    effects: Fact[];
     onConfirm?: () => void;
     onBack: () => void;
   };
@@ -607,30 +555,7 @@ export function FinanceCancelDialog({
         {review && (
           <section aria-label={t(($) => $.finance.effects)} className="flex flex-col gap-2">
             <h3 className="text-sm font-semibold">{t(($) => $.finance.effects)}</h3>
-            <dl className="space-y-1 rounded-lg border px-3 py-2 text-sm">
-              {review.effects.map((effect) => (
-                <div
-                  key={effect.id}
-                  className="flex flex-wrap items-baseline justify-between gap-x-3"
-                >
-                  <dt className="text-muted-foreground">{effect.label}</dt>
-                  <dd className="break-all font-medium tabular-nums">{effect.detail}</dd>
-                </div>
-              ))}
-            </dl>
-            <Field orientation="horizontal">
-              <Checkbox
-                id="finance-cancel-accepted"
-                name="accepted"
-                aria-labelledby="finance-cancel-accepted-label"
-                isSelected={review.accepted}
-                isDisabled={pending || readOnly || !review.onConfirm}
-                onChange={review.onAccepted}
-              />
-              <FieldLabel id="finance-cancel-accepted-label" htmlFor="finance-cancel-accepted">
-                {t(($) => $.finance.accepted)}
-              </FieldLabel>
-            </Field>
+            <FactList facts={review.effects} />
           </section>
         )}
         {notice}
@@ -644,7 +569,7 @@ export function FinanceCancelDialog({
             variant="destructive"
             pending={busy}
             onPress={review.onConfirm}
-            isDisabled={!review.accepted || !review.onConfirm || pending || readOnly}
+            isDisabled={!review.onConfirm || pending || readOnly}
           >
             {t(($) => $.finance.cancelCollection)}
           </PendingButton>
@@ -656,7 +581,7 @@ export function FinanceCancelDialog({
             pending={busy}
             isDisabled={!reason.trim() || !onReview || pending || readOnly}
           >
-            {t(($) => $.finance.review)}
+            {t(($) => $.finance.cancelCollection)}
           </PendingButton>
         )}
       </AlertDialogFooter>

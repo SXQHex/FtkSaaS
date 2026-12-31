@@ -43,7 +43,6 @@ export function SaleRefundEditor({
     ),
     [review, setReview] = useState<SaleRefundReview>(),
     [preparing, setPreparing] = useState(false),
-    [accepted, setAccepted] = useState(false),
     [error, setError] = useState<string>(),
     [invalid, setInvalid] = useState(false);
   const command = useMemberCommand({
@@ -65,19 +64,18 @@ export function SaleRefundEditor({
     return () => onLockChange(false);
   }, [locked, onLockChange]);
   async function prepare() {
-    if (locked || !sourceAvailable || command.state !== "ready") return;
+    if (locked || !sourceAvailable) return;
     if (!draft.reason.trim()) {
       setInvalid(true);
       return;
     }
+    command.reset();
+    setReview(undefined);
     setPreparing(true);
     setError(undefined);
     try {
       const next = await previewSaleRefund(scope, source, draft.reason);
-      if (mounted.current) {
-        setReview(next);
-        setAccepted(false);
-      }
+      if (mounted.current) setReview(next);
     } catch (failure) {
       if (mounted.current && !onAccessLost(failure))
         setError(
@@ -92,6 +90,7 @@ export function SaleRefundEditor({
     }
   }
   const status = command.state;
+  const confirmed = review && !review.preview.blockers.length ? review : undefined;
   useCompletion(status === "saved" ? t(($) => $.finance.saleRefundSaved) : undefined, onClose);
   const message =
     status === "saved-unread"
@@ -113,15 +112,11 @@ export function SaleRefundEditor({
       draft={draft}
       people={[]}
       debts={[]}
-      effects={
-        review?.preview.effects.map((effect, index) => ({
-          id: String(index),
-          label: t(($) => $.finance.saleRefundReduction),
-          detail: formatMinorAmount(effect.amount_minor!, effect.currency!),
-        })) ?? []
-      }
-      stage={review ? "review" : "edit"}
-      accepted={accepted}
+      affected={confirmed?.preview.effects.map((effect, index) => ({
+        id: String(index),
+        label: t(($) => $.finance.saleRefundReduction),
+        value: formatMinorAmount(effect.amount_minor!, effect.currency!),
+      }))}
       pending={locked}
       busy={preparing || command.busy}
       readOnly={!sourceAvailable || status === "saved" || command.unavailable}
@@ -134,45 +129,21 @@ export function SaleRefundEditor({
         setDraft(value);
         setInvalid(false);
         setReview(undefined);
-        setAccepted(false);
       }}
-      onReview={() => {
-        void prepare();
-      }}
-      onBack={() => {
-        if (!locked) {
-          command.reset();
-          setReview(undefined);
-          setAccepted(false);
-          setError(undefined);
+      onSubmit={() => void prepare()}
+      onDismiss={() => setReview(undefined)}
+      onConfirm={() => {
+        if (!confirmed || !sourceAvailable) return;
+        setReview(undefined);
+        try {
+          void command.start(saleRefundIntent(confirmed));
+        } catch {
+          setError(t(($) => $.finance.previewStale));
         }
       }}
-      onAccepted={setAccepted}
-      onConfirm={
-        review &&
-        accepted &&
-        !locked &&
-        sourceAvailable &&
-        status === "ready" &&
-        !review.preview.blockers.length
-          ? () => {
-              try {
-                void command.start(saleRefundIntent(review));
-              } catch {
-                setError(t(($) => $.finance.previewStale));
-                setAccepted(false);
-              }
-            }
-          : undefined
-      }
       notice={
         <>
           <p className="text-sm text-muted-foreground">{t(($) => $.finance.saleRefundHint)}</p>
-          {review && (
-            <p>
-              {t(($) => $.finance.reason)}: {review.reason}
-            </p>
-          )}
           {review && review.preview.blockers.length > 0 && (
             <Alert variant="destructive">
               <AlertDescription>{t(($) => $.finance.conditionsRejected)}</AlertDescription>

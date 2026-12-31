@@ -1,13 +1,9 @@
 import { collectionAmountInMinorUnits } from "./finance";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { FinanceActionSheet, type FinanceDraft } from "@/components/finance-action-sheet";
-import {
-  creditRefundIntent,
-  readCreditRefundSource,
-  type CreditRefundIntent,
-} from "./credit-refund";
+import { creditRefundIntent, readCreditRefundSource } from "./credit-refund";
 import { financeDraft, type FinanceSelection } from "./finance";
 import { useFinanceCommand, type FinanceReadback } from "./use-finance-command";
 import type { ClientScope } from "../../lib/scoped-backend";
@@ -16,13 +12,13 @@ import { useDisplayTimeZone } from "../../lib/display-time-zone";
 import { Button } from "@ftksaas/ui/components/button";
 import { useCompletion } from "@/lib/completion-notice";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
-import { formatMinorAmount } from "../../lib/money";
 
 export function CreditRefundEditor({
   scope,
   selection,
   timezone: centerTimezone,
   personLabel,
+  balance,
   sourceAvailable,
   onClose,
   onRefresh,
@@ -33,6 +29,7 @@ export function CreditRefundEditor({
   selection: FinanceSelection;
   timezone: string;
   personLabel: string;
+  balance: ReactNode;
   sourceAvailable: boolean;
   onClose: () => void;
   onRefresh: FinanceReadback;
@@ -42,9 +39,7 @@ export function CreditRefundEditor({
   const { t } = useTranslation();
   const timezone = useDisplayTimeZone() ?? centerTimezone;
   const [draft, setDraft] = useState(() => financeDraft(selection)),
-    [review, setReview] = useState<{ intent: CreditRefundIntent; available: string }>(),
     [preparing, setPreparing] = useState(false),
-    [accepted, setAccepted] = useState(false),
     [error, setError] = useState<string>(),
     [errors, setErrors] = useState<Partial<Record<keyof FinanceDraft, string>>>({});
   const mounted = useRef(true),
@@ -67,6 +62,7 @@ export function CreditRefundEditor({
   async function prepare() {
     if (executing.current || command.locked || !sourceAvailable) return;
     executing.current = true;
+    command.reset();
     setPreparing(true);
     setError(undefined);
     setErrors({});
@@ -81,8 +77,7 @@ export function CreditRefundEditor({
         setError(t(($) => $.finance.creditRefundInsufficient));
         return;
       }
-      setReview({ intent, available: source.credit_available_minor });
-      setAccepted(false);
+      void command.start(intent);
     } catch (failure) {
       if (!mounted.current) return;
       if (failure instanceof z.ZodError) {
@@ -131,24 +126,6 @@ export function CreditRefundEditor({
       draft={draft}
       people={[]}
       debts={[]}
-      stage={review ? "review" : "edit"}
-      effects={
-        review
-          ? [
-              {
-                id: "available",
-                label: t(($) => $.finance.memberCredit),
-                detail: formatMinorAmount(review.available, selection.currency),
-              },
-              {
-                id: "refund",
-                label: t(($) => $.finance.recordRefund),
-                detail: formatMinorAmount(review.intent.request.amount_minor, selection.currency),
-              },
-            ]
-          : []
-      }
-      accepted={accepted}
       errors={errors}
       pending={command.locked}
       busy={preparing || command.busy}
@@ -157,11 +134,7 @@ export function CreditRefundEditor({
       notice={
         <>
           <p className="text-sm text-muted-foreground">{t(($) => $.finance.creditRefundHint)}</p>
-          {review && (
-            <p>
-              {t(($) => $.finance.reason)}: {review.intent.request.reason}
-            </p>
-          )}
+          {balance}
           {error && (
             <Alert variant="destructive">
               <AlertDescription>{error}</AlertDescription>
@@ -204,33 +177,10 @@ export function CreditRefundEditor({
       onDraft={(value) => {
         if (locked) return;
         setDraft(value);
-        setReview(undefined);
-        setAccepted(false);
         setError(undefined);
         setErrors({});
       }}
-      onReview={
-        sourceAvailable
-          ? () => {
-              void prepare();
-            }
-          : undefined
-      }
-      onConfirm={
-        review && sourceAvailable && status === "ready"
-          ? () => {
-              if (accepted) void command.start(review.intent);
-            }
-          : undefined
-      }
-      onBack={() => {
-        if (locked) return;
-        command.reset();
-        setReview(undefined);
-        setAccepted(false);
-        setError(undefined);
-      }}
-      onAccepted={setAccepted}
+      onSubmit={sourceAvailable ? () => void prepare() : undefined}
     />
   );
 }

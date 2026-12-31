@@ -3,6 +3,7 @@ import { activate } from "./device-input.js";
 import { test, expect } from "./test.js";
 import { mockFinanceDirectory } from "./finance-directory-fixture.js";
 import { scanAccessibility } from "./accessibility.js";
+import { returnToStalePage } from "./stale-return.js";
 test("center finance uses native cursor and target server filters without summing currencies", async ({
   page,
 }) => {
@@ -100,12 +101,7 @@ test("directory denial is distinct from an empty authorized list and preserves t
   page,
 }) => {
   const state = await mockFinanceDirectory(page, { denied: true });
-  await expect(
-    page.getByText(
-      "Merkez finansı okunamadı. Yetkiyi ve dönemi kontrol edip yeniden deneyebilirsin.",
-      { exact: true },
-    ),
-  ).toBeVisible();
+  await expect(page.getByText("Finans kayıtları okunamadı.", { exact: true })).toBeVisible();
   await expect(page.getByText("₺1.000 · EUR €200,00", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Üye bazlı finans", exact: true })).toHaveCount(0);
   await activate(page.getByRole("button", { name: "Tahsilat al", exact: true }));
@@ -150,19 +146,41 @@ test("denied credit balance reads remain unknown rather than zero and malformed 
   await expect.poll(() => state.personalReads.length).toBe(2);
   await expect(credits.getByText("Bilinmiyor", { exact: true })).toHaveCount(2);
   await expect(credits.getByText("₺0,00", { exact: true })).toHaveCount(0);
+  const unread = credits.getByRole("button", { name: "Yeniden dene", exact: true });
+  await expect(unread).toHaveCount(2);
+  state.options.creditDenied = false;
+  await activate(unread.first());
+  await expect(credits.getByText("₺600,00", { exact: true })).toBeVisible();
+  await expect(unread).toHaveCount(1);
+  expect(state.personalReads).toHaveLength(3);
   const context = await page.context().browser()!.newPage();
   await answerOpeningReads(context);
   await mockFinanceDirectory(context, { malformed: true });
-  await expect(
-    context.getByText(
-      "Merkez finansı okunamadı. Yetkiyi ve dönemi kontrol edip yeniden deneyebilirsin.",
-      { exact: true },
-    ),
-  ).toBeVisible();
+  await expect(context.getByText("Finans kayıtları okunamadı.", { exact: true })).toBeVisible();
   await expect(
     context
       .getByRole("grid", { name: "Hareketler", exact: true })
       .getByText("Örnek Eğitmen", { exact: true }),
   ).toHaveCount(0);
   await context.close();
+});
+test("a temporarily failed refresh keeps the verified rows and totals beside one retry icon", async ({
+  page,
+}) => {
+  const state = await mockFinanceDirectory(page);
+  const grid = page.getByRole("grid", { name: "Hareketler", exact: true });
+  await expect(grid.getByText("8 derslik paket", { exact: true })).toBeVisible();
+  state.options.directoryBusy = true;
+  const before = state.requests.length;
+  await returnToStalePage(page);
+  const retry = page.getByRole("button", { name: "Yeniden dene", exact: true });
+  await expect(retry).toBeVisible();
+  // One automatic repeat, then the verified rows and totals stay with the icon by the heading.
+  expect(state.requests.length - before).toBe(2);
+  await expect(grid.getByText("8 derslik paket", { exact: true })).toBeVisible();
+  await expect(page.getByText("₺1.000 · EUR €200,00", { exact: true })).toBeVisible();
+  state.options.directoryBusy = false;
+  await activate(retry);
+  await expect(retry).toHaveCount(0);
+  expect(state.studio.writes).toHaveLength(0);
 });

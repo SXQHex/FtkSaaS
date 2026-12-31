@@ -96,26 +96,6 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 
 <a id="uye-profili-cizim-uyumu"></a>
 
-<details>
-<summary><strong>Finans</strong> · <code>finance</code></summary>
-
-- [ ] Ana görünüm
-- [ ] Hareketler
-- [ ] Açık borçlar
-- [ ] Alacaklar
-- [ ] Üye finansı
-- [ ] Tahsilat al
-- [ ] Tahsilatı düzelt
-- [ ] Ödeme yöntemini değiştir
-- [ ] Satışı iade et
-- [ ] Nakit iade
-- [ ] Üye alacağını kullan
-- [ ] Borcu düzelt
-- [ ] Tahsilatı iptal et
-- [ ] Etki onayı
-
-</details>
-
 <a id="hakedis"></a>
 
 <details>

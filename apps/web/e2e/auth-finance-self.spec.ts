@@ -119,7 +119,6 @@ test("student self finance remains readable when people and center directory dis
     await manager.route("**/functions/v1/backend-v1/*", async (route) => {
       const op = new URL(route.request().url()).pathname.split("/").at(-1),
         req = route.request().postDataJSON(),
-        reads = req.reads,
         send = (data: unknown) => route.fulfill({ json: { ok: true, data, trace_id: I.role } });
       if (op === "finance_directory_get_v1" && req.view === "credits")
         return send({
@@ -146,10 +145,7 @@ test("student self finance remains readable when people and center directory dis
           as_of: "2026-11-16T10:00:00Z",
           totals: [],
         });
-      if (op === "page_reads_get_v1") {
-        expect(reads).toHaveLength(1);
-        const [{ operation, request: req }] = reads;
-        expect(operation).toBe("finance_get_v1");
+      if (op === "finance_get_v1") {
         expect(req.person_id).toBe(I.self);
         expect(req.currency).toBe("TRY");
         const data = {
@@ -167,7 +163,7 @@ test("student self finance remains readable when people and center directory dis
           ],
           movements: { items: [], next_cursor: null, as_of: "2026-11-16T10:00:00Z" },
         };
-        return send({ results: [{ operation, result: { ok: true, data, trace_id: I.role } }] });
+        return send(data);
       }
       return route.fallback();
     });
