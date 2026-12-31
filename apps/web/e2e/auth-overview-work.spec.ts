@@ -6,6 +6,7 @@ import type { Page } from "@playwright/test";
 import type { ManagementWorkView } from "@ftksaas/api-contracts";
 import { sessionIds as S } from "./session-detail-fixture.js";
 import { gotoSchedule, mockScheduleSession } from "./overview-fixture.js";
+import { returnToStalePage } from "./stale-return.js";
 import { studioIds as I } from "./studio-fixture.js";
 const id = (n: number) => `019ab7b0-0000-7000-8000-${String(n).padStart(12, "0")}`;
 const at = "2026-11-16T12:00:00Z",
@@ -329,6 +330,33 @@ for (const mode of ["retry", "receipt", "ackUnread"] as const)
     expect(new Set(state.writes.map((r) => r.operation_key)).size).toBe(1);
     expect(state.native.writes).toHaveLength(0);
   });
+test("an unknown followup result survives a new center version while the program loads again", async ({
+  page,
+}) => {
+  const state = await setup(page, "receipt");
+  const { dialog } = state;
+  await activate(dialog.getByRole("button", { name: /Merkez takip kaydı/ }));
+  await dialog.getByRole("textbox", { name: "Takip sonucu", exact: true }).fill("Görüşüldü");
+  await activate(dialog.getByRole("button", { name: "Takibi tamamla", exact: true }));
+  const check = dialog.getByRole("button", { name: "İşlem sonucunu kontrol et", exact: true });
+  await expect(check).toBeVisible();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/functions/v1/backend-v1/management_state_get_v1", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  state.native.studio.centerVersion++;
+  await returnToStalePage(page);
+  await expect(
+    page.getByText("Merkez ve program kaynakları yükleniyor…", { exact: true }),
+  ).toBeVisible();
+  await expect(check).toBeVisible();
+  release();
+  await activate(check);
+  await expectCompletion(page, "Takip tamamlandı");
+  expect(state.writes).toHaveLength(1);
+});
 test("application work opens the existing review writer and rereads the queue after explicit closure", async ({
   page,
 }) => {

@@ -1,7 +1,15 @@
 import { useDisplayDateTimeFormat, useReadyDisplayTimeZone } from "../../lib/display-time-zone";
 import { useWorkspaceQuery } from "../workspace/workspace-query";
 import { offersAction } from "../workspace/workspace";
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { invalidateCachedFamilies } from "../../lib/cache-invalidation";
 import { useBlocker, useRouter, useNavigate } from "@tanstack/react-router";
@@ -20,7 +28,12 @@ import {
 import type { ClientScope } from "../../lib/scoped-backend";
 import { getTemporal } from "../../lib/temporal";
 import type { Interval, SessionPatch } from "@ftksaas/api-contracts";
-import { ScheduleLoading, ScheduleView, type ScheduleDraftChange } from "./schedule-view";
+import {
+  ScheduleHeader,
+  ScheduleLoading,
+  ScheduleView,
+  type ScheduleDraftChange,
+} from "./schedule-view";
 import { ScheduleCreateSheet, type ScheduleCreateDraft } from "./schedule-create-sheet";
 import {
   ScheduleSessionSheet,
@@ -219,8 +232,9 @@ export function ScheduleContent({
     [accessLost],
   );
   const workspace = useWorkspaceQuery(scope.accountId, scope.orgId, false);
+  // The layout keeps a locked page through a failed refresh, so its open command stays too.
   const center =
-    !workspace.isError && workspace.data?.selected?.id === scope.orgId
+    (!workspace.isError || workLocked) && workspace.data?.selected?.id === scope.orgId
       ? workspace.data.centers.find((row) => row.id === scope.centerId && row.accessible)
       : undefined;
   const displayTimeZone = useReadyDisplayTimeZone(center?.timezone);
@@ -953,33 +967,38 @@ export function ScheduleContent({
               ? t(($) => $.schedule.receiptPending)
               : notice;
   const source = sources.data;
-  const work = center && (
-    <OverviewWorkList
-      scope={scope}
-      timezone={displayTimeZone ?? center.timezone}
-      isDisabled={locked}
-      onLockChange={setWorkLocked}
-      onAccessLost={workAccessLost}
-    />
+  // The work list keeps this one place in every state of the program: remounting
+  // it would drop a followup result whose outcome is still unknown.
+  const page = (content: ReactNode, header?: ComponentProps<typeof ScheduleHeader>) => (
+    <div className="schedule-page flex w-full min-w-0 max-w-304 flex-col gap-4">
+      <ScheduleHeader offersAdd={canPlan} {...header} />
+      {center && (
+        <OverviewWorkList
+          scope={scope}
+          timezone={displayTimeZone ?? center.timezone}
+          isDisabled={locked}
+          onLockChange={setWorkLocked}
+          onAccessLost={workAccessLost}
+        />
+      )}
+      {content}
+    </div>
   );
-  if (sources.isPending) return <ScheduleLoading offersAdd={canPlan} work={work} />;
+  if (sources.isPending) return page(<ScheduleLoading />);
   if (!source || !keepsReadContent(sources))
-    return (
-      <>
-        {work}
-        <Card>
-          <CardContent>
-            <Empty>
-              <EmptyDescription>{t(($) => $.schedule.sourceUnavailable)}</EmptyDescription>
-              <ReadRetryButton
-                onPress={() => {
-                  void sources.refetch();
-                }}
-              />
-            </Empty>
-          </CardContent>
-        </Card>
-      </>
+    return page(
+      <Card>
+        <CardContent>
+          <Empty>
+            <EmptyDescription>{t(($) => $.schedule.sourceUnavailable)}</EmptyDescription>
+            <ReadRetryButton
+              onPress={() => {
+                void sources.refetch();
+              }}
+            />
+          </Empty>
+        </CardContent>
+      </Card>,
     );
   const allEvents = scheduleEvents(calendar.data?.entries ?? [], source, clock).map((event) => {
     const draft = drafts[event.id.replace(/^session:/, "")];
@@ -1155,10 +1174,10 @@ export function ScheduleContent({
       )}
     </div>
   ) : undefined;
-  return (
+  return page(
     <>
       {(message || error) && (
-        <Alert id="schedule-notice" className="mb-4" role={error ? "alert" : "status"}>
+        <Alert id="schedule-notice" role={error ? "alert" : "status"}>
           <AlertDescription>{error ?? message}</AlertDescription>
           {!createOpen && !selected && !changesOpen && recovery}
         </Alert>
@@ -1183,18 +1202,6 @@ export function ScheduleContent({
         onRange={onRange}
         onRoom={(id) => guarded(() => setRoom(id))}
         onInstructor={(id) => guarded(() => setInstructor(id))}
-        offersAdd={canPlan}
-        onAdd={
-          ready && canPlan
-            ? () =>
-                guarded(() => {
-                  resetReview();
-                  setCreateSource(source);
-                  setCreateDraft(emptyCreate(source.initialDate));
-                  setCreateOpen(true);
-                })
-            : undefined
-        }
         onEvent={(id) => {
           if (id === unread?.id) unread.retry();
           else void openSession(id);
@@ -1254,7 +1261,6 @@ export function ScheduleContent({
             : undefined
         }
         unread={unread?.id}
-        work={work}
         availability={
           teacher && {
             name: teacher.label,
@@ -1633,6 +1639,22 @@ export function ScheduleContent({
           if (blocker.status === "blocked") blocker.proceed();
         }}
       />
-    </>
+    </>,
+    {
+      // A session opened by its address may lie outside the shown period.
+      retry: unread && !events.some((event) => event.id === unread.id) && (
+        <ReadRetryButton onPress={unread.retry} isDisabled={locked} />
+      ),
+      onAdd:
+        ready && canPlan && !locked
+          ? () =>
+              guarded(() => {
+                resetReview();
+                setCreateSource(source);
+                setCreateDraft(emptyCreate(source.initialDate));
+                setCreateOpen(true);
+              })
+          : undefined,
+    },
   );
 }
