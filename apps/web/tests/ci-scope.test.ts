@@ -106,9 +106,9 @@ test("Turbo exposes the event name used to select the browser shard plan", () =>
   expect(config.tasks["test:e2e:ci"].env).toContain("GITHUB_EVENT_NAME");
 });
 
-test("nightly runs at 01:00 UTC on main and verifies the same build in every browser shard", () => {
+test("nightly runs at 01:05 UTC on main and verifies the same build in every browser shard", () => {
   const config = workflow("frontend-nightly.yml");
-  expect(config.on).toEqual({ schedule: [{ cron: "0 1 * * *" }] });
+  expect(config.on).toEqual({ schedule: [{ cron: "5 1 * * *" }] });
   expect(config.permissions).toEqual({});
   const { build, browsers } = config.jobs;
   expect(build.if).toBe("github.ref == 'refs/heads/main'");

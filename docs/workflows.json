@@ -380,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "0dcf5e23e187b7e7c477704c4167ee6fcd40abcbc7284f055205f2fbc06fef6c",
-        "reason": "Genel Bakış Ders programı ile birleşti; değişen test beklentilerinin istisnaları işlendi, iş akışı ve makine sözleşmesi değişmedi."
+        "fingerprint": "4c8aaec1da7bbbb63a0406944264e93932b3ca0913dde7b9d4524173bc47b6fe",
+        "reason": "Frontend nightly 01:05 UTC için planlanır. Kalite kaydı yalnız değişen cron beklentisini kapsar. WF00 ürün akışı ve API sözleşmesi korunur."
       }
     },
     {
