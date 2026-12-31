@@ -50,6 +50,25 @@ test('W1-BE-31 draft metadata and applicable organization documents preserve con
  const published=await api('document_version_publish_v1',{center_id:null,scope:{kind:'organization'},digital_content:{name:'Native organization terms',language:'tr',template_id:'org-directory',template_version:'1',text:'Synthetic organization document.'},version_label:'org1',requirements:[{gate:'sale',scope:{center_ids:[center,other]},renewed_acceptance:true}]}),did=published.related.find(x=>x.type==='documents').id;
  const cm=await authUser('document-center-manager'),account=await must(cm,'account_get_v1'),person=(await api('person_create_v1',{display_name:'Synthetic document CM',contacts:[]})).primary_id;await db.query("insert into core.account_links(id,org_id,account_id,person_id,state,verified_at) values($1,$2,$3,$4,'active',now())",[key(),org,account.id,person]);await api('center_manager_assign_v1',{person_id:person});
  const read=b=>api('document_directory_get_v1',b,cm),seen=await read({view:'documents',page:{}}),inherited=seen.items.find(x=>x.document_id===did);assert(inherited);assert.equal(inherited.read_only,true);assert.equal(inherited.latest_version.requirements,null);assert.equal(inherited.version_count,null);assert.equal(inherited.acceptance_records,null);assert(!JSON.stringify(seen).includes(other));
+ const typed={center_id:null,scope:{kind:'organization'},document_type:'privacy_notice',digital_content:{name:'Synthetic shared notice',language:'tr',template_id:'document.text',template_version:'1',text:'Shared immutable source'},version_label:'1',requirements:[{gate:'attendance',scope:{},renewed_acceptance:true}]};
+ const shared=await api('document_version_publish_v1',typed),sharedId=shared.related.find(x=>x.type==='documents').id;
+ const sharedRow=(await read({view:'documents',page:{}})).items.find(x=>x.document_id===sharedId);
+ assert.equal(sharedRow.document_type,'privacy_notice');assert.equal(sharedRow.required_members,0);assert.equal(sharedRow.read_only,true);
+ const selected=(await read({view:'documents',page:{},content_selector:{version_id:shared.primary_id}})).selected_content;
+ assert.equal(selected.format,'digital');assert.deepEqual(selected.digital_content,typed.digital_content);
+ const centerTyped={...typed,center_id:center,scope:{kind:'center',center_id:center},requirements:[{gate:'attendance',scope:{center_ids:[center]},renewed_acceptance:true}]};
+ for(const document_type of ['privacy_notice','explicit_consent','marketing_consent','membership_agreement']){
+  for(const op of ['document_publication_preview_v1','document_version_publish_v1']){
+   const blocked=await call(cm,op,{org_id:org,...centerTyped,document_type},key());assert.equal(blocked.result.ok,false);assert.equal(blocked.result.error.code,'FORBIDDEN');
+  }
+ }
+ const duplicate=await call(f.owner,'document_version_publish_v1',{org_id:org,...typed,version_label:'duplicate'},key());assert.equal(duplicate.result.error.code,'VERSION_CONFLICT');
+ const nextShared=await api('document_version_publish_v1',{...typed,document_id:sharedId,version_label:'2',digital_content:{...typed.digital_content,template_version:'2',text:'New shared source'}});
+ assert.equal((await read({view:'documents',page:{},content_selector:{version_id:nextShared.primary_id}})).selected_content.digital_content.text,'New shared source');
+ const outsider=await authUser('shared-document-outsider');
+ assert.equal((await call(outsider,'document_directory_get_v1',{org_id:org,center_id:center,view:'documents',page:{},content_selector:{version_id:nextShared.primary_id}})).result.ok,false);
+ const oldShared=await call(cm,'document_directory_get_v1',{org_id:org,center_id:center,view:'documents',page:{},content_selector:{version_id:shared.primary_id}});assert.equal(oldShared.result.error.code,'FORBIDDEN');
+ assert.equal((await api('document_directory_get_v1',{scope:'organization',view:'documents',page:{},content_selector:{version_id:shared.primary_id}})).selected_content.digital_content.text,'Shared immutable source');
  const scope={org_id:org,center_id:center};assert.equal((await call(cm,'document_directory_get_v1',{...scope,view:'versions',document_id:did,page:{}})).result.error.code,'FORBIDDEN');assert.equal((await call(cm,'document_directory_get_v1',{...scope,scope:'organization',view:'documents',page:{}})).result.error.code,'FORBIDDEN');
  const current=await read({view:'acceptances',document_id:did,page:{}});assert.equal(current.history_available,false);assert(current.items.every(x=>x.kind==='requirement'));assert.equal((await api('document_directory_get_v1',{scope:'organization',view:'versions',document_id:did,page:{}})).items[0].version_id,published.primary_id);
  await db.query("insert into private.p05_upload_configuration values($1,1024,array['text/plain'])",[org]);const draftRequirements=[{gate:'sale',scope:{center_ids:[center]},renewed_acceptance:true}];
@@ -57,6 +76,7 @@ test('W1-BE-31 draft metadata and applicable organization documents preserve con
  const draftRow=(await read({view:'documents',page:{}})).items.find(x=>x.file_id===upload.file_id);
  assert.deepEqual(draftRow.draft_requirements,draftRequirements);assert.equal(draftRow.format,'file');assert.equal(inherited.format,'digital');
  const ownerRead=await api('document_directory_get_v1',{view:'documents',page:{}}),draft=ownerRead.items.find(x=>x.file_id===upload.file_id);assert.equal(draft.name,'Another uploader draft');assert.equal(draft.state,'pending_upload');assert.equal(draft.read_only,true);assert(draft.expires_at);assert.equal(ownerRead.summary.unpublished_files,1);
+ assert.equal((await call(f.owner,'document_directory_get_v1',{org_id:org,center_id:center,view:'documents',page:{},content_selector:{draft_file_id:upload.file_id}})).result.error.code,'NOT_FOUND');
  const legacyOwn=await api('management_state_get_v1',{operation:'document_upload_prepare_v1',selector:{operation:'document_upload_prepare_v1',key:{}},page:{}});assert(!legacyOwn.items.some(x=>x.entity.id===upload.file_id));assert.equal((await call(f.owner,'file_upload_complete_v1',{...scope,file_id:upload.file_id,checksum:'a'.repeat(64)},key())).result.error.code,'NOT_FOUND');
  await db.query("update core.files set expires_at=now()-interval '1 second' where id=$1",[upload.file_id]);const expired=await api('document_directory_get_v1',{view:'documents',page:{}});assert.equal(expired.items.find(x=>x.file_id===upload.file_id).state,'expired_upload');assert.equal(expired.summary.unpublished_files,0);
  await db.query("update core.role_assignments set state='inactive',version=version+1 where org_id=$1 and person_id=$2",[org,person]);assert.equal((await call(cm,'document_directory_get_v1',{...scope,view:'documents',page:{}})).result.error.code,'FORBIDDEN');

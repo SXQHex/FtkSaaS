@@ -20,3 +20,10 @@ test('document directory standalone validators preserve required fields and clos
  for(const request of [{...base,view:'versions',document_id:id},{...base,view:'documents',version_id:id},{...base,view:'versions',document_id:id,acceptance_filter:'pending'}])assert.equal(v.request_document_directory_get_v1(request),valid('Request_document_directory_get',request));
  const extra=structuredClone(success);extra.data.items[0].account_id=id;assert(!valid('Success_document_directory_get',extra));assert(!v.success_document_directory_get_v1(extra));
 });
+
+test('document management content selector is one exact version or unpublished file',async()=>{
+ const v=await import('../supabase/functions/backend-v1/validators.js');
+ for(const [selector,expected] of [[{version_id:id},true],[{draft_file_id:id},true],[{version_id:id,draft_file_id:id},false],[{},false],[{version_id:id,object_key:'private'},false]]){
+  const request={...base,view:'documents',content_selector:selector};assert.equal(valid('Request_document_directory_get',request),expected);assert.equal(v.request_document_directory_get_v1(request),expected);
+ }
+});

@@ -19699,6 +19699,9 @@
         },
         "digital_content": {
           "$ref": "#/$defs/DigitalDocumentContent"
+        },
+        "document_type": {
+          "$ref": "#/$defs/ManagedDocumentType"
         }
       },
       "required": [
@@ -26885,6 +26888,16 @@
         },
         "state": {
           "$ref": "#/$defs/RecordState"
+        },
+        "document_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ManagedDocumentType"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -49826,6 +49839,9 @@
         },
         "digital_content": {
           "$ref": "#/$defs/DigitalDocumentContent"
+        },
+        "document_type": {
+          "$ref": "#/$defs/ManagedDocumentType"
         }
       },
       "required": [
@@ -70074,6 +70090,16 @@
               "type": "null"
             }
           ]
+        },
+        "document_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ManagedDocumentType"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -70353,6 +70379,9 @@
             "acceptance_records"
           ],
           "additionalProperties": false
+        },
+        "selected_content": {
+          "$ref": "#/$defs/DocumentManagementContent"
         }
       },
       "required": [
@@ -70412,6 +70441,34 @@
         },
         "page": {
           "$ref": "#/$defs/Page"
+        },
+        "content_selector": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "version_id": {
+                  "$ref": "#/$defs/FtkUuid"
+                }
+              },
+              "required": [
+                "version_id"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "draft_file_id": {
+                  "$ref": "#/$defs/FtkUuid"
+                }
+              },
+              "required": [
+                "draft_file_id"
+              ],
+              "additionalProperties": false
+            }
+          ]
         }
       },
       "required": [
@@ -70467,6 +70524,25 @@
               "acceptance_filter": {
                 "const": "all"
               }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "content_selector"
+            ]
+          },
+          "then": {
+            "properties": {
+              "view": {
+                "const": "documents"
+              }
+            },
+            "not": {
+              "required": [
+                "version_id"
+              ]
             }
           }
         }
@@ -77122,6 +77198,123 @@
         "trace_id"
       ],
       "additionalProperties": false
+    },
+    "DocumentManagementContent": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "file_id": {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            "version_id": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/FtkUuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "checksum": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2097152
+            },
+            "mime": {
+              "enum": [
+                "text/plain",
+                "application/pdf"
+              ]
+            },
+            "format": {
+              "const": "file"
+            },
+            "encoding": {
+              "const": "base64"
+            },
+            "data": {
+              "type": "string",
+              "minLength": 4,
+              "maxLength": 2796204
+            }
+          },
+          "required": [
+            "file_id",
+            "version_id",
+            "checksum",
+            "bytes",
+            "mime",
+            "format",
+            "encoding",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "file_id": {
+              "$ref": "#/$defs/FtkUuid"
+            },
+            "version_id": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/FtkUuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "checksum": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2097152
+            },
+            "mime": {
+              "enum": [
+                "text/plain",
+                "application/pdf"
+              ]
+            },
+            "format": {
+              "const": "digital"
+            },
+            "digital_content": {
+              "$ref": "#/$defs/DigitalDocumentContent"
+            }
+          },
+          "required": [
+            "file_id",
+            "version_id",
+            "checksum",
+            "bytes",
+            "mime",
+            "format",
+            "digital_content"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ManagedDocumentType": {
+      "enum": [
+        "custom",
+        "privacy_notice",
+        "explicit_consent",
+        "marketing_consent",
+        "membership_agreement"
+      ]
     }
   },
   "x-contract": {
@@ -129321,6 +129514,42 @@
         "origin": "ftksaas",
         "acceptance": "generic_uuid",
         "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_document_directory_get/properties/content_selector/oneOf/0/properties/version_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/Request_document_directory_get/properties/content_selector/oneOf/1/properties/draft_file_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/DocumentManagementContent/oneOf/0/properties/file_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/DocumentManagementContent/oneOf/0/properties/version_id/anyOf/0",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/DocumentManagementContent/oneOf/1/properties/file_id",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
+      },
+      {
+        "path": "#/$defs/DocumentManagementContent/oneOf/1/properties/version_id/anyOf/0",
+        "origin": "ftksaas",
+        "acceptance": "generic_uuid",
+        "generation": "uuidv7"
       }
     ],
     "open_product_decisions": [],
@@ -129813,7 +130042,7 @@
       "uuid": "backend uuid@14.0.3 v7 for all inserted IDs; DB defaults not required",
       "external_transport": "POST /functions/v1/backend-v1/{operation}; direct typed request body",
       "internal_rpc": "service-only api_v1 named functions; actor/session/UUID bank supplied by verified gateway",
-      "migration_count": 446,
+      "migration_count": 447,
       "acceptance_source": "apps/backend/docs/00-FtkSaaS-yeni-sohbet-devir.md"
     },
     "decision_sprint": {
