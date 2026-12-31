@@ -380,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "411f769dff6dcab27f363a1d65456b190b2377e4a39b1accf56a4c9226fef088",
-        "reason": "PR 779: eski Ayarlar sayfası kaldırılırken kullanıcı onaylı 12 test beklentisi istisna dosyasına eklendi. Ortak istemci protokolü, API ve backend davranışı değişmedi, rehber geçerli."
+        "fingerprint": "9676486fae0debea28f4b3f072a26b803e0a4be7d178022dad7e8dfd51d8c0c7",
+        "reason": "PR 784: üye daveti tek adıma indi ve okunamayan üye listesi yineleme ikonu gösterir. Beş test istisnası kaydı kullanıcı onayıyla eklendi. Ortak protokol, kaynak ve yetki sınırı değişmedi."
       }
     },
     {
