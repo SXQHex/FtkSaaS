@@ -2395,6 +2395,7 @@ export default interface Resources {
         "state": "Durum",
         "version": "Sürüm"
       },
+      "content": "Belge içeriği",
       "contentCatalog": {
         "action": {
           "draft": "Taslağı kaydet",
@@ -2449,6 +2450,7 @@ export default interface Resources {
         "translation": "{{name}} · {{language}} çeviri",
         "unread": "İçerik kataloğu okunamadı."
       },
+      "contentUnread": "Belge içeriği okunamadı.",
       "description": "Üyelerin kabul etmesi gereken metinler. Yeni sürüm yayınlamadan önce etkisini görürsün.",
       "digitalBadge": "Dijital",
       "digitalHint": "Üye uygulamada okuyup kabul eder. En az 20 karakter.",
@@ -2473,6 +2475,7 @@ export default interface Resources {
       },
       "fileHint": "PDF ya da düz metin, en çok 2 MiB",
       "fileInfo": "{{name}} · {{size}} KB",
+      "fileUnavailable": "Bu belge dosya olarak yüklendi. Dosyanın içeriği burada henüz görüntülenemiyor.",
       "filterLabel": "Kabul süzgeci",
       "filters": {
         "all": "Tümü",
@@ -2497,7 +2500,7 @@ export default interface Resources {
         "sale": "Satış"
       },
       "history": "Sürüm geçmişi",
-      "historyHint": "Satıra tıklayarak sürüm geçmişini aç ya da yeni sürüm yükle.",
+      "historyHint": "Satıra tıklayarak belgeyi oku, sürüm geçmişini aç ya da yeni sürüm hazırla.",
       "historyStates": {
         "first": "İlk yayın",
         "kept": "Yeniden kabul istenmedi",
@@ -2580,7 +2583,9 @@ export default interface Resources {
       "unknown": "—",
       "uploadUnknown": "Yükleme sonucu belirsiz. Aynı isteği yeniden dene veya sunucudaki dosyayı doğrula.",
       "verifyUpload": "Yüklenen dosyayı doğrula",
-      "version": "v{{version}}"
+      "version": "v{{version}}",
+      "versionText": "Bu sürümün metni",
+      "viewDescription": "Şu an v{{version}} yayında."
     },
     "earnings": {
       "actions": "İşlemler",
@@ -8546,7 +8551,7 @@ export default interface Resources {
         "automation": "Otomasyon",
         "businessCenters": "Merkezler",
         "centerSettings": "Ayarlar",
-        "documents": "1Belgeler",
+        "documents": "Belgeler",
         "earnings": "Hakediş",
         "events": "Etkinlikler",
         "finance": "Finans",

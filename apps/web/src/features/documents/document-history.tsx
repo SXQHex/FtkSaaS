@@ -1,7 +1,9 @@
 import { useDisplayDateTimeFormat } from "../../lib/display-time-zone";
 import { useTranslation } from "react-i18next";
+import { ChevronDownIcon } from "lucide-react";
 import type { DocumentDirectoryVersion } from "@ftksaas/api-contracts";
 import { Button } from "@ftksaas/ui/components/button";
+import { Collapsible, CollapsibleContent } from "@ftksaas/ui/components/collapsible";
 import { Skeleton } from "@ftksaas/ui/components/skeleton";
 import { DocumentFactList } from "./document-fact-list";
 
@@ -20,6 +22,7 @@ export function DocumentHistory({
   partial = false,
   error,
   timezone,
+  texts,
   onRetry,
 }: {
   rows: DocumentDirectoryVersion[] | null;
@@ -27,6 +30,8 @@ export function DocumentHistory({
   partial?: boolean;
   error: boolean;
   timezone: string;
+  /** Metni okunmuş sürümler; satırında açılıp okunur. */
+  texts?: Map<string, string>;
   onRetry?: () => void;
 }) {
   const displayDateTime = useDisplayDateTimeFormat();
@@ -61,6 +66,7 @@ export function DocumentHistory({
           rows={rows.map((row, index) => {
             const first = !partial && index === rows.length - 1;
             const state = renewal(row, first);
+            const text = texts?.get(row.version_id);
             const version = row.version ?? (partial ? undefined : rows.length - index);
             return {
               id: row.version_id,
@@ -72,6 +78,17 @@ export function DocumentHistory({
                 <time dateTime={row.published_at}>{date.format(new Date(row.published_at))}</time>
               ),
               hint: state && t(($) => $.documents.historyStates[state]),
+              detail: text && (
+                <Collapsible className="group/version-text">
+                  <Button slot="trigger" variant="ghost" size="sm" className="-ms-2.5">
+                    {t(($) => $.documents.versionText)}
+                    <ChevronDownIcon className="group-data-expanded/version-text:rotate-180" />
+                  </Button>
+                  <CollapsibleContent>
+                    <p className="pb-1 wrap-anywhere whitespace-pre-wrap">{text}</p>
+                  </CollapsibleContent>
+                </Collapsible>
+              ),
             };
           })}
         />
