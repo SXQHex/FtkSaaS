@@ -2804,8 +2804,8 @@
         "subscription_boundary_apply_v1"
       ],
       "review": {
-        "fingerprint": "617680c70c082841da63f6dd5812a55bf170419349e84a2b844b6614d487136e",
-        "reason": "Ortak i18n içerik yayını ve bildirim kabulü aynen korunur; tam SQL fonksiyon gövdeleri ve API test kaynak hashleri kontrol edildi."
+        "fingerprint": "4be405dfd59bbe15024175e99df36737bd365133d3cece527d5187902a3a3ae6",
+        "reason": "Resend webhook Edge çıktısı mevcut standardwebhooks 1.4.2 bağımlılığıyla yeniden üretildi. İmza doğrulaması, kalıcı kayıt ve yanıt davranışı mevcut testlerle doğrulandı."
       }
     }
   ]

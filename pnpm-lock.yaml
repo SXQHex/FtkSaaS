@@ -331,8 +331,8 @@ importers:
         specifier: 2.121.0
         version: 2.121.0
       '@tanstack/devtools-event-client':
-        specifier: 0.5.2
-        version: 0.5.2
+        specifier: 0.5.1
+        version: 0.5.1
       '@tanstack/react-form':
         specifier: 1.33.6
         version: 1.33.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2324,10 +2324,6 @@ packages:
 
   '@tanstack/devtools-event-client@0.5.1':
     resolution: {integrity: sha512-MiBx6Ybr65MFatCnk8IJzhGxd4hvsvEap4aT0gXOC274rV4hm0UPNHxznB5KGYtu84aXrIAsJEBElqzdPe+eeg==}
-    engines: {node: '>=18'}
-
-  '@tanstack/devtools-event-client@0.5.2':
-    resolution: {integrity: sha512-FKOQ6l5f8W7NtV2E+lrzI3cShSP4zYGTjypI1Zf1dQChD0txt6i7/qpdS3q05Fcfqff29VD/WNFPnVO6lvxX4g==}
     engines: {node: '>=18'}
 
   '@tanstack/devtools-ui@0.5.3':
@@ -5903,7 +5899,7 @@ snapshots:
 
   '@tanstack/devtools-client@0.0.8':
     dependencies:
-      '@tanstack/devtools-event-client': 0.5.2
+      '@tanstack/devtools-event-client': 0.5.1
 
   '@tanstack/devtools-event-bus@0.4.3':
     dependencies:
@@ -5913,8 +5909,6 @@ snapshots:
       - utf-8-validate
 
   '@tanstack/devtools-event-client@0.5.1': {}
-
-  '@tanstack/devtools-event-client@0.5.2': {}
 
   '@tanstack/devtools-ui@0.5.3(csstype@3.2.3)(solid-js@1.9.20)':
     dependencies:
