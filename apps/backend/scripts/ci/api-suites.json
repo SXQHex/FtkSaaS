@@ -282,7 +282,7 @@
     },
     {
       "path": "apps/backend/tests/event-payment.test.mjs",
-      "sha256": "caf7e129d1140ca1ba42885dca8410f9dd73bac3bfbf10f83f702552d70d8e8c",
+      "sha256": "023d451226a85bbfc9edec41c9191033f5b49bbe5aab3cce6e6bb1ab8c75b3a6",
       "shared": [
         [
           3,

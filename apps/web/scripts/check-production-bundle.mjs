@@ -43,5 +43,5 @@ for (const file of files) {
   );
 }
 console.log(
-  `Production: ${modules.length} module entries, ${files.length} JS chunks, zero active Devtools modules or UI/event-bus markers; reviewed 0.5.1 no-op only`,
+  `Production: ${modules.length} module entries, ${files.length} JS chunks, zero active Devtools modules or UI/event-bus markers; reviewed ${noopVersion} no-op only`,
 );

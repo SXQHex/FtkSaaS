@@ -48,6 +48,8 @@ Chromium’da mobil kaydırma ve pano sürüklemesi dokunma girdisiyle sınanır
 
 Görsel referanslar [snapshot iş akışında](../../../.github/workflows/frontend-snapshots.yml) üretilir. PR’ye `update-snapshots` etiketi eklendiğinde akış `lock-*` ve `lockShots` çağıran `auth-*` testlerinin değişen Linux referanslarını GitHub App ile aday dala işler. Sonraki Frontend checks koşusu o commit’i referanslarla karşılaştırır ve Merge proof zincirini başlatır. [Sayfa kapsamı ve kabul kaydı](remaining-work.md#kabul-kilit-testleri)
 
+Mobil WebKit boş yerel tarih alanlarını koşu gününe göre gösterir. Stüdyo görsel kilitleri önce alanların boşluğunu sınar, ardından ekran görüntüsü için form değişikliği olayı göndermeden sabit referans tarihini yerel alana yazar. Dolu alanlar ve ekranın tamamı mevcut piksel karşılaştırmasında kalır.
+
 <a id="router--query-birleşik-veri-yaşam-döngüsü"></a>
 
 ## Router + Query birleşik veri yaşam döngüsü

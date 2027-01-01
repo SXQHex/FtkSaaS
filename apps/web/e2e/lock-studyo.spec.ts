@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { origin } from "./auth-fixture.js";
 import { activate } from "./device-input.js";
 import { lockShots } from "./lock-shot.js";
@@ -7,6 +7,18 @@ import { expect } from "./test.js";
 
 // Kabul kilidi: Eğitmenler (/instructors) ile Salonlar ve dersler (/rooms). Yalnız okuma; hiçbir kilit kayıt yapmaz.
 const interval = { starts_at: "2026-12-01T06:00:00Z", ends_at: "2026-12-01T15:00:00Z" };
+const referenceDay = "2026-12-31";
+
+async function stabilizeEmptyDate(field: Locator, value: string) {
+  await expect(field).toHaveValue("");
+  if (process.env.FTK_BROWSER_PROJECT !== "mobile-webkit") return;
+  // Native WebKit date placeholders use the host clock, outside page.clock.
+  await field.evaluate((input, date) => {
+    if (!(input instanceof HTMLInputElement)) throw new Error("Expected a native date field");
+    input.value = date;
+  }, value);
+  await expect(field).toHaveValue(value);
+}
 
 type StudioPage = "instructors" | "rooms";
 
@@ -118,6 +130,15 @@ for (const [screen, path, section, heading, open, title] of [
       await open(page);
       const dialog = page.getByRole("dialog", { name: title, exact: true });
       await expect(dialog).toBeVisible();
+      if (screen === "izin-ekle" || screen === "tatil-ekle") {
+        await stabilizeEmptyDate(dialog.locator("input[type=date]#closure-from"), referenceDay);
+        await stabilizeEmptyDate(dialog.locator("input[type=date]#closure-to"), referenceDay);
+      } else if (screen === "anlasma-surumu") {
+        await stabilizeEmptyDate(
+          dialog.locator("input[type=datetime-local]#agreement-from"),
+          `${referenceDay}T12:30`,
+        );
+      }
       if (screen.endsWith("ayrinti") && section === "closures")
         await expect(dialog.getByRole("button", { name: /seans/ })).toBeVisible();
     },
@@ -140,5 +161,9 @@ lockShots("yeni-donem", {
     await button("Dönem işlemleri")(page);
     await activate(page.getByRole("menuitem", { name: "Yeni dönem", exact: true }));
     await expect(page.getByRole("dialog", { name: "Yeni dönem", exact: true })).toBeVisible();
+    await stabilizeEmptyDate(
+      page.locator("input[type=date]#availability-valid-until"),
+      referenceDay,
+    );
   },
 });
