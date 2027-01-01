@@ -380,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "c4e9978eb3c0c9cd416529bb5f32fdfe56cc19e259624538834c41395b4d38b6",
-        "reason": "Finans sayfası ve pencereleri için kullanıcı onaylı kalite istisnaları eklendi; ortak kurallar değişmedi."
+        "fingerprint": "78b841258881db456765d7c935329d8415e45b094b4e866aa6ab07cb70fb01f2",
+        "reason": "PR 793 için dar üretim testi inceleme kayıtları ve değişen eğitmen ödeme fixture kaynak izi eşitlendi. Mevcut denetimler aynı kesinlikte çalışır."
       }
     },
     {
@@ -1125,8 +1125,8 @@
         "freeze_cancel_apply_v1"
       ],
       "review": {
-        "fingerprint": "f6eb1d0379f0e7cfe78d0a1bfd5bdd2588294edab2fd28015ca151437d2a61d1",
-        "reason": "Birleşik üretim çıktıları incelendi. Bu akışın çağrıları ve izinleri kendi kaynak ve rehberiyle eşleşiyor."
+        "fingerprint": "0901b2c72f813cacced09cb5d53c17266cce3b5fd76c25b5581e3c7c3cf49aff",
+        "reason": "Ortak ödeme testindeki sentetik hakediş tarihi sorgu aralığına sabitlendi. Ödeme, düzeltme ve yetki beklentileri korunur."
       }
     },
     {
@@ -1462,8 +1462,8 @@
         "member_finance_currencies_get_v1"
       ],
       "review": {
-        "fingerprint": "c70552cb1905e0f937f5f0511a2b6fc5238a3d2988aee892b4a431905db7cbf9",
-        "reason": "Birleşik üretim çıktıları incelendi. Bu akışın çağrıları ve izinleri kendi kaynak ve rehberiyle eşleşiyor."
+        "fingerprint": "8f9539d53236fbee174dcbcba5770a57bd14025f4ecc0776108c525307a1329f",
+        "reason": "Ortak ödeme testindeki sentetik hakediş tarihi sorgu aralığına sabitlendi. Ödeme, düzeltme ve yetki beklentileri korunur."
       }
     },
     {
@@ -2098,8 +2098,8 @@
         "instructor_offer_decide_v1"
       ],
       "review": {
-        "fingerprint": "8f8f796d4d102b143e4173192c1349b7c6bfaf9fd7b01f5ea76ff1276d4a4cef",
-        "reason": "Denetim etiketi düzeltildi; anlaşma, hakediş ve eğitmen ödeme kuralları değişmedi."
+        "fingerprint": "daa2c4424babd134f8ccbec6af1e14c7a8b55f995da1f3da00e7a28c997d61e1",
+        "reason": "Ortak ödeme testindeki sentetik hakediş tarihi sorgu aralığına sabitlendi. Ödeme, düzeltme ve yetki beklentileri korunur."
       }
     },
     {
@@ -2197,8 +2197,8 @@
         "event_actual_start_correct_v1"
       ],
       "review": {
-        "fingerprint": "df45141fe2cd6ba53df8dfe11812714708cae885288d04fbda6959e904fddef4",
-        "reason": "Birleşik üretim çıktıları incelendi. Bu akışın çağrıları ve izinleri kendi kaynak ve rehberiyle eşleşiyor."
+        "fingerprint": "0c8782e73161ee17ad7a86ce29997ee97b9bdca034645425df39c8b232746a30",
+        "reason": "Ortak ödeme testindeki sentetik hakediş tarihi sorgu aralığına sabitlendi. Ödeme, düzeltme ve yetki beklentileri korunur."
       }
     },
     {

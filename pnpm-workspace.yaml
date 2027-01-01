@@ -37,4 +37,4 @@ allowBuilds:
   supabase: true
 
 overrides:
-  "@tanstack/form-core>@tanstack/devtools-event-client": 0.5.1
+  "@tanstack/form-core>@tanstack/devtools-event-client": 0.5.2

@@ -530,7 +530,7 @@ test('P03 linked finance corrections, frozen refunds and instructor payments',as
  await t.test('instructor payment selected net earnings; concurrent overpay, correction version and separate cash',async()=>{
   // Financial-only synthetic earning facts; actual attendance earning creation remains in instructor suite.
   const earning=key(),receipt=(await row('select id from core.operation_receipts where org_id=$1 order by created_at,id limit 1',[org])).id;
-  await db.query("insert into core.earnings(id,org_id,center_id,person_id,amount_minor,currency,basis,operation_id,direction) values($1,$2,$3,$4,1000,'TRY',$5,$6,'add')",[earning,org,center,operson,{source:'event_fee',currency:'TRY',quantity:1,excluded_blocked:0},receipt]);
+  await db.query("insert into core.earnings(id,org_id,center_id,person_id,amount_minor,currency,basis,operation_id,direction,created_at) values($1,$2,$3,$4,1000,'TRY',$5,$6,'add','2026-06-15T12:00:00Z')",[earning,org,center,operson,{source:'event_fee',currency:'TRY',quantity:1,excluded_blocked:0},receipt]);
   const body={person_id:operson,earning_ids:[earning],amount_minor:'600',currency:'TRY',occurred_at:now()};
   const results=await Promise.all([call(owner,'instructor_payment_record_v1',scope(body),key()),call(owner,'instructor_payment_record_v1',scope(body),key())]);
   assert.equal(results.filter(x=>x.result.ok).length,1,JSON.stringify(results));const payment=results.find(x=>x.result.ok).result.data.primary_id;

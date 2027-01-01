@@ -4,11 +4,11 @@ import { createHash } from "node:crypto";
 // https://tanstack.com/devtools/latest/docs/production#event-client-in-production
 const hashes = {
   "noop.js": "9b1c0e338ac0028133748e41f93ae8ce01e88d399e34458ef58228175f4527d1",
-  "index.js": "30f1fba82f43896828c9781a51427a04b1b9568994be920335b963e34f957add",
+  "index.js": "f7ae9df3a963f030bf393a10a4d9a50a9acead12aed9756d79c8281d35d69026",
 };
 export function verifiedNoop(file, version, bytes) {
   return (
-    version === "0.5.1" &&
+    version === "0.5.2" &&
     Object.hasOwn(hashes, file) &&
     createHash("sha256").update(bytes).digest("hex") === hashes[file]
   );
