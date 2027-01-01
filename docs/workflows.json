@@ -380,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "7f53ac3b5f99eb694b4b4431722b916c54a807d689e4a3bba395117eb1d03f8e",
-        "reason": "Üye Profili pencerelerinin kaldırılan inceleme adımlarına bağlı kalite istisnaları eklendi; CI davranışı değişmedi."
+        "fingerprint": "c4e9978eb3c0c9cd416529bb5f32fdfe56cc19e259624538834c41395b4d38b6",
+        "reason": "Finans sayfası ve pencereleri için kullanıcı onaylı kalite istisnaları eklendi; ortak kurallar değişmedi."
       }
     },
     {

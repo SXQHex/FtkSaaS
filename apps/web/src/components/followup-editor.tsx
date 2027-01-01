@@ -5,8 +5,7 @@ import { useBlocker, useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
-import { Button } from "@ftksaas/ui/components/button";
-import { BackendError } from "@/lib/backend";
+import { BackendError, temporaryReadRetry } from "@/lib/backend";
 import type { ClientScope } from "@/lib/scoped-backend";
 import { ScheduleTimeError } from "@/features/schedule/schedule-time";
 import { useMemberCommand } from "@/features/member-profile/use-member-command";
@@ -29,6 +28,8 @@ import {
 import { readLeadDetail, readPersonFollowup } from "@/features/leads/leads-read";
 import { FollowupPersonField, type FollowupPersonDirectory } from "./followup-person-field";
 import { LeadSheet } from "./lead-sheet";
+import { SectionLoading } from "./section-loading";
+import { UnreadRow } from "./unread-row";
 
 export interface MemberFollowupTarget {
   activityId?: string;
@@ -97,7 +98,7 @@ export function FollowupEditor({
     enabled: target.action !== "add",
     refetchOnMount: "always",
     refetchOnWindowFocus: false,
-    retry: false,
+    ...temporaryReadRetry,
   });
   const command = useMemberCommand({
     write: writeLeadIntent,
@@ -185,7 +186,6 @@ export function FollowupEditor({
         } else {
           setErrors({ summary: t(($) => $.leads.validationFailed) });
         }
-        form.setFieldValue("draft.reviewed", false);
       } finally {
         actionRef.current = false;
         setPreparing(false);
@@ -193,22 +193,16 @@ export function FollowupEditor({
     },
   });
   const { draft, personKey } = useStore(form.store, (state) => state.values);
-  const selectedCandidate =
-    directory && !directory.candidates.failed
-      ? directory.candidates.rows.find(({ id }) => id === personKey)
-      : undefined;
-  const selectedMember =
-    directory?.members && !directory.members.failed
-      ? directory.members.rows.find(({ id }) => `member:${id}` === personKey)
-      : undefined;
+  const selectedCandidate = directory?.candidates.rows.find(({ id }) => id === personKey);
+  const selectedMember = directory?.members?.rows.find(({ id }) => `member:${id}` === personKey);
   useEffect(() => {
     if (!directory || personKey || directory.candidates.pending || directory.members?.pending)
       return;
     const candidate = directory.candidates.rows[0];
     const member = directory.members?.rows[0];
-    if (candidate && !directory.candidates.failed) {
+    if (candidate) {
       form.setFieldValue("personKey", candidate.id);
-    } else if (member && !directory.members?.failed) {
+    } else if (member) {
       form.setFieldValue("personKey", `member:${member.id}`);
     }
   }, [directory, form, personKey]);
@@ -229,7 +223,7 @@ export function FollowupEditor({
     refetchOnMount: "always",
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
-    retry: false,
+    ...temporaryReadRetry,
   });
   const canSave = Boolean(
     memberTarget ||
@@ -285,7 +279,6 @@ export function FollowupEditor({
             disabled={locked || command.state !== "ready"}
             onSelect={(value) => {
               form.setFieldValue("personKey", value);
-              form.setFieldValue("draft.reviewed", false);
               setErrors({});
             }}
           />
@@ -321,37 +314,17 @@ export function FollowupEditor({
       recovery={
         <>
           {activity.isError && (
-            <Alert variant="destructive">
-              <AlertDescription>
-                {t(($) => $.leads.followupReadFailed)}
-                <Button
-                  variant="outline-subtle"
-                  size="sm"
-                  onPress={reload}
-                  isDisabled={activity.isFetching}
-                >
-                  {t(($) => $.auth.retry)}
-                </Button>
-              </AlertDescription>
-            </Alert>
+            <UnreadRow isDisabled={activity.isFetching} onRetry={reload}>
+              {t(($) => $.leads.followupReadFailed)}
+            </UnreadRow>
           )}
           {selectedCandidate && lead.isError && (
-            <Alert variant="destructive">
-              <AlertDescription>
-                {t(($) => $.leads.followupReadFailed)}
-                <Button
-                  variant="outline-subtle"
-                  size="sm"
-                  onPress={() => void lead.refetch()}
-                  isDisabled={lead.isFetching || locked}
-                >
-                  {t(($) => $.auth.retry)}
-                </Button>
-              </AlertDescription>
-            </Alert>
+            <UnreadRow isDisabled={lead.isFetching || locked} onRetry={() => void lead.refetch()}>
+              {t(($) => $.leads.readFailed)}
+            </UnreadRow>
           )}
-          {(activity.isFetching || lead.isFetching) && (
-            <p role="status">{t(($) => $.leads.loading)}</p>
+          {activity.isPending && activity.isFetching && (
+            <SectionLoading label={t(($) => $.leads.loading)} />
           )}
           {errors.summary && (
             <Alert variant="destructive">

@@ -15,6 +15,8 @@ import type { ClientScope } from "../../lib/scoped-backend";
 import { BackendError } from "../../lib/backend";
 import { formatMinorAmount } from "../../lib/money";
 import { SessionAttendance } from "@/components/session-detail-view";
+import { ReadRetryButton } from "@/components/read-retry-button";
+import { SectionLoading } from "@/components/section-loading";
 import { AttendanceCorrectionRequestDialog } from "@/components/attendance-correction-request-dialog";
 import { AttendanceCorrectionRequests } from "./attendance-correction-requests";
 import {
@@ -22,7 +24,6 @@ import {
   SessionAttendanceClose,
   SessionCommandRecovery,
 } from "./session-detail-panels";
-import { SettingsReviewDialog } from "../settings/settings-review-dialog";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { useCompletion } from "@/lib/completion-notice";
 import { scheduleBackendError } from "../schedule/schedule-presentation";
@@ -42,8 +43,25 @@ import {
   type AttendanceReview,
   type SessionAttendanceIntent,
 } from "./session-attendance";
+import { Text } from "react-aria-components";
+import { FactList, type Fact } from "@/components/fact-list";
+import { formatDisplayNumber } from "@/lib/display-number";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@ftksaas/ui/components/alert-dialog";
 import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
+
+const resultLabels = {
+  attended: "present",
+  no_show: "absent",
+  blocked: "blocked",
+  unmarked: "unmarked",
+} as const;
 
 type AttendanceAction = "start" | "mark" | "close" | "request" | "correct";
 
@@ -58,6 +76,8 @@ export function SessionAttendanceController({
   startTime,
   session,
   attendance,
+  loading = false,
+  unread = false,
   names,
   instructors,
   timezone,
@@ -79,6 +99,9 @@ export function SessionAttendanceController({
   startTime?: string;
   session: SessionView;
   attendance?: AttendanceView;
+  loading?: boolean;
+  /** The last read failed; an earlier verified attendance may still be shown. */
+  unread?: boolean;
   names: Map<string, string>;
   instructors: { id: string; name: string }[];
   timezone?: string;
@@ -106,7 +129,6 @@ export function SessionAttendanceController({
   }, [window, phase, now]);
   const [startOpen, setStartOpen] = useState(false),
     [closeOpen, setCloseOpen] = useState(false),
-    [accepted, setAccepted] = useState(false),
     [performed, setPerformed] = useState(false),
     [performedIds, setPerformedIds] = useState<string[]>([]);
   const [requestRevision, setRequestRevision] = useState<number>();
@@ -114,12 +136,9 @@ export function SessionAttendanceController({
   const [editing, setEditing] = useState(false),
     [results, setResults] = useState<Record<string, AttendanceResult>>({}),
     [review, setReview] = useState<AttendanceReview>(),
-    [reviewed, setReviewed] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<string>(),
     [rightsUnavailable, setRightsUnavailable] = useState(false);
-  const [acceptedVersion, setAcceptedVersion] = useState(session.version);
-  const [acceptedStartTime, setAcceptedStartTime] = useState<string>();
   const reasonForm = useForm({
     defaultValues: { reason: "" },
     validators: { onSubmit: z.object({ reason: z.string().trim().min(1) }) },
@@ -130,12 +149,6 @@ export function SessionAttendanceController({
   const submitReason = () => {
     void reasonForm.handleSubmit();
   };
-  const liveAccepted =
-    accepted &&
-    acceptedVersion === session.version &&
-    (!startOpen ||
-      (audience === "management" && startTime === undefined) ||
-      Boolean(startTime && acceptedStartTime === startTime));
   const command = useMemberCommand({
     write: async (intent: SessionAttendanceIntent) => {
       try {
@@ -265,8 +278,6 @@ export function SessionAttendanceController({
           onPress={() => {
             reset();
             setReview(undefined);
-            setReviewed(false);
-            setAccepted(false);
             void onRefresh();
           }}
         >
@@ -299,7 +310,7 @@ export function SessionAttendanceController({
       ];
     }) ?? [];
   async function startAttendance(reason: string) {
-    if (!attendance || !liveAccepted || disabled || locked || !draftAllowed) return;
+    if (!attendance || disabled || locked || !draftAllowed) return;
     await run("start", () => attendanceStartIntent(scope, session, attendance, reason, startTime));
   }
   async function preview(reason: string) {
@@ -307,9 +318,10 @@ export function SessionAttendanceController({
     reset();
     setBusy(true);
     setReview(undefined);
-    setReviewed(false);
+    setAction("correct");
+    let next: AttendanceReview | undefined;
     try {
-      setReview(await previewAttendanceCorrection(scope, session, attendance, corrections, reason));
+      next = await previewAttendanceCorrection(scope, session, attendance, corrections, reason);
     } catch (failure) {
       if (!onAccessLost(failure))
         setError(
@@ -321,7 +333,63 @@ export function SessionAttendanceController({
     } finally {
       setBusy(false);
     }
+    if (!next) return;
+    if (next.preview.effects.length || next.preview.blockers.length) setReview(next);
+    else await correct(next);
   }
+  async function correct(next: AttendanceReview) {
+    setReview(undefined);
+    await run("correct", () => attendanceCorrectionIntent(next));
+  }
+  const personName = (entry: AttendanceView["entries"][number]) =>
+    entry.person_display_name ??
+    names.get(entry.person_id) ??
+    `${t(($) => $.sessionDetail.unknown)} · ${entry.reservation_id.slice(-8)}`;
+  const resultLabel = (result: AttendanceResult) => t(($) => $.sessionDetail[resultLabels[result]]);
+  const closingResults: Fact[] = (["attended", "no_show", "blocked"] as const).flatMap((result) => {
+    const rows = attendance?.entries.filter((entry) => entry.result === result) ?? [];
+    return rows.length
+      ? [
+          {
+            label: `${resultLabel(result)} (${formatDisplayNumber(rows.length)})`,
+            value: "",
+            hidden: rows.map((entry) => ({
+              id: entry.reservation_id,
+              label: personName(entry),
+              value: "",
+            })),
+          },
+        ]
+      : [];
+  });
+  const correctionFacts: Fact[] = review
+    ? [
+        ...review.corrections.flatMap((row) => {
+          const entry = attendance?.entries.find((x) => x.reservation_id === row.reservation_id);
+          return entry
+            ? [
+                {
+                  id: row.reservation_id,
+                  label: personName(entry),
+                  value: `${resultLabel(entry.result)} → ${resultLabel(row.result)}`,
+                },
+              ]
+            : [];
+        }),
+        ...review.preview.effects.map((effect, i) => ({
+          id: `${effect.entity.id}:${i}`,
+          label: t(($) => $.sessionDetail.effectActions[effect.action]),
+          value: [
+            effect.quantity != null && formatDisplayNumber(effect.quantity),
+            effect.amount_minor != null &&
+              effect.currency &&
+              formatMinorAmount(effect.amount_minor, effect.currency),
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        })),
+      ]
+    : [];
   const incomplete = Boolean(
     attendance && attendance.closure_state === "open" && hasUnmarkedAttendance(attendance),
   );
@@ -356,16 +424,18 @@ export function SessionAttendanceController({
             : ""}
         </p>
       )}
-      {!attendance && (
-        <Alert>
-          <AlertDescription>
-            <p>{t(($) => $.sessionDetail.readFailed)}</p>
-            <Button variant="outline" size="sm" onPress={onRetry}>
-              {t(($) => $.sessionDetail.retry)}
-            </Button>
-          </AlertDescription>
-        </Alert>
+      {!attendance && loading && <SectionLoading label={t(($) => $.sessionDetail.loading)} />}
+      {!loading && (!attendance || unread) && (
+        <div className="flex items-center gap-1 text-[0.8125rem] text-muted-foreground">
+          <p>{t(($) => $.sessionDetail.attendanceUnread)}</p>
+          <ReadRetryButton onPress={onRetry} />
+        </div>
       )}
+      {review?.preview.blockers.map((blocker, i) => (
+        <Alert key={`${blocker.code}:${i}`} variant="destructive">
+          <AlertDescription>{scheduleBackendError(blocker.code, t)}</AlertDescription>
+        </Alert>
+      ))}
       {notice}
       {recovery}
     </>
@@ -389,10 +459,7 @@ export function SessionAttendanceController({
       rows={
         attendance?.entries.map((entry) => ({
           id: entry.reservation_id,
-          name:
-            entry.person_display_name ??
-            names.get(entry.person_id) ??
-            `${t(($) => $.sessionDetail.unknown)} · ${entry.reservation_id.slice(-8)}`,
+          name: personName(entry),
           result: results[entry.reservation_id] ?? entry.result,
           pending:
             results[entry.reservation_id] !== undefined &&
@@ -426,7 +493,6 @@ export function SessionAttendanceController({
           reset();
           setReason(value);
           setReview(undefined);
-          setReviewed(false);
         }
       }}
       onResult={
@@ -440,14 +506,13 @@ export function SessionAttendanceController({
               if (!locked) {
                 reset();
                 setReview(undefined);
-                setReviewed(false);
                 setResults((old) => ({ ...old, [id]: value }));
               }
             }
           : undefined
       }
       savingRow={busy || command.busy ? savingRow : undefined}
-      previewing={busy && !command.busy}
+      saving={action === "correct" && (busy || command.busy)}
       onSaveRow={
         allowMarkAttendance && draftAllowed && attendance?.actual_started_at
           ? (id) => {
@@ -492,7 +557,7 @@ export function SessionAttendanceController({
           setEditing(false);
         }
       }}
-      onPreview={canCorrectAttendance && corrections.length ? submitReason : undefined}
+      onSave={canCorrectAttendance && corrections.length ? submitReason : undefined}
       onClose={
         canClose
           ? () => {
@@ -500,7 +565,6 @@ export function SessionAttendanceController({
               setCloseOpen(true);
               setPerformed(false);
               setPerformedIds([]);
-              setAccepted(false);
             }
           : undefined
       }
@@ -543,7 +607,6 @@ export function SessionAttendanceController({
             if (!locked) {
               reset();
               setReason("");
-              setAccepted(false);
               setStartOpen(true);
             }
           }
@@ -588,18 +651,11 @@ export function SessionAttendanceController({
               : undefined
           }
           reason={reason}
-          accepted={liveAccepted}
           locked={locked}
           pending={busy || command.busy}
           onReason={(value) => {
             reset();
             setReason(value);
-            setAccepted(false);
-          }}
-          onAccepted={(value) => {
-            setAcceptedStartTime(startTime);
-            setAcceptedVersion(session.version);
-            setAccepted(value);
           }}
           onClose={() => {
             if (!locked) setStartOpen(false);
@@ -621,25 +677,19 @@ export function SessionAttendanceController({
           performed={performed}
           instructors={instructors}
           selectedInstructors={performedIds}
-          reviewed={liveAccepted}
+          results={closingResults}
           onPerformed={(value) => {
             if (!locked) {
               reset();
               setPerformed(value);
               setPerformedIds([]);
-              setAccepted(false);
             }
           }}
           onInstructors={(ids) => {
             if (!locked) {
               reset();
               setPerformedIds(ids);
-              setAccepted(false);
             }
-          }}
-          onReviewed={(value) => {
-            setAcceptedVersion(session.version);
-            setAccepted(value);
           }}
           onClose={() => {
             if (!locked) setCloseOpen(false);
@@ -647,10 +697,9 @@ export function SessionAttendanceController({
           onSubmit={
             attendance && canClose && command.state !== "saved"
               ? () => {
-                  if (liveAccepted)
-                    void run("close", () =>
-                      attendanceCloseIntent(scope, session, attendance, performed, performedIds),
-                    );
+                  void run("close", () =>
+                    attendanceCloseIntent(scope, session, attendance, performed, performedIds),
+                  );
                 }
               : undefined
           }
@@ -659,53 +708,31 @@ export function SessionAttendanceController({
           notice={notice}
           recovery={recovery}
         />
-        {review && canCorrectAttendance && (
-          <SettingsReviewDialog
-            open
-            title={t(($) => $.sessionDetail.previewCorrection)}
-            description={review.reason}
-            rows={review.preview.effects.map((effect, i) => ({
-              id: `${effect.entity.type}:${effect.entity.id}:${i}`,
-              title: t(($) => $.sessionDetail.effectActions[effect.action]),
-              detail:
-                [
-                  effect.quantity != null ? String(effect.quantity) : null,
-                  effect.amount_minor != null && effect.currency
-                    ? formatMinorAmount(effect.amount_minor, effect.currency)
-                    : null,
-                  effect.reason,
-                ]
-                  .filter(Boolean)
-                  .join(" · ") || t(($) => $.memberProfile.nativeEffectsHint),
-            }))}
-            blockers={review.preview.blockers.map((blocker, i) => ({
-              id: String(i),
-              text: scheduleBackendError(blocker.code, t),
-            }))}
-            accepted={reviewed}
-            locked={locked}
-            pending={busy || command.busy}
-            onAccepted={setReviewed}
-            onClose={() => {
-              if (!locked) {
-                reset();
-                setReview(undefined);
-              }
-            }}
-            onApply={
-              reviewed &&
-              !review.preview.blockers.length &&
-              (command.state === "ready" || command.busy)
-                ? () => {
-                    void run("correct", () => attendanceCorrectionIntent(review));
-                  }
-                : undefined
-            }
-            applyLabel={t(($) => $.sessionDetail.saveCorrection)}
-            notice={message || error}
-            recoveryActions={recovery}
-          />
-        )}
+        <AlertDialog
+          isOpen={Boolean(review && canCorrectAttendance && !review.preview.blockers.length)}
+          className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+          onOpenChange={(open) => {
+            if (!open) setReview(undefined);
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t(($) => $.sessionDetail.correctionTitle)}</AlertDialogTitle>
+          </AlertDialogHeader>
+          <Text slot="description" elementType="div">
+            <FactList facts={correctionFacts} />
+          </Text>
+          <AlertDialogFooter>
+            <AlertDialogCancel autoFocus>{t(($) => $.sessionDetail.cancel)}</AlertDialogCancel>
+            <Button
+              isDisabled={locked}
+              onPress={() => {
+                if (review) void correct(review);
+              }}
+            >
+              {t(($) => $.sessionDetail.saveCorrection)}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialog>
       </>
     ),
   });

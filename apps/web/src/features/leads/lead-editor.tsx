@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { CrmPipelineConfiguration, PersonSummary } from "@ftksaas/api-contracts";
-import { BackendError } from "../../lib/backend";
+import { BackendError, keepsReadContent, temporaryReadRetry } from "../../lib/backend";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { useCompletion } from "@/lib/completion-notice";
 import { readPerson } from "../people/people";
@@ -20,6 +20,7 @@ import { LeadPersonPicker } from "./lead-person-picker";
 import { LeadCommandNotice } from "./lead-command-notice";
 import { LeadActivitiesView } from "@/components/lead-lists";
 import { LeadsPagination } from "@/components/leads-view";
+import { UnreadRow } from "@/components/unread-row";
 import { readLeadDetail, readLeadActivities, type LeadDetail } from "./leads-read";
 import {
   leadDraft,
@@ -113,7 +114,7 @@ export function LeadEditor({
     refetchOnMount: "always",
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
-    retry: false,
+    ...temporaryReadRetry,
   });
   if (target && (!detail.isFetchedAfterMount || !detail.data))
     return (
@@ -135,14 +136,9 @@ export function LeadEditor({
           detail.isPending || detail.isFetching ? (
             <Skeleton className="h-40" />
           ) : (
-            <Alert variant="destructive">
-              <AlertDescription>
-                {t(($) => $.leads.readFailed)}{" "}
-                <Button variant="outline" onPress={() => void detail.refetch()}>
-                  {t(($) => $.auth.retry)}
-                </Button>
-              </AlertDescription>
-            </Alert>
+            <UnreadRow onRetry={() => void detail.refetch()}>
+              {t(($) => $.leads.readFailed)}
+            </UnreadRow>
           )
         }
       />
@@ -264,7 +260,7 @@ function LeadEditorForm({
     ],
     queryFn: (context) => readLeadActivities(scope, before!.id, activityCursor, undefined, context),
     enabled: Boolean(before),
-    retry: false,
+    ...temporaryReadRetry,
   });
   const queries = useQueryClient();
   const command = useMemberCommand({
@@ -435,7 +431,6 @@ function LeadEditorForm({
         return;
       }
       if (mode === "edit" || mode === "stage") {
-        if (mode === "stage" && !draft.reviewed) throw new Error("LEAD_REVIEW_REQUIRED");
         if (mode === "stage" && !draft.stageKey) throw new Error("LEAD_STAGE_REQUIRED");
         if (!before) await readPerson(scope, personId);
         await command.start(
@@ -462,11 +457,11 @@ function LeadEditorForm({
           await leadActivityIntent(scope, before, draft, timezone, activity, activityAction),
         );
       } else if (mode === "convert" && before)
-        await command.start(await leadConvertIntent(scope, before, draft.reviewed));
+        await command.start(await leadConvertIntent(scope, before));
     } catch (error) {
       if (error instanceof ScheduleTimeError) {
         setOffsets(error.requests[0]?.choices ?? []);
-        form.setFieldValue("draft", (value) => ({ ...value, dueOffset: "", reviewed: false }));
+        form.setFieldValue("draft", (value) => ({ ...value, dueOffset: "" }));
         setErrors({
           due: t(($) =>
             error.message === "SCHEDULE_TIME_GAP" ? $.leads.timeGap : $.leads.timeAmbiguous,
@@ -500,7 +495,6 @@ function LeadEditorForm({
         }
         setErrors(fields);
       } else if (error instanceof BackendError && error.code === "VERSION_CONFLICT") {
-        form.setFieldValue("draft", (value) => ({ ...value, reviewed: false }));
         invalid(t(($) => $.leads.sourceChanged));
         return;
       }
@@ -615,7 +609,7 @@ function LeadEditorForm({
       )}
     </div>
   );
-  const historyRows = (history.isError ? [] : (history.data?.items ?? [])).map((row) => ({
+  const historyRows = (keepsReadContent(history) ? (history.data?.items ?? []) : []).map((row) => ({
     id: row.id,
     name: target?.name ?? selected?.display_name ?? "",
     kind: t(($) => $.leads.activityKinds[row.values.kind ?? "contact"]),
@@ -698,7 +692,6 @@ function LeadEditorForm({
                     ...current,
                     source,
                     interest,
-                    reviewed: false,
                   }));
                   setErrors({});
                   setError("");
@@ -754,9 +747,12 @@ function LeadEditorForm({
             }}
           />
           {history.isError && (
-            <Button variant="outline" onPress={() => void history.refetch()}>
-              {t(($) => $.auth.retry)}
-            </Button>
+            <UnreadRow
+              isDisabled={locked || history.isFetching}
+              onRetry={() => void history.refetch()}
+            >
+              {!keepsReadContent(history) && t(($) => $.leads.followupsUnread)}
+            </UnreadRow>
           )}
           {history.data?.next_cursor && (
             <LeadsPagination
@@ -804,19 +800,9 @@ function LeadEditorForm({
             </Alert>
           )}
           {readError && (
-            <Alert variant="destructive">
-              <AlertDescription>
-                {t(($) => $.leads.readFailed)}{" "}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  isDisabled={locked}
-                  onPress={() => void reload()}
-                >
-                  {t(($) => $.leads.reload)}
-                </Button>
-              </AlertDescription>
-            </Alert>
+            <UnreadRow isDisabled={locked} onRetry={() => void reload()}>
+              {t(($) => $.leads.readFailed)}
+            </UnreadRow>
           )}
           {error && (
             <Alert ref={errorRef} tabIndex={-1} variant="destructive">

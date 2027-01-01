@@ -12,7 +12,10 @@ import {
 } from "lucide-react";
 import { Button, LinkButton } from "@ftksaas/ui/components/button";
 import { Spinner } from "@ftksaas/ui/components/spinner";
+import { Skeleton } from "@ftksaas/ui/components/skeleton";
 import { PendingButton } from "./completion-notice";
+import { ReadRetryButton } from "./read-retry-button";
+import { SectionLoading } from "./section-loading";
 import { Card, CardHeader, CardContent, CardFooter } from "@ftksaas/ui/components/card";
 import { Badge } from "@ftksaas/ui/components/badge";
 import {
@@ -95,6 +98,8 @@ function SessionDetailIconButton({
   );
 }
 
+type SectionReadState = "loading" | "unread" | "ready";
+
 export function SessionCursorButtons({
   previous,
   next,
@@ -174,6 +179,7 @@ export interface SessionOfferRow {
 }
 export function SessionDetailView({
   title,
+  onRetry,
   tab,
   onTab,
   badges,
@@ -192,10 +198,13 @@ export function SessionDetailView({
   overlays,
 }: {
   title: string;
+  /** Set when the last read of the session failed. */
+  onRetry?: () => void;
   tab: "participants" | "attendance" | "waitlist";
   onTab: (tab: "participants" | "attendance" | "waitlist") => void;
   badges: string[];
-  facts: { label: string; value: string }[];
+  /** A value still being read is left out. */
+  facts: { label: string; value?: string; onRetry?: () => void }[];
   capacity: SessionCapacityView;
   instructors: { id: string; name: string }[];
   scheduleHref: string;
@@ -230,9 +239,12 @@ export function SessionDetailView({
         </LinkButton>
         <header className="flex w-full flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] wrap-anywhere">
-              {title}
-            </h1>
+            <div className="flex items-center gap-1">
+              <h1 className="text-2xl leading-tight font-semibold tracking-[-0.02em] wrap-anywhere">
+                {title}
+              </h1>
+              {onRetry && <ReadRetryButton onPress={onRetry} />}
+            </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {badges.map((badge, i) => (
                 <Badge key={`${i}:${badge}`} variant={i ? "secondary" : "outline"}>
@@ -278,8 +290,9 @@ export function SessionDetailView({
             {facts.map((fact) => (
               <div key={fact.label} className="min-w-0 bg-card px-(--card-spacing) py-3">
                 <dt className="text-xs leading-normal text-muted-foreground">{fact.label}</dt>
-                <dd className="mt-0.5 leading-normal font-medium tabular-nums wrap-anywhere">
-                  {fact.value}
+                <dd className="mt-0.5 flex items-center gap-1 leading-normal font-medium tabular-nums wrap-anywhere">
+                  {fact.value ?? <Skeleton className="my-0.5 h-4 w-20" />}
+                  {fact.onRetry && <ReadRetryButton onPress={fact.onRetry} />}
                 </dd>
               </div>
             ))}
@@ -367,6 +380,9 @@ export function SessionDetailView({
 export function SessionParticipants({
   rows,
   counts,
+  replacing = false,
+  state,
+  onRetry,
   search,
   onSearch,
   onQuery,
@@ -379,6 +395,10 @@ export function SessionParticipants({
 }: {
   rows: SessionPersonRow[];
   counts?: { active: number; cancelled: number };
+  /** Earlier rows stay, dimmed, until the requested ones arrive. */
+  replacing?: boolean;
+  state: SectionReadState;
+  onRetry?: () => void;
   search: string;
   onSearch: (value: string) => void;
   onQuery: () => void;
@@ -425,10 +445,15 @@ export function SessionParticipants({
             />
           </InputGroup>
         </form>
-        {counts && (
-          <p className="text-[0.8125rem] text-muted-foreground tabular-nums">
-            {t(($) => $.sessionDetail.participantCounts, counts)}
-          </p>
+        {(counts || onRetry) && (
+          <div className="flex items-center gap-1 text-[0.8125rem] text-muted-foreground tabular-nums">
+            {counts ? (
+              <p>{t(($) => $.sessionDetail.participantCounts, counts)}</p>
+            ) : (
+              state === "unread" && <p>{t(($) => $.sessionDetail.participantsUnread)}</p>
+            )}
+            {onRetry && <ReadRetryButton onPress={onRetry} />}
+          </div>
         )}
         <Button
           variant="outline-subtle"
@@ -453,10 +478,11 @@ export function SessionParticipants({
           </div>
         )}
         <div className="empty:hidden mb-3 pe-(--card-spacing) min-[901px]:pe-0">{notice}</div>
+        {state === "loading" && <SectionLoading label={t(($) => $.sessionDetail.loading)} />}
         <Table
           aria-label={t(($) => $.sessionDetail.participants)}
           scrollRegionLabel={t(($) => $.sessionDetail.participants)}
-          className="min-w-136"
+          className={cn("min-w-136", state !== "ready" && "hidden", replacing && "opacity-60")}
         >
           <TableHeader className="**:data-[slot=table-head]:leading-normal">
             <TableHead isRowHeader className="w-26 min-w-26 min-[901px]:w-36">
@@ -572,11 +598,11 @@ export function SessionAttendance({
   onResult,
   onSaveRow,
   savingRow,
-  previewing = false,
+  saving = false,
   onBlock,
   onEdit,
   onCancel,
-  onPreview,
+  onSave,
   onClose,
   notice,
   locked,
@@ -597,11 +623,11 @@ export function SessionAttendance({
   onSaveRow?: (id: string) => void;
   /** Sonucu kaydedilen satır. */
   savingRow?: string;
-  previewing?: boolean;
+  saving?: boolean;
   onBlock?: (id: string) => void;
   onEdit?: () => void;
   onCancel?: () => void;
-  onPreview?: () => void;
+  onSave?: () => void;
   onClose?: () => void;
   notice?: ReactNode;
   locked?: boolean;
@@ -792,11 +818,11 @@ export function SessionAttendance({
                   {t(($) => $.sessionDetail.cancel)}
                 </Button>
                 <PendingButton
-                  pending={previewing}
-                  isDisabled={locked || !onPreview || !reason.trim()}
-                  onPress={onPreview}
+                  pending={saving}
+                  isDisabled={locked || !onSave || !reason.trim()}
+                  onPress={onSave}
                 >
-                  {t(($) => $.sessionDetail.previewCorrection)}
+                  {t(($) => $.sessionDetail.saveCorrection)}
                 </PendingButton>
               </>
             ) : onEdit ? (
@@ -824,6 +850,8 @@ export function SessionWaitlist({
   offers,
   count,
   offerCount,
+  replacingEntries = false,
+  replacingOffers = false,
   banner,
   offerNote,
   notice,
@@ -831,14 +859,18 @@ export function SessionWaitlist({
   onAdd,
   pagination,
   offerPagination,
-  entriesAvailable = true,
-  offersAvailable = true,
+  entriesState,
+  onEntriesRetry,
+  offersState,
+  onOffersRetry,
   locked,
 }: {
   rows: SessionWaitRow[];
   offers: SessionOfferRow[];
   count?: number;
   offerCount?: number;
+  replacingEntries?: boolean;
+  replacingOffers?: boolean;
   banner?: string;
   offerNote: string;
   notice?: ReactNode;
@@ -846,19 +878,28 @@ export function SessionWaitlist({
   onAdd?: () => void;
   pagination?: ReactNode;
   offerPagination?: ReactNode;
-  entriesAvailable?: boolean;
-  offersAvailable?: boolean;
+  entriesState: SectionReadState;
+  onEntriesRetry?: () => void;
+  offersState: SectionReadState;
+  onOffersRetry?: () => void;
   locked?: boolean;
 }) {
   const { t } = useTranslation();
   return (
     <div className="flex min-w-0 flex-col">
       <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3">
-        {count !== undefined && (
-          <p className="text-[0.8125rem] text-muted-foreground tabular-nums">
-            {t(($) => $.sessionDetail.waitlistCount, { count })}
-            {!!offerCount && t(($) => $.sessionDetail.openOfferCount, { count: offerCount })}
-          </p>
+        {(count !== undefined || onEntriesRetry) && (
+          <div className="flex items-center gap-1 text-[0.8125rem] text-muted-foreground tabular-nums">
+            {count !== undefined ? (
+              <p>
+                {t(($) => $.sessionDetail.waitlistCount, { count })}
+                {!!offerCount && t(($) => $.sessionDetail.openOfferCount, { count: offerCount })}
+              </p>
+            ) : (
+              entriesState === "unread" && <p>{t(($) => $.sessionDetail.waitlistUnread)}</p>
+            )}
+            {onEntriesRetry && <ReadRetryButton onPress={onEntriesRetry} />}
+          </div>
         )}
         <Button
           size="sm"
@@ -886,11 +927,12 @@ export function SessionWaitlist({
             </EmptyDescription>
           </Empty>
         )}
-        {entriesAvailable && (
+        {entriesState === "loading" && <SectionLoading label={t(($) => $.sessionDetail.loading)} />}
+        {entriesState === "ready" && (
           <Table
             aria-label={t(($) => $.sessionDetail.waitlist)}
             scrollRegionLabel={t(($) => $.sessionDetail.waitlist)}
-            className="min-w-136"
+            className={cn("min-w-136", replacingEntries && "opacity-60")}
           >
             <TableHeader className="**:data-[slot=table-head]:leading-normal">
               <TableHead className="w-11">
@@ -950,14 +992,18 @@ export function SessionWaitlist({
           </Table>
         )}
         {pagination && <div className="mt-2 flex flex-wrap gap-2">{pagination}</div>}
-        <h2 className="mt-4 text-[0.8125rem] leading-normal font-medium">
-          {t(($) => $.sessionDetail.offerHistoryTitle)}
-        </h2>
-        {offersAvailable && (
+        <div className="mt-4 flex items-center gap-1">
+          <h2 className="text-[0.8125rem] leading-normal font-medium">
+            {t(($) => $.sessionDetail.offerHistoryTitle)}
+          </h2>
+          {onOffersRetry && <ReadRetryButton onPress={onOffersRetry} />}
+        </div>
+        {offersState === "loading" && <SectionLoading label={t(($) => $.sessionDetail.loading)} />}
+        {offersState === "ready" && (
           <Table
             aria-label={t(($) => $.sessionDetail.offerHistory)}
             scrollRegionLabel={t(($) => $.sessionDetail.offerHistory)}
-            className="min-w-136"
+            className={cn("min-w-136", replacingOffers && "opacity-60")}
           >
             <TableHeader className="**:data-[slot=table-head]:leading-normal">
               <TableHead isRowHeader>{t(($) => $.sessionDetail.person)}</TableHead>

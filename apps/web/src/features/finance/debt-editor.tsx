@@ -1,15 +1,9 @@
 import { collectionAmountInMinorUnits } from "./finance";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { FinanceActionSheet, type FinanceDraft } from "@/components/finance-action-sheet";
-import {
-  debtIntent,
-  readDebtBase,
-  type DebtIntent,
-  type DebtBase,
-  type DebtAction,
-} from "./debt-command";
+import { debtIntent, readDebtBase, type DebtIntent, type DebtAction } from "./debt-command";
 import { financeDraft, type FinanceSelection } from "./finance";
 import { useFinanceCommand, type FinanceReadback } from "./use-finance-command";
 import type { ClientScope } from "../../lib/scoped-backend";
@@ -25,6 +19,7 @@ export function DebtEditor({
   id,
   action,
   debtLabel,
+  balance,
   personLabel,
   sourceAvailable,
   onClose,
@@ -37,6 +32,7 @@ export function DebtEditor({
   id: string;
   action: DebtAction;
   debtLabel: string;
+  balance: ReactNode;
   personLabel: string;
   sourceAvailable: boolean;
   onClose: () => void;
@@ -46,9 +42,8 @@ export function DebtEditor({
 }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState(() => ({ ...financeDraft(selection), debtId: id })),
-    [review, setReview] = useState<{ intent: DebtIntent; base: DebtBase }>(),
+    [review, setReview] = useState<{ intent: DebtIntent; excess: bigint }>(),
     [preparing, setPreparing] = useState(false),
-    [accepted, setAccepted] = useState(false),
     [error, setError] = useState<string>(),
     [errors, setErrors] = useState<Partial<Record<keyof FinanceDraft, string>>>({});
   const mounted = useRef(true),
@@ -71,6 +66,8 @@ export function DebtEditor({
   async function prepare() {
     if (executing.current || command.locked || !sourceAvailable) return;
     executing.current = true;
+    command.reset();
+    setReview(undefined);
     setPreparing(true);
     setError(undefined);
     setErrors({});
@@ -81,8 +78,13 @@ export function DebtEditor({
         amount: collectionAmountInMinorUnits(draft.amount, draft.currency),
       });
       if (!mounted.current) return;
-      setReview({ intent, base });
-      setAccepted(false);
+      // Borcun kalanından fazla azaltılan tutarı sunucu üye alacağına yazar.
+      const excess =
+        intent.operation === "debt_adjust_v1" && intent.request.direction === "decrease"
+          ? BigInt(intent.request.amount_minor) - BigInt(base.debt.remaining_minor)
+          : 0n;
+      if (excess > 0n) setReview({ intent, excess });
+      else void command.start(intent);
     } catch (failure) {
       if (!mounted.current) return;
       if (failure instanceof z.ZodError) {
@@ -136,41 +138,20 @@ export function DebtEditor({
       draft={draft}
       people={[]}
       debts={[{ id, label: debtLabel }]}
-      stage={review ? "review" : "edit"}
-      effects={
-        review
-          ? [
-              {
-                id: "debt",
-                label: t(($) => $.finance.currentDebt),
-                detail: formatMinorAmount(review.base.debt.remaining_minor, selection.currency),
-              },
-              ...(action === "offset"
-                ? [
-                    {
-                      id: "credit",
-                      label: t(($) => $.finance.memberCredit),
-                      detail: formatMinorAmount(review.base.available, selection.currency),
-                    },
-                  ]
-                : []),
-              {
-                id: "change",
-                label:
-                  action === "offset"
-                    ? t(($) => $.finance.applyOffset)
-                    : t(($) =>
-                        review.intent.operation === "debt_adjust_v1" &&
-                        review.intent.request.direction === "increase"
-                          ? $.finance.increase
-                          : $.finance.decrease,
-                      ),
-                detail: formatMinorAmount(review.intent.request.amount_minor, selection.currency),
-              },
-            ]
-          : []
+      affected={
+        review && [
+          {
+            label: t(($) => $.finance.memberDebt),
+            value: formatMinorAmount("0", selection.currency),
+          },
+          {
+            label: t(($) => $.finance.memberCredit),
+            value: t(($) => $.finance.rises, {
+              amount: formatMinorAmount(review.excess.toString(), selection.currency),
+            }),
+          },
+        ]
       }
-      accepted={accepted}
       errors={errors}
       pending={command.locked}
       busy={preparing || command.busy}
@@ -179,14 +160,10 @@ export function DebtEditor({
       notice={
         <>
           <p className="text-sm">{debtLabel}</p>
+          {balance}
           <p className="text-sm text-muted-foreground">
             {t(($) => (action === "offset" ? $.finance.offsetHint : $.finance.debtAdjustHint))}
           </p>
-          {review && review.intent.operation === "debt_adjust_v1" && (
-            <p>
-              {t(($) => $.finance.reason)}: {review.intent.request.reason}
-            </p>
-          )}
           {error && (
             <Alert variant="destructive">
               <AlertDescription>{error}</AlertDescription>
@@ -230,32 +207,16 @@ export function DebtEditor({
         if (locked) return;
         setDraft(value);
         setReview(undefined);
-        setAccepted(false);
         setError(undefined);
         setErrors({});
       }}
-      onReview={
-        sourceAvailable
-          ? () => {
-              void prepare();
-            }
-          : undefined
-      }
-      onConfirm={
-        review && sourceAvailable && status === "ready"
-          ? () => {
-              if (accepted) void command.start(review.intent);
-            }
-          : undefined
-      }
-      onBack={() => {
-        if (locked) return;
-        command.reset();
+      onSubmit={sourceAvailable ? () => void prepare() : undefined}
+      onDismiss={() => setReview(undefined)}
+      onConfirm={() => {
+        if (!review) return;
         setReview(undefined);
-        setAccepted(false);
-        setError(undefined);
+        void command.start(review.intent);
       }}
-      onAccepted={setAccepted}
     />
   );
 }

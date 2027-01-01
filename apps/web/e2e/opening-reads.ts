@@ -32,8 +32,8 @@ function matches(matcher: Matcher, url: string) {
 }
 
 /**
- * Senaryonun tek tek yazdığı okumalardan oluşan toplu istek. Finans özeti ve Denetim satır adları
- * toplu isteği kendi senaryolarında karşılar.
+ * Senaryonun tek tek yazdığı okumalardan oluşan toplu istek. Denetim satır adları toplu isteği
+ * kendi senaryosunda karşılar.
  */
 function openingReads(request: Request): PageRead[] | undefined {
   if (request.method() !== "POST" || !new URL(request.url()).pathname.endsWith(endpoint))
@@ -41,10 +41,7 @@ function openingReads(request: Request): PageRead[] | undefined {
   const { reads } = request.postDataJSON() as { reads?: PageRead[] };
   const own = (operation: string) => reads?.some((read) => read.operation === operation);
   if (own("account_get_v1") || own("centers_list_v1")) return reads;
-  return reads?.every(({ operation }) => operation === "finance_get_v1") ||
-    new URL(request.frame().url()).pathname.endsWith("/audit")
-    ? undefined
-    : reads;
+  return new URL(request.frame().url()).pathname.endsWith("/audit") ? undefined : reads;
 }
 
 /** İstekteki API okumaları; ortak açılışın toplu isteği taşıdığı okumalar olarak sayılır. */

@@ -160,7 +160,7 @@ test("M06: an independent CRM FORBIDDEN is not a global logout or old-session ca
     returnToStalePage(page),
   ]);
   expect(await deniedRead.json()).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
-  await expect(page.getByText("Aday kaydı okunamadı.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Adaylar okunamadı.", { exact: true })).toBeVisible();
   await expect(page).toHaveURL(`${origin}/o/${I.org}/c/${I.center}/leads`);
   await expect(page.getByRole("button", { name: "Aday ekle", exact: true })).toBeDisabled();
   expect(state.writes).toHaveLength(0);

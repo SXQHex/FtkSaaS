@@ -445,11 +445,8 @@ test("event cancellation exposes server effects before its separately reviewed a
       },
     });
   });
-  await page.route("**/functions/v1/backend-v1/page_reads_get_v1", async (route) => {
-    const { reads } = route.request().postDataJSON();
-    if (reads[0].operation !== "finance_get_v1") return route.fallback();
-    expect(reads).toHaveLength(1);
-    expect(reads[0].request).toMatchObject({
+  await page.route("**/functions/v1/backend-v1/finance_get_v1", async (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({
       center_id: I.center,
       person_id: participant.person_id,
       currency: debt.currency,
@@ -461,14 +458,7 @@ test("event cancellation exposes server effects before its separately reviewed a
       debts: [],
       movements: { items: [], next_cursor: null, as_of: timestamp },
     };
-    const result = { ok: true, trace_id: I.role, data };
-    await route.fulfill({
-      json: {
-        ok: true,
-        trace_id: I.role,
-        data: { results: [{ operation: "finance_get_v1", result }] },
-      },
-    });
+    await route.fulfill({ json: { ok: true, trace_id: I.role, data } });
   });
   const credits = page.getByRole("grid", { name: "Alacaklar", exact: true });
   const debts = page.getByRole("grid", { name: "Açık borçlar", exact: true });

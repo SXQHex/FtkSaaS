@@ -16,6 +16,7 @@ import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
 import { readPeoplePage } from "../people/people";
 import { useMemberCommand } from "../member-profile/use-member-command";
+import { formatDisplayDateRange } from "@/lib/display-date-time";
 import { useCompletion } from "@/lib/completion-notice";
 import { readScheduleSession } from "../schedule/schedule-read";
 import { scheduleBackendError } from "../schedule/schedule-presentation";
@@ -62,7 +63,6 @@ export function SessionBookingEditor({
     [page, setPage] = useState(0),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<string>();
-  const [reviewVersion, setReviewVersion] = useState(session.version);
   const prefix = [
     "session-detail",
     scope.accountId,
@@ -148,11 +148,8 @@ export function SessionBookingEditor({
     if (locked) return;
     command.reset();
     setError(undefined);
-    setReviewVersion(session.version);
     setDraft(
-      next.mode !== draft.mode
-        ? { ...next, saleId: "", override: false, reason: "", reviewed: false }
-        : next,
+      next.mode !== draft.mode ? { ...next, saleId: "", override: false, reason: "" } : next,
     );
   }
   function movePeoplePage(direction: -1 | 1) {
@@ -166,20 +163,11 @@ export function SessionBookingEditor({
       ...value,
       personId: "",
       saleId: "",
-      reviewed: false,
       override: false,
     }));
   }
   async function submit(draft: SessionBookingDraft) {
-    if (
-      locked ||
-      !draft.reviewed ||
-      reviewVersion !== session.version ||
-      !person ||
-      rights.isFetching ||
-      override.isFetching
-    )
-      return;
+    if (locked || !person || rights.isFetching || override.isFetching) return;
     setBusy(true);
     setError(undefined);
     try {
@@ -190,13 +178,13 @@ export function SessionBookingEditor({
       ]);
       const sale = freshRights.find((row) => row.sale_id === draft.saleId);
       if (
-        fresh.version !== reviewVersion ||
+        fresh.version !== session.version ||
         fresh.state !== "planned" ||
         fresh.starts_at !== session.starts_at ||
         fresh.ends_at !== session.ends_at ||
         !sale
       ) {
-        setDraft((value) => ({ ...value, reviewed: false, override: false }));
+        setDraft((value) => ({ ...value, override: false }));
         await onRefresh();
         await rights.refetch({ throwOnError: true });
         setError(t(($) => $.sessionDetail.sourceChanged));
@@ -231,7 +219,7 @@ export function SessionBookingEditor({
     if (locked) return;
     command.reset();
     setError(undefined);
-    setDraft((value) => ({ ...value, reviewed: false, override: false }));
+    setDraft((value) => ({ ...value, override: false }));
     await onRefresh();
     if (draft.personId) await rights.refetch();
     if (query !== undefined) await people.refetch();
@@ -292,7 +280,7 @@ export function SessionBookingEditor({
       title={title}
       startsAt={session.starts_at}
       timezone={timezone}
-      draft={{ ...draft, reviewed: draft.reviewed && reviewVersion === session.version }}
+      draft={draft}
       onDraft={update}
       people={
         people.isError
@@ -302,9 +290,7 @@ export function SessionBookingEditor({
       sales={sales.map((row) => ({
         id: row.sale_id,
         label: t(($) => $.sessionDetail.bookingSale, {
-          start: row.start_date,
-          end: row.end_date,
-          id: row.sale_id.slice(-8),
+          period: formatDisplayDateRange(row.start_date, row.end_date),
           available:
             row.kind === "timed"
               ? t(($) => $.sessionDetail.timedRight)
@@ -337,7 +323,6 @@ export function SessionBookingEditor({
           saleId: "",
           override: false,
           reason: "",
-          reviewed: false,
         }));
       }}
       peoplePagination={

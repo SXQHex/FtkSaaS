@@ -186,8 +186,20 @@ export async function mockSessionDetail(
       return send({
         ...session,
         ...(req.include_center_id === true ? { center_id: I.center } : {}),
-        ...(req.include_room_labels
+        // The source names the room only for a caller assigned to the session.
+        ...(req.include_room_labels && options.instructor
           ? { room_labels: [{ room_id: I.room, name: "Atanmış salon" }] }
+          : {}),
+        ...(req.include_title && !options.instructor ? { title: "Sentetik seans" } : {}),
+        ...(req.include_person_display_names && !options.instructor
+          ? {
+              person_labels: session.assignments
+                .filter(({ duty }) => duty === "instructor")
+                .map(({ person_id }) => ({
+                  person_id,
+                  name: studio.people.find(({ id }) => id === person_id)!.display_name,
+                })),
+            }
           : {}),
       });
     }
@@ -210,6 +222,26 @@ export async function mockSessionDetail(
                 title: "Sentetik seans",
                 ...(req.include_room_labels
                   ? { room_labels: [{ room_id: I.room, name: "Atanmış salon" }] }
+                  : {}),
+                // Management names come inside the summary, unlike an assigned teacher's own labels.
+                ...(req.include_session_summary && !options.instructor
+                  ? {
+                      session_summary: {
+                        state: session.state,
+                        attendance_state: session.attendance_state,
+                        version: session.version,
+                        format: session.format,
+                        class_id: session.class_id,
+                        assignments: session.assignments,
+                        ...(req.include_management_labels
+                          ? {
+                              room_labels: studio.rooms
+                                .filter(({ id }) => id === I.room)
+                                .map(({ id, name }) => ({ room_id: id, name })),
+                            }
+                          : {}),
+                      },
+                    }
                   : {}),
                 resources: [{ kind: "room", id: I.room }],
               },

@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { Alert, AlertDescription } from "@ftksaas/ui/components/alert";
 import { Button } from "@ftksaas/ui/components/button";
 import { LeadsPagination } from "./leads-view";
+import { UnreadRow } from "./unread-row";
 import { Field, FieldGroup, FieldLabel } from "@ftksaas/ui/components/field";
 import {
   NativeSelect,
@@ -43,8 +43,22 @@ export function FollowupPersonField({
   const { t } = useTranslation();
   const { candidates, members } = directory;
   const groups = [
-    { ...candidates, label: t(($) => $.leads.title), prefix: "" },
-    ...(members ? [{ ...members, label: t(($) => $.people.title), prefix: "member:" }] : []),
+    {
+      ...candidates,
+      label: t(($) => $.leads.title),
+      unread: t(($) => $.leads.unread),
+      prefix: "",
+    },
+    ...(members
+      ? [
+          {
+            ...members,
+            label: t(($) => $.people.title),
+            unread: t(($) => $.leads.membersUnread),
+            prefix: "member:",
+          },
+        ]
+      : []),
   ];
   const pending = groups.some((group) => group.pending);
   return (
@@ -69,11 +83,7 @@ export function FollowupPersonField({
           )}
           {groups.map((group) =>
             group.rows.length ? (
-              <NativeSelectOptGroup
-                key={group.prefix}
-                label={group.label}
-                disabled={group.pending || group.failed}
-              >
+              <NativeSelectOptGroup key={group.prefix} label={group.label} disabled={group.pending}>
                 {group.rows.map((person) => (
                   <NativeSelectOption key={person.id} value={group.prefix + person.id}>
                     {person.name}
@@ -89,19 +99,13 @@ export function FollowupPersonField({
       )}
       {groups.map((group) =>
         group.failed ? (
-          <Alert key={group.prefix} variant="destructive">
-            <AlertDescription>
-              {t(($) => $.leads.readFailed)}
-              <Button
-                variant="outline-subtle"
-                size="sm"
-                onPress={group.onRetry}
-                isDisabled={disabled || group.pending}
-              >
-                {t(($) => $.auth.retry)} · {group.label}
-              </Button>
-            </AlertDescription>
-          </Alert>
+          <UnreadRow
+            key={group.prefix}
+            isDisabled={disabled || group.pending}
+            onRetry={group.onRetry}
+          >
+            {group.unread}
+          </UnreadRow>
         ) : group.onMore && group.prefix ? (
           <Button
             key={group.prefix}

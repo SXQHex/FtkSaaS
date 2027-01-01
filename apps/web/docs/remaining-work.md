@@ -96,66 +96,6 @@ Sayfa adını açarak o sayfanın kontrol satırlarına ve ek kabul koşulların
 
 <a id="uye-profili-cizim-uyumu"></a>
 
-<details>
-<summary><strong>Seans Detayı</strong> · <code>sessions/$sessionId</code></summary>
-
-- [ ] Ana görünüm
-- [ ] Katılımcılar
-- [ ] Yoklama
-- [ ] Bekleme listesi
-- [ ] Katılımcı ayrıntısı diyaloğu
-- [ ] Rezervasyon iptali
-- [ ] Rezervasyon ekleme
-- [ ] Bekleme listesine ekleme
-- [ ] Bekleme listesi işlem onayı
-- [ ] Seans teklifi
-- [ ] Yoklama kapatma
-- [ ] Düzeltme isteği
-- [ ] Yoklama düzeltme onayı
-- [ ] İşlem sonucunu kurtarma diyaloğu
-
-</details>
-
-<details>
-<summary><strong>Adaylar</strong> · <code>leads</code></summary>
-
-- [ ] Ana görünüm
-- [ ] Pano
-- [ ] Takipler
-- [ ] Başvurular
-- [ ] Liste
-- [ ] Aday ekle
-- [ ] Aday ayrıntısı
-- [ ] Aday düzenle
-- [ ] Kişi seçimi
-- [ ] Deneme dersi
-- [ ] Takip ekle
-- [ ] Takibi tamamla
-- [ ] Takibi ertele
-- [ ] Başvuru incelemesi
-
-</details>
-
-<details>
-<summary><strong>Finans</strong> · <code>finance</code></summary>
-
-- [ ] Ana görünüm
-- [ ] Hareketler
-- [ ] Açık borçlar
-- [ ] Alacaklar
-- [ ] Üye finansı
-- [ ] Tahsilat al
-- [ ] Tahsilatı düzelt
-- [ ] Ödeme yöntemini değiştir
-- [ ] Satışı iade et
-- [ ] Nakit iade
-- [ ] Üye alacağını kullan
-- [ ] Borcu düzelt
-- [ ] Tahsilatı iptal et
-- [ ] Etki onayı
-
-</details>
-
 <a id="hakedis"></a>
 
 <details>

@@ -7,7 +7,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { ClientScope } from "../../lib/scoped-backend";
 import type { MemberClass } from "./member-classes-read";
-import type { SessionBookingDraft } from "../session-detail/session-detail-panels";
 import { readBookingRights } from "../session-detail/session-booking";
 import { useMemberCommand } from "../member-profile/use-member-command";
 import { useCompletion } from "@/lib/completion-notice";
@@ -21,6 +20,7 @@ import {
   readMemberClassReceipt,
   readMemberClassResult,
   type ClassAction,
+  type MemberClassDraft,
 } from "./member-class-command";
 import { MemberClassSheet } from "./member-class-sheet";
 import { Button } from "@ftksaas/ui/components/button";
@@ -57,7 +57,7 @@ export function MemberClassEditor({
 }) {
   const displayDateTime = useDisplayDateTimeFormat();
   const { t } = useTranslation();
-  const [initial] = useState<SessionBookingDraft>(() => ({
+  const [initial] = useState<MemberClassDraft>(() => ({
     query: "",
     personId,
     saleId: "",
@@ -150,7 +150,7 @@ export function MemberClassEditor({
   const categories = limitedCategories(before.capacity.categories);
   const categoryNeeded = categories.length > 0;
   const unavailable = joining && !before.member_lesson.waitlist_enabled;
-  async function submit(draft: SessionBookingDraft, chosen: ClassAction = targetAction) {
+  async function submit(draft: MemberClassDraft, chosen: ClassAction = targetAction) {
     if (executing.current || readOnly || unavailable) return;
     if (
       !draft.reviewed ||

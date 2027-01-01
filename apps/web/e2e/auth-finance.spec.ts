@@ -29,6 +29,7 @@ async function setup(
     withDirectory?: boolean;
     correctionUnknown?: boolean;
     correctionRejected?: boolean;
+    correctionUnread?: () => boolean;
     openProfileFirst?: boolean;
     stale?: boolean;
     blocked?: boolean;
@@ -208,6 +209,13 @@ async function setup(
       });
     }
     if (op === "management_state_get_v1" && req.operation === "collection_correct_preview_v1") {
+      if (options.correctionUnread?.())
+        return route.fulfill({
+          json: {
+            ok: false,
+            error: { code: "TEMPORARY_FAILURE", retryable: true, trace_id: I.role },
+          },
+        });
       expect(req.selector).toEqual({
         operation: "collection_correct_preview_v1",
         key: { cash_movement_id: cashId },
@@ -561,6 +569,10 @@ async function fillCorrection(page: Page, amount = "100") {
   await panel.getByLabel("Gerekçe", { exact: true }).fill("Sentetik tahsilat farkı");
   return panel;
 }
+async function confirmCorrection(page: Page) {
+  const confirmation = page.getByRole("alertdialog", { name: "Tahsilatı düzelt", exact: true });
+  await activate(confirmation.getByRole("button", { name: "Düzeltmeyi kaydet", exact: true }));
+}
 test("native correction previews a directed difference and rereads the linked child without rewriting the root", async ({
   page,
 }) => {
@@ -569,10 +581,13 @@ test("native correction previews a directed difference and rereads the linked ch
   const panel = await fillCorrection(page);
   await expect(panel.getByRole("radio", { name: "Nakit", exact: true })).toBeDisabled();
   expect((await scanAccessibility(page, "correction-editor")).violations).toEqual([]);
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
+  await activate(panel.getByRole("button", { name: "Düzeltmeyi kaydet", exact: true }));
+  const confirmation = page.getByRole("alertdialog", { name: "Tahsilatı düzelt", exact: true });
   await expect(
-    panel.getByRole("button", { name: "Düzeltmeyi uygula", exact: true }),
-  ).toBeDisabled();
+    confirmation.getByRole("listitem").filter({ hasText: "Üye borcu" }).getByText("₺100,00 artar"),
+  ).toBeVisible();
+  await expect(confirmation.getByText("₺100,00 azalır", { exact: true })).toBeVisible();
+  await expect(confirmation.getByText("Üye alacağı", { exact: true })).toHaveCount(0);
   expect(state.corrections).toHaveLength(0);
   expect(state.previews[0]).toMatchObject({
     cash_movement_id: cashId,
@@ -584,9 +599,8 @@ test("native correction previews a directed difference and rereads the linked ch
     },
     reason: "Sentetik tahsilat farkı",
   });
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   expect((await scanAccessibility(page, "correction-review")).violations).toEqual([]);
-  await activate(panel.getByRole("button", { name: "Düzeltmeyi uygula", exact: true }));
+  await confirmCorrection(page);
   await expectCompletion(page, "Düzeltme kaydedildi, özgün ödeme korunur", panel);
   expect(state.writes).toHaveLength(0);
   expect(state.corrections).toHaveLength(1);
@@ -621,33 +635,23 @@ for (const action of ["cancel", "change_method"] as const) {
     } else {
       await expect(panel.getByLabel("İşlem tarihi ve saati", { exact: true })).toHaveCount(0);
       await expect(
-        panel.getByRole("button", { name: "Etkiyi incele", exact: true }),
+        panel.getByRole("button", { name: "Tahsilatı iptal et", exact: true }),
       ).toBeDisabled();
     }
     await panel.getByLabel("Gerekçe", { exact: true }).fill("Sentetik tahsilat işlemi");
-    await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-    await expect(panel.getByText("Kalan tahsilat", { exact: true })).toBeVisible();
-    if (!cancel) {
-      await expect(panel.getByText("Havale · SYNTHETIC-METHOD", { exact: true })).toBeVisible();
-    } else {
-      expect((await scanAccessibility(page, "finance-cancel-review")).violations).toEqual([]);
-    }
-    const confirm = panel.getByRole("button", {
-      name: cancel ? "Tahsilatı iptal et" : "Yöntem değişikliğini onayla",
+    if (cancel) await page.clock.install();
+    const save = panel.getByRole("button", {
+      name: cancel ? "Tahsilatı iptal et" : "Yöntemi değiştir",
       exact: true,
     });
-    await expect(confirm).toBeDisabled();
-    expect(state.previews[0]).toMatchObject({
-      action,
-      cash_movement_id: cashId,
-      occurred_at: cancel ? financeAsOf : "2026-11-15T12:00:00Z",
-      ...(cancel ? {} : { payment: { method: "bank_transfer", reference: "SYNTHETIC-METHOD" } }),
-    });
-    expect(state.previews[0]).not.toHaveProperty("correction");
-    expect(state.corrections).toHaveLength(0);
-    await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-    if (cancel) await page.clock.install();
-    await activate(confirm);
+    await activate(save);
+    if (cancel) {
+      // Borç değiştiği için etki aynı pencerede gösterilir ve ayrıca onaylanır.
+      await expect(panel.getByText("₺400,00 artar", { exact: true })).toBeVisible();
+      expect(state.corrections).toHaveLength(0);
+      expect((await scanAccessibility(page, "finance-cancel-review")).violations).toEqual([]);
+      await activate(save);
+    }
     if (cancel) {
       await expect(panel).toBeHidden();
       await expectCompletion(
@@ -658,6 +662,14 @@ for (const action of ["cancel", "change_method"] as const) {
     } else {
       await expectCompletion(page, "Ödeme yöntemi değiştirildi", panel);
     }
+    expect(state.previews[0]).toMatchObject({
+      action,
+      cash_movement_id: cashId,
+      occurred_at: cancel ? financeAsOf : "2026-11-15T12:00:00Z",
+      ...(cancel ? {} : { payment: { method: "bank_transfer", reference: "SYNTHETIC-METHOD" } }),
+    });
+    expect(state.previews[0]).not.toHaveProperty("correction");
+    expect(state.previews).toHaveLength(1);
     expect(state.corrections).toHaveLength(1);
     expect(state.writes).toHaveLength(0);
     const grid = page.getByRole("grid", { name: "Hareketler", exact: true });
@@ -684,8 +696,8 @@ test("cancellation keeps an unknown outcome recoverable and alerts after a confi
   await activate(page.getByRole("button", { name: "İptal et", exact: true }));
   const panel = page.getByRole("alertdialog", { name: "Tahsilatı iptal et" });
   await panel.getByLabel("Gerekçe", { exact: true }).fill("Sentetik iptal");
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
+  await activate(panel.getByRole("button", { name: "Tahsilatı iptal et", exact: true }));
+  await expect(panel.getByText("₺400,00 artar", { exact: true })).toBeVisible();
   await page.clock.install();
   await activate(panel.getByRole("button", { name: "Tahsilatı iptal et", exact: true }));
   const retry = panel.getByRole("button", { name: "Aynı işlemi tekrar dene", exact: true });
@@ -705,9 +717,8 @@ test("a full collection correction restores the same debt in the cached profile 
   const state = await setup(page, { withCollection: true, openProfileFirst: true });
   const documentStartedAt = await page.evaluate(() => performance.timeOrigin);
   const panel = await fillCorrection(page, "400");
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-  await activate(panel.getByRole("button", { name: "Düzeltmeyi uygula", exact: true }));
+  await activate(panel.getByRole("button", { name: "Düzeltmeyi kaydet", exact: true }));
+  await confirmCorrection(page);
   await expectCompletion(page, "Düzeltme kaydedildi, özgün ödeme korunur", panel);
   expect(state.previews).toEqual([
     expect.objectContaining({
@@ -727,19 +738,28 @@ test("a full collection correction restores the same debt in the cached profile 
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentStartedAt);
 });
 
+test("an unread collection is read again from inside the correction window", async ({ page }) => {
+  let unread = true;
+  await setup(page, { withCollection: true, correctionUnread: () => unread });
+  await activate(page.getByRole("button", { name: "Düzelt", exact: true }));
+  const panel = page.getByRole("dialog", { name: "Tahsilatı düzelt", exact: true });
+  await expect(panel.getByText("Tahsilat okunamadı.", { exact: true })).toBeVisible();
+  await expect(panel.getByLabel("Düzeltme farkı", { exact: true })).toBeDisabled();
+  unread = false;
+  await activate(panel.getByRole("button", { name: "Yeniden dene", exact: true }));
+  await expect(panel.getByLabel("Düzeltme farkı", { exact: true })).toBeEnabled();
+  await expect(panel.getByText("Tahsilat okunamadı.", { exact: true })).toHaveCount(0);
+});
 test("blocked correction has no apply action", async ({ page }) => {
   const state = await setup(page, { withCollection: true, blocked: true });
   const panel = await fillCorrection(page);
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
+  await activate(panel.getByRole("button", { name: "Düzeltmeyi kaydet", exact: true }));
   await expect(
-    panel.getByText("Bu düzeltme uygulanamıyor. Koşulları kontrol edip yeni önizleme al.", {
+    panel.getByText("Bu düzeltme uygulanamıyor.", {
       exact: true,
     }),
   ).toBeVisible();
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-  await expect(
-    panel.getByRole("button", { name: "Düzeltmeyi uygula", exact: true }),
-  ).toBeDisabled();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   expect(state.corrections).toHaveLength(0);
   await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
 });
@@ -748,9 +768,8 @@ test("unknown correction keeps the reviewed capability/key after a failed receip
 }) => {
   const state = await setup(page, { withCollection: true, correctionUnknown: true });
   const panel = await fillCorrection(page);
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-  await activate(panel.getByRole("button", { name: "Düzeltmeyi uygula", exact: true }));
+  await activate(panel.getByRole("button", { name: "Düzeltmeyi kaydet", exact: true }));
+  await confirmCorrection(page);
   await expect(
     panel.getByRole("button", { name: "Aynı işlemi tekrar dene", exact: true }),
   ).toBeEnabled();
@@ -774,29 +793,22 @@ test("a stale correction apply cannot be repeated until a fresh preview and appr
 }) => {
   const state = await setup(page, { withCollection: true, stale: true });
   const panel = await fillCorrection(page);
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-  await activate(panel.getByRole("button", { name: "Düzeltmeyi uygula", exact: true }));
+  await activate(panel.getByRole("button", { name: "Düzeltmeyi kaydet", exact: true }));
+  await confirmCorrection(page);
   await expect(
-    panel.getByText("Önizleme güncel değil veya süresi doldu. Geri dönüp yeni önizleme al.", {
+    panel.getByText("Kayıt bu sırada değişti. Yeniden dene.", {
       exact: true,
     }),
   ).toBeVisible();
-  await expect(
-    panel.getByRole("button", { name: "Düzeltmeyi uygula", exact: true }),
-  ).toBeDisabled();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   expect(state.corrections).toHaveLength(1);
-  await activate(panel.getByRole("button", { name: "Geri", exact: true }));
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await expect(
-    panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }),
-  ).not.toBeChecked();
-  await expect(
-    panel.getByRole("button", { name: "Düzeltmeyi uygula", exact: true }),
-  ).toBeDisabled();
+  await activate(panel.getByRole("button", { name: "Düzeltmeyi kaydet", exact: true }));
+  const confirmation = page.getByRole("alertdialog", { name: "Tahsilatı düzelt", exact: true });
+  await expect(confirmation).toBeVisible();
   expect(state.previews).toHaveLength(2);
   expect(state.corrections).toHaveLength(1);
   expect(state.writes).toHaveLength(0);
+  await activate(confirmation.getByRole("button", { name: "Vazgeç", exact: true }));
   await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
 });
 
@@ -887,10 +899,9 @@ for (const [screen, stage] of [
       if (stage === "form") return;
 
       await reason.fill("Yanlış tahsilat kaydı");
-      await activate(dialog.getByRole("button", { name: "Etkiyi incele", exact: true }));
-      await expect(dialog.getByText("Kalan tahsilat", { exact: true })).toBeVisible();
-      await activate(dialog.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
       const confirm = dialog.getByRole("button", { name: "Tahsilatı iptal et", exact: true });
+      await activate(confirm);
+      await expect(dialog.getByText("₺400,00 artar", { exact: true })).toBeVisible();
       await expect(confirm).toBeEnabled();
       if (stage === "review") return;
 
@@ -923,34 +934,40 @@ for (const [screen, stage] of [
   });
 }
 
-for (const [screen, review] of [
-  ["finans-yontem-degistir", false],
-  ["finans-yontem-etki-onayi", true],
-] as const) {
-  lockShots(screen, {
-    dark: true,
-    fullPage: false,
-    open: async (page) => {
-      const movements = await openLockedFinance(page);
-      await activate(movements.getByRole("button", { name: "Düzelt", exact: true }));
-      const sheet = page.getByRole("dialog");
-      await activate(sheet.getByRole("radio", { name: "Ödeme yöntemini değiştir", exact: true }));
-      await activate(sheet.getByRole("radio", { name: "Havale", exact: true }));
-      await sheet.getByLabel("İşlem referansı", { exact: true }).fill("ORNEK-002");
-      await sheet.getByLabel("İşlem tarihi ve saati", { exact: true }).fill("2026-11-16T12:00");
-      await sheet.getByLabel("Gerekçe", { exact: true }).fill("Ödeme yöntemi düzeltildi");
-      if (!review) return;
+lockShots("finans-yontem-degistir", {
+  dark: true,
+  fullPage: false,
+  open: async (page) => {
+    const movements = await openLockedFinance(page);
+    await activate(movements.getByRole("button", { name: "Düzelt", exact: true }));
+    const sheet = page.getByRole("dialog");
+    await activate(sheet.getByRole("radio", { name: "Ödeme yöntemini değiştir", exact: true }));
+    await activate(sheet.getByRole("radio", { name: "Havale", exact: true }));
+    await sheet.getByLabel("İşlem referansı", { exact: true }).fill("ORNEK-002");
+    await sheet.getByLabel("İşlem tarihi ve saati", { exact: true }).fill("2026-11-16T12:00");
+    await sheet.getByLabel("Gerekçe", { exact: true }).fill("Ödeme yöntemi düzeltildi");
+  },
+  close: closeFinanceSheet,
+});
 
-      await activate(sheet.getByRole("button", { name: "Etkiyi incele", exact: true }));
-      await expect(sheet.getByText("Havale · ORNEK-002", { exact: true })).toBeVisible();
-      await activate(sheet.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-      await expect(
-        sheet.getByRole("button", { name: "Yöntem değişikliğini onayla", exact: true }),
-      ).toBeEnabled();
-    },
-    close: closeFinanceSheet,
-  });
-}
+lockShots("finans-duzeltme-etki-onayi", {
+  dark: true,
+  fullPage: false,
+  open: async (page) => {
+    await openLockedFinance(page);
+    const sheet = await fillCorrection(page);
+    await activate(sheet.getByRole("button", { name: "Düzeltmeyi kaydet", exact: true }));
+    await expect(
+      page.getByRole("alertdialog").getByText("₺100,00 artar", { exact: true }),
+    ).toBeVisible();
+  },
+  close: async (page) => {
+    const confirmation = page.getByRole("alertdialog");
+    await activate(confirmation.getByRole("button", { name: "Vazgeç", exact: true }));
+    await expect(confirmation).toBeHidden();
+    await closeFinanceSheet(page);
+  },
+});
 
 test("a persisted cancelled collection stays visible without another cancel or correction action", async ({
   page,

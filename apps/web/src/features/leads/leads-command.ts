@@ -168,7 +168,6 @@ export async function leadActivityIntent(
   before?: Activity,
   action?: LeadActivityAction,
 ): Promise<LeadIntent> {
-  if (!draft.reviewed) throw new Error("LEAD_REVIEW_REQUIRED");
   await freshLead(scope, lead);
   if (before) {
     const current = await readLeadActivities(scope, lead.id, undefined, before.id);
@@ -185,7 +184,6 @@ export async function memberActivityIntent(
   before: Activity | undefined,
   action: LeadActivityAction,
 ): Promise<LeadIntent> {
-  if (!draft.reviewed) throw new Error("LEAD_REVIEW_REQUIRED");
   if (action === "add") {
     const person = await readPerson(scope, personId);
     if (
@@ -250,9 +248,7 @@ async function activityIntent(
 export async function leadConvertIntent(
   scope: ClientScope,
   before: LeadDetail,
-  reviewed: boolean,
 ): Promise<LeadIntent> {
-  if (!reviewed) throw new Error("LEAD_REVIEW_REQUIRED");
   await freshLead(scope, before);
   return {
     scope: { ...scope },
@@ -266,9 +262,7 @@ export async function applicationReviewIntent(
   before: Application,
   action: "match_existing" | "create_candidate" | "close",
   personId: string | undefined,
-  reviewed: boolean,
 ): Promise<LeadIntent> {
-  if (!reviewed) throw new Error("LEAD_REVIEW_REQUIRED");
   const page = await readApplicationsPage(scope, undefined, before.id),
     current = page.items[0];
   if (page.items.length !== 1 || current.version !== before.version || current.state !== "pending")

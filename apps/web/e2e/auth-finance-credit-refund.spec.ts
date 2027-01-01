@@ -116,26 +116,20 @@ async function setup(
   await panel.getByLabel("Gerekçe", { exact: true }).fill("Synthetic cash refund");
   return { writes, panel };
 }
-test("mobile cash refund reviews current credit, records one native refund and rereads credit", async ({
+test("mobile cash refund shows current credit, records one native refund and rereads credit", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 950 });
   const { writes, panel } = await setup(page);
+  await expect(panel.getByText("₺300,00", { exact: true })).toBeVisible();
   await panel.getByLabel("Tutar", { exact: true }).fill("400");
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
+  await activate(panel.getByRole("button", { name: "İadeyi kaydet", exact: true }));
   await expect(
     panel.getByText("Üye alacağı iade tutarı için yetersiz.", { exact: true }),
   ).toBeVisible();
   expect(writes).toHaveLength(0);
   await panel.getByLabel("Tutar", { exact: true }).fill("100");
   expect((await scanAccessibility(page, "credit-refund-editor")).violations).toEqual([]);
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await expect(panel.getByRole("button", { name: "İadeyi kaydet", exact: true })).toBeDisabled();
-  await expect(panel.getByText("₺300,00", { exact: true })).toBeVisible();
-  expect(writes).toHaveLength(0);
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
-  await expect(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true })).toBeChecked();
-  expect((await scanAccessibility(page, "credit-refund-review")).violations).toEqual([]);
   await activate(panel.getByRole("button", { name: "İadeyi kaydet", exact: true }));
   await expectCompletion(page, "Nakit iade kaydedildi", panel);
   expect(writes).toHaveLength(1);
@@ -148,19 +142,17 @@ test("mobile cash refund reviews current credit, records one native refund and r
 });
 test("finance read or collection permission cannot authorize cash refund", async ({ page }) => {
   const { writes, panel } = await setup(page, { denied: true });
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
+  await activate(panel.getByRole("button", { name: "İadeyi kaydet", exact: true }));
   await expect(
     panel.getByText("Bu kişi için nakit iade yetkisi doğrulanamadı.", { exact: true }),
   ).toBeVisible();
-  await expect(panel.getByRole("checkbox")).toHaveCount(0);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   expect(writes).toHaveLength(0);
 });
 test("unknown refund preserves its frozen key after receipt failure and cannot dismiss", async ({
   page,
 }) => {
   const { writes, panel } = await setup(page, { unknown: true });
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(panel.getByRole("button", { name: "İadeyi kaydet", exact: true }));
   const retry = panel.getByRole("button", { name: "Aynı işlemi tekrar dene", exact: true });
   await expect(retry).toBeVisible();
@@ -175,19 +167,16 @@ test("unknown refund preserves its frozen key after receipt failure and cannot d
   expect(a!.request_id).not.toBe(b!.request_id);
   expect({ ...a, request_id: null }).toEqual({ ...b, request_id: null });
 });
-test("credit consumed after review is a native rejection without optimistic refund success", async ({
+test("credit consumed before saving is a native rejection without optimistic refund success", async ({
   page,
 }) => {
   const { writes, panel } = await setup(page, { race: true });
-  await activate(panel.getByRole("button", { name: "Etkiyi incele", exact: true }));
-  await activate(panel.getByRole("checkbox", { name: "Etkiyi okudum", exact: true }), "Space");
   await activate(panel.getByRole("button", { name: "İadeyi kaydet", exact: true }));
   await expect(
-    panel.getByText("İade uygulanamadı. Güncel alacağı kontrol edip yeniden incele.", {
+    panel.getByText("İade kaydedilemedi. Güncel alacağı kontrol edip yeniden dene.", {
       exact: true,
     }),
   ).toBeVisible();
-  await expect(panel.getByRole("button", { name: "İadeyi kaydet", exact: true })).toBeDisabled();
   expect(writes).toHaveLength(1);
   await activate(panel.getByRole("button", { name: "Kapat", exact: true }));
   await expect(

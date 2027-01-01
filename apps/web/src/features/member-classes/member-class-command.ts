@@ -21,6 +21,8 @@ import {
 } from "../session-detail/session-waitlist";
 import type { SessionBookingDraft } from "../session-detail/session-detail-panels";
 import { readRequiredDocuments } from "../member-documents/member-documents";
+/** Members still confirm the right and the cancellation terms before booking. */
+export type MemberClassDraft = SessionBookingDraft & { reviewed: boolean };
 export type ClassAction = "book" | "join" | "leave" | "accept" | "reject";
 export type MemberClassIntent =
   | { kind: "booking"; value: SessionBookingIntent }
@@ -32,7 +34,7 @@ export async function memberClassIntent(
   personId: string,
   before: MemberClass,
   action: ClassAction,
-  draft: SessionBookingDraft,
+  draft: MemberClassDraft,
 ): Promise<MemberClassIntent> {
   if (!draft.reviewed || draft.personId !== personId || draft.override)
     throw Error("MEMBER_CLASS_REVIEW_REQUIRED");

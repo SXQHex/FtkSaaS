@@ -1,5 +1,6 @@
 import { useQueries } from "@tanstack/react-query";
 import type { CrmFollowupDiscovery } from "@ftksaas/api-contracts";
+import { keepsReadContent, temporaryReadRetry } from "@/lib/backend";
 import type { ClientScope } from "@/lib/scoped-backend";
 import { leadsKeys } from "./leads-query";
 import { readLeadActivities } from "./leads-read";
@@ -41,12 +42,12 @@ export function useLeadFollowupOutcomes(
         return { id: activity.id, outcome: activity.values.outcome ?? null };
       },
       enabled,
-      retry: false,
+      ...temporaryReadRetry,
     })),
     combine: (results) =>
       Object.fromEntries(
         results.flatMap((result) =>
-          result.isSuccess && !result.isRefetchError
+          result.data && keepsReadContent(result)
             ? [[result.data.id, result.data.outcome] as const]
             : [],
         ),

@@ -1,3 +1,4 @@
+import { backendReadResult, carriesRead } from "./opening-reads.js";
 import { expectCompletion } from "./completion.js";
 import { lockShots } from "./lock-shot.js";
 import { activate } from "./device-input.js";
@@ -703,12 +704,12 @@ async function readProfileFinance(page: Page) {
   const drawer = page.getByRole("dialog", { name: "Tahsilat al", exact: true });
   await drawer.getByRole("textbox", { name: "Para birimi", exact: true }).fill("TRY");
   const financeResponse = page.waitForResponse((response) =>
-    response.url().endsWith("/finance_get_v1"),
+    carriesRead(response.request(), "finance_get_v1"),
   );
   await activate(drawer.getByRole("button", { name: "Finansı getir", exact: true }));
-  const result = await (await financeResponse).json();
+  const result = await backendReadResult(await financeResponse, "finance_get_v1");
   await activate(drawer.getByRole("button", { name: "Vazgeç", exact: true }));
-  return result;
+  return result as { data: FinanceView };
 }
 
 test("Merge: returning to a warm canonical profile rereads old rights and debt in the same SPA document", async ({
