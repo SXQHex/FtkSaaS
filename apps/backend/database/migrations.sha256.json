@@ -446,5 +446,6 @@
   "20261230140000_crm_web_form_channel_only.sql": "e1f622690b18049a5c8d3f240b92ea3559959da155c578ab5b6881cbf3618ca6",
   "20261230150000_shared_audit_catalog.sql": "7ed6d9d12f1aae837d4f31eead1f81be19f6ad0fe0ff97d4bceb981de524e39d",
   "20261231052024_document_management_content.sql": "17a3daf61b454c3aa69c9814b17ea79b9d2b69f4e03d3895b0b58cdd961a73da",
-  "20261231061101_invitation_student_activation.sql": "cb93c1fda9af0dec5c590ee7fc816a0fb917025ba7d061c74f2ec95b7ca6140e"
+  "20261231061101_invitation_student_activation.sql": "cb93c1fda9af0dec5c590ee7fc816a0fb917025ba7d061c74f2ec95b7ca6140e",
+  "20270102064631_retire_invitation_student_activation.sql": "1df622bd07f85307b6da17782f0b057f0eddb4a83a2a194dc49cf45437788a38"
 }

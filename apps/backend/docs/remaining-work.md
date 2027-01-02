@@ -3,9 +3,9 @@
 Bu dosya **Starter, Pro ve Business’ın tamamı için backend görevlerinin tek sahibidir**. [Sıra ve kontrol noktaları](production-queue.md), [kaynak/test/hosted kabulü](00-FtkSaaS-yeni-sohbet-devir.md), [ürün kapsamı](../../../docs/contracts/01-FtkSaaS-urun-kapsam-sozlesmesi.md), [domain davranışı](../../../docs/contracts/02-FtkSaaS-teknik-sozlesme.md) ve [P08](../../../docs/decisions/P08-accepted-scope.md) kendi sahiplerinde tutulur. Buradaki ölçülebilir kabul senaryoları yeni ürün kuralı değildir. F01–F33/14 modül kapsamı korunur; mevcut sağlam kod yeniden yazılmaz.
 
 <a id="xreq-125-backend"></a>
-## XREQ-125 — Davet kabulünde üyelik
+## XREQ-125 — Geri çekilen otomatik üyelik seçeneğini emekliye ayırma
 
-- [ ] [WF04](../../../docs/workflows.md#wf04) doğrulanmış kabulde tek merkez üyeliği; tercihsiz, mevcut aktif, yanlış hesap, iptal/süre dolması/yenileme ve eşzamanlı son kota sınırında hesap bağlantısının korunması. Yönetici exact/kişi/merkez dizininde sonucu görür. Tam aday CI, main ve development kabulü beklenir; [frontend tüketimi](../../../docs/requests.md#xreq-125) ayrı.
+- [ ] [WF04](../../../docs/workflows.md#wf04) ve [kullanıcı kararı](../../../docs/requests.md#xreq-125): eskiden sunulan istek/sonuç alanları ve yardımcılar yok; eski istek reddedilir; mevcut davet, hesap bağı, öğrenci ilişkisi ve ekip kabulü korunur. Üyelik yalnız manuel komutla başlar, kota yarışı aynı komutta denetlenir; iki geçerli hesap daveti dolu kotada da kabul edilir. Aday CI, main ve development'ta eski alanların kaldırıldığını ve mevcut davet/üyelik/bağların bozulmadığını doğrula.
 
 <a id="xreq-123-124-backend"></a>
 ## XREQ-123 ve XREQ-124 — Belge içeriği ve ortak tür

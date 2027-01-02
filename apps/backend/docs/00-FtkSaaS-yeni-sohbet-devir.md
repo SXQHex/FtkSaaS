@@ -1,8 +1,10 @@
 # Güncel kaynak ve kabul
 
-## XREQ-125 — Davet kabulünde üyelik
+## XREQ-125 — Otomatik üyelik seçeneğinin emekliliği
 
-`20261231061101_invitation_student_activation` isteğe bağlı davet tercihini ve üyelik sonucunu saklar. Native üyelik yazıcısı manuel ve doğrulanmış davet kabulünde ortaktır; canlı yetki/plan/kota sınırı korunur. Kota engeli hesabın bağlanmasını geri almaz. Yetkili yönetici davet okumasından sonucu alır. [WF04](../../../docs/workflows.md#wf04), [iş ve kabul](remaining-work.md#xreq-125-backend). Aday CI, birleşme ve canlı uygulama ayrı doğrulanır.
+[PR #786](https://github.com/SXQHex/FtkSaaS/pull/786) ile gelen özellik 31 Aralık ürün kararıyla geri çekildi; 2 Ocak 2027 emeklilik onayı verildi. Development readback: eski migration uygulanmış, 17 kabul + 2 bekleyen + 2 iptal edilmiş davetin hepsinde eski aktivasyon alanı null. `20270102064631_retire_invitation_student_activation` normal üyelik ve davet komutlarını bağımsız tutar, beklenmedik dolu alan varsa kaldırmayı durdurur. [WF04](../../../docs/workflows.md#wf04), [kabul işi](remaining-work.md#xreq-125-backend). Aday CI, main ve development doğrulaması açık; yalnız kullanıcı onaylı 9 eski davranış assertion'ının değişim kaydı 1 Şubat 2027'ye dek dar kapsamlıdır.
+
+Yerel sözleşme (458/458), tip, kalite (0 bulgu, 10/10 test), üretilen üç Edge paketi ve belge kontrolleri geçti. standardwebhooks 1.4.2 doğru sürümü yerel önbellekten sağlandı; tam verify CI araç testlerinde 153/155 sonucuyla durdu. Başarısız iki wrapper/observer testi aynı yerel ortamda değişmemiş main 4fa5241c üzerinde de birebir başarısız oldu. Yerel native açılış stack-owner hatası verdi. Herhangi bir test veya kapı gevşetilmedi. Önceki aday 6764ad06, [CI 53266629095](https://github.com/SXQHex/FtkSaaS/actions/runs/53266629095) üzerinde kalite, runtime, core, 12 API shard ve full-clean adımlarını geçti. Yeni main 69a749ab ile birleştirmede her iki inceleme kaydı ve üretilen belgeler korundu; önceki başarı yeni aday kanıtı değildir. Yeni aday ve development kabulü açık.
 
 ## Belge yönetimi içeriği ve ortak tür
 

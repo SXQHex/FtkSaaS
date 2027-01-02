@@ -380,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "2b6b3e17bf9462a517bdf0a8fe98421562458d9672180c8a26a0dda00d5ce0ba",
-        "reason": "Frontend nightly 03:27 UTC için planlanır ve main üzerinde elle başlatılabilir. Tetikleyici listesi kesin olarak doğrulanır, iki tetikleyici aynı beş tarayıcı profilini çalıştırır."
+        "fingerprint": "f18e122b9863b7c15493ade699c9ff0f8eeb99240840b56071e629c98b62b350",
+        "reason": "XREQ-125 emekliliği: typed istek/yanıt alanları kaldırıldı, geçişte eski alan reddedilir ve kullanıcı onaylı dokuz kesin assertion değişimi incelendi. Main nightly 03:27 UTC ve manuel main tetiklemesi aynı beş profil için kesin envanter denetimlerini korur."
       }
     },
     {
@@ -625,7 +625,8 @@
         "apps/backend/supabase/migrations/20261228190000_studio_center_reads.sql",
         "apps/backend/supabase/migrations/20261229040000_event_leave_conflicts.sql",
         "apps/backend/supabase/migrations/20261229050000_event_closed_room.sql",
-        "apps/backend/supabase/migrations/20261231061101_invitation_student_activation.sql"
+        "apps/backend/supabase/migrations/20261231061101_invitation_student_activation.sql",
+        "apps/backend/supabase/migrations/20270102064631_retire_invitation_student_activation.sql"
       ],
       "operations": [
         "organizations_list_v1",
@@ -653,8 +654,8 @@
         "studio_setup_open_v1"
       ],
       "review": {
-        "fingerprint": "564691c3b4d9db48eb949f7d61df6e5ec4f01480901760afc0b8eb24a7650da9",
-        "reason": "Davet yetkisi değişmeden, öğrenci aktivasyon yetkisinin ayrıca denetlenmesi ve ekip daveti ortak kabul testi kapsamı doğrulandı."
+        "fingerprint": "41d25ce49954edcdcfe1f9e99e197d9fa6059029eccb94d51d8c571a2ab76f82",
+        "reason": "XREQ-125 emekliliği: ekip daveti atamaları ve canlı yönetim yetkisi aynen korundu; hesap daveti/üyelik ayrımının ortak native kabul testi incelendi."
       }
     },
     {
@@ -945,7 +946,8 @@
         "apps/backend/supabase/migrations/20261224070000_account_link_usage_dates.sql",
         "apps/backend/supabase/migrations/20261226124021_optional_person_details.sql",
         "apps/backend/supabase/migrations/20261226124703_invitation_class_defaults.sql",
-        "apps/backend/supabase/migrations/20261231061101_invitation_student_activation.sql"
+        "apps/backend/supabase/migrations/20261231061101_invitation_student_activation.sql",
+        "apps/backend/supabase/migrations/20270102064631_retire_invitation_student_activation.sql"
       ],
       "operations": [
         "account_access_send_v1",
@@ -966,8 +968,8 @@
         "person_discipline_set_v1"
       ],
       "review": {
-        "fingerprint": "bc81611a6b287988d510d330a235abf21a7d4fe0edbdc5f1e20a2cad7ef23838",
-        "reason": "XREQ-125: doğrulanmış davet kabulü aynı native üyelik yazıcısını kullanır; kota, tekrar, iptal, yenileme, süre ve yönetim sonucu testleri eklendi."
+        "fingerprint": "f95901d347165b93f8bff1edaf275dfcaac42e007c3f286c56f18be103d6b01a",
+        "reason": "XREQ-125 geri çekildi; manuel aktivasyonun eski yerleşik yetki/kota kontrolü ile hesap daveti bağımsız. Geçerli kabul, tekrar, iptal, süre, yenileme ve dolu kota testleri incelendi."
       }
     },
     {
