@@ -380,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "738e00e554a8923db7d4132d62cf3c8e6e3f4050f16cc0925808b604cddd3abb",
-        "reason": "XREQ-125 emekliliği: istek/yanıt typed sözleşmeden çıkarıldı, eski alan geçişte reddediliyor; kullanıcı onaylı dokuz kesin assertion değişimi ve üretim çıktıları incelendi."
+        "fingerprint": "f18e122b9863b7c15493ade699c9ff0f8eeb99240840b56071e629c98b62b350",
+        "reason": "XREQ-125 emekliliği: typed istek/yanıt alanları kaldırıldı, geçişte eski alan reddedilir ve kullanıcı onaylı dokuz kesin assertion değişimi incelendi. Main nightly 03:27 UTC ve manuel main tetiklemesi aynı beş profil için kesin envanter denetimlerini korur."
       }
     },
     {

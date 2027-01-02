@@ -30,6 +30,17 @@ const manualBrowserMatrix = matrix({
 });
 const nightlyBrowserMatrix = [...manualBrowserMatrix, ...matrix({ firefox: 2 })];
 
+/** @param {{ GITHUB_EVENT_NAME?: string, GITHUB_WORKFLOW_REF?: string }} env */
+export function browserEventForWorkflow(env) {
+  // A manual nightly run uses the scheduled matrix and inventory checks.
+  if (
+    env.GITHUB_EVENT_NAME === "workflow_dispatch" &&
+    env.GITHUB_WORKFLOW_REF?.endsWith("/.github/workflows/frontend-nightly.yml@refs/heads/main")
+  )
+    return "schedule";
+  return env.GITHUB_EVENT_NAME;
+}
+
 /** @param {string | undefined} event */
 export function browserMatrixForEvent(event) {
   if (event === "pull_request") return pullRequestBrowserMatrix;
