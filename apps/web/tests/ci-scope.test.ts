@@ -14,7 +14,7 @@ import { dirname, join, resolve } from "node:path";
 import { parse } from "yaml";
 import { expect, test } from "vitest";
 import { affectedBrowserSpecs, eventScope, selectScope } from "../scripts/ci-scope.mjs";
-import { browserMatrixForEvent } from "../scripts/browser-profiles.mjs";
+import { browserEventForWorkflow, browserMatrixForEvent } from "../scripts/browser-profiles.mjs";
 
 const browserMatrix = browserMatrixForEvent("workflow_dispatch");
 function workflow(name: string) {
@@ -104,11 +104,28 @@ test("PR and nightly matrices select their exact profile, engine and shard combi
 test("Turbo exposes the event name used to select the browser shard plan", () => {
   const config = JSON.parse(readFileSync(resolve(process.cwd(), "../../turbo.json"), "utf8"));
   expect(config.tasks["test:e2e:ci"].env).toContain("GITHUB_EVENT_NAME");
+  expect(config.tasks["test:e2e:ci"].env).toContain("GITHUB_WORKFLOW_REF");
 });
 
-test("nightly runs at 01:05 UTC on main and verifies the same build in every browser shard", () => {
+test("only main dispatches of the nightly workflow use the scheduled browser inventory", () => {
+  const dispatch = (workflowRef: string) =>
+    browserEventForWorkflow({
+      GITHUB_EVENT_NAME: "workflow_dispatch",
+      GITHUB_WORKFLOW_REF: `SXQHex/FtkSaaS/.github/workflows/${workflowRef}`,
+    });
+  const nightly = dispatch("frontend-nightly.yml@refs/heads/main");
+  expect(nightly).toBe("schedule");
+  expect(browserMatrixForEvent(nightly)).toEqual(browserMatrixForEvent("schedule"));
+  expect(dispatch("frontend.yml@refs/heads/main")).toBe("workflow_dispatch");
+  expect(dispatch("frontend-nightly.yml@refs/heads/topic")).toBe("workflow_dispatch");
+});
+
+test("nightly runs at 03:27 UTC on main and verifies the same build in every browser shard", () => {
   const config = workflow("frontend-nightly.yml");
-  expect(config.on).toEqual({ schedule: [{ cron: "5 1 * * *" }] });
+  expect(config.on).toEqual({ schedule: [{ cron: "27 3 * * *" }], workflow_dispatch: null });
+  expect(config.concurrency.group).toBe(
+    "frontend-nightly-${{ github.ref }}-${{ github.event_name }}",
+  );
   expect(config.permissions).toEqual({});
   const { build, browsers } = config.jobs;
   expect(build.if).toBe("github.ref == 'refs/heads/main'");

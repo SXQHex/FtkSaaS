@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { browserMatrixForEvent } from "./browser-profiles.mjs";
+import { browserEventForWorkflow, browserMatrixForEvent } from "./browser-profiles.mjs";
 
 const documentRegistry = "apps/backend/scripts/ci/document-paths.json";
 const selector = "apps/web/scripts/ci-scope.mjs";
@@ -181,7 +181,7 @@ export function eventScope(event, payload, sha, cwd = process.cwd()) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const { readFileSync } = await import("node:fs");
-  const event = process.env.GITHUB_EVENT_NAME;
+  const event = browserEventForWorkflow(process.env);
   const payload = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
   const scope = eventScope(event, payload, process.env.GITHUB_SHA);
   // Both browser workflows discover and verify the full inventory of each profile.

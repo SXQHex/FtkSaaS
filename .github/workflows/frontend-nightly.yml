@@ -1,13 +1,14 @@
 name: Frontend nightly
 on:
   schedule:
-    - cron: '5 1 * * *' # 04:05 in Turkey
+    - cron: '27 3 * * *' # 06:27 in Turkey
+  workflow_dispatch:
 permissions: {}
 env:
   VITE_SUPABASE_URL: http://127.0.0.1:4175
   VITE_SUPABASE_PUBLISHABLE_KEY: public-test-key
 concurrency:
-  group: frontend-nightly-${{ github.ref }}
+  group: frontend-nightly-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 jobs:
   build:
