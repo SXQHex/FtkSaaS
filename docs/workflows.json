@@ -380,8 +380,8 @@
         "notification_dispatch_retry_v1"
       ],
       "review": {
-        "fingerprint": "78b841258881db456765d7c935329d8415e45b094b4e866aa6ab07cb70fb01f2",
-        "reason": "PR 793 için dar üretim testi inceleme kayıtları ve değişen eğitmen ödeme fixture kaynak izi eşitlendi. Mevcut denetimler aynı kesinlikte çalışır."
+        "fingerprint": "2b6b3e17bf9462a517bdf0a8fe98421562458d9672180c8a26a0dda00d5ce0ba",
+        "reason": "Frontend nightly 03:27 UTC için planlanır ve main üzerinde elle başlatılabilir. Tetikleyici listesi kesin olarak doğrulanır, iki tetikleyici aynı beş tarayıcı profilini çalıştırır."
       }
     },
     {

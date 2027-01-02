@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { browserMatrixForEvent } from "./browser-profiles.mjs";
+import { browserEventForWorkflow, browserMatrixForEvent } from "./browser-profiles.mjs";
 import { checkTestResults } from "./check-test-results.mjs";
 import { durationsFile } from "./ci-durations.mjs";
 
@@ -196,7 +196,7 @@ export function verifyShardResult(report, expected, profile) {
 
 function runShard(env) {
   const profile = env.FTK_BROWSER_PROJECT;
-  const event = env.GITHUB_EVENT_NAME;
+  const event = browserEventForWorkflow(env);
   const shardCount = shardCountFor(event, profile);
   assert.ok(shardCount, "CI browser profile is required for this event");
   const shard = Number(env.FTK_BROWSER_SHARD);
