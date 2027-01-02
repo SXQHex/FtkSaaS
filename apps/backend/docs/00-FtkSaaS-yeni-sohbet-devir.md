@@ -4,7 +4,7 @@
 
 [PR #786](https://github.com/SXQHex/FtkSaaS/pull/786) ile gelen özellik 31 Aralık ürün kararıyla geri çekildi; 2 Ocak 2027 emeklilik onayı verildi. Development readback: eski migration uygulanmış, 17 kabul + 2 bekleyen + 2 iptal edilmiş davetin hepsinde eski aktivasyon alanı null. `20270102064631_retire_invitation_student_activation` normal üyelik ve davet komutlarını bağımsız tutar, beklenmedik dolu alan varsa kaldırmayı durdurur. [WF04](../../../docs/workflows.md#wf04), [kabul işi](remaining-work.md#xreq-125-backend). Aday CI, main ve development doğrulaması açık; yalnız kullanıcı onaylı 9 eski davranış assertion'ının değişim kaydı 1 Şubat 2027'ye dek dar kapsamlıdır.
 
-Yerel sözleşme, tip, kalite ve belge kontrolleri geçti. Tam verify, ana dalın güncel standardwebhooks 1.4.2 paketi ana kayıt ve iki mirror DNS hatası nedeniyle yüklenemediğinden ilgisiz resend-webhook üretim kontrolünde durdu. Yerel native açılış stack-owner hatası verdi; CI araç testlerinin 153/155'i geçti (iki yerel wrapper testi başarısız). Linux aday ve gerçek kabul doğrulanmadı.
+Yerel sözleşme (458/458), tip, kalite (0 bulgu, 10/10 test), üretilen üç Edge paketi ve belge kontrolleri geçti. standardwebhooks 1.4.2 doğru sürümü yerel önbellekten sağlandı; tam verify CI araç testlerinde 153/155 sonucuyla durdu. Başarısız iki wrapper/observer testi aynı yerel ortamda değişmemiş main 4fa5241c üzerinde de birebir başarısız oldu. Yerel native açılış stack-owner hatası verdi. Herhangi bir test veya kapı gevşetilmedi; Linux aday ve gerçek kabul doğrulanmadı.
 
 ## Belge yönetimi içeriği ve ortak tür
 
